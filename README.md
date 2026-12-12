@@ -23,6 +23,26 @@ Aplicação web com IA para orientar cidadãos e servidores sobre os serviços d
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 cp .env.example .env        # preencha a OPENAI_API_KEY
-docker compose -f infra/docker-compose.yml up -d db
+docker compose -f infra/docker-compose.yml up -d db   # Postgres 16 + pgvector (só em 127.0.0.1)
+python scripts/migrate.py                              # aplica db/migrations (idempotente)
 pytest -q && ruff check .
 ```
+
+Banco e migrações:
+
+```bash
+python scripts/migrate.py --status     # aplicadas e pendentes
+python scripts/migrate.py --dry-run    # lista o que seria aplicado
+docker compose -f infra/docker-compose.yml down        # para o banco (mantém os dados)
+docker compose -f infra/docker-compose.yml down -v     # para e APAGA os dados locais
+```
+
+Problema comum: **porta 5432 já ocupada** (PostgreSQL instalado no sistema, por exemplo). Suba o container em outra porta e aponte o `DATABASE_URL` para ela:
+
+```bash
+POSTGRES_PORTA_HOST=5433 docker compose -f infra/docker-compose.yml up -d db
+export DATABASE_URL=postgresql+psycopg://seplag:seplag@localhost:5433/seplag
+python scripts/migrate.py
+```
+
+`POSTGRES_PORTA_HOST` é lida pelo compose (padrão 5432). As migrações são arquivos `db/migrations/V<AAAAMMDDHHMM>__<squad>_<descricao>.sql`; nunca edite uma já aplicada (o script acusa checksum alterado), crie outra.

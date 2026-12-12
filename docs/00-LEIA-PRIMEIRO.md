@@ -59,7 +59,10 @@ pip install -U pip && pip install -e ".[dev]"
 cp .env.example .env                                    # depois abra o .env e preencha
 pre-commit install                                      # ganchos de lint e segredos
 docker compose -f infra/docker-compose.yml up -d db     # Postgres + pgvector local
+python scripts/migrate.py                               # aplica as migrações
 ```
+
+**Porta 5432 ocupada?** (Postgres do sistema) Use `POSTGRES_PORTA_HOST=5433 docker compose -f infra/docker-compose.yml up -d db` e ajuste a porta no `DATABASE_URL` do seu `.env` (`...@localhost:5433/seplag`).
 
 No `.env`, preencha pelo menos `OPENAI_API_KEY` (a chave compartilhada que a Gabriele passar **por mensagem privada**, nunca pelo GitHub). **Nunca** commite o `.env`: ele está no `.gitignore` e o CI barra segredos.
 
