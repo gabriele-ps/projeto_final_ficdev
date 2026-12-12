@@ -34,7 +34,7 @@
 
 Regras que valem para todas as telas:
 
-- Rodapé fixo em todas as páginas, inclusive antes do login: **"Protótipo acadêmico — não é canal oficial da SEPLAG-MT."**
+- Rodapé no fim do conteúdo de todas as páginas, inclusive antes do login (não fixo na tela; wireframes §1.2): **"Protótipo acadêmico — não é canal oficial da SEPLAG-MT."**
 - O token fica só em `st.session_state` (RNF-SEG-04). Nenhum token vai para a URL. A URL pode ter apenas o protocolo (`?protocolo=SEPLAG-2026-000123`), que não é segredo.
 - Toda ação do usuário gera um `X-Correlation-ID` (UUID) em `web/cliente_api.py`. Mensagens de erro técnico mostram os 8 primeiros caracteres como "código para suporte".
 - **Ação principal em até 3 cliques** a partir da barra lateral (RNF-UX-04). A seção 3.3 confere isso.
@@ -47,7 +47,7 @@ Regras que valem para todas as telas:
 | D2 | **Uma página por tarefa, detalhe dentro da lista.** "Detalhe do protocolo" e "Mesa de revisão" abrem na mesma página da lista, com `st.query_params["protocolo"]`. | Evita páginas ocultas no menu e permite link direto (ex.: link do e-mail para o protocolo). O botão "Voltar para a lista" limpa o parâmetro. |
 | D3 | **Fluxos de entrada como etapas de uma página.** Cadastro → confirmar e-mail, e Entrar → código 2FA → (aceite pendente), são etapas controladas por `st.session_state`, não páginas soltas. | O usuário não se perde em páginas intermediárias e não consegue pular etapas pela URL. |
 | D4 | **Página inicial depende das permissões.** `chat:usar` e nenhuma permissão interna → "Assistente". Com `fila:ver` → "Fila de solicitações". Só `acervo:gerenciar` → "Acervo". Só `auditoria:ver` → "Auditoria". | Cada pessoa cai direto na tarefa mais frequente dela. |
-| D5 | **Barra lateral com ordem fixa:** (1) nome do produto, (2) sino de notificações, (3) "+ Nova conversa" e histórico (só na página do Assistente), (4) menu de páginas, (5) acessibilidade (painel S20, não é página do menu), (6) conta e Sair. | Ordem de leitura previsível para leitor de tela e teclado; o histórico de conversas só aparece onde faz sentido. |
+| D5 | **Barra lateral com ordem fixa:** (0) link "Ir para o conteúdo principal" (pendente ADR #85), (1) nome do produto, (2) sino de notificações, (3) "+ Nova conversa" e "Conversas recentes" (10 itens em `st.expander`, só na página do Assistente), (4) menu de páginas, (5) acessibilidade (painel S20, não é página do menu) e link "Ajuda" (S21), (6) conta e Sair. | Ordem de leitura previsível para leitor de tela e teclado; o histórico de conversas só aparece onde faz sentido. |
 | D6 | **Áudio no chat com confirmação.** Gravar com `st.audio_input` dentro de um `st.popover` "Falar"; o texto transcrito aparece em `st.text_area` editável antes de enviar. | O contrato pede que o texto volte para o usuário confirmar/editar (`audio_transcrever`). O `st.chat_input` com áudio enviaria direto, sem conferência. |
 | D7 | **A equipe também usa o chat.** O §5 dá `chat:usar` e `solicitacao:propria` a todos os perfis. A seção "Atendimento" do menu aparece para todos. | Fidelidade à matriz de perfis. |
 | D8 | **Confirmação em diálogo (`st.dialog`) para ações sem volta ou que mudam situação:** excluir conversa, cancelar solicitação, aprovar, reprovar, pedir correção, pedir complementação, ver CPF completo, pedir exclusão de dados, desativar usuário. | Prevenção de erro (Nielsen 5). |
@@ -65,6 +65,7 @@ Regras que valem para todas as telas:
 | Entrar | `web/paginas/publico_entrar.py` | S04 → S05 → S07; S06 (recuperar senha) | `POST /v1/auth/login`, `/2fa`, `/codigo/reenvio`, `/senha/recuperacao`, `/senha/redefinicao`, `GET /v1/auth/eu` |
 | Criar conta | `web/paginas/publico_cadastro.py` | S02 → S03 | `POST /v1/auth/cadastro`, `/confirmar-email`, `/codigo/reenvio` |
 | Aceitar convite (equipe) | `web/paginas/publico_convite.py` | E01 | `POST /v1/auth/convite/aceite` |
+| Ajuda | `web/paginas/ajuda.py` | S21 | nenhum; relato de acessibilidade sem rota (L19) |
 
 "Aceitar convite" não aparece no menu público: só abre pelo link do e-mail de convite (ver lacuna L03).
 
@@ -85,6 +86,7 @@ As seções do `st.navigation` são **Atendimento**, **Equipe SEPLAG**, **Gestã
 | Gestão | Administração | E10 | `admin:gerenciar` | | | | | | | ✅ |
 | Conta | Notificações | S18 | `conta:propria` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Conta | Meus dados | S19 | `conta:propria` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Conta | Ajuda | S21 | `publico` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 Controles **dentro** das páginas também dependem de permissão (a página aparece, mas o botão não):
 
@@ -176,7 +178,7 @@ flowchart TD
     R -- "oferta_solicitacao" --> NF["'Não encontrei isso nas fontes oficiais...'<br/>+ botão Abrir solicitação formal"]
     R -- "bloqueada_por_guardrail" --> BG["Resposta segura padrão<br/>(sem detalhar o motivo)"]
     ST -- "evento erro / 5xx / LLM fora" --> ER["'O assistente está indisponível agora.'<br/>Tentar de novo · Abrir solicitação formal"]
-    OK --> ACT["Ouvir (POST /v1/audio/sintese)<br/>Copiar · 👍/👎 com motivo (PUT .../feedback)"]
+    OK --> ACT["Ouvir (POST /v1/audio/sintese)<br/>Copiar · Sim, ajudou / Não ajudou com motivo (PUT .../feedback)"]
     NF --> ACT
     OK -- "Abrir solicitação formal" --> S13["S13 Nova solicitação<br/>serviço = servico_sugerido · conversa_id"]
     NF --> S13
@@ -186,7 +188,7 @@ Gestão de conversas (barra lateral, RF16):
 
 ```mermaid
 flowchart LR
-    L["Histórico<br/>GET /v1/conversas<br/>fixadas primeiro"] --> M["Menu da conversa (st.popover)"]
+    L["Histórico<br/>GET /v1/conversas<br/>fixadas primeiro"] --> M["Opções desta conversa<br/>(um st.popover, só a conversa aberta)"]
     M --> RN["Renomear<br/>PATCH titulo"]
     M --> FX["Fixar / Desafixar<br/>PATCH fixada"]
     M --> AR["Arquivar<br/>PATCH arquivada=true"]
@@ -328,7 +330,7 @@ flowchart TD
 ```
 
 Regras de interface:
-- O botão **Aprovar** segue `ItemRevisao.pode_aprovar`. Quando `false`, ele fica desabilitado e **o motivo aparece em texto logo abaixo** (`motivo_nao_pode_aprovar`), sem depender de tooltip. O domínio verifica de novo (o 403 de segregação também é tratado).
+- O botão **Aprovar** segue `ItemRevisao.pode_aprovar`. Quando `false`, ele fica desabilitado e **o motivo aparece em texto logo antes dos botões** (`motivo_nao_pode_aprovar`), sem depender de tooltip (botão desabilitado não recebe foco). O domínio verifica de novo (o 403 de segregação também é tratado).
 - Ações só aparecem na situação em que o domínio as aceita (ver §10 dos requisitos): decisões e complementação em `aguardando_revisao`; editar e regerar em `em_correcao`; editar também em `aguardando_revisao`; retentativa em `erro_processamento`. Em outras situações, a mesa fica em modo leitura com o aviso "Nada a decidir nesta situação".
 - Alertas do dicionário (`possivel_injecao_prompt`, `duplicidade`) aparecem no topo com ícone + texto, antes da minuta.
 - Conteúdo do pedido e dos anexos é exibido como texto, nunca como HTML/Markdown interpretado (RNF-SEG-08).
@@ -339,8 +341,8 @@ Regras de interface:
 flowchart LR
     E05["E05 Painel<br/>filtros globais: período · serviço · situação"] --> RS["GET /v1/dashboard/resumo<br/>KPIs do topo + §8.3"]
     E05 --> VZ["GET /v1/dashboard/visualizacoes/{G1..G6, T1..T6}"]
-    VZ --> GR["Gráfico + 'Ver como tabela' (acessível)<br/>+ definição e denominador no rodapé"]
-    VZ --> TB["Tabela st.dataframe + Baixar CSV"]
+    VZ --> GR["Gráfico (st.altair_chart) + resumo em texto sempre visível<br/>+ 'Dados do gráfico (tabela)' + definição e denominador"]
+    VZ --> TB["Tabela st.table (até 50 linhas) + Baixar CSV"]
     E05 -- "gestor: Gerar relatório com estes filtros" --> E06["E06 Relatório gerencial"]
 ```
 
@@ -451,7 +453,7 @@ Implementado uma vez em `web/cliente_api.py` e num componente de mensagem. Todos
 
 | Resposta da API | Comportamento | Mensagem (padrão) |
 |---|---|---|
-| 401 `nao-autenticado` | Tenta `POST /v1/auth/refresh` uma vez. Se falhar, limpa a sessão e vai para S04 lembrando a página. | "Sua sessão terminou. Entre de novo para continuar." |
+| 401 `nao-autenticado` | Tenta `POST /v1/auth/refresh` uma vez. Se falhar, apaga só os tokens (o rascunho digitado fica em `session_state`, wireframes §1.5 item 14) e vai para S04 lembrando a página. | "Sua sessão terminou. Entre de novo para continuar: o que você digitou nesta página foi guardado." |
 | 403 `sem-permissao` | Mostra o estado "sem permissão" da tela (seção 8). Não mostra a permissão técnica ao solicitante. | "Você não tem acesso a esta área. Se precisar, fale com o administrador." |
 | 403 `segregacao-de-funcoes` | Mantém a mesa aberta; mostra o aviso junto do botão Aprovar. | `detail` da API: "Quem editou a última versão não pode aprová-la. Peça a outro revisor ou ao gestor." |
 | 403 `aceite-pendente` | Vai para S07. | "Há uma nova versão dos termos de uso. Leia e aceite para continuar." |
@@ -464,7 +466,7 @@ Implementado uma vez em `web/cliente_api.py` e num componente de mensagem. Todos
 | 422 `tipo-arquivo-nao-permitido` | Remove o arquivo. | "Este tipo de arquivo não é aceito. Use PDF, imagem (PNG/JPG), Word, Excel, CSV, JSON ou áudio." |
 | 422 `texto-longo-para-audio` | Esconde o botão Ouvir dessa mensagem. | "Esta resposta é longa demais para ouvir. Leia o texto ou use o leitor de tela." |
 | 429 | Desabilita a ação até `Retry-After`. | "Muitas tentativas seguidas. Tente de novo em N segundos." |
-| 5xx, sem conexão, timeout | Estado de erro com "Tentar de novo". No chat, oferece abrir solicitação (RNF-QUA-06). | "Não conseguimos falar com o servidor agora. Tente de novo em instantes. Código para suporte: 0b8f3c2e." |
+| 5xx, sem conexão, timeout | Estado de erro com "Tentar de novo". No chat, oferece abrir solicitação (RNF-QUA-06). | "Não conseguimos falar com o servidor agora. Tente de novo em instantes. Código para suporte: 0b8f3c2e. Informe este código em Ajuda." |
 
 ## 8. Estados de cada tela
 
@@ -478,12 +480,12 @@ Padrões visuais (detalhados em [`wireframes.md` §1.4](wireframes.md#14-padrõe
 |---|---|---|---|---|
 | S01 Boas-vindas | Catálogo vazio: "Os serviços estão sendo atualizados. Você ainda pode conversar com o assistente." | Cartões em `st.spinner` "Carregando serviços..." | Falha no `GET /v1/servicos`: mostra o texto fixo da página sem cartões + "Tentar de novo". | Não se aplica (pública). Usuário logado vai para a página inicial. |
 | S02 Criar conta | Formulário em branco com dicas de cada campo. | Botão desabilitado + "Criando sua conta...". | 422 por campo; 5xx genérico. | Não se aplica (pública). Logado: "Você já está conectado." |
-| S03 Confirmar e-mail | Campo de código vazio + contador de reenvio (60 s). | "Conferindo o código...". | 401: "Código incorreto ou vencido. Confira o e-mail ou peça um novo." 429: espera. | Sem `desafio_id` na sessão: volta para S02. |
+| S03 Confirmar e-mail | Campo de código vazio + horário a partir do qual dá para pedir outro código: "Você pode pedir outro código às 14:32." (botão Reenviar sempre ativo). | "Conferindo o código...". | 401: "Código incorreto ou vencido. Confira o e-mail ou peça um novo." 429: espera. | Sem `desafio_id` na sessão: volta para S02. |
 | S04 Entrar | Campos vazios. | "Entrando...". | 401 genérico: "CPF/e-mail ou senha incorretos." 429: bloqueio com tempo. | Não se aplica. |
 | S05 Código 2FA | Campo de código + "Enviamos para m***@exemplo.gov.br". | "Conferindo o código...". | 401: código incorreto; após 5 tentativas: "Peça um novo código." | Sem desafio: volta para S04. |
 | S06 Recuperar senha | Campo de login. | "Enviando código..." / "Salvando nova senha...". | 401 código; 422 senha fraca. | Não se aplica. |
 | S07 Aceite dos termos | Não tem estado vazio (sempre há documento pendente). | "Registrando seu aceite...". | Falha: "Não conseguimos registrar. Tente de novo." | Sem pendência: vai para a página inicial. |
-| S08 Assistente (vazio) | Saudação, pílulas e 3 sugestões de pergunta. Histórico vazio: "Suas conversas vão aparecer aqui." | Histórico com `st.spinner`; envio com mensagem "Pensando..." até o primeiro `delta`. | Lista de conversas falhou: "Não conseguimos carregar suas conversas." + Tentar de novo (o chat novo continua usável). | Sem `chat:usar`: estado padrão sem permissão. |
+| S08 Assistente (vazio) | Saudação, pílulas e 3 sugestões de pergunta. Histórico vazio: "Suas conversas vão aparecer aqui." | Histórico com `st.spinner`; envio com mensagem "Pensando…" até o primeiro `delta`. | Lista de conversas falhou: "Não conseguimos carregar suas conversas." + Tentar de novo (o chat novo continua usável). | Sem `chat:usar`: estado padrão sem permissão. |
 | S09 Resposta | Não se aplica. | Streaming visível; citações aparecem ao final. "Gerando áudio..." no Ouvir. | Evento `erro` ou 5xx no meio: mantém o texto parcial, avisa "A resposta foi interrompida" + Tentar de novo + Abrir solicitação formal. | Conversa de outra pessoa (404): "Conversa não encontrada." + Nova conversa. |
 | S10 Áudio e anexos | Sem áudio gravado: botão "Transcrever" desabilitado. | "Transcrevendo seu áudio..." / "Enviando arquivo (1 de 3)...". | 413, 422 tipo, 429 (10 uploads/h), transcrição falhou: "Não entendemos o áudio. Tente gravar de novo em lugar silencioso ou digite." | Sem `chat:usar`/`solicitacao:propria`: botões não aparecem. |
 | S11 Sem evidência | É o próprio "vazio" do RAG: mensagem "não encontrei" + oferta de solicitação. | — | — | — |
@@ -496,10 +498,11 @@ Padrões visuais (detalhados em [`wireframes.md` §1.4](wireframes.md#14-padrõe
 | S18 Notificações | "Você não tem notificações." Filtro não lidas vazio: "Tudo lido por aqui." | `st.spinner`. | "Não conseguimos carregar as notificações." Sino mostra só o ícone, sem número. | Padrão. |
 | S19 Meus dados | Consentimentos vazios (não deveria ocorrer): "Nenhum aceite registrado." Acessos vazios: "Nenhum acesso registrado." | `st.spinner`; exportação com "Preparando o arquivo...". | 422 (correção), 401 senha incorreta na exclusão, 409 exclusão já pedida: "Seu pedido de exclusão já está em andamento." | Padrão. |
 | S20 Acessibilidade | Não se aplica (valores padrão). | Não se aplica (local). | Não se aplica. | Disponível para todos, inclusive antes do login. |
+| S21 Ajuda | Canais oficiais sem fonte no acervo: "Os canais oficiais aparecem aqui quando estiverem no acervo com fonte." | Envio do relato: "Enviando seu relato…". | Relato vazio: "Conte o que aconteceu para enviar o relato."; envio: padrão da seção 7. Enquanto a L19 estiver aberta, o envio é MOCK e a tela avisa: "Neste momento, o relato fica só neste protótipo de teste." | Não se aplica (pública, todos os perfis, inclusive antes do login). |
 | E01 Aceitar convite | Sem token no link: "Abra esta página pelo link do e-mail de convite." | "Ativando sua conta...". | 404/409: "Este convite não vale mais. Peça um novo ao administrador." 422 senha. | Logado: "Saia da conta atual para aceitar o convite." |
 | E02 Fila | "Nenhuma solicitação na fila. Bom trabalho!" Com filtros: "Nenhum item com estes filtros." + Limpar filtros. | `st.spinner` "Carregando a fila...". | "Não conseguimos carregar a fila." + Tentar de novo. | Sem `fila:ver`: padrão. `auditor`: aviso "Modo leitura" no topo. |
 | E03 Mesa de revisão | Sem fontes: aviso "Esta minuta não tem fontes citadas. Confira antes de decidir." Sem anexos: "Nenhum anexo." | `st.spinner` "Abrindo a solicitação..."; ações com spinner no botão. | 404; 409 concorrência; 403 segregação (seção 7). | Sem `solicitacao:ver_conteudo`: dados mascarados com aviso "Dados mascarados para o seu perfil" e anexos só com metadados. Sem `minuta:*`: barra de ações oculta, aviso "Modo leitura". |
-| E04 Decisões da mesa | Não se aplica (só aparece com a mesa aberta). Situação sem ação possível: "Nada a decidir nesta situação." | Spinner no botão de confirmar do diálogo; o diálogo fica aberto até a resposta. | 403 segregação (texto junto do Aprovar, seção 7); 409 transição (recarrega a mesa); 422 justificativa curta: "Escreva pelo menos 5 caracteres."; motivo do CPF: "Explique o motivo com pelo menos 10 caracteres." | Sem `minuta:aprovar`/`minuta:editar`: botões ocultos e aviso "Modo leitura". Sem `cpf:ver_completo`: botão "Ver CPF completo" oculto. Aprovar desabilitado quando `pode_aprovar = false`, com `motivo_nao_pode_aprovar` em texto. |
+| E04 Decisões da mesa | Não se aplica (só aparece com a mesa aberta). Situação sem ação possível: "Nada a decidir nesta situação." | Spinner no botão de confirmar do diálogo; o diálogo fica aberto até a resposta. | 403 segregação (texto junto do Aprovar, seção 7); 409 transição (recarrega a mesa); 422 justificativa curta: "Escreva pelo menos 5 caracteres."; motivo do CPF: "Explique o motivo com pelo menos 10 caracteres." | Sem `minuta:aprovar`/`minuta:editar`: botões ocultos e aviso "Modo leitura". Sem `cpf:ver_completo`: botão "Ver CPF completo" oculto. Aprovar desabilitado quando `pode_aprovar = false`, com `motivo_nao_pode_aprovar` em texto antes dos botões. |
 | E05 Painel | Período sem dados: cada gráfico mostra "Sem dados neste período." e o KPI mostra "—" com "Sem base de cálculo" quando `valor = null`. | Cada visualização com seu próprio `st.spinner` (o painel carrega em partes). | Erro por visualização: só o bloco afetado mostra erro + Tentar de novo; o resto continua. 422 `fim < inicio`: mensagem no filtro. | Sem `dashboard:ver`: padrão. |
 | E06 Relatório gerencial | "Nenhum relatório gerado ainda. Gere a primeira minuta a partir dos indicadores." + Gerar minuta. | Geração com `st.status` em etapas: "Calculando indicadores" → "Redigindo a minuta" → "Conferindo os números". | 409 em andamento (espera); 5xx/LLM fora: "Não foi possível gerar agora. Tente de novo em alguns minutos." | Sem `relatorio:gerar`: padrão. |
 | E07 Revisão do relatório | Sem alertas: seção oculta. | `st.spinner`. | 409 transição; 409 exportação de não aprovado: "Só relatórios aprovados podem ser exportados." | Sem `relatorio:aprovar`: botões de decisão ocultos. |
@@ -534,10 +537,11 @@ Encontradas ao desenhar as telas contra `contracts/openapi.yaml` v1.0.0. **Nenhu
 | L09 | E10 Administração | Não há listagem nem cancelamento de **convites pendentes**; nem rotas para **tags** e **retenção** (citados em RF23 e na arquitetura §4: "serviços/tags · prazos · retenção"). | Admin não vê convites enviados nem ajusta retenção pela tela. | `GET /v1/admin/convites`, `DELETE /v1/admin/convites/{id}`; decidir se tags e retenção ficam só em `config/dominio/` (somente leitura na tela). |
 | L10 | E09 Auditoria | A arquitetura §4 cita "execuções do agente · chamadas LLM" na auditoria, mas `GET /v1/admin/auditoria` devolve só `EventoAuditoria` genérico; não há rota para `audit.execucao_agente`, `audit.chamada_ferramenta` e `audit.chamada_llm` (modelo, tokens, custo, latência). | O auditor não vê custo e latência por execução (RF12, RNF-QUA-04). | `GET /v1/admin/auditoria/execucoes` e `/execucoes/{id}` (`auditoria:ver`), ou confirmar que esses dados entram como `tipo` em `audit.evento`. |
 | L11 | S16 Linha do tempo | Não está escrito no contrato se `linha_do_tempo` do solicitante inclui eventos internos (`reprovada`, `em_correcao`). | Risco de expor decisão não aprovada (RF06/RF19) se a web esquecer de agrupar. | Documentar em `EventoLinhaTempo` que a API já agrupa ou omite estados internos para o solicitante, ou que a web aplica a tabela da seção 6.1. |
-| L12 | S20 Acessibilidade | Preferências de fonte, contraste e leitura em voz não têm onde ser salvas. | Valem só na sessão atual. | Aceitável na v1 (guardar em `session_state`). Se quiserem persistir, campo em `PreferenciasNotificacao` ou rota própria. |
+| L12 | S20 Acessibilidade | Preferências de fonte, contraste e leitura em voz não têm onde ser salvas. | Valem só neste navegador. | **Pendente na issue #84** (campo em `PreferenciasNotificacao` ou rota própria). Até lá, a web guarda as escolhas em `st.query_params` e avisa: "Esta página guarda suas escolhas só neste navegador até a conta salvar preferências." (wireframes S20). |
 | L13 | S17 Complementar, E04 | `PedidoComplementacao.mensagem_ao_solicitante` não aparece em nenhuma resposta para o solicitante (`SolicitacaoDetalhe` não tem o campo; `EventoLinhaTempo.descricao_publica` não está ligada a ela). | O solicitante não lê a mensagem que a equipe escreveu; só vê as pendências. | Campo opcional `mensagem_complementacao` em `SolicitacaoDetalhe` (só em `aguardando_complementacao`) ou documentar que ela vira `descricao_publica` do evento. |
 | L14 | S18 → E07 | `Notificacao` só tem `protocolo`; `relatorio_pronto_revisao` não traz o id do relatório. | A notificação não abre o relatório certo; até lá, abre a lista E06 (seção 4.5). | Campo opcional `relatorio_id` em `Notificacao` (ou um `destino` genérico com tipo e id). |
 | L15 | S01, S08 | `Servico` não tem descrição curta nem perguntas de exemplo. RF29 pede perguntas de exemplo e a web não pode inventá-las. | Sem sugestões na boas-vindas e no chat vazio; o cartão mostra só `tipo_atendimento`. | Campos opcionais `descricao_curta` e `perguntas_exemplo[]` em `Servico`, vindos do acervo pesquisado (Squad Dados). |
 | L16 | S19 Meus dados | `PATCH /v1/meus-dados` com e-mail novo devolve 202 `DesafioCodigo`, mas não há rota documentada para confirmar o código do novo e-mail (`auth_confirmar_email` é pública e "ativa a conta"). | A tela não sabe qual rota chamar para concluir a troca de e-mail. | Documentar o reuso de `POST /v1/auth/confirmar-email` ou criar `POST /v1/meus-dados/email/confirmacao` (`conta:propria`). |
 | L17 | E04 Pedir complementação | `Pendencia.codigo` é texto livre, sem lista; não está dito quem define `Pendencia.prazo` (atendente ou domínio, a partir de `prazo_complementacao_dias`). | O atendente não sabe que código usar; risco de prazo digitado sem fonte (RN02). | Catálogo de códigos de pendência em `config/dominio/` exposto pela API; documentar que o prazo é calculado pelo domínio. |
 | L18 | E09 Auditoria | O filtro `tipo` de `GET /v1/admin/auditoria` é texto livre, sem lista dos tipos de evento. | O auditor precisa lembrar os nomes técnicos (contra "reconhecer em vez de lembrar"). | Enum `TipoEventoAuditoria` no contrato ou `GET /v1/admin/auditoria/tipos` (`auditoria:ver`). |
+| L19 | S21 Ajuda | Não há rota para receber o relato de problema de acessibilidade (texto livre + código para suporte + página de origem). | O formulário da S21 fica em MOCK; os relatos não chegam à equipe. | `POST /v1/relatos/acessibilidade` (`publico`, com limite de taxa), corpo `texto` (≤ 2000, mascarado antes de gravar), `codigo_suporte` opcional, `pagina` e `correlation_id`; resposta 202. Guardar sem dado pessoal (RNF-LGPD-03). |
