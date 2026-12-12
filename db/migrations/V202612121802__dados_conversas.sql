@@ -31,6 +31,7 @@ CREATE TABLE app.mensagem (
     papel                   text NOT NULL CHECK (papel IN ('usuario', 'assistente')),
     conteudo                text NOT NULL,
     tags                    text[] NOT NULL DEFAULT '{}' CHECK (tags <@ ARRAY['GERAL', 'SEP01', 'SEP02', 'SEP03', 'SEP04', 'SEP05', 'SEP06', 'SEP07', 'SEP08', 'SEP09', 'SEP10']::text[]),
+    ordem                   bigint GENERATED ALWAYS AS IDENTITY,
     teve_evidencia          boolean,
     oferta_solicitacao      boolean NOT NULL DEFAULT false,
     bloqueada_por_guardrail boolean NOT NULL DEFAULT false,
@@ -42,11 +43,12 @@ COMMENT ON COLUMN app.mensagem.conversa_id IS 'Conversa';
 COMMENT ON COLUMN app.mensagem.papel IS 'Quem escreveu';
 COMMENT ON COLUMN app.mensagem.conteudo IS 'Texto da mensagem. Pode conter dado pessoal digitado pelo usuário';
 COMMENT ON COLUMN app.mensagem.tags IS 'Serviços da pergunta';
+COMMENT ON COLUMN app.mensagem.ordem IS 'Ordem de gravação. Use para ordenar: criado_em repete dentro da mesma transação';
 COMMENT ON COLUMN app.mensagem.teve_evidencia IS 'Se a resposta teve fonte no acervo. Nulo nas mensagens do usuário';
 COMMENT ON COLUMN app.mensagem.oferta_solicitacao IS 'Se a resposta ofereceu abrir solicitação';
 COMMENT ON COLUMN app.mensagem.bloqueada_por_guardrail IS 'Se um guardrail bloqueou a resposta';
 COMMENT ON COLUMN app.mensagem.criado_em IS 'Envio';
-CREATE INDEX ix_mensagem_conversa ON app.mensagem (conversa_id, criado_em);
+CREATE INDEX ix_mensagem_conversa ON app.mensagem (conversa_id, ordem);
 
 CREATE TABLE app.citacao (
     id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import json
 import os
 import re
 import sys
@@ -102,11 +103,39 @@ def _transicoes_do_documento() -> set[tuple[str, str]]:
     return set(re.findall(r"^\s+(\w+) --> (\w+):", diagrama, re.M))
 
 
-def _evento(c: psycopg.Connection, **dados: object) -> None:
+def _evento(c: psycopg.Connection, **trocas: object) -> None:
+    """Grava o próximo evento como o domínio fará: trava, lê o último, calcula o hash e insere.
+
+    ``trocas`` altera colunas depois do cálculo, para simular eventos inconsistentes.
+    """
+    c.execute("SELECT pg_advisory_xact_lock(7300000002)")
+    ultimo = c.execute("SELECT sequencia, hash FROM audit.evento ORDER BY sequencia DESC LIMIT 1").fetchone()
+    sequencia, anterior = (ultimo[0] + 1, ultimo[1]) if ultimo else (1, "0" * 64)
+    conteudo = {
+        "sequencia": sequencia,
+        "tipo": "solicitacao.transicao",
+        "entidade": "solicitacao",
+        "entidade_id": str(uuid.uuid4()),
+        "ator_id": None,
+        "ator_papel": "sistema",
+        "dados": {"para": "em_correcao", "motivo": "correção", "automatica": True},
+        "correlation_id": None,
+        "ocorrido_em": "2026-12-12T22:00:00.123456+00:00",
+    }
+    canonico = json.dumps(conteudo, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    linha = {
+        **conteudo,
+        "dados": Jsonb(conteudo["dados"]),
+        "canonico": canonico,
+        "hash_anterior": anterior,
+        "hash": hashlib.sha256((anterior + canonico).encode()).hexdigest(),
+        **trocas,
+    }
     c.execute(
-        "INSERT INTO audit.evento (tipo, entidade, ator_papel, dados) "
-        "VALUES ('teste', 'teste', 'sistema', %s)",
-        (Jsonb(dados),),
+        sql.SQL("INSERT INTO audit.evento ({}) VALUES ({})").format(
+            sql.SQL(", ").join(map(sql.Identifier, linha)), sql.SQL(", ").join(sql.Placeholder() * len(linha))
+        ),
+        list(linha.values()),
     )
 
 
@@ -354,7 +383,8 @@ def test_usuario_ativo_completo_e_anonimizado_vazio(conn: psycopg.Connection) ->
     with pytest.raises(errors.CheckViolation), conn.transaction():
         conn.execute("UPDATE app.usuario SET status = 'ativo' WHERE id = %s", (usuario,))
     conn.execute(
-        "UPDATE app.usuario SET status = 'ativo', email_hmac = 'h', senha_hash = 's' WHERE id = %s",
+        "UPDATE app.usuario SET status = 'ativo', email_hmac = 'h', email_cifrado = 'c', senha_hash = 's' "
+        "WHERE id = %s",
         (usuario,),
     )
     with pytest.raises(errors.CheckViolation):
@@ -376,6 +406,70 @@ def test_arquivo_original_e_conferido_e_imutavel(conn: psycopg.Connection) -> No
         conn.execute("UPDATE bronze.arquivo SET mime = 'application/pdf'")
 
 
+def test_historico_so_permite_anonimizar_o_motivo(conn: psycopg.Connection) -> None:
+    id_, _ = _solicitacao(conn)
+    conn.execute(
+        "INSERT INTO app.historico_situacao (solicitacao_id, para, ator_papel, motivo) "
+        "VALUES (%s, 'recebida', 'solicitante', 'texto')",
+        (id_,),
+    )
+    conn.execute("UPDATE app.historico_situacao SET motivo = '[removido]' WHERE solicitacao_id = %s", (id_,))
+    for comando in (
+        "UPDATE app.historico_situacao SET ocorrido_em = now() WHERE solicitacao_id = %s",
+        "DELETE FROM app.historico_situacao WHERE solicitacao_id = %s",
+    ):
+        with pytest.raises(errors.InsufficientPrivilege), conn.transaction():
+            conn.execute(comando, (id_,))
+
+
+def test_aviso_repetido_so_e_barrado_para_o_mesmo_usuario(conn: psycopg.Connection) -> None:
+    comando = (
+        "INSERT INTO app.notificacao (usuario_id, tipo, titulo, chave_unica) "
+        "VALUES (%s, 'minuta_sla_d2', 'Prazo', 'minuta_sla_d2:SEPLAG-2026-000001:2026-12-12')"
+    )
+    revisor, gestor = _usuario(conn), _usuario(conn)
+    conn.execute(comando, (revisor,))
+    conn.execute(comando, (gestor,))
+    with pytest.raises(errors.UniqueViolation):
+        conn.execute(comando, (revisor,))
+
+
+def test_mensagens_da_mesma_transacao_mantem_a_ordem(conn: psycopg.Connection) -> None:
+    conversa = conn.execute(
+        "INSERT INTO app.conversa (usuario_id) VALUES (%s) RETURNING id", (_usuario(conn),)
+    ).fetchone()[0]
+    textos = [f"mensagem {n}" for n in range(5)]
+    for texto in textos:
+        conn.execute(
+            "INSERT INTO app.mensagem (conversa_id, papel, conteudo) VALUES (%s, 'usuario', %s)",
+            (conversa, texto),
+        )
+    consulta = "SELECT conteudo FROM app.mensagem WHERE conversa_id = %s ORDER BY ordem"
+    assert [r[0] for r in conn.execute(consulta, (conversa,))] == textos
+
+
+def test_refresh_e_codigo_so_podem_ser_consumidos_uma_vez(conn: psycopg.Connection) -> None:
+    usuario = _usuario(conn)
+    sessao = conn.execute(
+        "INSERT INTO app.sessao (usuario_id) VALUES (%s) RETURNING id", (usuario,)
+    ).fetchone()[0]
+    conn.execute(
+        "INSERT INTO app.refresh_token (hash, sessao_id, expira_em) "
+        "VALUES ('h', %s, now() + interval '7 days')",
+        (sessao,),
+    )
+    conn.execute(
+        "INSERT INTO app.otp (usuario_id, finalidade, codigo_hmac, expira_em) "
+        "VALUES (%s, 'recuperacao_senha', 'h', now() + interval '10 minutes')",
+        (usuario,),
+    )
+    for comando in (
+        "UPDATE app.refresh_token SET usado_em = now() WHERE hash = 'h' AND usado_em IS NULL",
+        "UPDATE app.otp SET usado_em = now() WHERE codigo_hmac = 'h' AND usado_em IS NULL",
+    ):
+        assert [conn.execute(comando).rowcount for _ in range(2)] == [1, 0]
+
+
 # ---------------------------------------------------------------- auditoria
 
 
@@ -391,8 +485,8 @@ def test_auditoria_so_aceita_insercao(conn: psycopg.Connection, comando: str) ->
 
 def test_cadeia_de_hash_integra_em_qualquer_fuso(conn: psycopg.Connection) -> None:
     conn.execute("SET LOCAL TimeZone = 'America/Cuiaba'")
-    for n in range(3):
-        _evento(conn, n=n)
+    for _ in range(3):
+        _evento(conn)
     conn.execute("SET LOCAL TimeZone = 'Asia/Tokyo'")
     assert conn.execute("SELECT audit.verificar_cadeia()").fetchone()[0] is None
     cadeia = conn.execute("SELECT hash_anterior, hash FROM audit.evento ORDER BY sequencia").fetchall()
@@ -403,23 +497,43 @@ def test_cadeia_de_hash_integra_em_qualquer_fuso(conn: psycopg.Connection) -> No
     "adulteracao",
     [
         """UPDATE audit.evento SET dados = '{"n": 99}' WHERE sequencia = %s""",
+        "UPDATE audit.evento SET ocorrido_em = now() WHERE sequencia = %s",
+        "UPDATE audit.evento SET canonico = replace(canonico, 'sistema', 'revisor') WHERE sequencia = %s",
         "DELETE FROM audit.evento WHERE sequencia = %s",
     ],
 )
 def test_adulteracao_e_detectada(conn: psycopg.Connection, adulteracao: str) -> None:
-    for n in range(3):
-        _evento(conn, n=n)
+    for _ in range(3):
+        _evento(conn)
     ultima = conn.execute("SELECT max(sequencia) FROM audit.evento").fetchone()[0]
     conn.execute("SET LOCAL session_replication_role = replica")  # simula quem contorna os triggers
     conn.execute(adulteracao, (ultima - 1,))
     assert conn.execute("SELECT audit.verificar_cadeia()").fetchone()[0] in (ultima - 1, ultima)
 
 
+@pytest.mark.parametrize(
+    ("trocas", "mensagem"),
+    [
+        ({"sequencia": 999}, "não continua"),
+        ({"hash_anterior": "f" * 64}, "não continua"),
+        ({"hash": "f" * 64}, "não confere"),
+        ({"tipo": "outro"}, "não confere"),
+        ({"dados": Jsonb({})}, "não confere"),
+        ({"ocorrido_em": "2020-01-01T00:00Z"}, "não confere"),
+    ],
+)
+def test_evento_inconsistente_e_recusado(conn: psycopg.Connection, trocas: dict, mensagem: str) -> None:
+    _evento(conn)
+    with pytest.raises(errors.IntegrityConstraintViolation, match=mensagem):
+        _evento(conn, **trocas)
+
+
 def test_cadeia_integra_com_gravacoes_simultaneas(url_banco: str) -> None:
     def gravar() -> None:
         with psycopg.connect(url_banco, autocommit=True) as c:
-            for n in range(10):
-                _evento(c, n=n)
+            for _ in range(10):
+                with c.transaction():
+                    _evento(c)
 
     tarefas = [threading.Thread(target=gravar) for _ in range(4)]
     for t in tarefas:

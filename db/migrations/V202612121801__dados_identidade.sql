@@ -17,7 +17,7 @@ CREATE TABLE app.usuario (
     anonimizado_em   timestamptz,
     criado_em        timestamptz NOT NULL DEFAULT now(),
     atualizado_em    timestamptz NOT NULL DEFAULT now(),
-    CONSTRAINT ck_usuario_ativo_completo CHECK (status <> 'ativo' OR (email_hmac IS NOT NULL AND senha_hash IS NOT NULL)),
+    CONSTRAINT ck_usuario_ativo_completo CHECK (status <> 'ativo' OR num_nulls(email_cifrado, email_hmac, senha_hash) = 0),
     CONSTRAINT ck_usuario_anonimizado CHECK (anonimizado_em IS NULL OR num_nonnulls(nome_cifrado, cpf_cifrado, cpf_hmac,
         email_cifrado, email_hmac, telefone_cifrado, senha_hash) = 0)
 );
@@ -72,51 +72,71 @@ COMMENT ON COLUMN app.usuario_papel.atribuido_por IS 'Quem atribuiu. Nulo quando
 COMMENT ON COLUMN app.usuario_papel.atribuido_em IS 'Quando foi atribuído';
 
 CREATE TABLE app.sessao (
-    id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    usuario_id     uuid NOT NULL REFERENCES app.usuario ON DELETE CASCADE,
-    familia_id     uuid NOT NULL,
-    refresh_hash   text NOT NULL UNIQUE,
-    criado_em      timestamptz NOT NULL DEFAULT now(),
-    expira_em      timestamptz NOT NULL,
-    rotacionado_em timestamptz,
-    revogado_em    timestamptz,
-    CHECK (expira_em > criado_em)
+    id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    usuario_id  uuid NOT NULL REFERENCES app.usuario ON DELETE CASCADE,
+    criado_em   timestamptz NOT NULL DEFAULT now(),
+    revogado_em timestamptz
 );
-COMMENT ON TABLE app.sessao IS 'Refresh tokens. Cada rotação cria uma linha com a mesma família';
-COMMENT ON COLUMN app.sessao.id IS 'Identificador do token';
+COMMENT ON TABLE app.sessao IS 'Sessões de login. O id vai no claim sid do token de acesso';
+COMMENT ON COLUMN app.sessao.id IS 'Identificador da sessão';
 COMMENT ON COLUMN app.sessao.usuario_id IS 'Dono da sessão';
-COMMENT ON COLUMN app.sessao.familia_id IS 'Sessão de login. Reuso de token já rotacionado revoga a família inteira';
-COMMENT ON COLUMN app.sessao.refresh_hash IS 'Hash do refresh token. O token nunca é gravado';
-COMMENT ON COLUMN app.sessao.criado_em IS 'Emissão';
-COMMENT ON COLUMN app.sessao.expira_em IS 'Validade (7 dias)';
-COMMENT ON COLUMN app.sessao.rotacionado_em IS 'Quando foi trocado por um novo token';
-COMMENT ON COLUMN app.sessao.revogado_em IS 'Quando foi revogado (logout, troca de senha ou reuso)';
+COMMENT ON COLUMN app.sessao.criado_em IS 'Login';
+COMMENT ON COLUMN app.sessao.revogado_em IS 'Quando foi revogada (logout, troca de senha ou reuso de refresh token)';
 CREATE INDEX ix_sessao_usuario ON app.sessao (usuario_id);
-CREATE INDEX ix_sessao_familia ON app.sessao (familia_id);
 
-CREATE TABLE app.codigo_verificacao (
-    id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    usuario_id            uuid NOT NULL REFERENCES app.usuario ON DELETE CASCADE,
-    finalidade            text NOT NULL CHECK (finalidade IN ('confirmar_email', 'login', 'recuperar_senha')),
-    codigo_hmac           text NOT NULL,
-    tentativas            smallint NOT NULL DEFAULT 0 CHECK (tentativas BETWEEN 0 AND 5),
-    criado_em             timestamptz NOT NULL DEFAULT now(),
-    expira_em             timestamptz NOT NULL,
-    reenvio_disponivel_em timestamptz NOT NULL,
-    usado_em              timestamptz,
+CREATE TABLE app.refresh_token (
+    hash      text PRIMARY KEY,
+    sessao_id uuid NOT NULL REFERENCES app.sessao ON DELETE CASCADE,
+    criado_em timestamptz NOT NULL DEFAULT now(),
+    expira_em timestamptz NOT NULL,
+    usado_em  timestamptz,
     CHECK (expira_em > criado_em)
 );
-COMMENT ON TABLE app.codigo_verificacao IS 'Códigos de 6 dígitos enviados por e-mail (RF14, RF15)';
-COMMENT ON COLUMN app.codigo_verificacao.id IS 'desafio_id da API';
-COMMENT ON COLUMN app.codigo_verificacao.usuario_id IS 'Destinatário';
-COMMENT ON COLUMN app.codigo_verificacao.finalidade IS 'Para que serve o código';
-COMMENT ON COLUMN app.codigo_verificacao.codigo_hmac IS 'HMAC do código. O código nunca é gravado';
-COMMENT ON COLUMN app.codigo_verificacao.tentativas IS 'Tentativas erradas (máximo 5)';
-COMMENT ON COLUMN app.codigo_verificacao.criado_em IS 'Emissão';
-COMMENT ON COLUMN app.codigo_verificacao.expira_em IS 'Validade (10 minutos)';
-COMMENT ON COLUMN app.codigo_verificacao.reenvio_disponivel_em IS 'A partir de quando pode ser reenviado (60 s)';
-COMMENT ON COLUMN app.codigo_verificacao.usado_em IS 'Uso único: quando foi aceito';
-CREATE INDEX ix_codigo_verificacao_usuario ON app.codigo_verificacao (usuario_id, finalidade, criado_em DESC);
+COMMENT ON TABLE app.refresh_token IS 'Refresh tokens de cada sessão. Cada uso gera outro (rotação)';
+COMMENT ON COLUMN app.refresh_token.hash IS 'SHA-256 do token. O token nunca é gravado';
+COMMENT ON COLUMN app.refresh_token.sessao_id IS 'Sessão. Reuso de token já usado revoga a sessão inteira';
+COMMENT ON COLUMN app.refresh_token.criado_em IS 'Emissão';
+COMMENT ON COLUMN app.refresh_token.expira_em IS 'Validade (7 dias)';
+COMMENT ON COLUMN app.refresh_token.usado_em IS 'Quando foi trocado por outro. Consumo: UPDATE ... WHERE usado_em IS NULL';
+CREATE INDEX ix_refresh_token_sessao ON app.refresh_token (sessao_id);
+
+CREATE TABLE app.otp (
+    id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    usuario_id  uuid NOT NULL REFERENCES app.usuario ON DELETE CASCADE,
+    finalidade  text NOT NULL CHECK (finalidade IN ('confirmar_email', '2fa', 'recuperacao_senha')),
+    codigo_hmac text NOT NULL,
+    tentativas  integer NOT NULL DEFAULT 0 CHECK (tentativas >= 0),
+    reenvios    integer NOT NULL DEFAULT 0 CHECK (reenvios >= 0),
+    criado_em   timestamptz NOT NULL DEFAULT now(),
+    enviado_em  timestamptz,
+    expira_em   timestamptz NOT NULL,
+    usado_em    timestamptz,
+    CHECK (expira_em > criado_em)
+);
+COMMENT ON TABLE app.otp IS 'Desafios de código de 6 dígitos por e-mail (RF14, RF15, RNF-SEG-03)';
+COMMENT ON COLUMN app.otp.id IS 'desafio_id da API';
+COMMENT ON COLUMN app.otp.usuario_id IS 'Destinatário';
+COMMENT ON COLUMN app.otp.finalidade IS 'Para que serve o código';
+COMMENT ON COLUMN app.otp.codigo_hmac IS 'HMAC do código. O código nunca é gravado';
+COMMENT ON COLUMN app.otp.tentativas IS 'Tentativas erradas do código atual. O limite de 5 é do domínio';
+COMMENT ON COLUMN app.otp.reenvios IS 'Reenvios do desafio. O limite de 5 é do domínio';
+COMMENT ON COLUMN app.otp.criado_em IS 'Criação do desafio';
+COMMENT ON COLUMN app.otp.enviado_em IS 'Último envio. Novo envio só depois de 60 s';
+COMMENT ON COLUMN app.otp.expira_em IS 'Validade do código atual (10 minutos)';
+COMMENT ON COLUMN app.otp.usado_em IS 'Uso único. Consumo: UPDATE ... WHERE usado_em IS NULL';
+CREATE INDEX ix_otp_usuario ON app.otp (usuario_id);
+
+CREATE TABLE app.limite_requisicao (
+    chave         text NOT NULL,
+    janela_inicio timestamptz NOT NULL,
+    contagem      integer NOT NULL DEFAULT 1 CHECK (contagem >= 1),
+    PRIMARY KEY (chave, janela_inicio)
+);
+COMMENT ON TABLE app.limite_requisicao IS 'Contadores de limite de requisições por janela de tempo (RNF-SEG-06)';
+COMMENT ON COLUMN app.limite_requisicao.chave IS 'Operação e origem (ex.: login:hash). Sem IP, CPF ou e-mail em claro';
+COMMENT ON COLUMN app.limite_requisicao.janela_inicio IS 'Início da janela';
+COMMENT ON COLUMN app.limite_requisicao.contagem IS 'Requisições na janela. Some com INSERT ... ON CONFLICT DO UPDATE';
+CREATE INDEX ix_limite_requisicao_janela ON app.limite_requisicao (janela_inicio);
 
 CREATE TABLE app.consentimento (
     id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),

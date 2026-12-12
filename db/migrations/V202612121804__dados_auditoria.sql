@@ -9,12 +9,13 @@ CREATE TABLE audit.evento (
     ator_papel     text NOT NULL,
     dados          jsonb NOT NULL DEFAULT '{}',
     correlation_id text,
-    ocorrido_em    timestamptz NOT NULL DEFAULT now(),
-    hash_anterior  text,
+    ocorrido_em    timestamptz NOT NULL,
+    canonico       text NOT NULL,
+    hash_anterior  text NOT NULL UNIQUE,
     hash           text NOT NULL UNIQUE
 );
 COMMENT ON TABLE audit.evento IS 'Eventos de auditoria. Só aceita INSERT; cada linha guarda o hash da anterior';
-COMMENT ON COLUMN audit.evento.sequencia IS 'Ordem na cadeia, sem lacunas. Definida por trigger';
+COMMENT ON COLUMN audit.evento.sequencia IS 'Posição na cadeia, a partir de 1 e sem lacunas';
 COMMENT ON COLUMN audit.evento.tipo IS 'Tipo do evento (ex.: revisao.decisao)';
 COMMENT ON COLUMN audit.evento.entidade IS 'Tipo do alvo (ex.: solicitacao)';
 COMMENT ON COLUMN audit.evento.entidade_id IS 'Identificador do alvo';
@@ -23,50 +24,61 @@ COMMENT ON COLUMN audit.evento.ator_papel IS 'Papel exercido, ou sistema';
 COMMENT ON COLUMN audit.evento.dados IS 'Detalhes, sem dado pessoal em claro';
 COMMENT ON COLUMN audit.evento.correlation_id IS 'Liga o evento aos logs da requisição';
 COMMENT ON COLUMN audit.evento.ocorrido_em IS 'Quando ocorreu';
-COMMENT ON COLUMN audit.evento.hash_anterior IS 'Hash do evento anterior. Nulo no primeiro. Definido por trigger';
-COMMENT ON COLUMN audit.evento.hash IS 'sha256(hash_anterior + conteúdo). Definido por trigger';
+COMMENT ON COLUMN audit.evento.canonico IS 'JSON canônico do evento, exatamente como entrou no hash (seplag_ia.dominio.auditoria)';
+COMMENT ON COLUMN audit.evento.hash_anterior IS 'Hash do evento anterior. 64 zeros no primeiro';
+COMMENT ON COLUMN audit.evento.hash IS 'SHA-256 de hash_anterior + canonico';
 
-CREATE FUNCTION audit.calcular_hash(e audit.evento) RETURNS text
-LANGUAGE sql IMMUTABLE AS $$
-    -- ocorrido_em vira número para o hash não depender do fuso da sessão.
-    SELECT encode(sha256(convert_to(coalesce(e.hash_anterior, '') || jsonb_build_array(
-        e.sequencia, e.tipo, e.entidade, e.entidade_id, e.ator_id, e.ator_papel, e.dados,
-        e.correlation_id, extract(epoch FROM e.ocorrido_em))::text, 'UTF8')), 'hex');
+CREATE FUNCTION audit.evento_integro(e audit.evento) RETURNS boolean
+LANGUAGE sql STABLE AS $$
+    SELECT e.hash = encode(sha256(convert_to(e.hash_anterior || e.canonico, 'UTF8')), 'hex')
+        AND (c.j - 'ocorrido_em') = jsonb_build_object(
+            'sequencia', e.sequencia, 'tipo', e.tipo, 'entidade', e.entidade, 'entidade_id', e.entidade_id,
+            'ator_id', e.ator_id, 'ator_papel', e.ator_papel, 'dados', e.dados,
+            'correlation_id', e.correlation_id)
+        AND (c.j ->> 'ocorrido_em')::timestamptz IS NOT DISTINCT FROM e.ocorrido_em
+    FROM (SELECT e.canonico::jsonb AS j) c;
 $$;
-COMMENT ON FUNCTION audit.calcular_hash(audit.evento) IS 'Hash de um evento a partir do conteúdo e do hash anterior';
+COMMENT ON FUNCTION audit.evento_integro(audit.evento) IS
+    'Se o hash confere com o JSON canônico e o JSON canônico confere com as colunas';
 
-CREATE FUNCTION audit.encadear_evento() RETURNS trigger
+CREATE FUNCTION audit.conferir_evento() RETURNS trigger
 LANGUAGE plpgsql AS $$
 DECLARE
     anterior record;
 BEGIN
-    -- Uma gravação por vez: sem a trava, dois eventos poderiam apontar para o mesmo anterior.
-    PERFORM pg_advisory_xact_lock(hashtext('audit.evento'));
+    -- Mesma chave que a aplicação trava antes de ler o último evento (docs/dados/modelo-operacional.md).
+    PERFORM pg_advisory_xact_lock(7300000002);
     SELECT sequencia, hash INTO anterior FROM audit.evento ORDER BY sequencia DESC LIMIT 1;
-    NEW.sequencia := coalesce(anterior.sequencia, 0) + 1;
-    NEW.hash_anterior := anterior.hash;
-    NEW.hash := audit.calcular_hash(NEW);
+    IF NEW.sequencia <> coalesce(anterior.sequencia, 0) + 1
+        OR NEW.hash_anterior <> coalesce(anterior.hash, repeat('0', 64)) THEN
+        RAISE EXCEPTION 'o evento de auditoria não continua a cadeia atual'
+            USING ERRCODE = 'integrity_constraint_violation';
+    END IF;
+    IF audit.evento_integro(NEW) IS NOT TRUE THEN
+        RAISE EXCEPTION 'o hash ou o JSON canônico não confere com o evento de auditoria'
+            USING ERRCODE = 'integrity_constraint_violation';
+    END IF;
     RETURN NEW;
 END
 $$;
-COMMENT ON FUNCTION audit.encadear_evento() IS 'Trigger: define sequencia, hash_anterior e hash';
+COMMENT ON FUNCTION audit.conferir_evento() IS 'Trigger: recusa evento que não continua a cadeia ou com hash errado';
 
 CREATE FUNCTION audit.verificar_cadeia() RETURNS bigint
 LANGUAGE sql STABLE AS $$
     SELECT min(sequencia) FROM (
         SELECT e.sequencia,
-               e.hash = audit.calcular_hash(e)
-               AND e.hash_anterior IS NOT DISTINCT FROM lag(e.hash) OVER w
+               audit.evento_integro(e)
+               AND e.hash_anterior = coalesce(lag(e.hash) OVER w, repeat('0', 64))
                AND e.sequencia = coalesce(lag(e.sequencia) OVER w, 0) + 1 AS integro
         FROM audit.evento e
         WINDOW w AS (ORDER BY e.sequencia)
-    ) c WHERE NOT c.integro;
+    ) c WHERE c.integro IS NOT TRUE;
 $$;
 COMMENT ON FUNCTION audit.verificar_cadeia() IS
     'Primeira sequência adulterada, ou nulo se a cadeia está íntegra. Não detecta a remoção dos últimos eventos';
 
-CREATE TRIGGER tg_encadear BEFORE INSERT ON audit.evento
-    FOR EACH ROW EXECUTE FUNCTION audit.encadear_evento();
+CREATE TRIGGER tg_conferir BEFORE INSERT ON audit.evento
+    FOR EACH ROW EXECUTE FUNCTION audit.conferir_evento();
 CREATE TRIGGER tg_append_only BEFORE UPDATE OR DELETE OR TRUNCATE ON audit.evento
     FOR EACH STATEMENT EXECUTE FUNCTION audit.bloquear_alteracao();
 REVOKE UPDATE, DELETE, TRUNCATE ON audit.evento FROM PUBLIC;

@@ -75,7 +75,7 @@ COMMENT ON COLUMN app.solicitacao.protocolo IS 'Protocolo SEPLAG-AAAA-NNNNNN, ge
 COMMENT ON COLUMN app.solicitacao.usuario_id IS 'Solicitante';
 COMMENT ON COLUMN app.solicitacao.servico_codigo IS 'Serviço pedido';
 COMMENT ON COLUMN app.solicitacao.descricao IS 'Pedido do solicitante. Pode conter dado pessoal';
-COMMENT ON COLUMN app.solicitacao.campos IS 'Campos específicos do serviço';
+COMMENT ON COLUMN app.solicitacao.campos IS 'Campos específicos do serviço. Pode conter dado pessoal';
 COMMENT ON COLUMN app.solicitacao.pendencias IS 'O que falta o solicitante enviar';
 COMMENT ON COLUMN app.solicitacao.situacao IS 'Situação atual. Mudança conferida por trigger';
 COMMENT ON COLUMN app.solicitacao.prazo IS 'Prazo de complementação do solicitante (America/Cuiaba)';
@@ -131,8 +131,7 @@ CREATE TRIGGER tg_atualizado_em BEFORE UPDATE ON app.solicitacao
     FOR EACH ROW EXECUTE FUNCTION app.definir_atualizado_em();
 CREATE INDEX ix_solicitacao_usuario ON app.solicitacao (usuario_id, criado_em DESC);
 CREATE INDEX ix_solicitacao_fila ON app.solicitacao (situacao, prazo_sla);
-CREATE INDEX ix_solicitacao_descricao_trgm ON app.solicitacao USING gin (descricao gin_trgm_ops);
-COMMENT ON INDEX app.ix_solicitacao_descricao_trgm IS 'Detecção de duplicidade por similaridade (RN05)';
+CREATE INDEX ix_solicitacao_conversa ON app.solicitacao (conversa_id);
 
 CREATE TABLE app.historico_situacao (
     id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -160,6 +159,10 @@ COMMENT ON COLUMN app.historico_situacao.automatica IS 'Se foi feita pelo sistem
 COMMENT ON COLUMN app.historico_situacao.correlation_id IS 'Liga o registro aos logs da requisição';
 COMMENT ON COLUMN app.historico_situacao.ocorrido_em IS 'Quando ocorreu';
 CREATE INDEX ix_historico_solicitacao ON app.historico_situacao (solicitacao_id, id);
+-- Só o motivo pode mudar, para a anonimização (LGPD).
+CREATE TRIGGER tg_imutavel BEFORE DELETE OR UPDATE OF solicitacao_id, de, para, ator_id, ator_papel, automatica,
+    correlation_id, ocorrido_em ON app.historico_situacao
+    FOR EACH ROW EXECUTE FUNCTION audit.bloquear_alteracao();
 
 CREATE TABLE bronze.arquivo (
     id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -224,6 +227,7 @@ COMMENT ON COLUMN app.anexo.criado_em IS 'Envio';
 CREATE INDEX ix_anexo_solicitacao ON app.anexo (solicitacao_id);
 CREATE INDEX ix_anexo_usuario ON app.anexo (usuario_id);
 CREATE INDEX ix_anexo_arquivo ON app.anexo (arquivo_id);
+CREATE INDEX ix_anexo_mensagem ON app.anexo (mensagem_id);
 
 CREATE TABLE app.dicionario_resposta (
     id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -243,9 +247,9 @@ COMMENT ON TABLE app.dicionario_resposta IS 'Versões do DicionarioResposta de c
 COMMENT ON COLUMN app.dicionario_resposta.id IS 'Identificador da versão';
 COMMENT ON COLUMN app.dicionario_resposta.solicitacao_id IS 'Solicitação';
 COMMENT ON COLUMN app.dicionario_resposta.versao IS 'Número da versão. Toda edição cria outra';
-COMMENT ON COLUMN app.dicionario_resposta.conteudo IS 'Dicionário conforme contracts/schemas/dicionario_resposta.v1.json';
+COMMENT ON COLUMN app.dicionario_resposta.conteudo IS 'Dicionário conforme contracts/schemas/dicionario_resposta.v1.json. CPF, e-mail e telefone só mascarados';
 COMMENT ON COLUMN app.dicionario_resposta.origem IS 'Quem produziu a versão';
-COMMENT ON COLUMN app.dicionario_resposta.editado_por IS 'Último editor, para a segregação de funções (RN10). Também preenchido quando a IA gera com orientação humana';
+COMMENT ON COLUMN app.dicionario_resposta.editado_por IS 'Último editor, para a segregação de funções (RN10). Versão da IA com orientação: quem orientou. Sem orientação: copie da versão anterior';
 COMMENT ON COLUMN app.dicionario_resposta.situacao IS 'Situação registrada para a versão';
 COMMENT ON COLUMN app.dicionario_resposta.publicado_em IS 'Quando foi publicada ao solicitante. Só a versão aprovada';
 COMMENT ON COLUMN app.dicionario_resposta.criado_em IS 'Criação da versão';
@@ -339,9 +343,10 @@ CREATE TABLE app.notificacao (
     email_tentativas smallint NOT NULL DEFAULT 0 CHECK (email_tentativas >= 0),
     email_enviado_em timestamptz,
     email_erro       text,
-    chave_unica      text UNIQUE,
+    chave_unica      text,
     lida_em          timestamptz,
     criado_em        timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (usuario_id, chave_unica),
     CONSTRAINT ck_notificacao_tipo CHECK (tipo IN (
         'codigo_2fa',
         'solicitacao_recebida',
@@ -365,7 +370,7 @@ COMMENT ON COLUMN app.notificacao.email_status IS 'Envio por e-mail. nao_enviar 
 COMMENT ON COLUMN app.notificacao.email_tentativas IS 'Tentativas de envio';
 COMMENT ON COLUMN app.notificacao.email_enviado_em IS 'Envio concluído';
 COMMENT ON COLUMN app.notificacao.email_erro IS 'Último erro, sem dado pessoal';
-COMMENT ON COLUMN app.notificacao.chave_unica IS 'Evita aviso repetido (ex.: minuta_sla_d2:protocolo:data)';
+COMMENT ON COLUMN app.notificacao.chave_unica IS 'Evita aviso repetido ao mesmo usuário (ex.: minuta_sla_d2:protocolo:data)';
 COMMENT ON COLUMN app.notificacao.lida_em IS 'Quando foi lida na aplicação';
 COMMENT ON COLUMN app.notificacao.criado_em IS 'Criação';
 CREATE INDEX ix_notificacao_usuario ON app.notificacao (usuario_id, criado_em DESC);
