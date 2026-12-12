@@ -344,9 +344,9 @@ def test_commit_depois_de_encerrada_e_erro() -> None:
 # ------------------------------------------------------------------ concorrência
 
 
-def test_versao_esperada_desatualizada_e_conflito() -> None:
+def test_versao_esperada_desatualizada_e_transicao_invalida() -> None:
     arm, maquina, sid, _ = montar(S.RECEBIDA)
-    with pytest.raises(Conflito) as erro:
+    with pytest.raises(TransicaoInvalida) as erro:
         maquina.transicionar(sid, S.RECEBIDA, S.EM_PROCESSAMENTO, Ator.sistema(), versao_esperada=7)
     assert erro.value.status == 409 and erro.value.extensoes["situacao_atual"] == "recebida"
     assert arm.historico == []
@@ -362,7 +362,7 @@ def test_duas_unidades_concorrentes_so_a_primeira_vence() -> None:
         lenta.solicitacoes.atualizar_situacao(sid, S.EM_CORRECAO, 1)
         # outra requisição conclui primeiro
         maquina.transicionar(sid, S.AGUARDANDO_REVISAO, S.APROVADA, ator_para(Permissao.MINUTA_APROVAR))
-        with pytest.raises(Conflito):
+        with pytest.raises(TransicaoInvalida):
             lenta.commit()
     assert arm.solicitacoes[sid].situacao is S.RESPONDIDA
     assert verificar_cadeia(arm.eventos).integra
@@ -455,3 +455,76 @@ def test_tipo_do_evento_e_horario_vem_do_relogio() -> None:
     assert arm.eventos[0].tipo == "solicitacao.transicao"
     assert arm.eventos[0].ocorrido_em == "2026-12-12T15:00:00+00:00"
     assert arm.historico[0].ocorrido_em == INSTANTE
+
+
+# ------------------------------------------------------------------ regressões da revisão de QA
+
+
+def test_concorrencia_da_solicitacao_traz_situacao_atual_e_cadeia_continua_conflito() -> None:
+    """Versão de recurso → TransicaoInvalida (contrato); cadeia de auditoria → Conflito."""
+    arm, maquina, sid, _ = montar(S.AGUARDANDO_REVISAO)
+    lenta = arm.unidade_de_trabalho()
+    with lenta:
+        lenta.solicitacoes.atualizar_situacao(sid, S.EM_CORRECAO, 1)
+        maquina.transicionar(sid, S.AGUARDANDO_REVISAO, S.APROVADA, ator_para(Permissao.MINUTA_APROVAR))
+        with pytest.raises(TransicaoInvalida) as erro:
+            lenta.commit()
+    assert erro.value.status == 409 and erro.value.extensoes["situacao_atual"] == "respondida"
+    with arm.unidade_de_trabalho() as uow, pytest.raises(TransicaoInvalida) as erro_repo:
+        uow.solicitacoes.atualizar_situacao(sid, S.CANCELADA, 1)  # versão velha
+    assert erro_repo.value.extensoes["situacao_atual"] == "respondida"
+    assert not isinstance(erro_repo.value, Conflito)
+
+
+def test_ordem_das_validacoes_inexistente_versao_estado_permissao_motivo() -> None:
+    """404 antes de tudo; depois versão; depois estado; depois permissão; por fim motivo."""
+    arm, maquina, sid, _ = montar(S.AGUARDANDO_REVISAO)
+    sem_permissao = Ator.solicitante(uuid4())
+    with pytest.raises(NaoEncontrado):
+        maquina.transicionar(uuid4(), S.RECEBIDA, S.CANCELADA, sem_permissao, versao_esperada=9)
+    # versão errada + estado errado + sem permissão: vence a versão
+    with pytest.raises(TransicaoInvalida, match="alterada"):
+        maquina.transicionar(sid, S.RECEBIDA, S.CANCELADA, sem_permissao, versao_esperada=9)
+    # estado errado + sem permissão + sem motivo: vence o estado (409, não 403)
+    with pytest.raises(TransicaoInvalida):
+        maquina.transicionar(sid, S.RECEBIDA, S.REPROVADA, sem_permissao)
+    # permissão negada + sem motivo: vence a permissão (403, não 400)
+    with pytest.raises(PermissaoNegada):
+        maquina.transicionar(sid, S.AGUARDANDO_REVISAO, S.REPROVADA, sem_permissao)
+    assert arm.historico == [] and arm.eventos == []
+
+
+def test_sistema_nunca_aprova_reprova_nem_pede_correcao() -> None:
+    """Aprovação humana imposta pelo código (CLAUDE.md §2.5), mesmo com versão e motivo corretos."""
+    for para in (S.APROVADA, S.REPROVADA, S.EM_CORRECAO):
+        arm, maquina, sid, pub = montar(S.AGUARDANDO_REVISAO)
+        with pytest.raises(PermissaoNegada):
+            maquina.transicionar(sid, S.AGUARDANDO_REVISAO, para, Ator.sistema(), "motivo", versao_esperada=1)
+        assert arm.solicitacoes[sid].situacao is S.AGUARDANDO_REVISAO and pub.chamadas == []
+    # nem usando o atalho da retomada: aprovada -> respondida é só do sistema, mas exige estado aprovada
+    _, maquina, sid, _ = montar(S.AGUARDANDO_REVISAO)
+    with pytest.raises(TransicaoInvalida):
+        maquina.transicionar(sid, S.AGUARDANDO_REVISAO, S.RESPONDIDA, Ator.sistema())
+
+
+def test_transicoes_automaticas_encadeadas_sao_do_sistema_sem_motivo_e_na_ordem() -> None:
+    arm, maquina, sid, _ = montar(S.AGUARDANDO_REVISAO)
+    revisor = ator_para(Permissao.MINUTA_APROVAR)
+    resultado = maquina.transicionar(sid, S.AGUARDANDO_REVISAO, S.APROVADA, revisor, "ok", "c-9")
+    manual, auto = resultado.registros
+    assert (manual.automatica, manual.ator_papel) == (False, "revisor")
+    assert (auto.automatica, auto.ator_papel, auto.ator_id, auto.motivo) == (True, "sistema", None, None)
+    assert (auto.de, auto.para) == (S.APROVADA, S.RESPONDIDA)
+    assert [e.sequencia for e in arm.eventos] == [1, 2]
+    assert arm.eventos[1].hash_anterior == arm.eventos[0].hash
+    assert arm.eventos[1].dados["automatica"] is True and arm.eventos[1].correlation_id == "c-9"
+    assert verificar_cadeia(arm.eventos).integra
+
+
+def test_evento_e_log_nao_trazem_pii_alem_do_necessario(caplog: pytest.LogCaptureFixture) -> None:
+    arm, maquina, sid, _ = montar(S.RECEBIDA)
+    with caplog.at_level("INFO", logger="seplag_ia.dominio"):
+        maquina.transicionar(sid, S.RECEBIDA, S.CANCELADA, Ator.solicitante(DONO), "Tel (65) 98888-7777")
+    assert "98888-7777" not in caplog.text + repr(arm.eventos) + repr(arm.historico)
+    registro = next(r for r in caplog.records if r.getMessage() == "transicao")
+    assert set(registro.dados) == {"solicitacao_id", "de", "para", "automatica", "ator_papel"}  # type: ignore[attr-defined]

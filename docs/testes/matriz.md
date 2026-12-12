@@ -41,6 +41,6 @@ Evidências completas: [`docs/evidencias/F1/29-maquina-estados.md`](../evidencia
 |---|---|---|---|
 | Transições do §10 validadas em código | `test_dominio_estados.py` (tabela = §10, enums = contrato) e 19 casos válidos em `test_dominio_maquina_estados.py` | Passou | 2026-12-12 |
 | Transições do §10 validadas no banco | *Trigger* `app.transicao_permitida` | Pendente (#11) | 2026-12-12 |
-| Inválida → 409 com `situacao_atual` | 103 pares inválidos + situação atual ≠ `de` | Passou | 2026-12-12 |
+| Inválida → 409 (`TransicaoInvalida`, também para versão desatualizada) com `situacao_atual` | 103 pares inválidos, situação atual ≠ `de`, versão desatualizada, ordem das validações | Passou | 2026-12-12 |
 | Cada transição grava histórico e `audit.evento` com cadeia de hash | Testes de atomicidade (falha → nada gravado) e `test_dominio_auditoria.py` (adulteração, remoção, reordenação) | Passou (em memória; Postgres após #11) | 2026-12-12 |
-| DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 512 testes; `dominio/` 99% | Passou | 2026-12-12 |
+| DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 517 testes; `dominio/` 99% | Passou | 2026-12-12 |

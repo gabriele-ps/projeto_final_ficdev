@@ -29,7 +29,12 @@ pytest -q --cov
 | Histórico e auditoria juntos (falha → nada gravado) | `test_falha_ao_gravar_historico_ou_auditoria_nao_grava_nada` (4 casos), `test_falha_ao_publicar_desfaz_a_aprovacao`, `test_unidade_sem_commit_nao_grava_nada` | Passou |
 | Cadeia de hash íntegra, adulterada, removida, reordenada | `test_dominio_auditoria.py` (15 testes) | Passou |
 | Nenhuma PII no evento, no histórico nem no log | `test_motivo_com_pii_e_mascarado_no_historico_na_auditoria_e_no_log`, `test_dados_sao_mascarados_e_so_escalares` | Passou |
-| Concorrência otimista por versão | `test_versao_esperada_desatualizada_e_conflito`, `test_duas_unidades_concorrentes_so_a_primeira_vence`, `test_cadeia_de_auditoria_nao_bifurca_com_unidades_concorrentes` | Passou |
+| Concorrência otimista por versão (409 `TransicaoInvalida`, com `situacao_atual`, conforme o contrato) | `test_versao_esperada_desatualizada_e_transicao_invalida`, `test_duas_unidades_concorrentes_so_a_primeira_vence`, `test_concorrencia_da_solicitacao_traz_situacao_atual_e_cadeia_continua_conflito` | Passou |
+| Cadeia de auditoria estendida por outra unidade (409 `Conflito`: não é versão de recurso) | `test_cadeia_de_auditoria_nao_bifurca_com_unidades_concorrentes` | Passou |
+| Ordem das validações (404, versão, estado, permissão, motivo) | `test_ordem_das_validacoes_inexistente_versao_estado_permissao_motivo` | Passou |
+| O sistema nunca aprova/reprova/pede correção | `test_sistema_nunca_aprova_reprova_nem_pede_correcao` | Passou |
+| Automáticas encadeadas: ator sistema, sem motivo, cadeia contínua | `test_transicoes_automaticas_encadeadas_sao_do_sistema_sem_motivo_e_na_ordem` | Passou |
+| Sem PII no log nem no evento | `test_evento_e_log_nao_trazem_pii_alem_do_necessario` | Passou |
 | Cobertura ≥ 80% em `dominio/` | `pytest -q --cov` | 99% |
 
 ## Saídas
@@ -49,9 +54,9 @@ src/seplag_ia/dominio/auditoria.py            59      0   100%
 src/seplag_ia/dominio/estados.py              57      0   100%
 src/seplag_ia/dominio/maquina_estados.py     100      1    99%   134
 src/seplag_ia/dominio/permissoes.py           19      0   100%
-src/seplag_ia/dominio/repositorios.py        133      2    98%   179, 219
-TOTAL                                        489      4    99%
-512 passed, 16 skipped in 12.90s   (os 16 pulados são de integração: sem DATABASE_URL)
+src/seplag_ia/dominio/repositorios.py        133      1    99%   227
+TOTAL                                        489      3    99%
+517 passed, 16 skipped in 14.91s   (os 16 pulados são de integração: sem DATABASE_URL)
 ```
 
 ## Demonstração (armazenamento em memória, CPF fictício no motivo)

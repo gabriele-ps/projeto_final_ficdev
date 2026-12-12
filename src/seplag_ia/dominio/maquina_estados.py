@@ -3,7 +3,7 @@
 :meth:`MaquinaEstados.transicionar` é o **único** caminho para mudar a situação de uma
 solicitação. Numa só unidade de trabalho ele:
 
-1. lê a solicitação e confere a versão esperada (concorrência otimista → ``Conflito``);
+1. lê a solicitação e confere a versão esperada (concorrência otimista → ``TransicaoInvalida``);
 2. confere que a situação atual é ``de`` e que ``de → para`` está na tabela de
    :mod:`seplag_ia.dominio.estados` (senão ``TransicaoInvalida``, 409, com ``situacao_atual``);
 3. confere o ator (sistema, dono da solicitação ou permissão exigida → ``PermissaoNegada``);
@@ -27,7 +27,6 @@ from typing import Protocol
 from uuid import UUID
 
 from seplag_ia.core.erros import (
-    Conflito,
     ErroDominio,
     NaoEncontrado,
     PermissaoNegada,
@@ -178,15 +177,17 @@ class MaquinaEstados:
             motivo: justificativa; obrigatória em reprovar e pedir correção. Vai mascarada
                 para o histórico e a auditoria.
             correlation_id: id da requisição, gravado no histórico e na auditoria.
-            versao_esperada: versão que o chamador leu; se informada e diferente → ``Conflito``.
+            versao_esperada: versão que o chamador leu; se informada e diferente → ``TransicaoInvalida``.
 
         Saída: :class:`ResultadoTransicao`.
 
         Erros (nada é gravado em nenhum deles):
             ``NaoEncontrado`` (404): a solicitação não existe.
-            ``Conflito`` (409): versão diferente da esperada ou gravação concorrente.
-            ``TransicaoInvalida`` (409): situação atual ≠ ``de`` ou ``de → para`` não permitida;
-                ``extensoes["situacao_atual"]`` traz a situação atual.
+            ``TransicaoInvalida`` (409): versão diferente da esperada, gravação concorrente da
+                solicitação, situação atual ≠ ``de`` ou ``de → para`` não permitida;
+                ``extensoes["situacao_atual"]`` traz a situação atual quando disponível.
+            ``Conflito`` (409): só a cadeia de auditoria foi estendida por outra unidade
+                (não é versão de recurso).
             ``PermissaoNegada`` (403): o ator não pode disparar essa transição.
             ``ErroDominio`` (400): motivo obrigatório ausente.
             Qualquer exceção do ``publicar`` ou da gravação é propagada.
@@ -197,7 +198,7 @@ class MaquinaEstados:
             if solicitacao is None:
                 raise NaoEncontrado("Solicitação não encontrada.")
             if versao_esperada is not None and solicitacao.versao != versao_esperada:
-                raise Conflito(
+                raise TransicaoInvalida(
                     "A solicitação foi alterada por outra pessoa. Recarregue e tente de novo.",
                     situacao_atual=solicitacao.situacao.value,
                 )

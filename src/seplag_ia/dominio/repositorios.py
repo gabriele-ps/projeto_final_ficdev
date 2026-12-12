@@ -24,7 +24,7 @@ from types import TracebackType
 from typing import Protocol, Self
 from uuid import UUID
 
-from seplag_ia.core.erros import Conflito, NaoEncontrado
+from seplag_ia.core.erros import Conflito, NaoEncontrado, TransicaoInvalida
 from seplag_ia.dominio.auditoria import EventoAuditoria
 from seplag_ia.dominio.estados import SituacaoSolicitacao
 
@@ -72,7 +72,7 @@ class RepositorioSolicitacao(Protocol):
     ) -> Solicitacao:
         """Grava ``nova`` e incrementa ``versao`` se a versão atual for ``versao_esperada``.
 
-        Erros: ``NaoEncontrado`` se não existir; ``Conflito`` se a versão mudou.
+        Erros: ``NaoEncontrado`` se não existir; ``TransicaoInvalida`` (409) se a versão mudou.
         """
         ...
 
@@ -97,7 +97,11 @@ class RepositorioAuditoria(Protocol):
         ...
 
     def anexar(self, evento: EventoAuditoria) -> None:
-        """Inclui o próximo elo. ``Conflito`` se ele não continuar a cadeia atual."""
+        """Inclui o próximo elo. ``Conflito`` se ele não continuar a cadeia atual.
+
+        A cadeia de auditoria não é versão de recurso do cliente: por isso o erro é ``Conflito``
+        e não ``TransicaoInvalida`` (que fica para a versão da solicitação).
+        """
         ...
 
     def listar(self) -> list[EventoAuditoria]:
@@ -131,7 +135,11 @@ class UnidadeDeTrabalho(Protocol):
     ) -> None: ...
 
     def commit(self) -> None:
-        """Torna definitivo o que foi gravado. ``Conflito`` se houve gravação concorrente."""
+        """Torna definitivo o que foi gravado.
+
+        Gravação concorrente da solicitação → ``TransicaoInvalida`` (409, versão desatualizada,
+        com ``situacao_atual``); cadeia de auditoria estendida por outra unidade → ``Conflito``.
+        """
         ...
 
     def rollback(self) -> None:
@@ -176,7 +184,7 @@ class _SolicitacoesEmMemoria:
         if atual is None:
             raise NaoEncontrado("Solicitação não encontrada.")
         if atual.versao != versao_esperada:
-            raise Conflito(
+            raise TransicaoInvalida(
                 "A solicitação foi alterada por outra pessoa. Recarregue e tente de novo.",
                 situacao_atual=atual.situacao.value,
             )
@@ -223,7 +231,8 @@ class UnidadeDeTrabalhoEmMemoria:
     """Unidade de trabalho sobre :class:`ArmazenamentoEmMemoria`.
 
     Trabalha numa cópia; ``commit()`` confere, sob trava, que nenhuma outra unidade alterou as
-    mesmas solicitações nem estendeu a cadeia de auditoria no meio tempo (senão ``Conflito``)
+    mesmas solicitações (senão ``TransicaoInvalida``, versão desatualizada) nem estendeu a cadeia
+    de auditoria no meio tempo (senão ``Conflito``, pois não é versão de recurso)
     e só então aplica tudo de uma vez.
     """
 
@@ -258,7 +267,7 @@ class UnidadeDeTrabalhoEmMemoria:
         with arm.trava:
             for sid, versao_lida in self._solicitacoes.alteradas.items():
                 if arm.solicitacoes[sid].versao != versao_lida:
-                    raise Conflito(
+                    raise TransicaoInvalida(
                         "A solicitação foi alterada por outra pessoa. Recarregue e tente de novo.",
                         situacao_atual=arm.solicitacoes[sid].situacao.value,
                     )
