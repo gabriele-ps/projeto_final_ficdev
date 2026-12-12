@@ -13,28 +13,33 @@ solicitação. Numa só unidade de trabalho ele:
 6. faz ``commit()``. Qualquer falha antes disso desfaz tudo.
 
 O LLM nunca chama este serviço para aprovar: a aprovação exige a permissão
-``minuta:aprovar`` de um humano (CLAUDE.md, regra 5). A segregação de funções (RN10) depende do
-último editor da versão da minuta e é verificada pelo serviço de revisão antes de chamar aqui.
+``minuta:aprovar`` de um humano (CLAUDE.md, regra 5). A segregação de funções (RN10) é imposta
+aqui: ao aprovar, o chamador informa o último editor da versão atual da minuta e, se for o próprio
+ator, a aprovação é recusada (``SegregacaoDeFuncoes``, 403).
 """
 
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Protocol
+from types import MappingProxyType
+from typing import Final, Protocol
 from uuid import UUID
 
 from seplag_ia.core.erros import (
     ErroDominio,
     NaoEncontrado,
     PermissaoNegada,
+    SegregacaoDeFuncoes,
     TransicaoInvalida,
 )
 from seplag_ia.core.privacidade import mascarar
 from seplag_ia.dominio.auditoria import novo_evento
 from seplag_ia.dominio.estados import (
+    TRANSICOES_SOLICITACAO,
+    Autorizado,
     SituacaoSolicitacao,
     TipoAtor,
     Transicao,
@@ -94,14 +99,7 @@ def ator_autorizado(transicao: Transicao[SituacaoSolicitacao], ator: Ator, dono_
     - ``solicitante`` autoriza só o dono da solicitação (qualquer tipo de usuário);
     - uma permissão autoriza usuário da equipe que a tenha.
     """
-    for item in transicao.autorizados:
-        if item is TipoAtor.SISTEMA and ator.tipo is TipoAtor.SISTEMA:
-            return True
-        if item is TipoAtor.SOLICITANTE and ator.tipo is not TipoAtor.SISTEMA and ator.id == dono_id:
-            return True
-        if isinstance(item, Permissao) and ator.tipo is TipoAtor.EQUIPE and item in ator.permissoes:
-            return True
-    return False
+    return _algum_autoriza(transicao.autorizados, ator, dono_id)
 
 
 class Publicador(Protocol):
@@ -127,6 +125,43 @@ class ResultadoTransicao:
 
     solicitacao: Solicitacao
     registros: tuple[RegistroHistorico, ...]
+
+
+MAX_AUTOMATICAS_ENCADEADAS = 5
+"""Defesa contra laço na tabela: hoje a maior cadeia tem 1 automática."""
+
+_AUTORIZADOS_POR_DESTINO: Final[Mapping[SituacaoSolicitacao, frozenset[Autorizado]]] = MappingProxyType(
+    {
+        destino: frozenset().union(*(t.autorizados for t in TRANSICOES_SOLICITACAO if t.para is destino))
+        for destino in {t.para for t in TRANSICOES_SOLICITACAO}
+    }
+)
+
+
+def _algum_autoriza(autorizados: frozenset[Autorizado], ator: Ator, dono_id: UUID) -> bool:
+    for item in autorizados:
+        if item is TipoAtor.SISTEMA and ator.tipo is TipoAtor.SISTEMA:
+            return True
+        if item is TipoAtor.SOLICITANTE and ator.tipo is not TipoAtor.SISTEMA and ator.id == dono_id:
+            return True
+        if isinstance(item, Permissao) and ator.tipo is TipoAtor.EQUIPE and item in ator.permissoes:
+            return True
+    return False
+
+
+def _permissao_negada(autorizados: frozenset[Autorizado]) -> PermissaoNegada:
+    permissoes = sorted(p.value for p in autorizados if isinstance(p, Permissao))
+    extras = {"permissao": permissoes[0]} if permissoes else {}
+    return PermissaoNegada("Você não tem permissão para esta mudança de situação.", **extras)
+
+
+def _validar_correlation_id(valor: str | None) -> str | None:
+    if valor is None:
+        return None
+    try:
+        return str(UUID(valor))
+    except (ValueError, TypeError, AttributeError):
+        raise ValueError("correlation_id precisa ser um UUID") from None
 
 
 def _agora_utc() -> datetime:
@@ -165,7 +200,8 @@ class MaquinaEstados:
         motivo: str | None = None,
         correlation_id: str | None = None,
         *,
-        versao_esperada: int | None = None,
+        versao_linha_esperada: int | None = None,
+        ultimo_editor_id: UUID | None = None,
     ) -> ResultadoTransicao:
         """Muda a situação de ``de`` para ``para`` e dispara as automáticas encadeadas.
 
@@ -173,34 +209,61 @@ class MaquinaEstados:
             solicitacao_id: id da solicitação.
             de: situação que o chamador viu (precisa ser a atual).
             para: situação desejada.
-            ator: quem pede (ver :class:`Ator`).
+            ator: quem pede (ver :class:`Ator`); o ``id`` vem do token.
             motivo: justificativa; obrigatória em reprovar e pedir correção. Vai mascarada
                 para o histórico e a auditoria.
-            correlation_id: id da requisição, gravado no histórico e na auditoria.
-            versao_esperada: versão que o chamador leu; se informada e diferente → ``TransicaoInvalida``.
+            correlation_id: UUID (texto) da requisição ou ``None``; gravado no histórico e na
+                auditoria.
+            versao_linha_esperada: controle **interno** de concorrência da linha da solicitação
+                (``app.solicitacao.versao``, sobe 1 a cada transição). **Não** é a versão da
+                minuta do contrato (``DecisaoEntrada.versao``): essa é conferida pelo serviço de
+                revisão (#31) antes de chamar aqui. Se informada e diferente →
+                ``TransicaoInvalida``.
+            ultimo_editor_id: quem criou a versão atual da minuta (RN10). **Obrigatório** quando
+                ``para`` é ``aprovada``; ignorado nas demais transições.
+
+        Ordem das validações (contrato, ``revisao_decidir``): existência e posse → permissão →
+        versão → segregação de funções → transição → motivo. Um 403 nunca traz
+        ``situacao_atual``; quem não é dono recebe 404 e não descobre nada da solicitação.
 
         Saída: :class:`ResultadoTransicao`.
 
         Erros (nada é gravado em nenhum deles):
-            ``NaoEncontrado`` (404): a solicitação não existe.
-            ``TransicaoInvalida`` (409): versão diferente da esperada, gravação concorrente da
-                solicitação, situação atual ≠ ``de`` ou ``de → para`` não permitida;
-                ``extensoes["situacao_atual"]`` traz a situação atual quando disponível.
-            ``Conflito`` (409): só a cadeia de auditoria foi estendida por outra unidade
-                (não é versão de recurso).
+            ``ValueError``: erro de programação (``ultimo_editor_id`` ausente ao aprovar,
+                ``correlation_id`` que não é UUID, relógio sem fuso).
+            ``NaoEncontrado`` (404): a solicitação não existe ou o solicitante não é o dono.
             ``PermissaoNegada`` (403): o ator não pode disparar essa transição.
+            ``SegregacaoDeFuncoes`` (403): quem editou a versão atual tenta aprová-la.
+            ``TransicaoInvalida`` (409): versão da linha diferente, gravação concorrente da
+                solicitação, situação atual ≠ ``de`` ou ``de → para`` não permitida;
+                ``extensoes["situacao_atual"]`` traz a situação atual.
+            ``Conflito`` (409): só a cadeia de auditoria foi estendida por outra unidade.
             ``ErroDominio`` (400): motivo obrigatório ausente.
             Qualquer exceção do ``publicar`` ou da gravação é propagada.
         """
+        if para is SituacaoSolicitacao.APROVADA and ultimo_editor_id is None:
+            raise ValueError("ultimo_editor_id é obrigatório para aprovar (RN10)")
+        correlation_id = _validar_correlation_id(correlation_id)
         motivo_limpo = mascarar(motivo.strip()) if motivo and motivo.strip() else None
         with self._uow() as uow:
             solicitacao = uow.solicitacoes.obter(solicitacao_id)
-            if solicitacao is None:
+            if solicitacao is None or (
+                ator.tipo is TipoAtor.SOLICITANTE and ator.id != solicitacao.usuario_id
+            ):
                 raise NaoEncontrado("Solicitação não encontrada.")
-            if versao_esperada is not None and solicitacao.versao != versao_esperada:
+            dono = solicitacao.usuario_id
+            # Permissão pelo destino pedido (dado do cliente): não depende da situação atual.
+            autorizam_destino = _AUTORIZADOS_POR_DESTINO.get(para, frozenset())
+            if autorizam_destino and not _algum_autoriza(autorizam_destino, ator, dono):
+                raise _permissao_negada(autorizam_destino)
+            if versao_linha_esperada is not None and solicitacao.versao != versao_linha_esperada:
                 raise TransicaoInvalida(
                     "A solicitação foi alterada por outra pessoa. Recarregue e tente de novo.",
                     situacao_atual=solicitacao.situacao.value,
+                )
+            if para is SituacaoSolicitacao.APROVADA and ultimo_editor_id == ator.id:
+                raise SegregacaoDeFuncoes(
+                    "Quem editou a última versão não pode aprová-la. Peça a outro revisor ou ao gestor."
                 )
             if solicitacao.situacao is not de:
                 raise TransicaoInvalida(
@@ -210,16 +273,16 @@ class MaquinaEstados:
             transicao = transicao_solicitacao(de, para)
             if transicao is None:
                 raise TransicaoInvalida(_mensagem_invalida(de, para), situacao_atual=de.value)
-            if not ator_autorizado(transicao, ator, solicitacao.usuario_id):
-                permissoes = sorted(p.value for p in transicao.autorizados if isinstance(p, Permissao))
-                extras = {"permissao": permissoes[0]} if permissoes else {}
-                raise PermissaoNegada("Você não tem permissão para esta mudança de situação.", **extras)
+            if not ator_autorizado(transicao, ator, dono):
+                raise _permissao_negada(transicao.autorizados)
             if transicao.exige_motivo and motivo_limpo is None:
                 raise ErroDominio("Informe a justificativa para esta decisão.")
 
             registros = [self._aplicar(uow, solicitacao, transicao, ator, motivo_limpo, correlation_id)]
             solicitacao = self._atual(uow, solicitacao_id)
             while (automatica := transicao_automatica(solicitacao.situacao)) is not None:
+                if len(registros) > MAX_AUTOMATICAS_ENCADEADAS:
+                    raise RuntimeError("laço de transições automáticas: revise a tabela de estados")
                 registros.append(
                     self._aplicar(uow, solicitacao, automatica, Ator.sistema(), None, correlation_id)
                 )
@@ -244,8 +307,15 @@ class MaquinaEstados:
     @staticmethod
     def _atual(uow: UnidadeDeTrabalho, solicitacao_id: UUID) -> Solicitacao:
         atual = uow.solicitacoes.obter(solicitacao_id)
-        assert atual is not None  # acabou de ser gravada nesta unidade
+        if atual is None:
+            raise RuntimeError("solicitação sumiu dentro da própria unidade de trabalho")
         return atual
+
+    def _agora(self) -> datetime:
+        agora = self._relogio()
+        if agora.tzinfo is None or agora.utcoffset() is None:
+            raise ValueError("o relógio precisa devolver data e hora com fuso")
+        return agora
 
     def _aplicar(
         self,
@@ -263,7 +333,7 @@ class MaquinaEstados:
         """
         if transicao.para is SituacaoSolicitacao.RESPONDIDA:
             self._publicar(solicitacao, uow, correlation_id)
-        agora = self._relogio()
+        agora = self._agora()
         uow.solicitacoes.atualizar_situacao(solicitacao.id, transicao.para, solicitacao.versao)
         registro = RegistroHistorico(
             solicitacao_id=solicitacao.id,
