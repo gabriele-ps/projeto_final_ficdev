@@ -21,6 +21,8 @@
 #   - Erros: RFC 9457/7807 (`application/problem+json`, schema `Problema`) com correlation_id.
 #   - Cabeçalho `X-Correlation-ID` aceito em toda requisição e devolvido em toda resposta.
 #   - Dados de exemplo são FICTÍCIOS (CPF gerado com dígitos válidos, e-mails @exemplo.gov.br).
+#   - Datas e horas: campos `date-time` em UTC (RFC 3339 com `Z`); campos `date` de negócio
+#     (prazos, SLA, filtros, data de acesso) no fuso America/Cuiaba.
 # =====================================================================================
 openapi: 3.1.0
 info:
@@ -42,31 +44,57 @@ info:
     | `chat:usar` | todos | "Usar chat" |
     | `solicitacao:propria` | todos | "abrir e acompanhar as próprias solicitações" |
     | `fila:ver` | atendente, revisor, gestor, auditor (leitura), admin | "Ver fila de solicitações (dados mascarados)" |
-    | `minuta:editar` | atendente, revisor | "Editar minuta individual / pedir complementação" |
-    | `minuta:aprovar` | revisor, gestor | "Aprovar ou reprovar resposta individual" |
+    | `solicitacao:ver_conteudo` | atendente, revisor, gestor | quem edita ou aprova a minuta precisa do conteúdo em claro: `dados_extraidos` e anexos originais |
+    | `minuta:editar` | atendente, revisor | "Editar minuta individual / pedir complementação" (pedir complementação: pendente de confirmação com o professor — ver docs/perguntas-professor.md, item 1) |
+    | `minuta:aprovar` | revisor, gestor | "Aprovar ou reprovar resposta individual"; "pedir correção" foi tratado como decisão de revisão (pendente de confirmação com o professor — ver docs/perguntas-professor.md, item 1) |
     | `cpf:ver_completo` | revisor | "Ver CPF completo de solicitante" (gera audit.evento) |
     | `dashboard:ver` | atendente, revisor, gestor, auditor, admin | "Ver dashboard operacional" |
     | `relatorio:gerar` | gestor | "Gerar minuta de relatório gerencial" |
     | `relatorio:aprovar` | gestor | "Aprovar relatório gerencial" |
+    | `acervo:gerenciar` | curador_acervo, admin | "Gerenciar acervo / autorizar fontes / reindexar" — registrada no catálogo; as rotas (tag `acervo`) entram em issue própria, em mudança compatível da v1 |
     | `auditoria:ver` | auditor, admin | "Ver auditoria completa e logs" |
     | `admin:gerenciar` | admin | "Gerenciar usuários, papéis e configurações" |
     | `cron` | Vercel Cron (CRON_SECRET) | RNF-SEG-10 |
 
     A atribuição papel → permissão fica em `app.papel_permissao` (seed dos 7 perfis), não no código.
-    A segregação de funções (RN10: quem editou a minuta por último não aprova) é regra de domínio,
-    verificada além da permissão (resposta 403 com `type` `.../segregacao-de-funcoes`).
+
+    **Pendente de confirmação com o professor — ver docs/perguntas-professor.md, item 1:** quem pede
+    correção (`minuta:aprovar`) e quem pede complementação (`minuta:editar`) na revisão. A divisão atual
+    é a opção "misto"; se a resposta mudar, a mudança será compatível (1.x).
+
+    **Segregação de funções (RN10):** vale **só para aprovar**. Quem é o "último editor" da versão atual
+    não pode aprová-la (403, `type` `.../segregacao-de-funcoes`); pode reprovar, pedir correção ou pedir
+    complementação. Contam como edição: criar versão (`POST .../versoes`) e pedir reprocessamento com
+    `orientacao` (quem orientou passa a ser o último editor da versão gerada pela IA). Reprocessar sem
+    orientação não muda o último editor. A regra é do domínio e é verificada além da permissão.
+
+    **Aceite pendente (LGPD):** se a versão vigente do termo de uso ou da política de privacidade não
+    foi aceita (versão nova ou consentimento revogado), o login funciona, `UsuarioSessao.aceites_pendentes`
+    lista o que falta e toda operação que não seja `auth_*`, `titular_*` ou `catalogo_*` responde 403 com
+    `type` `.../aceite-pendente` até `POST /v1/meus-dados/consentimentos`.
+
+    **Limite de corpo da Vercel:** requisições acima de 4,5 MB são recusadas pela plataforma antes de
+    chegar à API, com `413 FUNCTION_PAYLOAD_TOO_LARGE` no formato da Vercel (não é `problem+json` e não
+    tem `correlation_id`). O cliente trata qualquer 413 como "arquivo grande demais", com ou sem corpo.
 
     ## Decisões de desenho desta versão
     1. Uma permissão por operação. Por isso o pedido de complementação (atendente e revisor,
        `minuta:editar`) é uma operação própria, separada da decisão aprovar/reprovar/corrigir
        (`minuta:aprovar`).
-    2. A publicação da resposta não tem endpoint humano: ao aprovar, o domínio publica os campos
-       públicos da versão aprovada e muda `aprovada → respondida` (RN08).
+    2. A publicação da resposta não tem endpoint humano: ao aprovar, o domínio, **na mesma transação**,
+       registra `aguardando_revisao → aprovada`, publica os campos públicos da versão aprovada, muda
+       `aprovada → respondida` (RN08) e grava o e-mail na outbox `app.notificacao` (enviado depois do
+       commit). Se algo falhar, nada é gravado e a solicitação continua em `aguardando_revisao`.
     3. Mensagens do chat respondem em SSE (`text/event-stream`) quando `Accept` pede; caso
        contrário, JSON completo.
     4. Recursos de solicitação são endereçados pelo protocolo `SEPLAG-AAAA-NNNNNN`.
     5. `/health` e `/internal/jobs/diario` ficam fora do prefixo `/v1` (operacionais, citados
        assim na arquitetura e na configuração do Vercel Cron).
+    6. `reprovar` não deixa a solicitação parada em `reprovada`: o domínio grava `reprovada` no
+       histórico (com a justificativa) e, na mesma transação, faz `reprovada → em_correcao`
+       (docs/01 §10). Reprocessar e criar versão partem sempre de `em_correcao`.
+    7. Na fila e na mesa de revisão, quem não tem `solicitacao:ver_conteudo` (auditor, admin) recebe
+       `dados_extraidos` mascarado e não baixa anexos. Todo download de anexo grava `audit.evento`.
   contact:
     name: Squad Núcleo (issue com label contrato)
   license:
@@ -78,12 +106,14 @@ x-catalogo-permissoes:
   - chat:usar
   - solicitacao:propria
   - fila:ver
+  - solicitacao:ver_conteudo
   - minuta:editar
   - minuta:aprovar
   - cpf:ver_completo
   - dashboard:ver
   - relatorio:gerar
   - relatorio:aprovar
+  - acervo:gerenciar
   - auditoria:ver
   - admin:gerenciar
   - cron
@@ -200,7 +230,11 @@ paths:
       tags: [auth]
       operationId: auth_reenviar_codigo
       summary: Reenvia o código de um desafio (após 60 s)
-      description: Vale para confirmação de e-mail, 2FA e recuperação de senha (RF14). Antes de 60 s → 429.
+      description: |
+        Vale para confirmação de e-mail, 2FA e recuperação de senha (RF14). Para não revelar se o
+        desafio existe, a resposta é **sempre 202** com o mesmo `desafio_id`: o código só é enviado
+        (e o anterior invalidado) quando o desafio existe e ainda está válido. O limite de 60 s entre
+        reenvios (→ 429) é contado por `desafio_id`, exista ele ou não.
       security: []
       x-permissao: publico
       parameters:
@@ -216,12 +250,11 @@ paths:
                 desafio_id: {type: string, format: uuid}
       responses:
         "202":
-          description: Novo código enviado (o anterior é invalidado).
+          description: Pedido aceito; se o desafio existir e estiver válido, um novo código foi enviado.
           content:
             application/json:
               schema: {$ref: "#/components/schemas/DesafioCodigo"}
         "400": {$ref: "#/components/responses/RequisicaoInvalida"}
-        "404": {$ref: "#/components/responses/NaoEncontrado"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
   /v1/auth/login:
@@ -230,10 +263,13 @@ paths:
       operationId: auth_login
       summary: Login com CPF ou e-mail + senha (1ª etapa)
       description: |
-        Senha correta → `etapa: "2fa"` com `desafio_id` e código enviado por e-mail (RF14).
+        Senha correta → `etapa: "2fa"` com `desafio_id` e código enviado por e-mail (RF14). Só aqui,
+        depois da senha correta, a resposta traz `email_mascarado` (para o usuário saber onde olhar);
+        cadastro, reenvio e recuperação de senha não trazem e-mail algum.
         Enquanto o 2FA não estiver implementado (F1), a API pode responder `etapa: "concluido"`
         com os tokens; o cliente deve tratar as duas formas.
         Falha → 401 genérico (sem dizer se o usuário existe) e bloqueio progressivo.
+        Aceite de termos pendente não bloqueia o login: ver `UsuarioSessao.aceites_pendentes`.
       security: []
       x-permissao: publico
       parameters:
@@ -314,6 +350,10 @@ paths:
       tags: [auth]
       operationId: auth_logout
       summary: Encerra a sessão atual (revoga o refresh)
+      description: |
+        A sessão é identificada pelo claim `sid` do access token (não há corpo). Revoga o refresh
+        dessa sessão; as outras sessões do usuário continuam válidas. O access token atual vale até
+        expirar (15 min) — a web o descarta na hora.
       x-permissao: conta:propria
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -342,7 +382,9 @@ paths:
       tags: [auth]
       operationId: auth_iniciar_recuperacao_senha
       summary: Pede código de recuperação de senha por e-mail (RF15)
-      description: Resposta sempre 202, exista ou não a conta (sem enumeração).
+      description: |
+        Resposta sempre 202 com o mesmo formato, exista ou não a conta (sem enumeração): o
+        `desafio_id` é gerado mesmo sem conta e a resposta não traz e-mail mascarado.
       security: []
       x-permissao: publico
       parameters:
@@ -607,7 +649,8 @@ paths:
         diz "não encontrei" e `oferta_solicitacao = true` (RN06).
 
         - `Accept: text/event-stream` → eventos SSE, na ordem: `inicio`, `delta` (n vezes),
-          `citacoes`, `fim`. Em falha no meio do stream: evento `erro` com um `Problema`.
+          `citacoes`, `fim`. Em falha no meio do stream: evento `erro` com `problema` (`Problema`).
+          Todo `data:` traz `tipo` igual ao `event:` (ver `EventoChat`).
         - `Accept: application/json` → `RespostaAssistente` completa.
 
         Limite: 20 mensagens/min por usuário (RNF-SEG-06) → 429.
@@ -627,21 +670,21 @@ paths:
               schema:
                 type: string
                 description: |
-                  Fluxo SSE. Cada evento tem `event:` com o tipo e `data:` com JSON do schema
-                  correspondente em `EventoChat`.
+                  Fluxo SSE. Cada evento tem `event:` com o tipo e `data:` com JSON de `EventoChat`;
+                  o campo `tipo` do JSON é sempre igual ao `event:` (o cliente pode usar só o JSON).
               x-eventos-sse: {$ref: "#/components/schemas/EventoChat"}
               example: |
                 event: inicio
-                data: {"mensagem_id":"7b1d1f3e-2c4a-4f6e-9a1b-1c2d3e4f5a6b"}
+                data: {"tipo":"inicio","mensagem_id":"7b1d1f3e-2c4a-4f6e-9a1b-1c2d3e4f5a6b"}
 
                 event: delta
-                data: {"texto":"A posse deve ocorrer em até "}
+                data: {"tipo":"delta","texto":"A posse deve ocorrer em até "}
 
                 event: citacoes
-                data: {"citacoes":[{"indice":1,"documento_id":"SEP02-DOC-001","titulo":"Documento fictício de exemplo","url":"https://exemplo.gov.br/documento","trecho":"trecho de exemplo","data_acesso":"2026-12-12"}]}
+                data: {"tipo":"citacoes","citacoes":[{"indice":1,"documento_id":"SEP02-DOC-001","titulo":"Documento fictício de exemplo","url":"https://exemplo.gov.br/documento","trecho":"trecho de exemplo","data_acesso":"2026-12-12"}]}
 
                 event: fim
-                data: {"mensagem_id":"7b1d1f3e-2c4a-4f6e-9a1b-1c2d3e4f5a6b","teve_evidencia":true,"oferta_solicitacao":false}
+                data: {"tipo":"fim","mensagem_id":"7b1d1f3e-2c4a-4f6e-9a1b-1c2d3e4f5a6b","teve_evidencia":true,"oferta_solicitacao":false}
             application/json:
               schema: {$ref: "#/components/schemas/RespostaAssistente"}
         "400": {$ref: "#/components/responses/RequisicaoInvalida"}
@@ -716,6 +759,11 @@ paths:
       tags: [mensagens]
       operationId: audio_sintetizar
       summary: Gera o áudio "Ouvir resposta" de uma mensagem do assistente (RF18, TTS)
+      description: |
+        O áudio volta em **streaming** (`Transfer-Encoding: chunked`), que não sofre o limite de
+        4,5 MB de resposta da Vercel. Mensagem com texto acima do limite configurado em
+        `config/` (padrão 4 000 caracteres) → 422 com `type` `.../texto-longo-para-audio`; a web
+        então oferece só o texto. Citações não são lidas, só o corpo da resposta.
       x-permissao: chat:usar
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -991,23 +1039,30 @@ paths:
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "409": {$ref: "#/components/responses/TransicaoInvalida"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
-  /v1/solicitacoes/{protocolo}/resposta.pdf:
+  /v1/solicitacoes/{protocolo}/resposta/exportacao:
     parameters:
       - $ref: "#/components/parameters/Protocolo"
     get:
       tags: [solicitacoes]
-      operationId: solicitacoes_exportar_resposta_pdf
-      summary: Resposta aprovada em PDF (RF28, prioridade C)
-      description: Só quando `situacao = respondida`; senão 409.
+      operationId: solicitacoes_exportar_resposta
+      summary: Exporta a resposta publicada (RF28, prioridade C)
+      description: |
+        Só quando `situacao = respondida`; senão 409. Contém apenas os campos de `RespostaPublicada`.
+        Mesmo padrão de `GET /v1/relatorios/{relatorio_id}/exportacao`; nesta versão só `pdf`.
       x-permissao: solicitacao:propria
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
+        - name: formato
+          in: query
+          required: true
+          schema: {type: string, enum: [pdf]}
       responses:
         "200":
           description: PDF.
           content:
             application/pdf:
               schema: {type: string, contentMediaType: application/pdf}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
@@ -1020,7 +1075,9 @@ paths:
       tags: [revisao]
       operationId: revisao_listar_fila
       summary: Fila de solicitações ordenada por SLA (RF20)
-      description: Dados do solicitante mascarados. Ordem padrão — `prazo_sla` asc (vencidas primeiro).
+      description: |
+        Dados do solicitante sempre mascarados (`solicitante_mascarado`), para todos os perfis.
+        Ordem padrão — `prazo_sla` asc (vencidas primeiro).
       x-permissao: fila:ver
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -1066,6 +1123,10 @@ paths:
       tags: [revisao]
       operationId: revisao_obter
       summary: Mesa de revisão — dicionário atual, fontes, anexos, alertas e histórico
+      description: |
+        Sem `solicitacao:ver_conteudo` (auditor e admin, leitura): `dicionario.dados_extraidos`
+        vem mascarado (`core.privacidade.mascarar()`), a lista de anexos traz só metadados e
+        `pode_aprovar = false`. O mesmo vale para `GET .../versoes/{versao}`.
       x-permissao: fila:ver
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -1138,8 +1199,12 @@ paths:
         `versao_base` precisa ser a versão atual; senão 409 (edição concorrente).
         Efeitos de estado (validados no domínio; fora deles → 409):
         `aguardando_revisao` → continua `aguardando_revisao`; `em_correcao` → `aguardando_revisao`
-        (edição manual concluída); `aprovada` → `aguardando_revisao` (RN08: exige nova aprovação).
+        (edição manual concluída; é também o caminho depois de `reprovar`, que já deixa a
+        solicitação em `em_correcao`); `aprovada` → `aguardando_revisao` (RN08: exige nova
+        aprovação; na prática `aprovada` não fica parada, ver decisão 2 em info).
         Quem cria a versão passa a ser o "último editor" para a segregação de funções.
+        `campos_publicos` só aceita a lista permitida (`CampoPublico`); o domínio sempre inclui
+        `protocolo`, `categoria`, `minuta_resposta` e `fontes`.
       x-permissao: minuta:editar
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -1169,6 +1234,7 @@ paths:
       tags: [revisao]
       operationId: revisao_obter_versao
       summary: Dicionário de resposta completo de uma versão
+      description: Sem `solicitacao:ver_conteudo`, `dados_extraidos` vem mascarado (como em `revisao_obter`).
       x-permissao: fila:ver
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -1189,6 +1255,7 @@ paths:
       tags: [revisao]
       operationId: revisao_diff
       summary: Diferença entre duas versões (RF20)
+      description: Sem `solicitacao:ver_conteudo`, valores de `dados_extraidos` no diff vêm mascarados.
       x-permissao: fila:ver
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -1213,16 +1280,22 @@ paths:
       operationId: revisao_decidir
       summary: Aprovar, reprovar ou pedir correção da minuta individual (RF09, RF10, RN08, RN10)
       description: |
+        **Pendente de confirmação com o professor — ver docs/perguntas-professor.md, item 1**
+        (quem pode pedir correção; hoje `corrigir` exige `minuta:aprovar`, opção "misto").
+
         O domínio valida, nesta ordem: permissão; versão informada = versão atual (senão 409);
-        segregação de funções — quem editou a versão por último não aprova (403,
-        `type` `.../segregacao-de-funcoes`); transição permitida a partir de `aguardando_revisao`
-        (senão 409).
-        - `aprovar` → `aprovada`; em seguida o **sistema** publica os campos públicos da versão
-          aprovada, muda para `respondida` e envia o e-mail (RN08). Não existe endpoint humano
-          de publicação.
-        - `reprovar` → `reprovada` (justificativa obrigatória).
+        segregação de funções, **só para `aprovar`** — quem é o último editor da versão atual
+        não aprova (403, `type` `.../segregacao-de-funcoes`); transição permitida a partir de
+        `aguardando_revisao` (senão 409).
+        - `aprovar` → `aprovada` → `respondida` numa única transação: o **sistema** publica os
+          campos públicos da versão aprovada e grava o e-mail na outbox (RN08). Não existe endpoint
+          humano de publicação. `DecisaoResultado.situacao = respondida`, `publicada = true`.
+        - `reprovar` → `reprovada` (justificativa obrigatória, gravada no histórico) e, na mesma
+          transação, `reprovada → em_correcao`. `DecisaoResultado.situacao = em_correcao`.
         - `corrigir` → `em_correcao` (justificativa obrigatória).
-        Pedir complementação ao cidadão é outra operação: `POST .../complementacao`.
+        Em `em_correcao`, o próximo passo é editar (`POST .../versoes`) ou regerar com IA
+        (`POST .../reprocessamento`). Pedir complementação ao cidadão é outra operação:
+        `POST .../complementacao`.
       x-permissao: minuta:aprovar
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -1252,8 +1325,12 @@ paths:
       operationId: revisao_pedir_complementacao
       summary: Pede complementação ao solicitante (aguardando_revisao → aguardando_complementacao)
       description: |
-        Prazo padrão de `config/dominio` (RN02: 10 dias, salvo fonte). O solicitante recebe e-mail
-        com as pendências e o prazo (RF21). Fora de `aguardando_revisao` → 409.
+        **Pendente de confirmação com o professor — ver docs/perguntas-professor.md, item 1**
+        (quem pode pedir complementação; hoje `minuta:editar`, atendente e revisor, como no §5).
+
+        Prazo padrão de `config/dominio` (RN02: 10 dias, salvo fonte), contado em dias corridos no
+        fuso America/Cuiaba. O solicitante recebe e-mail com as pendências e o prazo (RF21).
+        Fora de `aguardando_revisao` → 409. Não conta como edição para a segregação de funções.
       x-permissao: minuta:editar
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -1282,7 +1359,11 @@ paths:
       tags: [revisao]
       operationId: revisao_reprocessar
       summary: Regerar com IA (em_correcao → em_processamento) ou retentativa manual (erro_processamento → em_processamento)
-      description: Aciona o Workflow `ProcessarSolicitacao` de forma idempotente. Outras situações → 409.
+      description: |
+        Aciona o Workflow `ProcessarSolicitacao` de forma idempotente. Parte de `em_correcao`
+        (inclusive depois de `reprovar`, que já leva a `em_correcao`) ou de `erro_processamento`;
+        outras situações → 409. Com `orientacao`, quem pediu passa a ser o último editor da
+        versão gerada (segregação de funções); sem `orientacao`, o último editor não muda.
       x-permissao: minuta:editar
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -1314,7 +1395,11 @@ paths:
       tags: [revisao]
       operationId: revisao_baixar_anexo
       summary: Baixa anexo da solicitação na mesa de revisão
-      x-permissao: fila:ver
+      description: |
+        Arquivo original, sem máscara: exige `solicitacao:ver_conteudo` (auditor e admin não
+        baixam). Todo download grava `audit.evento` (`revisao.anexo_baixado`: ator, protocolo,
+        anexo, quando) e aparece no histórico de acessos do titular.
+      x-permissao: solicitacao:ver_conteudo
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
       responses:
@@ -1330,16 +1415,40 @@ paths:
   /v1/revisao/{protocolo}/solicitante/cpf:
     parameters:
       - $ref: "#/components/parameters/Protocolo"
-    get:
+    post:
       tags: [revisao]
       operationId: revisao_ver_cpf_completo
-      summary: Mostra o CPF completo do solicitante (gera audit.evento — LGPD)
+      summary: Mostra o CPF completo do solicitante com motivo obrigatório (gera audit.evento — LGPD)
+      description: |
+        É `POST` (e não `GET`) porque cada consulta é um ato registrado com motivo: não fica em
+        histórico do navegador, log de proxy nem cache. O `motivo` vai para `audit.evento`
+        (`revisao.cpf_visualizado`: ator, protocolo, motivo, quando) e o acesso aparece no
+        histórico do titular (`GET /v1/meus-dados/acessos`). A resposta tem
+        `Cache-Control: no-store`; a web mostra o CPF só na tela, sem guardar em `session_state`.
       x-permissao: cpf:ver_completo
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo]
+              additionalProperties: false
+              properties:
+                motivo:
+                  type: string
+                  minLength: 10
+                  maxLength: 500
+                  description: "Por que o CPF completo é necessário (ex.: conferir com documento anexado)."
       responses:
         "200":
           description: CPF completo; o acesso foi registrado em audit.evento.
+          headers:
+            Cache-Control:
+              description: Sempre `no-store`.
+              schema: {type: string, const: no-store}
           content:
             application/json:
               schema:
@@ -1347,9 +1456,11 @@ paths:
                 required: [cpf]
                 properties:
                   cpf: {$ref: "#/components/schemas/Cpf"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
 
   # ------------------------------------------------------------------ dashboard
@@ -1447,6 +1558,11 @@ paths:
         O LLM recebe só o snapshot JSON (números já calculados) e `versao_dados` (hash).
         Validador em código: todo número do texto existe no snapshot; se divergir, regera 1 vez;
         persistindo, segue para o gestor com `alertas` (§8.4). Resultado em `aguardando_revisao`.
+
+        Idempotência (`Idempotency-Key`), igual a `solicitacoes_criar`: a mesma chave com o mesmo
+        corpo devolve o relatório já gerado (200, `Idempotency-Replayed: true`) sem chamar o LLM de
+        novo; enquanto a primeira chamada com a chave ainda está gerando → 409 com `type`
+        `.../em-andamento` e `Retry-After`; a mesma chave com corpo diferente → 409.
       x-permissao: relatorio:gerar
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -1459,6 +1575,13 @@ paths:
       responses:
         "201":
           description: Minuta gerada.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Relatorio"}
+        "200":
+          description: Repetição idempotente — devolve o relatório gerado antes.
+          headers:
+            Idempotency-Replayed: {schema: {type: boolean}}
           content:
             application/json:
               schema: {$ref: "#/components/schemas/Relatorio"}
@@ -1514,7 +1637,9 @@ paths:
       tags: [relatorio]
       operationId: relatorios_editar
       summary: Gestor edita o texto — cria nova versão (o validador de números roda de novo)
-      description: Relatório `aprovado` é congelado → 409.
+      description: |
+        Vale em `aguardando_revisao` (continua `aguardando_revisao`) e em `em_correcao`
+        (→ `aguardando_revisao`). `aprovado` é congelado e `reprovado` só sai por regeração → 409.
       x-permissao: relatorio:gerar
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -1572,8 +1697,11 @@ paths:
       operationId: relatorios_decidir
       summary: Aprovar, reprovar ou pedir correção do relatório (RF09)
       description: |
-        `aprovar` congela a versão e libera a exportação. `reprovar` impede a publicação e
-        permite regerar. Aprovar o relatório **não** aprova solicitações individuais (RN09).
+        Só a partir de `aguardando_revisao` (senão 409). `aprovar` → `aprovado`: congela a versão e
+        libera a exportação. `reprovar` → `reprovado` (justificativa obrigatória): impede a
+        exportação; o próximo passo é regerar. `corrigir` → `em_correcao` (justificativa
+        obrigatória): o gestor edita ou regera. Aprovar o relatório **não** aprova solicitações
+        individuais (RN09). Transições em `SituacaoRelatorio`.
       x-permissao: relatorio:aprovar
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -1602,6 +1730,7 @@ paths:
       tags: [relatorio]
       operationId: relatorios_regerar
       summary: Regera a minuta com o mesmo snapshot (após reprovação ou pedido de correção)
+      description: De `reprovado` ou `em_correcao` → nova versão em `aguardando_revisao`. Outras situações → 409.
       x-permissao: relatorio:gerar
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -1886,6 +2015,9 @@ paths:
       tags: [titular]
       operationId: titular_obter
       summary: Meus dados pessoais (acesso — RF25)
+      description: |
+        O CPF vem só mascarado (`cpf_mascarado`), para não ficar exposto na tela nem no
+        `session_state`. O CPF completo só sai na exportação (`GET /v1/meus-dados/exportacao`).
       x-permissao: conta:propria
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -1940,12 +2072,20 @@ paths:
       tags: [titular]
       operationId: titular_exportar
       summary: Portabilidade — exporta todos os meus dados em JSON (RF25)
+      description: |
+        Único ponto em que o titular recebe o próprio CPF completo. Resposta com
+        `Content-Disposition: attachment` e `Cache-Control: no-store`; a exportação grava
+        `audit.evento` e aparece em `GET /v1/meus-dados/acessos` (tipo `exportacao`).
       x-permissao: conta:propria
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
       responses:
         "200":
-          description: Arquivo JSON (conta, consentimentos, conversas, solicitações, respostas publicadas).
+          description: Arquivo JSON (conta com CPF completo, consentimentos, conversas, solicitações, respostas publicadas).
+          headers:
+            Cache-Control:
+              description: Sempre `no-store`.
+              schema: {type: string, const: no-store}
           content:
             application/json:
               schema: {type: object, additionalProperties: true}
@@ -2009,12 +2149,45 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+    post:
+      tags: [titular]
+      operationId: titular_aceitar_termos
+      summary: Registra o aceite da versão vigente do termo de uso e da política de privacidade
+      description: |
+        Usado quando `UsuarioSessao.aceites_pendentes` não está vazio (versão nova publicada ou
+        consentimento revogado). As versões enviadas precisam ser as vigentes; versão antiga → 409.
+        Repetir o aceite da mesma versão é idempotente (devolve os consentimentos atuais). Depois
+        do aceite, as operações deixam de responder 403 `.../aceite-pendente`.
+      x-permissao: conta:propria
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/AceiteTermos"}
+      responses:
+        "201":
+          description: Aceite registrado; devolve os consentimentos vigentes.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: "#/components/schemas/Consentimento"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "409": {$ref: "#/components/responses/Conflito"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
   /v1/meus-dados/consentimentos/{consentimento_id}/revogacao:
     post:
       tags: [titular]
       operationId: titular_revogar_consentimento
       summary: Revoga um consentimento (RF25)
-      description: Revogar o termo de uso ou a política de privacidade encerra as sessões e impede novo uso até novo aceite.
+      description: |
+        Revogar o termo de uso ou a política de privacidade encerra as sessões. No próximo login,
+        `UsuarioSessao.aceites_pendentes` traz o item revogado e as operações respondem 403
+        `.../aceite-pendente` até novo aceite (`POST /v1/meus-dados/consentimentos`).
       x-permissao: conta:propria
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -2037,7 +2210,7 @@ paths:
     get:
       tags: [titular]
       operationId: titular_listar_acessos
-      summary: Histórico de acesso aos meus dados (logins e visualizações do CPF completo)
+      summary: Histórico de acesso aos meus dados (logins, visualizações do CPF completo, downloads de anexos)
       x-permissao: conta:propria
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -2060,7 +2233,7 @@ paths:
                           required: [quando, tipo]
                           properties:
                             quando: {type: string, format: date-time}
-                            tipo: {type: string, enum: [login, visualizacao_cpf, exportacao, correcao]}
+                            tipo: {type: string, enum: [login, visualizacao_cpf, download_anexo, exportacao, correcao]}
                             ator: {type: string, description: "\"voce\" ou papel do servidor (sem nome)."}
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
@@ -2166,9 +2339,12 @@ paths:
         <CRON_SECRET>`. No plano Hobby roda 1 vez por dia, em qualquer minuto da hora agendada,
         sem retentativa automática e com possível entrega duplicada — por isso cada tarefa é
         idempotente e reconcilia o que ficou pendente desde a última execução.
-        Tarefas: SLA D-2 e vencidas (revisor + cópia ao gestor), complementação D-2, decurso
-        (`aguardando_complementacao → cancelada_por_decurso`, RN03), retentativa de
-        `erro_processamento`, refresh das views gold, retenção LGPD, reenvio de e-mails com falha.
+        Agenda: `0 11 * * *` (UTC) = 07:00 em Cuiabá; no Hobby pode rodar até 59 min depois.
+        Tarefas (`TarefaJob`): SLA D-2 e vencidas (revisor + cópia ao gestor), complementação D-2,
+        decurso (`aguardando_complementacao → cancelada_por_decurso`, RN03), retentativa de
+        `erro_processamento`, **retomada de solicitações paradas** (`retomar_processamento`),
+        refresh das views gold, retenção LGPD, reenvio de e-mails com falha. Datas e prazos
+        (D-2, vencimento, decurso) são calculados no fuso America/Cuiaba.
         Grava log de execução. Duração máxima da função no Hobby: 300 s (ADR-002).
       security:
         - cronSecret: []
@@ -2187,6 +2363,9 @@ paths:
       tags: [jobs]
       operationId: jobs_diario_manual
       summary: Disparo manual da rotina diária (mesmo segredo; uso de operação/devops)
+      description: |
+        Mesmas tarefas e mesmo `CRON_SECRET` do `GET`; permite escolher um subconjunto de tarefas.
+        Decisão da Gabriele (12/12/2026): GET para o Vercel Cron e POST para disparo manual.
       security:
         - cronSecret: []
       x-permissao: cron
@@ -2219,7 +2398,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Access token JWT HS256 de 15 min (RNF-SEG-04). Claims mínimos — sub (usuario_id), papeis, exp, jti.
+      description: Access token JWT HS256 de 15 min (RNF-SEG-04). Claims mínimos — sub (usuario_id), sid (id da sessão, usado no logout), papeis, exp, jti.
     cronSecret:
       type: http
       scheme: bearer
@@ -2244,7 +2423,11 @@ components:
       name: Idempotency-Key
       in: header
       required: true
-      description: Chave única por intenção do cliente (UUID v4). Guardada por 24 h no mínimo (RF12).
+      description: |
+        Chave única por intenção do cliente (UUID v4). Guardada por 24 h no mínimo (RF12).
+        Mesma chave + mesmo corpo → repete a resposta original (200, `Idempotency-Replayed: true`);
+        mesma chave enquanto a primeira chamada ainda roda → 409 (`.../em-andamento`, com
+        `Retry-After`); mesma chave + corpo diferente → 409.
       schema: {type: string, minLength: 16, maxLength: 64}
     Protocolo:
       name: protocolo
@@ -2287,12 +2470,15 @@ components:
     FiltroInicio:
       name: inicio
       in: query
-      description: Data inicial (inclusive), fuso America/Cuiaba.
+      description: |
+        Data inicial (inclusive), fuso America/Cuiaba. Sem `inicio` e sem `fim`, o período padrão
+        é **os últimos 30 dias** terminando hoje (em Cuiabá); só `fim` → 30 dias até `fim`; só
+        `inicio` → de `inicio` até hoje. O período efetivo volta em `filtros` da resposta.
       schema: {type: string, format: date}
     FiltroFim:
       name: fim
       in: query
-      description: Data final (inclusive). `fim < inicio` → 422.
+      description: Data final (inclusive), fuso America/Cuiaba. `fim < inicio` → 422.
       schema: {type: string, format: date}
     FiltroServico:
       name: servico
@@ -2330,7 +2516,7 @@ components:
             detail: Sessão expirada. Entre novamente.
             correlation_id: 0b8f3c2e-5d1a-4c6b-9e7f-112233445566
     Proibido:
-      description: Autenticado sem a permissão exigida (`x-permissao`) ou barrado pela segregação de funções.
+      description: Autenticado sem a permissão exigida (`x-permissao`), barrado pela segregação de funções ou com aceite de termos pendente.
       headers:
         X-Correlation-ID: {$ref: "#/components/headers/XCorrelationID"}
       content:
@@ -2351,6 +2537,13 @@ components:
                 title: Segregação de funções
                 status: 403
                 detail: Quem editou a última versão não pode aprová-la. Peça a outro revisor ou ao gestor.
+                correlation_id: 0b8f3c2e-5d1a-4c6b-9e7f-112233445566
+            aceite_pendente:
+              value:
+                type: https://seplag-ia.exemplo.gov.br/problemas/aceite-pendente
+                title: Aceite pendente
+                status: 403
+                detail: Há uma nova versão dos termos de uso. Leia e aceite para continuar.
                 correlation_id: 0b8f3c2e-5d1a-4c6b-9e7f-112233445566
     NaoEncontrado:
       description: Recurso inexistente ou de outro usuário (não revela existência).
@@ -2381,7 +2574,11 @@ components:
             situacao_atual: respondida
             correlation_id: 0b8f3c2e-5d1a-4c6b-9e7f-112233445566
     MuitoGrande:
-      description: Arquivo acima de 4 MB (limite de corpo da Vercel 4,5 MB; ADR-002).
+      description: |
+        Arquivo acima de 4 MB (limite de corpo da Vercel 4,5 MB; ADR-002). Entre 4 MB e 4,5 MB a
+        API responde com `problem+json`. Acima de 4,5 MB a Vercel recusa antes da API, com
+        `413 FUNCTION_PAYLOAD_TOO_LARGE` no formato dela (sem `problem+json`, sem
+        `correlation_id`): o cliente trata qualquer 413 como "arquivo grande demais".
       headers:
         X-Correlation-ID: {$ref: "#/components/headers/XCorrelationID"}
       content:
@@ -2434,7 +2631,14 @@ components:
               campo: {type: string}
               mensagem: {type: string}
         permissao: {$ref: "#/components/schemas/Permissao"}
-        situacao_atual: {$ref: "#/components/schemas/SituacaoSolicitacao"}
+        situacao_atual:
+          description: |
+            Situação atual do recurso em conflito (409 de transição inválida): da solicitação
+            (`SituacaoSolicitacao`) ou do relatório gerencial (`SituacaoRelatorio`). `anyOf` porque
+            os dois enums compartilham valores (`aguardando_revisao`, `em_correcao`).
+          anyOf:
+            - $ref: "#/components/schemas/SituacaoSolicitacao"
+            - $ref: "#/components/schemas/SituacaoRelatorio"
       additionalProperties: true
 
     # ------------------------------------------------ comuns
@@ -2461,12 +2665,14 @@ components:
         - chat:usar
         - solicitacao:propria
         - fila:ver
+        - solicitacao:ver_conteudo
         - minuta:editar
         - minuta:aprovar
         - cpf:ver_completo
         - dashboard:ver
         - relatorio:gerar
         - relatorio:aprovar
+        - acervo:gerenciar
         - auditoria:ver
         - admin:gerenciar
         - cron
@@ -2503,14 +2709,22 @@ components:
         - cancelada
     SituacaoRelatorio:
       type: string
-      description: Situações do relatório gerencial (fluxo §11 da arquitetura).
+      description: |
+        Situações do relatório gerencial (fluxo §11 da arquitetura; docs/01 §10.1). Transições:
+        geração → `aguardando_revisao`; `aguardando_revisao` → `aprovado` | `reprovado` |
+        `em_correcao` (decisão do gestor); `aguardando_revisao` → `aguardando_revisao` (edição);
+        `em_correcao` → `aguardando_revisao` (edição ou regeração); `reprovado` →
+        `aguardando_revisao` (regeração). `aprovado` é final (versão congelada).
       enum: [aguardando_revisao, em_correcao, aprovado, reprovado]
     FaixaSla:
       type: string
       enum: [no_prazo, vence_d2, vencida]
     Cpf:
       type: string
-      description: CPF com dígitos verificadores válidos, com ou sem máscara. Exemplos SEMPRE fictícios.
+      description: |
+        CPF com dígitos verificadores válidos, com ou sem máscara. Exemplos SEMPRE fictícios: o
+        exemplo abaixo foi gerado ao acaso com dígitos verificadores válidos (passa na validação)
+        e não corresponde a pessoa conhecida; os de teste vêm do gerador de dados fictícios.
       pattern: "^(\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}|\\d{11})$"
       example: 356.230.123-53
     CodigoSeisDigitos:
@@ -2553,7 +2767,14 @@ components:
         desafio_id: {type: string, format: uuid}
         expira_em: {type: string, format: date-time, description: 10 min após o envio.}
         reenvio_disponivel_em: {type: string, format: date-time, description: 60 s após o envio.}
-        email_mascarado: {type: string, example: "m***@exemplo.gov.br"}
+    Desafio2fa:
+      description: Desafio do 2FA (login com senha correta). Único desafio que informa o e-mail, mascarado.
+      allOf:
+        - $ref: "#/components/schemas/DesafioCodigo"
+        - type: object
+          required: [email_mascarado]
+          properties:
+            email_mascarado: {type: string, example: "m***@exemplo.gov.br"}
     CodigoEntrada:
       type: object
       required: [desafio_id, codigo]
@@ -2572,7 +2793,7 @@ components:
           required: [etapa, desafio]
           properties:
             etapa: {const: "2fa"}
-            desafio: {$ref: "#/components/schemas/DesafioCodigo"}
+            desafio: {$ref: "#/components/schemas/Desafio2fa"}
         - type: object
           required: [etapa, tokens]
           properties:
@@ -2596,6 +2817,18 @@ components:
         email_mascarado: {type: string, example: "m***@exemplo.gov.br"}
         papeis: {type: array, items: {$ref: "#/components/schemas/Papel"}}
         permissoes: {type: array, items: {$ref: "#/components/schemas/Permissao"}}
+        aceites_pendentes:
+          type: array
+          description: |
+            Documentos cuja versão vigente ainda não foi aceita. Não vazio → a web leva à tela de
+            aceite e as operações fora de `auth_*`, `titular_*` e `catalogo_*` respondem 403
+            `.../aceite-pendente` até `POST /v1/meus-dados/consentimentos`.
+          items:
+            type: object
+            required: [tipo, versao_vigente]
+            properties:
+              tipo: {type: string, enum: [termo_uso, politica_privacidade]}
+              versao_vigente: {type: string, example: "1.1"}
 
     # ------------------------------------------------ catálogo
     Servico:
@@ -2692,7 +2925,7 @@ components:
         url: {type: string, format: uri}
         trecho: {type: string}
         pagina: {type: [integer, "null"]}
-        data_acesso: {type: string, format: date}
+        data_acesso: {type: string, format: date, description: Data de acesso à fonte (fuso America/Cuiaba).}
         revogado: {type: boolean, default: false, description: "RN07: mostrar aviso \"norma revogada — contexto histórico\"."}
     Mensagem:
       type: object
@@ -2718,29 +2951,63 @@ components:
         servico_sugerido: {oneOf: [{$ref: "#/components/schemas/CodigoServico"}, {type: "null"}]}
         bloqueada_por_guardrail: {type: boolean, default: false}
     EventoChat:
-      description: Payload JSON de cada evento SSE (`event:` = valor de `tipo`).
+      description: |
+        Payload JSON de cada evento SSE. O campo `tipo` é obrigatório, igual ao `event:` do SSE, e
+        discrimina a variante. Variantes fechadas (`additionalProperties: false`): campo novo exige
+        mudança de contrato. Em falha no meio do stream vem `erro` com um `Problema`.
       oneOf:
-        - type: object
-          title: inicio
-          required: [mensagem_id]
-          properties: {mensagem_id: {type: string, format: uuid}}
-        - type: object
-          title: delta
-          required: [texto]
-          properties: {texto: {type: string}}
-        - type: object
-          title: citacoes
-          required: [citacoes]
-          properties: {citacoes: {type: array, items: {$ref: "#/components/schemas/Citacao"}}}
-        - type: object
-          title: fim
-          required: [mensagem_id, teve_evidencia, oferta_solicitacao]
-          properties:
-            mensagem_id: {type: string, format: uuid}
-            teve_evidencia: {type: boolean}
-            oferta_solicitacao: {type: boolean}
-            servico_sugerido: {oneOf: [{$ref: "#/components/schemas/CodigoServico"}, {type: "null"}]}
-        - $ref: "#/components/schemas/Problema"
+        - $ref: "#/components/schemas/EventoChatInicio"
+        - $ref: "#/components/schemas/EventoChatDelta"
+        - $ref: "#/components/schemas/EventoChatCitacoes"
+        - $ref: "#/components/schemas/EventoChatFim"
+        - $ref: "#/components/schemas/EventoChatErro"
+      discriminator:
+        propertyName: tipo
+        mapping:
+          inicio: "#/components/schemas/EventoChatInicio"
+          delta: "#/components/schemas/EventoChatDelta"
+          citacoes: "#/components/schemas/EventoChatCitacoes"
+          fim: "#/components/schemas/EventoChatFim"
+          erro: "#/components/schemas/EventoChatErro"
+    EventoChatInicio:
+      type: object
+      required: [tipo, mensagem_id]
+      additionalProperties: false
+      properties:
+        tipo: {type: string, const: inicio}
+        mensagem_id: {type: string, format: uuid}
+    EventoChatDelta:
+      type: object
+      required: [tipo, texto]
+      additionalProperties: false
+      properties:
+        tipo: {type: string, const: delta}
+        texto: {type: string}
+    EventoChatCitacoes:
+      type: object
+      required: [tipo, citacoes]
+      additionalProperties: false
+      properties:
+        tipo: {type: string, const: citacoes}
+        citacoes: {type: array, items: {$ref: "#/components/schemas/Citacao"}}
+    EventoChatFim:
+      type: object
+      required: [tipo, mensagem_id, teve_evidencia, oferta_solicitacao]
+      additionalProperties: false
+      properties:
+        tipo: {type: string, const: fim}
+        mensagem_id: {type: string, format: uuid}
+        teve_evidencia: {type: boolean}
+        oferta_solicitacao: {type: boolean}
+        servico_sugerido: {oneOf: [{$ref: "#/components/schemas/CodigoServico"}, {type: "null"}]}
+        bloqueada_por_guardrail: {type: boolean, default: false}
+    EventoChatErro:
+      type: object
+      required: [tipo, problema]
+      additionalProperties: false
+      properties:
+        tipo: {type: string, const: erro}
+        problema: {$ref: "#/components/schemas/Problema"}
     Feedback:
       type: object
       required: [avaliacao]
@@ -2813,7 +3080,7 @@ components:
         protocolo: {$ref: "#/components/schemas/Protocolo"}
         servico: {$ref: "#/components/schemas/CodigoServico"}
         situacao: {$ref: "#/components/schemas/SituacaoSolicitacao"}
-        prazo: {type: [string, "null"], format: date, description: Prazo de complementação do solicitante, quando houver.}
+        prazo: {type: [string, "null"], format: date, description: Prazo de complementação do solicitante, quando houver (data em America/Cuiaba).}
         criada_em: {type: string, format: date-time}
         atualizada_em: {type: string, format: date-time}
     EventoLinhaTempo:
@@ -2831,16 +3098,29 @@ components:
       properties:
         codigo: {type: string, example: DOC_AUSENTE}
         descricao: {type: string}
-        prazo: {type: [string, "null"], format: date}
+        prazo: {type: [string, "null"], format: date, description: Data limite em America/Cuiaba.}
+    CampoPublico:
+      type: string
+      description: |
+        Lista permitida de campos do DicionarioResposta que podem ir ao solicitante (RF10).
+        `protocolo`, `categoria`, `minuta_resposta` e `fontes` são sempre publicados; `pendencias`
+        é opcional (orientações sobre o que ainda falta). Qualquer outro campo (dados_extraidos,
+        verificacoes, alertas, revisao, execucao...) nunca é público.
+      enum: [protocolo, categoria, minuta_resposta, fontes, pendencias]
     RespostaPublicada:
       type: object
-      description: Somente os `campos_publicos` da versão aprovada do DicionarioResposta (RF10).
+      description: |
+        Somente os `campos_publicos` da versão aprovada do DicionarioResposta (RF10), mais
+        `versao` e `publicada_em`. Fechado (`additionalProperties: false`) para que nenhum campo
+        interno vaze por acidente.
       required: [protocolo, categoria, minuta_resposta, fontes, versao, publicada_em]
+      additionalProperties: false
       properties:
         protocolo: {$ref: "#/components/schemas/Protocolo"}
         categoria: {$ref: "#/components/schemas/CodigoServico"}
         minuta_resposta: {type: string}
         fontes: {type: array, items: {$ref: "#/components/schemas/Citacao"}}
+        pendencias: {type: array, items: {$ref: "#/components/schemas/Pendencia"}}
         versao: {type: integer, minimum: 1}
         publicada_em: {type: string, format: date-time}
     SolicitacaoDetalhe:
@@ -2872,7 +3152,7 @@ components:
         servico: {$ref: "#/components/schemas/CodigoServico"}
         situacao: {$ref: "#/components/schemas/SituacaoSolicitacao"}
         recebida_em: {type: string, format: date-time}
-        prazo_sla: {type: string, format: date}
+        prazo_sla: {type: string, format: date, description: Vencimento do SLA de revisão (RN04), em America/Cuiaba.}
         faixa_sla: {$ref: "#/components/schemas/FaixaSla"}
         solicitante_mascarado: {type: string, example: "M*** F*** (CPF ***.230.123-**)"}
         responsavel: {type: [string, "null"], description: Nome de exibição do servidor atribuído.}
@@ -2898,7 +3178,10 @@ components:
         schema_version: {type: string, example: "1.0"}
         protocolo: {$ref: "#/components/schemas/Protocolo"}
         categoria: {$ref: "#/components/schemas/CodigoServico"}
-        dados_extraidos: {type: object, additionalProperties: true}
+        dados_extraidos:
+          type: object
+          additionalProperties: true
+          description: Em claro só para quem tem `solicitacao:ver_conteudo`; para os demais, valores mascarados.
         verificacoes:
           type: array
           items:
@@ -2913,7 +3196,7 @@ components:
         alertas: {type: array, items: {type: string}}
         resultado_proposto: {type: string, enum: [orientacao_fornecida, complementacao_necessaria, encaminhar_humano, fora_de_competencia]}
         minuta_resposta: {type: string}
-        campos_publicos: {type: array, items: {type: string}}
+        campos_publicos: {type: array, uniqueItems: true, items: {$ref: "#/components/schemas/CampoPublico"}}
         versao: {type: integer, minimum: 1}
         situacao: {$ref: "#/components/schemas/SituacaoSolicitacao"}
         revisao: {type: [object, "null"], additionalProperties: true}
@@ -2943,7 +3226,7 @@ components:
         versao_base: {type: integer, minimum: 1}
         minuta_resposta: {type: string, minLength: 1, maxLength: 20000}
         pendencias: {type: array, items: {$ref: "#/components/schemas/Pendencia"}}
-        campos_publicos: {type: array, items: {type: string}}
+        campos_publicos: {type: array, uniqueItems: true, items: {$ref: "#/components/schemas/CampoPublico"}}
         comentario: {type: string, maxLength: 1000}
     DecisaoEntrada:
       type: object
@@ -2969,7 +3252,13 @@ components:
       required: [protocolo, situacao, versao, registrada_em]
       properties:
         protocolo: {$ref: "#/components/schemas/Protocolo"}
-        situacao: {$ref: "#/components/schemas/SituacaoSolicitacao"}
+        situacao:
+          allOf:
+            - $ref: "#/components/schemas/SituacaoSolicitacao"
+          description: |
+            Situação depois da decisão: `aprovar` → `respondida`; `reprovar` e `corrigir` →
+            `em_correcao` (o histórico guarda `reprovada`); complementação →
+            `aguardando_complementacao`; reprocessamento → `em_processamento`.
         versao: {type: integer, minimum: 1}
         registrada_em: {type: string, format: date-time}
         publicada: {type: boolean, description: true quando a aprovação já gerou a publicação (respondida).}
@@ -2994,10 +3283,14 @@ components:
     # ------------------------------------------------ dashboard e relatório
     FiltrosIndicadores:
       type: object
+      description: |
+        Período efetivo usado no cálculo. Nas respostas vem sempre preenchido (no dashboard, sem
+        filtros = últimos 30 dias em America/Cuiaba). No corpo de `relatorios_gerar`, `inicio` e
+        `fim` são obrigatórios.
       required: [inicio, fim]
       properties:
-        inicio: {type: string, format: date}
-        fim: {type: string, format: date}
+        inicio: {type: string, format: date, description: Inclusive, fuso America/Cuiaba.}
+        fim: {type: string, format: date, description: Inclusive, fuso America/Cuiaba.}
         servicos: {type: array, items: {$ref: "#/components/schemas/CodigoServico"}}
         situacoes: {type: array, items: {$ref: "#/components/schemas/SituacaoSolicitacao"}}
     Indicador:
@@ -3129,12 +3422,16 @@ components:
     # ------------------------------------------------ titular e notificações
     MeusDados:
       type: object
-      required: [id, nome, cpf, email, criado_em, papeis]
+      required: [id, nome, cpf_mascarado, email, criado_em, papeis]
       properties:
         id: {type: string, format: uuid}
         nome: {type: string, example: Maria Fictícia da Silva}
         nome_exibicao: {type: string, example: Maria}
-        cpf: {$ref: "#/components/schemas/Cpf"}
+        cpf_mascarado:
+          type: string
+          description: CPF mascarado; o completo só sai em `GET /v1/meus-dados/exportacao`.
+          pattern: "^\\*{3}\\.\\d{3}\\.\\d{3}-\\*{2}$"
+          example: "***.230.123-**"
         email: {type: string, format: email, example: maria.ficticia@exemplo.gov.br}
         telefone: {type: [string, "null"]}
         papeis: {type: array, items: {$ref: "#/components/schemas/Papel"}}
@@ -3185,11 +3482,18 @@ components:
     # ------------------------------------------------ jobs
     TarefaJob:
       type: string
+      description: |
+        `retomar_processamento`: solicitações paradas há mais de N minutos (config, padrão 30) em
+        `recebida` ou `em_processamento` têm o Workflow `ProcessarSolicitacao` disparado de novo
+        (idempotente, retoma do último checkpoint); em `aprovada` (não deveria ocorrer, pois
+        aprovar e publicar são uma transação só) o domínio conclui a publicação → `respondida`.
+        Cobre invocações da Vercel encerradas no meio (timeout de 300 s, deploy, queda).
       enum:
         - sla_minutas
         - complementacao_d2
         - decurso_prazo
         - retentativa_erro_processamento
+        - retomar_processamento
         - refresh_gold
         - retencao_lgpd
         - reenvio_emails
