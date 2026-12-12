@@ -4,11 +4,14 @@ on:
     branches: [develop, main]
   push:
     branches: [develop, main]
+permissions:
+  contents: read
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   ci:
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -30,6 +33,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+          cache-dependency-path: pyproject.toml
       - name: Instalar dependências
         run: pip install -e ".[dev]"
       - name: Verificar segredos
@@ -43,4 +47,4 @@ jobs:
       - name: Migrações (se existirem)
         run: if [ -f scripts/migrate.py ]; then python scripts/migrate.py; fi
       - name: Testes
-        run: pytest -q
+        run: pytest -q --cov

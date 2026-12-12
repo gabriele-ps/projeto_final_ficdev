@@ -6,13 +6,14 @@ repos:
         entry: python scripts/verificar_segredos.py
         language: system
         pass_filenames: true
+      # --force-exclude: respeita o `extend-exclude` do pyproject mesmo com arquivos passados pelo pre-commit.
       - id: ruff
         name: ruff check
-        entry: ruff check --fix
+        entry: ruff check --fix --force-exclude
         language: system
         types: [python]
       - id: ruff-format
         name: ruff format
-        entry: ruff format
+        entry: ruff format --force-exclude
         language: system
         types: [python]

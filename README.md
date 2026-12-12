@@ -1,5 +1,7 @@
 # Assistente Inteligente SEPLAG-MT
 
+[![ci](https://github.com/gabriele-ps/projeto_final_ficdev/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/gabriele-ps/projeto_final_ficdev/actions/workflows/ci.yml)
+
 > **Protótipo acadêmico** do projeto final do curso FIC Dev — Programador de Sistemas com IA. **Não é canal oficial da SEPLAG-MT.** Todos os dados pessoais são fictícios.
 
 Aplicação web com IA para orientar cidadãos e servidores sobre os serviços da Secretaria de Estado de Planejamento e Gestão de Mato Grosso: chat com respostas **fundamentadas em fontes oficiais** (RAG com citações), solicitações com protocolo, minutas de resposta com **revisão humana obrigatória**, dashboards e relatório gerencial.
@@ -17,11 +19,13 @@ Aplicação web com IA para orientar cidadãos e servidores sobre os serviços d
 4. [`docs/03-git-e-coordenacao.md`](docs/03-git-e-coordenacao.md): branches, commits, PRs, coordenação entre squads
 5. [`docs/04-equipes-de-agentes.md`](docs/04-equipes-de-agentes.md): squads e agentes do Claude Code
 6. [`equipes/`](equipes/): playbook e prompt inicial de cada pessoa
+7. [`docs/testes/matriz.md`](docs/testes/matriz.md): matriz de testes; evidências em [`docs/evidencias/`](docs/evidencias/F0/06-ci-e-qualidade.md)
 
-## Execução local (em construção na F0)
+## Desenvolvimento local (Linux e Windows/WSL2)
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
+pre-commit install          # ganchos de lint e segredos a cada commit
 cp .env.example .env        # preencha a OPENAI_API_KEY
 docker compose --env-file .env -f infra/docker-compose.yml up -d db   # Postgres 16 + pgvector (só em 127.0.0.1)
 python scripts/migrate.py                              # aplica db/migrations (idempotente)

@@ -8,7 +8,7 @@ version = "0.0.1"
 description = "Assistente Inteligente SEPLAG-MT — projeto final FIC Dev IA (protótipo acadêmico)"
 requires-python = ">=3.12"
 readme = "README.md"
-# Versões em faixa; o Squad Núcleo (devops) fixa/ajusta na F0 (ver ADR-001).
+# Versões mínimas compatíveis; sem lock (cada instalação resolve a versão mais recente compatível).
 dependencies = [
   "fastapi>=0.115",
   "uvicorn[standard]>=0.30",
@@ -59,3 +59,16 @@ ignore = ["S101", "RUF001", "RUF002", "RUF003"]
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S"]
 "scripts/**" = ["S603", "S607"]
+
+# Cobertura (CLAUDE.md §3: mínimo de 80% em dominio/, core/ e ia/, exceto prompts).
+# O piso (fail_under) NÃO é imposto ainda: os pacotes estão vazios e quebrariam o CI.
+# TODO(#22): ativar fail_under = 80 em [tool.coverage.report] quando dominio/ e core/ tiverem código.
+[tool.coverage.run]
+source = ["seplag_ia.dominio", "seplag_ia.core", "seplag_ia.ia"]
+omit = ["*/ia/prompts/*"]
+# provisório até #22
+disable_warnings = ["module-not-imported", "no-data-collected"]
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = true
