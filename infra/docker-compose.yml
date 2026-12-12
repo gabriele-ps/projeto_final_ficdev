@@ -8,7 +8,8 @@ services:
       POSTGRES_USER: seplag
       POSTGRES_PASSWORD: seplag          # apenas desenvolvimento local
       POSTGRES_DB: seplag
-    ports: ["5432:5432"]
+    # Só em localhost. Se a 5432 estiver ocupada: POSTGRES_PORTA_HOST=5433 docker compose ... up -d db
+    ports: ["127.0.0.1:${POSTGRES_PORTA_HOST:-5432}:5432"]
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./postgres/init.sql:/docker-entrypoint-initdb.d/00-init.sql:ro
