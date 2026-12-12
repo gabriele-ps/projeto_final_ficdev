@@ -32,3 +32,17 @@ Evidências completas: [`docs/evidencias/F0/09-esqueleto-api.md`](../evidencias/
 | /docs e /openapi.json só fora de produção | `test_docs_e_openapi_por_ambiente` | Passou | 2026-12-12 |
 | Entrada Vercel `api/index.py` | testes + instalação limpa e sem pacote | Passou (versão `desconhecida` sem metadados, risco B1) | 2026-12-12 |
 | DoD: ruff, segredos, pytest, cobertura >= 80% | 115 testes; api+core 98% | Passou | 2026-12-12 |
+
+## Issues #11 e #81: migrações base (Fase F0)
+
+Todos os testes estão em `tests/integration/test_migracoes_base.py` e rodam num banco descartável.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| 8 schemas criados | `test_schemas_existem` | Passou | 2026-12-12 |
+| Tabelas do ER do §15, com `COMMENT ON` em todas as tabelas e colunas | `test_tabelas_do_modelo_existem`, `test_toda_tabela_e_coluna_tem_comentario` | Passou | 2026-12-12 |
+| `transicao_permitida` com 18 pares + trigger | `test_transicoes_iguais_ao_diagrama`, `test_trigger_aceita_so_as_transicoes_da_tabela` (110 pares), `test_historico_recusa_transicao_invalida` | Passou | 2026-12-12 |
+| Protocolo sequencial por ano, sem colisão | `test_protocolo_*` (inclui 4 conexões simultâneas e virada de ano em Cuiabá) | Passou | 2026-12-12 |
+| `audit.evento` append-only com cadeia de hash | `test_auditoria_so_aceita_insercao`, `test_cadeia_*`, `test_adulteracao_e_detectada` | Passou | 2026-12-12 |
+| Permissões iguais à matriz do `docs/01` §5 e ao contrato (#81) | `test_permissoes_iguais_a_matriz_dos_requisitos` | Passou | 2026-12-12 |
+| Seeds idempotentes e `migrate.py` limpo duas vezes (#81) | `test_seeds_sao_idempotentes`; `test_aplica_migracoes_do_repositorio_duas_vezes` (`test_migrate_banco.py`) | Passou | 2026-12-12 |
