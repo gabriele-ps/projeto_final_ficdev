@@ -1,13 +1,25 @@
 # Donos de código: o GitHub pede a revisão deles automaticamente nos PRs.
-# TODO(Gabriele): troque os comentários pelos usuários reais do GitHub de cada pessoa e descomente.
-*                              @gabriele-ps
-# /db/migrations/              @gabriele-ps @<github-do-Leandro>
-# /src/seplag_ia/dados/        @<github-do-Leandro>
-# /config/dominio/             @<github-do-Leandro> @gabriele-ps
-# /src/seplag_ia/ia/           @<github-do-Andre>
-# /contracts/schemas/dicionario_resposta.v1.json  @<github-do-Andre> @gabriele-ps
-# /web/                        @<github-da-Maria-Luiza>
-/contracts/openapi.yaml        @gabriele-ps
-/src/seplag_ia/core/           @gabriele-ps
-/.github/                      @gabriele-ps
-/.claude/                      @gabriele-ps
+# Gabriele (Núcleo) @gabriele-ps · Leandro (Dados) @Leandro-JCSouza
+# Adriano (IA) @AdrianoFroes · Maria Luiza (Experiência) @Marialuizabss
+*                                               @gabriele-ps
+/db/migrations/                                 @Leandro-JCSouza @gabriele-ps
+/src/seplag_ia/dados/                           @Leandro-JCSouza
+/config/dominio/                                @Leandro-JCSouza @gabriele-ps
+/data/                                          @Leandro-JCSouza
+/contracts/schemas/acervo_gemini.v1.json        @Leandro-JCSouza
+/docs/dados/                                    @Leandro-JCSouza
+/docs/lgpd/                                     @Leandro-JCSouza @gabriele-ps
+/src/seplag_ia/ia/                              @AdrianoFroes
+/contracts/schemas/dicionario_resposta.v1.json  @AdrianoFroes @gabriele-ps
+/docs/ia/                                       @AdrianoFroes
+/tests/eval/                                    @AdrianoFroes
+/web/                                           @Marialuizabss
+/docs/ux/                                       @Marialuizabss
+/docs/manual-usuario/                           @Marialuizabss
+/tests/e2e/                                     @Marialuizabss
+/contracts/openapi.yaml                         @gabriele-ps
+/src/seplag_ia/core/                            @gabriele-ps
+/src/seplag_ia/api/                             @gabriele-ps
+/src/seplag_ia/dominio/                         @gabriele-ps
+/.github/                                       @gabriele-ps
+/.claude/                                       @gabriele-ps

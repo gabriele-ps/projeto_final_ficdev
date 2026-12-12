@@ -677,7 +677,7 @@ flowchart TB
     subgraph D["Leandro · Squad Dados"]
         D0["Claude líder"] --> D1["analista · engenheiro · modelador BI<br/>governança/LGPD · QA · debugger · revisor · documentador"]
     end
-    subgraph I["André · Squad IA"]
+    subgraph I["Adriano · Squad IA"]
         I0["Claude líder"] --> I1["RAG · agentes · documentos · prompts/guardrails<br/>avaliador · QA · debugger · revisor · documentador"]
     end
     subgraph E["Maria Luiza · Squad Experiência"]

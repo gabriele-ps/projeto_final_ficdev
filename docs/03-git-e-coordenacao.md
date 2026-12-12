@@ -118,7 +118,7 @@ SemVer: `v0.x` durante o desenvolvimento (F1 = `v0.1.0`, F2 = `v0.2.0`, F3 = `v0
 
 ## 9. Configuração única do repositório (Gabriele, uma vez, na interface do GitHub)
 
-1. Convidar Leandro, André e Maria Luiza como colaboradores (Settings → Collaborators).
+1. Convidar Leandro, Adriano e Maria Luiza como colaboradores (Settings → Collaborators).
 2. Criar a branch `develop` e defini-la como padrão para PRs.
 3. Proteger `main` e `develop` (Settings → Branches → Add rule): PR obrigatório, 1 aprovação, status check `ci` obrigatório, bloquear force-push e exclusão.
 4. Criar labels, milestones e as 4 issues fixadas de status: `python scripts/github/configurar_repo.py` (precisa do `gh` autenticado).

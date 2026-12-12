@@ -6,7 +6,7 @@
 |---|---|---|
 | Gabriele | Núcleo (plataforma, backend, segurança, DevOps, liderança técnica) | `equipes/nucleo-gabriele.md` |
 | Leandro | Dados (banco, medalhão, acervo, KPIs, governança, LGPD de dados) | `equipes/dados-leandro.md` |
-| André | IA (RAG, agente, extração multiformato, prompts, guardrails, avaliação) | `equipes/ia-andre.md` |
+| Adriano | IA (RAG, agente, extração multiformato, prompts, guardrails, avaliação) | `equipes/ia-adriano.md` |
 | Maria Luiza | Experiência (Streamlit, UX/IHC, acessibilidade, telas do cidadão e da equipe) | `equipes/experiencia-maria-luiza.md` |
 
 ---
@@ -49,7 +49,7 @@ cd ~ && gh repo clone gabriele-ps/projeto_final_ficdev && cd projeto_final_ficde
 git switch develop
 ```
 
-> Leandro, André e Maria Luiza: aceitem o convite de colaborador que a Gabriele enviar (chega por e-mail/GitHub) **antes** do primeiro push.
+> Leandro, Adriano e Maria Luiza: aceitem o convite de colaborador que a Gabriele enviar (chega por e-mail/GitHub) **antes** do primeiro push.
 
 ## 3. Ambiente Python e segredos
 

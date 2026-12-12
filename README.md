@@ -8,7 +8,7 @@ Aplicação web com IA para orientar cidadãos e servidores sobre os serviços d
 |---|---|
 | **Stack** | Python 3.12 · FastAPI · Streamlit · Agno · OpenAI · PostgreSQL 16 + pgvector · Docker |
 | **Hospedagem** | API na Vercel · Web no Streamlit Community Cloud · Banco no Neon |
-| **Equipe** | Gabriele (Núcleo) · Leandro (Dados) · André (IA) · Maria Luiza (Experiência) |
+| **Equipe** | Gabriele (Núcleo) · Leandro (Dados) · Adriano (IA) · Maria Luiza (Experiência) |
 
 ## Comece por aqui
 1. [`docs/00-LEIA-PRIMEIRO.md`](docs/00-LEIA-PRIMEIRO.md): instalação (Linux, Windows/WSL2, macOS), permissões e WhatsApp

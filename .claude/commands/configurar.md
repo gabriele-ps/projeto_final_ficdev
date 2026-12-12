@@ -4,11 +4,11 @@ description: Primeira execução nesta máquina — pergunta perfil, SO e config
 Execute a seção "Primeira execução" de `docs/00-LEIA-PRIMEIRO.md` passo a passo:
 
 1. Use a ferramenta de perguntas (AskUserQuestion) para perguntar, em uma única rodada:
-   - Quem é você? (Gabriele / Leandro / André / Maria Luiza)
+   - Quem é você? (Gabriele / Leandro / Adriano / Maria Luiza)
    - Qual sistema operacional? (Linux nativo / Windows com WSL2 / Windows sem WSL / macOS)
    - Quer avisos no WhatsApp quando eu precisar de permissão ou os tokens acabarem? (Sim / Não)
    - Quer aviso também quando eu terminar uma tarefa e ficar ocioso? (Sim / Não)
-2. Mapeie a pessoa para o squad: Gabriele=nucleo, Leandro=dados, André=ia, Maria Luiza=experiencia.
+2. Mapeie a pessoa para o squad: Gabriele=nucleo, Leandro=dados, Adriano=ia, Maria Luiza=experiencia.
 3. Se for Windows sem WSL: explique por que recomendamos WSL2 (Docker, scripts bash, paridade com a produção) e ofereça o roteiro de instalação da seção "Windows". Só prossiga sem WSL se a pessoa insistir, e então registre `"so": "windows"` e use comandos PowerShell equivalentes.
 4. Verifique as ferramentas (`git --version`, `gh --version`, `python3 --version` (ou `python`), `docker --version`, `docker compose version`). Liste o que falta, com o comando de instalação adequado ao SO, e espere a pessoa instalar.
 5. Verifique `gh auth status`. Se não estiver logada, peça para rodar `gh auth login` (HTTPS + navegador).

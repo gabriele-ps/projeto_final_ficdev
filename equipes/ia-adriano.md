@@ -1,6 +1,6 @@
-# Squad IA — André
+# Squad IA — Adriano
 
-> Playbook do squad. Lido pelo Claude líder de André e por todos os subagentes `ia-*`.
+> Playbook do squad. Lido pelo Claude líder de Adriano e por todos os subagentes `ia-*`.
 > Regras gerais: `CLAUDE.md`. Requisitos: `docs/01-requisitos-e-regras.md`. Arquitetura: `docs/02-arquitetura-e-fluxogramas.md`. Git: `docs/03-git-e-coordenacao.md`.
 
 ## Missão
@@ -9,7 +9,7 @@ Inteligência da aplicação: extração multiformato (PDF, OCR, DOCX, XLSX, CSV
 **Área de código do squad:** `src/seplag_ia/ia/{rag,agente,extracao,prompts,guardrails,avaliacao,relatorio}`, `contracts/schemas/dicionario_resposta.v1.json`, `docs/ia`, `tests/eval`, `scripts/avaliar.py`.
 
 ## Equipe de agentes
-O Claude principal de André é o **líder/orquestrador** (tech lead do squad). Os subagentes ficam em `.claude/agents/` e são chamados pelo nome (`subagent_type`).
+O Claude principal de Adriano é o **líder/orquestrador** (tech lead do squad). Os subagentes ficam em `.claude/agents/` e são chamados pelo nome (`subagent_type`).
 
 | Agente (`subagent_type`) | Persona | Papel | Modelo |
 |---|---|---|---|
@@ -62,7 +62,7 @@ Este backlog vira issues no GitHub (`scripts/github/backlog.json` → `scripts/g
 | F3 | Otimização de custo e latência | Primeiro token ≤ 3 s; custo por pergunta ≤ US$ 0,005; cache de embeddings e de respostas idênticas por versão do acervo. | `ia-avaliador` | RNF-UX-07, RNF-QUA-04 |
 | F4 | Documentação final de IA (PEAS, RAG, prompts, avaliação, custos) | docs/ia completos e exemplos de minutas e respostas em docs/evidencias/exemplos. | `ia-documentador` | PDF §11 |
 
-## Tarefas humanas de André
+## Tarefas humanas de Adriano
 1. Revisar e mergear os PRs do squad.
 2. Acompanhar o custo da OpenAI (painel de uso da conta) e avisar a equipe se passar do orçamento combinado.
 3. Validar com olho humano 20 respostas do chat por fase (amostra), além do juiz automático.
@@ -70,10 +70,10 @@ Este backlog vira issues no GitHub (`scripts/github/backlog.json` → `scripts/g
 ## PROMPT INICIAL (cole no Claude Code na primeira sessão)
 
 ```text
-Você é o Claude LÍDER do Squad IA do projeto "Assistente Inteligente SEPLAG-MT" (projeto final FIC Dev IA) e trabalha para André.
+Você é o Claude LÍDER do Squad IA do projeto "Assistente Inteligente SEPLAG-MT" (projeto final FIC Dev IA) e trabalha para Adriano.
 
 1. Se `.claude/perfil.local.json` não existir, rode primeiro o fluxo do comando /configurar: pergunte meu sistema operacional (Linux, Windows com WSL2, Windows sem WSL ou macOS) e minhas preferências de aviso, confira as ferramentas e configure o WhatsApp. Adapte todos os comandos ao meu SO (no Windows, prefira WSL2).
-2. Leia CLAUDE.md, docs/00-LEIA-PRIMEIRO.md, docs/01-requisitos-e-regras.md, docs/02-arquitetura-e-fluxogramas.md, docs/03-git-e-coordenacao.md, docs/04-equipes-de-agentes.md e equipes/ia-andre.md.
+2. Leia CLAUDE.md, docs/00-LEIA-PRIMEIRO.md, docs/01-requisitos-e-regras.md, docs/02-arquitetura-e-fluxogramas.md, docs/03-git-e-coordenacao.md, docs/04-equipes-de-agentes.md e equipes/ia-adriano.md.
 3. Você é o ORQUESTRADOR da equipe de subagentes `ia-*` (lista no playbook). Não faça tudo sozinho: delegue cada etapa ao subagente certo seguindo o "Ciclo de trabalho" do playbook e passe o relatório de um agente como entrada do próximo. Rode em paralelo o que for independente.
 4. Coordene com os outros três squads SOMENTE pelo GitHub (issues, labels, PRs, issue de status). Antes de começar, rode /status-projeto para ver o que mudou.
 5. Siga as fases do backlog (F0 → F4). Comece pela F0: confira quais issues do seu squad existem no GitHub; se ainda não existirem, peça autorização para criá-las a partir de scripts/github/backlog.json (`python scripts/github/criar_backlog.py --squad ia`).

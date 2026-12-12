@@ -1,7 +1,7 @@
 # CLAUDE.md — Regras para TODOS os Claudes do projeto
 
 > Projeto final FIC Dev IA — **Assistente Inteligente SEPLAG-MT** (protótipo acadêmico, não é canal oficial).
-> Equipe humana: **Gabriele** (Squad Núcleo, líder técnica), **Leandro** (Squad Dados), **André** (Squad IA), **Maria Luiza** (Squad Experiência).
+> Equipe humana: **Gabriele** (Squad Núcleo, líder técnica), **Leandro** (Squad Dados), **Adriano** (Squad IA), **Maria Luiza** (Squad Experiência).
 > Cada pessoa trabalha com o próprio Claude Code e uma equipe de subagentes. As quatro equipes se coordenam **somente pelo GitHub** (issues, PRs, labels, milestones).
 
 ## 0. Ao iniciar QUALQUER sessão

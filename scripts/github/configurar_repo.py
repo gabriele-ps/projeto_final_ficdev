@@ -15,7 +15,7 @@ LABELS = {
     # squads
     "squad:nucleo": ("1d76db", "Squad Núcleo (Gabriele)"),
     "squad:dados": ("0e8a16", "Squad Dados (Leandro)"),
-    "squad:ia": ("5319e7", "Squad IA (André)"),
+    "squad:ia": ("5319e7", "Squad IA (Adriano)"),
     "squad:experiencia": ("d93f0b", "Squad Experiência (Maria Luiza)"),
     # tipos
     "tipo:feat": ("a2eeef", "Funcionalidade"),

@@ -70,7 +70,7 @@ Este backlog vira issues no GitHub (`scripts/github/backlog.json` → `scripts/g
 
 ## Tarefas humanas de Gabriele
 1. **Primeiro de tudo:** publicar este bootstrap no GitHub (`git push -u origin main develop`) e configurar o repositório (`docs/03-git-e-coordenacao.md` §9).
-2. Convidar Leandro, André e Maria Luiza como colaboradores e mandar a cada um, **em privado**: o link do repo, o `docs/00-LEIA-PRIMEIRO.md`, o playbook dele e a chave da OpenAI.
+2. Convidar Leandro, Adriano e Maria Luiza como colaboradores e mandar a cada um, **em privado**: o link do repo, o `docs/00-LEIA-PRIMEIRO.md`, o playbook dele e a chave da OpenAI.
 3. Rodar o prompt do Gemini (`docs/prompts/gemini-pesquisa-fontes.md`), lote por lote, e salvar os JSONs em `data/acervo/gemini/` (PR com `squad:dados`).
 4. Confirmar com o professor: (a) o uso de ferramentas de engenharia (ruff, GitHub Actions, Claude Code); (b) a hospedagem dividida Vercel + Streamlit Cloud + Neon; (c) a data de entrega, para definir os milestones.
 5. Criar as contas gratuitas (Vercel, Neon pela Vercel, Streamlit Community Cloud) e uma conta Gmail do projeto com senha de app para o SMTP.

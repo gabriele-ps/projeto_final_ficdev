@@ -8,7 +8,7 @@ flowchart LR
     end
     G["Gabriele<br/>Squad Núcleo"] <--> GH
     L["Leandro<br/>Squad Dados"] <--> GH
-    A["André<br/>Squad IA"] <--> GH
+    A["Adriano<br/>Squad IA"] <--> GH
     M["Maria Luiza<br/>Squad Experiência"] <--> GH
 ```
 
@@ -53,7 +53,7 @@ Banco de dados e engenharia de dados: modelo físico (schemas app, rag, bronze, 
 | `dados-revisor` | Vera Castro | Revisora/Revisor de Código do Squad Dados | inherit |
 | `dados-documentador` | Nina Paiva | Redator(a) Técnico(a) do Squad Dados | sonnet |
 
-### Squad IA — André (`equipes/ia-andre.md`)
+### Squad IA — Adriano (`equipes/ia-adriano.md`)
 
 Inteligência da aplicação: extração multiformato (PDF, OCR, DOCX, XLSX, CSV, JSON, áudio), RAG híbrido com citações, agente Agno do chat e workflow da solicitação, DicionarioResposta e minutas, minuta gerencial sem números inventados, prompts versionados, guardrails e avaliação contínua (qualidade, custo, latência).
 
