@@ -2,7 +2,19 @@
 
 Schema ``Problema`` do contrato: ``type``, ``title``, ``status``, ``detail``,
 ``instance``, ``correlation_id`` e extensões (``erros``, ``permissao``, ``situacao_atual``).
-Nenhuma resposta ecoa valores enviados pelo cliente nem detalhes internos.
+
+Nenhuma resposta ecoa valores do corpo, da query ou dos cabeçalhos nem detalhes internos.
+**Exceção:** ``instance`` ecoa o *path* da requisição. Por isso, rotas nunca devem levar
+dado pessoal no path (CPF, e-mail, telefone): use identificadores opacos (UUID, protocolo).
+
+Validação (RequestValidationError):
+    * JSON malformado → 400 ``requisicao-invalida``.
+    * Erros só em query, path ou cabeçalho → 400 ``requisicao-invalida`` com ``erros``.
+    * Algum erro no corpo → 422 ``validacao`` com ``erros``.
+    * ``erros[].mensagem`` vem de :data:`MENSAGENS_VALIDACAO` (português simples). Para
+      ``value_error`` de validadores próprios usa-se a mensagem do validador, que **nunca**
+      deve interpolar o valor recebido; por defesa, se o valor aparecer nela, ou se ela
+      tiver dado pessoal, a mensagem vira "Valor inválido.".
 """
 
 from __future__ import annotations
@@ -18,6 +30,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from seplag_ia.core.correlacao import CABECALHO, correlation_id_atual, gerar
 from seplag_ia.core.erros import ErroDominio
+from seplag_ia.core.privacidade import mascarar
 
 MEDIA_TYPE = "application/problem+json"
 BASE_TIPO = "https://seplag-ia.exemplo.gov.br/problemas/"
@@ -88,19 +101,73 @@ async def _tratar_http(request: Request, exc: Exception) -> JSONResponse:
     return resposta_problema(request, exc.status_code, detalhe=detalhe, cabecalhos=exc.headers)
 
 
+MENSAGEM_PADRAO = "Valor inválido."
+
+# tipo do erro do Pydantic -> mensagem (pode usar chaves de ``ctx``).
+MENSAGENS_VALIDACAO: dict[str, str] = {
+    "missing": "Campo obrigatório.",
+    "int_parsing": "Informe um número inteiro.",
+    "int_type": "Informe um número inteiro.",
+    "float_parsing": "Informe um número.",
+    "float_type": "Informe um número.",
+    "bool_parsing": "Informe verdadeiro ou falso.",
+    "bool_type": "Informe verdadeiro ou falso.",
+    "string_type": "Informe um texto.",
+    "string_too_short": "Use pelo menos {min_length} caractere(s).",
+    "string_too_long": "Use no máximo {max_length} caractere(s).",
+    "greater_than_equal": "Informe um valor maior ou igual a {ge}.",
+    "less_than_equal": "Informe um valor menor ou igual a {le}.",
+    "greater_than": "Informe um valor maior que {gt}.",
+    "less_than": "Informe um valor menor que {lt}.",
+    "enum": "Escolha uma das opções: {expected}.",
+    "literal_error": "Escolha uma das opções: {expected}.",
+    "json_invalid": "O corpo não é um JSON válido.",
+}
+
+
+def _formatar_ctx(valor: Any) -> Any:
+    """Números em formato brasileiro (``10.0`` → ``10``; ``2.5`` → ``2,5``)."""
+    if isinstance(valor, float):
+        return f"{valor:g}".replace(".", ",")
+    return valor
+
+
+def _mensagem_validacao(erro: dict[str, Any]) -> str:
+    """Traduz um erro do Pydantic sem nunca ecoar o valor recebido."""
+    tipo = erro.get("type", "")
+    ctx = erro.get("ctx") or {}
+    if tipo == "value_error":
+        mensagem = str(ctx.get("error", "")).strip()
+        entrada = erro.get("input")
+        valor = str(entrada) if entrada is not None else ""
+        if not mensagem or (valor and valor in mensagem) or mascarar(mensagem) != mensagem:
+            return MENSAGEM_PADRAO
+        return mensagem
+    modelo = MENSAGENS_VALIDACAO.get(tipo)
+    if modelo is None:
+        return MENSAGEM_PADRAO
+    try:
+        return modelo.format(**{k: _formatar_ctx(v) for k, v in ctx.items()})
+    except (KeyError, IndexError, ValueError):
+        return MENSAGEM_PADRAO
+
+
+def _campo(erro: dict[str, Any]) -> str:
+    loc = tuple(erro.get("loc", ()))
+    return ".".join(str(p) for p in loc[1:]) or (str(loc[0]) if loc else "")
+
+
 async def _tratar_validacao(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, RequestValidationError)
     erros_brutos = exc.errors()
     if any(e.get("type") == "json_invalid" for e in erros_brutos):
-        return resposta_problema(request, 400, detalhe="O corpo não é um JSON válido.")
-    # Só local e mensagem: o valor enviado ("input") nunca volta na resposta.
-    erros = [
-        {
-            "campo": ".".join(str(p) for p in e.get("loc", ())[1:]) or str(e.get("loc", ("",))[0]),
-            "mensagem": str(e.get("msg", "valor inválido")),
-        }
-        for e in erros_brutos
-    ]
+        return resposta_problema(request, 400, detalhe=MENSAGENS_VALIDACAO["json_invalid"])
+    erros = [{"campo": _campo(e), "mensagem": _mensagem_validacao(e)} for e in erros_brutos]
+    no_corpo = any(tuple(e.get("loc", ()))[:1] == ("body",) for e in erros_brutos)
+    if not no_corpo:
+        return resposta_problema(
+            request, 400, detalhe="Confira os parâmetros da requisição.", extensoes={"erros": erros}
+        )
     return resposta_problema(request, 422, extensoes={"erros": erros})
 
 

@@ -69,6 +69,10 @@ def app():
     def _cpf(cpf: int = Body(..., embed=True)):
         return {}
 
+    @app.get(PREFIXO_V1 + "/_teste/lista")
+    def _lista(pagina: int = 1):
+        return {}
+
     @app.get(PREFIXO_V1 + "/_teste/quebra")
     def _quebra():
         raise RuntimeError(f"falha com {CPF_FICTICIO}")
@@ -112,6 +116,7 @@ def test_health_bate_com_schema_saude(cliente):
             {"content": b'{"cpf": ', "headers": {"content-type": "application/json"}},
             400,
         ),
+        ("get", PREFIXO_V1 + "/_teste/lista?pagina=abc", {}, 400),
         ("get", PREFIXO_V1 + "/_teste/quebra", {}, 500),
     ],
 )
