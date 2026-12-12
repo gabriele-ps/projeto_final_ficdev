@@ -3,7 +3,7 @@
 > Issue #18 · Squad Experiência · versão 0.1 (F0) · 12/12/2026
 > Protótipo acadêmico — **não é canal oficial da SEPLAG-MT**.
 >
-> Este arquivo complementa [`fluxos.md`](fluxos.md). Os códigos de tela (`S01`–`S20`, `E01`–`E10`), as decisões `D1`–`D8`, os rótulos de situação (fluxos §6), as mensagens de erro (fluxos §7), os estados de cada tela (fluxos §8), as pendências `P1`–`P5` (fluxos §9) e as lacunas `L01`–`L12` (fluxos §10) são **os mesmos** nos dois arquivos. Se houver diferença, vale `fluxos.md` e este arquivo deve ser corrigido.
+> Este arquivo complementa [`fluxos.md`](fluxos.md). Os códigos de tela (`S01`–`S20`, `E01`–`E10`), as decisões `D1`–`D9`, os rótulos de situação (fluxos §6), as mensagens de erro (fluxos §7), os estados de cada tela (fluxos §8), as pendências `P1`–`P5` (fluxos §9) e as lacunas `L01`–`L12` (fluxos §10) são **os mesmos** nos dois arquivos. Se houver diferença, vale `fluxos.md` e este arquivo deve ser corrigido.
 >
 > Fontes: `docs/01-requisitos-e-regras.md` (RF, RN, §5, §6.3, §8, §10, §11), `docs/02-arquitetura-e-fluxogramas.md` (§3, §4, §10, §11) e `contracts/openapi.yaml` v1.0.0.
 
@@ -1361,7 +1361,7 @@ Histórico
 
 Barra de decisão e diálogos (D8) da página Fila (mesma tela de E03) · Permissões `minuta:aprovar`, `minuta:editar`, `cpf:ver_completo` · **RF09, RF10, RF20**, RN08, RN10 · `POST /v1/revisao/{protocolo}/decisao`, `POST .../complementacao`, `POST .../reprocessamento`, `POST .../solicitante/cpf`
 
-> **Nota:** fluxos §3.2 lista "E04" na página "Fila de solicitações", mas não descreve a tela nem a inclui na tabela de estados (fluxos §8). Este arquivo define E04 como **a barra de decisão e os diálogos da mesa de revisão**, separados de E03 porque concentram as ações sem volta. Inconsistência registrada no relatório da issue #18 para correção em fluxos.md.
+> E04 é a barra de decisão e os diálogos da mesa de revisão, separados de E03 porque concentram as ações sem volta. Estados em fluxos §8 (linha E04).
 
 Quais botões aparecem (fluxos §5.3, docs/01 §10):
 
@@ -1795,7 +1795,7 @@ Endpoints como em `contracts/openapi.yaml` v1.0.0 (prefixo `/v1`). "Pendente" in
 
 ### 5.1 Pendências já registradas (fluxos §9 e §10)
 
-Usadas nos wireframes sem alteração: **P1** (quem pede correção e complementação: E04), **P2** (limite de upload: S10, S13, S17), **P3** (rotas do acervo: E08), **P4** (texto dos termos: S01, S02, S07, E01), **P5** (tom do assistente: S08, S09, S11) e **L01–L12** (ver coluna "Pendências" da §4).
+Usadas nos wireframes sem alteração: **P1** (quem pede correção e complementação: E04), **P2** (limite de upload: S10, S13, S17), **P3** (rotas do acervo: E08), **P4** (texto dos termos: S01, S02, S07, E01), **P5** (tom do assistente: S08, S09, S11) e **L01–L18** (fluxos §10; ver coluna "Pendências" da §4).
 
 Escolha nova, dependente de outra equipe:
 
@@ -1803,25 +1803,10 @@ Escolha nova, dependente de outra equipe:
 |---|---|---|---|---|
 | PR83 | Rótulos curtos dos serviços e tag GERAL | **Pendente**: PR #83 do Squad Dados ainda não mergeado | `config/dominio/servicos.json` (PR #83) | S01, S08, filtros de S15, E02 e E05. GERAL só como pílula do chat, fora dos cartões (§1.6). A web lê os rótulos da API; nada fica fixo no código. |
 
-### 5.2 Lacunas de contrato novas (propostas L13–L18)
+### 5.2 Lacunas de contrato novas (L13–L18)
 
-Encontradas ao desenhar os wireframes contra `contracts/openapi.yaml` v1.0.0. **Nenhuma foi corrigida aqui** (`contracts/` é do Squad Núcleo). Continuam a numeração de fluxos §10 e devem ser copiadas para lá quando o líder abrir os rascunhos de issue `tipo:handoff`.
+Encontradas ao desenhar os wireframes e **copiadas para fluxos §10**, que é a fonte (texto completo e sugestões lá). Resumo: L13 mensagem de complementação não chega ao solicitante (S17, E04) · L14 notificação de relatório sem `relatorio_id` (S18 → E07) · L15 `Servico` sem descrição curta e perguntas de exemplo (S01, S08) · L16 rota de confirmação do novo e-mail (S19) · L17 códigos e prazo de `Pendencia` (E04) · L18 lista de tipos de evento da auditoria (E09). Nenhuma foi corrigida em `contracts/` (Squad Núcleo).
 
-| # | Tela | O que falta | Impacto | Sugestão (mudança compatível 1.x) |
-|---|---|---|---|---|
-| L13 | S17, E04 | `PedidoComplementacao.mensagem_ao_solicitante` não aparece em nenhuma resposta para o solicitante (`SolicitacaoDetalhe` não tem o campo; `EventoLinhaTempo.descricao_publica` não está ligada a ela). | O solicitante não lê a mensagem que a equipe escreveu para ele; só vê as pendências. | Campo opcional `mensagem_complementacao` em `SolicitacaoDetalhe` (só em `aguardando_complementacao`) ou documentar que ela vira `descricao_publica` do evento. |
-| L14 | S18 → E07 | `Notificacao` só tem `protocolo`; `relatorio_pronto_revisao` não traz o id do relatório. | O clique na notificação não abre o relatório certo (fluxos §4.5 prevê E07). Até lá, abre a lista E06. | Campo opcional `relatorio_id` em `Notificacao` (ou um `destino` genérico com tipo e id). |
-| L15 | S01, S08 | `Servico` não tem descrição curta nem **perguntas de exemplo**. RF29 pede perguntas de exemplo e a web não pode inventá-las (regra 4 do CLAUDE.md). | Sem as sugestões na boas-vindas e no chat vazio; o cartão mostra só `tipo_atendimento`. | Campos opcionais `descricao_curta` e `perguntas_exemplo[]` em `Servico`, vindos do acervo pesquisado (Squad Dados, `perguntas_exemplo` do Gemini). |
-| L16 | S19 | `PATCH /v1/meus-dados` com e-mail novo devolve 202 `DesafioCodigo`, mas não há rota documentada para confirmar o código do novo e-mail (`auth_confirmar_email` é pública e diz "ativa a conta"). | A tela não sabe qual rota chamar para concluir a troca de e-mail. | Documentar o reuso de `POST /v1/auth/confirmar-email` para esse desafio ou criar `POST /v1/meus-dados/email/confirmacao` (`conta:propria`). |
-| L17 | E04 | `Pendencia.codigo` é texto livre, sem lista de códigos; e não está dito quem define `Pendencia.prazo` no pedido de complementação (o atendente ou o domínio, a partir de `prazo_complementacao_dias`). | O atendente não sabe que código usar; risco de prazo digitado à mão sem fonte (RN02). | Enum ou catálogo de códigos de pendência em `config/dominio/` exposto pela API; documentar que o prazo é calculado pelo domínio e ignorado se vier no corpo. |
-| L18 | E09 | O filtro `tipo` de `GET /v1/admin/auditoria` é texto livre, sem lista dos tipos de evento existentes. | O auditor precisa saber de cor os nomes técnicos (`revisao.decisao`...), contra a heurística "reconhecer em vez de lembrar". | Enum `TipoEventoAuditoria` no contrato ou `GET /v1/admin/auditoria/tipos` (`auditoria:ver`). |
+### 5.3 Inconsistências resolvidas em `fluxos.md`
 
-### 5.3 Inconsistências encontradas em `fluxos.md`
-
-Registradas para correção em fluxos.md (não alteradas aqui, conforme a issue):
-
-1. **E04 sem definição**: fluxos §3.2 lista "E02, E03, E04" na página Fila, mas E04 não aparece em nenhuma outra seção nem na tabela de estados (§8). Este arquivo define E04 como "Decisões da mesa de revisão" (§3). Sugestão: incluir a linha E04 em fluxos §8 (estados: carregando no botão; erros 403 segregação, 409 transição, 422 justificativa; sem permissão: botões ocultos).
-2. **S20 fora do mapa de páginas**: S20 aparece em fluxos §8, mas não em §3.1/§3.2, porque não é página e sim o painel (5) da barra lateral (D5). Sugestão: citar S20 no D5.
-3. **"Serviços disponíveis" na barra lateral**: a arquitetura (docs/02 §3) põe "Serviços disponíveis" na barra lateral do solicitante; fluxos §3.2 não tem essa página. Nos wireframes, os serviços aparecem como pílulas (S08), cartões (S01) e no seletor de S13. Sugestão: registrar a decisão em fluxos §2 (ou criar a página).
-4. **Nome da página do relatório**: o menu chama a página de "Relatório gerencial" (§3.2), mas fluxos §5.5 chama E06 de "Relatórios". Os wireframes usam "Relatório gerencial".
-5. **Destino de `relatorio_pronto_revisao`** (fluxos §4.5 → E07) depende de um id que a notificação não tem (L14).
+Apontadas ao desenhar os wireframes e já corrigidas em fluxos.md: E04 incluída na tabela de estados (§8); S20 citada no D5; decisão D9 sobre "Serviços disponíveis" (§2); E06 padronizada como "Relatório gerencial" (§5.5 e §8); `relatorio_pronto_revisao` abre E06 até a L14 (§4.5).

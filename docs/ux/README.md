@@ -7,8 +7,8 @@ Documentos de interação e interface do projeto. Leia nesta ordem:
 
 | Arquivo | O que tem | Quando usar |
 |---|---|---|
-| [`fluxos.md`](fluxos.md) | Decisões de navegação (D1–D8), mapa de páginas × permissão × perfil, fluxos em Mermaid, rótulos de situação e prazo, tratamento de erros, estados de cada tela, pendências (P1–P5) e lacunas de contrato (L01–L12). | Antes de criar ou mudar uma página, o menu ou uma mensagem de erro. **É a fonte principal.** |
-| [`wireframes.md`](wireframes.md) | Um wireframe por tela (30 telas), com componentes Streamlit, microtextos, ordem de leitura e foco, endpoint e RF; tabela tela × RF × endpoint; lacunas novas (L13–L18). | Ao implementar ou revisar uma tela. |
+| [`fluxos.md`](fluxos.md) | Decisões de navegação (D1–D9), mapa de páginas × permissão × perfil, fluxos em Mermaid, rótulos de situação e prazo, tratamento de erros, estados de cada tela, pendências (P1–P5) e lacunas de contrato (L01–L18). | Antes de criar ou mudar uma página, o menu ou uma mensagem de erro. **É a fonte principal.** |
+| [`wireframes.md`](wireframes.md) | Um wireframe por tela (30 telas), com componentes Streamlit, microtextos, ordem de leitura e foco, endpoint e RF; tabela tela × RF × endpoint. | Ao implementar ou revisar uma tela. |
 
 Documentos previstos (ainda não existem): `microtextos.md` (guia de tom de voz e textos de e-mail, com o Squad IA) e `acessibilidade.md` (checklist eMAG/WCAG, do `exp-acessibilidade`).
 
@@ -25,7 +25,7 @@ Uma página do Streamlit pode reunir várias telas (por exemplo, "Minhas solicit
 
 | Código | Significado | Onde |
 |---|---|---|
-| `D1`–`D8` | Decisões de navegação | fluxos §2 |
+| `D1`–`D9` | Decisões de navegação | fluxos §2 |
 | `P1`–`P5` | Itens pendentes (professor ou outra issue) | fluxos §9 |
-| `L01`–`L18` | Lacunas no contrato OpenAPI | fluxos §10 (L01–L12) e wireframes §5.2 (L13–L18, propostas) |
+| `L01`–`L18` | Lacunas no contrato OpenAPI | fluxos §10 |
 | `RFxx`, `RNxx`, `RNF-*` | Requisitos e regras | `docs/01-requisitos-e-regras.md` |
