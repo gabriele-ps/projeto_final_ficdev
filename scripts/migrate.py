@@ -48,6 +48,7 @@ import argparse
 import contextlib
 import hashlib
 import json
+import math
 import os
 import re
 import sys
@@ -76,7 +77,11 @@ _IGNORAVEL = re.compile(
     r"--[^\n]*|/\*.*?\*/|'(?:[^']|'')*'|\"(?:[^\"]|\"\")*\"|\$(\w*)\$.*?\$\1\$",
     re.DOTALL,
 )
-_CONTROLE_TRANSACAO = re.compile(r"(?:^|;)\s*(BEGIN|COMMIT|ROLLBACK|START\s+TRANSACTION)\b", re.IGNORECASE)
+# Lacuna conhecida: `END` (sinônimo de COMMIT) não entra porque também fecha blocos `CASE ... END` e
+# `BEGIN ... END`; um `END;` solto como COMMIT faria a migração falhar na própria transação.
+_CONTROLE_TRANSACAO = re.compile(
+    r"(?:^|;)\s*(BEGIN|COMMIT|ROLLBACK|ABORT|START\s+TRANSACTION)\b", re.IGNORECASE
+)
 
 DDL_CONTROLE = f"""
 CREATE TABLE IF NOT EXISTS {TABELA} (
@@ -114,14 +119,39 @@ def normalizar_url(url: str) -> str:
     return re.sub(r"^postgres(?:ql)?(?:\+\w+)?://", "postgresql://", url.strip())
 
 
+MOTIVO_URL_MALFORMADA = (
+    "DATABASE_URL malformada: codifique caracteres especiais da senha (ex.: @ → %40, / → %2F)"
+)
+_PORTA_VALIDA = re.compile(r"\d+(?:,\d+)*")
+
+
+def url_malformada(url: str) -> bool:
+    """Detecta URL ambígua (senha com `@ / ? #` sem percent-encoding) sem nunca repassar texto da URL."""
+    bruta = normalizar_url(url)
+    casou = re.match(r"^postgresql://(.*)$", bruta, re.DOTALL)
+    if casou:
+        resto = casou.group(1)
+        if resto.count("@") > 1:
+            return True
+        arroba = resto.find("@")
+        fim_autoridade = min((i for i in (resto.find(c) for c in "/?#") if i >= 0), default=len(resto))
+        if arroba >= fim_autoridade:  # `@` depois de `/`, `?` ou `#`: a senha vazou para o caminho
+            return True
+    try:
+        dados = conninfo_to_dict(bruta)
+    except psycopg.Error:
+        return True
+    if any("@" in str(dados.get(campo, "")) for campo in ("host", "hostaddr", "port", "dbname")):
+        return True
+    porta = dados.get("port")
+    return bool(porta) and not _PORTA_VALIDA.fullmatch(str(porta))
+
+
 def descrever_destino(url: str) -> dict[str, str]:
     """Devolve só host, port e dbname (nunca usuário, senha ou a URL). URL ilegível vira `url inválida`."""
-    try:
-        dados = conninfo_to_dict(normalizar_url(url))
-    except psycopg.Error:
+    if url_malformada(url):
         return {"destino": "url inválida"}
-    if "@" in str(dados.get("host", "")):  # `@` sem codificar na senha: o host sairia contaminado
-        return {"destino": "url inválida"}
+    dados = conninfo_to_dict(normalizar_url(url))
     return {chave: str(dados[chave]) for chave in ("host", "port", "dbname") if dados.get(chave)}
 
 
@@ -145,7 +175,7 @@ def _segredos(url: str) -> set[str]:
             segredos.add(achado)
     for valor in list(segredos):
         segredos.add(unquote(valor))
-    return {v for v in segredos if v}
+    return {v for v in segredos if len(v) >= 4}  # curtos mascarariam letras soltas; a validação é a proteção
 
 
 def mascarar_texto(texto: str, url: str) -> str:
@@ -241,9 +271,30 @@ def planejar(migracoes: list[Migracao], registradas: dict[str, str]) -> Plano:
     )
 
 
+def _ler_segundos(nome: str, bruto: object, *, inteiro: bool = False, minimo: float = 0.0) -> float:
+    """Converte um timeout em segundos; valor inválido vira `ValueError` com mensagem clara."""
+    msg = f"{nome} inválido (esperado número{' inteiro' if inteiro else ''} >= {minimo:g})"
+    try:
+        valor = float(str(bruto))
+        if inteiro and valor != int(valor):
+            raise ValueError
+    except (ValueError, OverflowError):
+        raise ValueError(msg) from None
+    if not math.isfinite(valor) or valor < minimo:
+        raise ValueError(msg)
+    return valor
+
+
+def _timeout_conexao() -> int:
+    bruto = os.environ.get("MIGRATE_CONNECT_TIMEOUT", CONNECT_TIMEOUT_PADRAO)
+    return int(_ler_segundos("MIGRATE_CONNECT_TIMEOUT", bruto, inteiro=True, minimo=1))
+
+
 def conectar(url: str) -> psycopg.Connection:
     """Abre a conexão (autocommit; cada migração abre a própria transação)."""
-    timeout = int(os.environ.get("MIGRATE_CONNECT_TIMEOUT", CONNECT_TIMEOUT_PADRAO))
+    timeout = _timeout_conexao()
+    if url_malformada(url):
+        raise ConnectionError(MOTIVO_URL_MALFORMADA)
     try:
         return psycopg.connect(normalizar_url(url), autocommit=True, connect_timeout=timeout)
     except psycopg.Error as erro:
@@ -370,13 +421,25 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--pasta", type=Path, default=PASTA_PADRAO, help="pasta de migrações")
     ap.add_argument(
         "--lock-timeout",
-        type=float,
-        default=float(os.environ.get("MIGRATE_LOCK_TIMEOUT", LOCK_TIMEOUT_PADRAO)),
+        default=None,
         help="segundos de espera pelo lock (padrão 60)",
     )
     args = ap.parse_args(argv)
 
     carregar_ambiente()
+    try:
+        _timeout_conexao()
+        if args.lock_timeout is None:
+            nome_lock, bruto_lock = (
+                "MIGRATE_LOCK_TIMEOUT",
+                os.environ.get("MIGRATE_LOCK_TIMEOUT", LOCK_TIMEOUT_PADRAO),
+            )
+        else:
+            nome_lock, bruto_lock = "--lock-timeout", args.lock_timeout
+        args.lock_timeout = _ler_segundos(nome_lock, bruto_lock)
+    except ValueError as erro:
+        log("erro", motivo=str(erro))
+        return 2
     url = os.environ.get("DATABASE_URL")
     if not url:
         log("erro", motivo="DATABASE_URL não definida (veja .env.example)")

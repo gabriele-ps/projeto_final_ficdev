@@ -98,7 +98,7 @@ Ambiente do QA: banco do compose do zero (`-p seplag-ia-qa`, porta 5434) e Postg
 | Senha nunca em claro na saída | `test_main_conexao_recusada_sai_com_2_sem_vazar_senha`; manual com senha errada/porta fechada: 0 ocorrências | ok |
 | `--dry-run`/`--status` não alteram nada nem criam a tabela de controle | `test_dry_run_e_status_nao_aplicam`, `test_dry_run_via_main_nao_altera_tabela_de_controle`, `test_status_em_banco_vazio_nao_cria_tabela_e_lista_pendentes` | ok |
 | Erros do banco (tabela de controle incompatível) | `test_tabela_de_controle_incompativel_sai_com_1_com_log_json`: exit 1, log JSON, sem traceback | ok |
-| Senha mascarada em todas as formas (query, sem usuário, DSN, `@` na senha) | `test_mascarar_texto_*`, `test_descrever_destino_*` | ok |
+| Senha mascarada nas formas válidas (query, sem usuário, DSN, senha percent-encoded); URL malformada (`@ / ? #` sem codificar) é recusada com exit 2 e sem eco de nenhum pedaço da URL | `test_mascarar_texto_*`, `test_descrever_destino_*`, `test_url_malformada_*` | ok |
 | Migração com `BEGIN`/`COMMIT`/... rejeitada | `test_rejeita_controle_de_transacao`, `test_aceita_falsos_positivos_de_transacao` | ok |
 | Lock com timeout | `test_lock_ocupado_*` (unit e integração) | ok |
 | Avisos (sem arquivo local, fora de ordem) não são erro | `test_aplicada_sem_arquivo_local_e_fora_de_ordem_so_avisam` | ok |

@@ -54,7 +54,7 @@ def url_banco():
         try:
             admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(nome)))
         except psycopg.errors.InsufficientPrivilege:
-            pytest.skip("o usuário do DATABASE_URL não tem permissão CREATEDB")
+            _sem_banco("o usuário do DATABASE_URL não tem permissão CREATEDB")
         try:
             yield psycopg.conninfo.make_conninfo(base, dbname=nome)
         finally:

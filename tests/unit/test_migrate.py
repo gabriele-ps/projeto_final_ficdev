@@ -391,3 +391,87 @@ def test_conectar_usa_timeout_configuravel(monkeypatch):
     with pytest.raises(ConnectionError):
         migrate.conectar("postgresql://u:p@h/d")
     assert capturado["connect_timeout"] == 45
+
+
+# --- URL malformada: senha com caracteres especiais sem percent-encoding -----------------------------
+SENHAS_AMBIGUAS = ["pa/ss", "p@ss", "pa?ss", "pa#ss", "p@s/s"]
+
+
+def _pedacos(senha: str) -> set[str]:
+    """Todos os trechos da senha com 2+ caracteres."""
+    return {senha[i:j] for i in range(len(senha)) for j in range(i + 2, len(senha) + 1)}
+
+
+@pytest.mark.parametrize("senha", SENHAS_AMBIGUAS)
+def test_url_malformada_nao_vaza_nenhum_pedaco_da_senha(senha, monkeypatch, capsys):
+    """Usa a mensagem REAL do libpq: a validação tem de barrar antes de qualquer conexão."""
+    url = f"postgresql://usr:{senha}@127.0.0.1:5999/bd"
+    monkeypatch.setenv("DATABASE_URL", url)
+    monkeypatch.setattr(migrate, "carregar_ambiente", lambda: None)
+    assert migrate.main(["--dry-run"]) == 2
+    saida = capsys.readouterr().out
+    assert "DATABASE_URL malformada" in saida
+    assert senha not in saida
+    for pedaco in _pedacos(senha):
+        assert pedaco not in saida
+    assert "usr" not in saida
+    assert migrate.descrever_destino(url) == {"destino": "url inválida"}
+
+
+@pytest.mark.parametrize("senha", SENHAS_AMBIGUAS)
+def test_mensagem_real_do_libpq_mascarada_sem_pedacos(senha):
+    """Mesmo se a validação fosse contornada, a mensagem real do libpq sai sem a senha e sem pedaços."""
+    url = f"postgresql://usr:{senha}@127.0.0.1:5999/bd"
+    with pytest.raises(migrate.psycopg.Error) as info:
+        migrate.psycopg.connect(migrate.normalizar_url(url), connect_timeout=2)
+    mascarado = migrate.mascarar_texto(str(info.value), url)
+    assert senha not in mascarado
+
+
+def test_urls_validas_nao_sao_malformadas():
+    assert not migrate.url_malformada("postgresql://u:p%40ss%2Fx@127.0.0.1:5999/bd")
+    assert not migrate.url_malformada("postgresql+psycopg://u:p@h1:1,h2:2/bd?sslmode=require")
+    assert not migrate.url_malformada("postgresql://localhost/bd")
+    assert not migrate.url_malformada("host=localhost port=5432 dbname=x password='a b'")
+
+
+def test_porta_nao_numerica_e_malformada():
+    assert migrate.url_malformada("postgresql://u:p@h:abc/bd")
+
+
+def test_segredos_curtos_nao_mascaram_letras_soltas():
+    assert migrate._segredos("postgresql://u:p@h/d") == set()
+    assert migrate.mascarar_texto("password p failed", "postgresql://u:p@h/d") == "password p failed"
+    assert migrate._segredos("postgresql://u:abcd@h/d") == {"abcd"}
+
+
+def test_abort_e_comando_de_transacao_proibido():
+    assert migrate.comandos_de_transacao("ABORT;") == ["ABORT"]
+
+
+@pytest.mark.parametrize(
+    ("variavel", "valor"),
+    [
+        ("MIGRATE_CONNECT_TIMEOUT", "abc"),
+        ("MIGRATE_CONNECT_TIMEOUT", "0"),
+        ("MIGRATE_CONNECT_TIMEOUT", "2.5"),
+        ("MIGRATE_LOCK_TIMEOUT", "xyz"),
+        ("MIGRATE_LOCK_TIMEOUT", "-1"),
+        ("MIGRATE_LOCK_TIMEOUT", "nan"),
+    ],
+)
+def test_timeouts_invalidos_saem_com_exit_2(variavel, valor, monkeypatch, capsys):
+    monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@h/d")
+    monkeypatch.setenv(variavel, valor)
+    monkeypatch.setattr(migrate, "carregar_ambiente", lambda: None)
+    assert migrate.main(["--dry-run"]) == 2
+    saida = capsys.readouterr().out
+    assert variavel in saida
+    assert "Traceback" not in saida
+
+
+def test_flag_lock_timeout_invalida_sai_com_exit_2(monkeypatch, capsys):
+    monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@h/d")
+    monkeypatch.setattr(migrate, "carregar_ambiente", lambda: None)
+    assert migrate.main(["--lock-timeout", "-5"]) == 2
+    assert "--lock-timeout inválido" in capsys.readouterr().out
