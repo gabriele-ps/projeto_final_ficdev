@@ -183,11 +183,12 @@
         },
         "trecho": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "url": {
           "type": "string",
-          "pattern": "^https?://"
+          "pattern": "^https?://[^\\s/]+\\S*$"
         }
       }
     },
@@ -229,21 +230,25 @@
         },
         "nome": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "tag": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "descricao": {
           "type": "string",
           "minLength": 20,
           "maxLength": 160,
-          "description": "Texto em linguagem simples para os cartões. Não afirma regra, prazo ou canal sem fonte."
+          "description": "Texto em linguagem simples para os cartões. Não afirma regra, prazo ou canal sem fonte.",
+          "pattern": "\\S"
         },
         "tipo_atendimento": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "aceita_solicitacao_formal": {
           "type": "boolean"
@@ -268,7 +273,8 @@
               },
               "rotulo": {
                 "type": "string",
-                "minLength": 1
+                "minLength": 1,
+                "pattern": "\\S"
               },
               "tipo": {
                 "enum": [
@@ -283,8 +289,10 @@
                 "minItems": 1,
                 "items": {
                   "type": "string",
-                  "minLength": 1
-                }
+                  "minLength": 1,
+                  "pattern": "\\S"
+                },
+                "uniqueItems": true
               }
             },
             "if": {
@@ -298,6 +306,11 @@
               "required": [
                 "opcoes"
               ]
+            },
+            "else": {
+              "properties": {
+                "opcoes": false
+              }
             }
           }
         },
@@ -305,7 +318,8 @@
           "type": "array",
           "items": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "pattern": "\\S"
           },
           "uniqueItems": true
         },
@@ -322,11 +336,12 @@
             "properties": {
               "nome": {
                 "type": "string",
-                "minLength": 1
+                "minLength": 1,
+                "pattern": "\\S"
               },
               "url": {
                 "type": "string",
-                "pattern": "^https?://"
+                "pattern": "^https?://[^\\s/]+\\S*$"
               },
               "fonte": {
                 "$ref": "#/$defs/fonte"

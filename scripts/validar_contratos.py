@@ -43,11 +43,17 @@ def _validar_servicos(caminho: Path, esquema: Path) -> int:
     import jsonschema
 
     try:
+        conteudo = json.loads(esquema.read_text(encoding="utf-8"))
+        jsonschema.Draft202012Validator.check_schema(conteudo)
+    except (OSError, ValueError, jsonschema.SchemaError) as e:
+        print(f"ERRO {_rel(esquema)}: {str(e).splitlines()[0]}")
+        return 1
+    try:
         dados = json.loads(caminho.read_text(encoding="utf-8"))
     except ValueError as e:
         print(f"ERRO {_rel(caminho)}: {e}")
         return 1
-    validador = jsonschema.Draft202012Validator(json.loads(esquema.read_text(encoding="utf-8")))
+    validador = jsonschema.Draft202012Validator(conteudo)
     erros = sorted(validador.iter_errors(dados), key=lambda e: e.json_path)
     for e in erros[:20]:
         print(f"ERRO {_rel(caminho)} {e.json_path}: {e.message[:300]}")

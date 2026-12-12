@@ -42,5 +42,5 @@ Todos os testes estão em `tests/unit/test_catalogo_servicos.py`.
 | SEP01–SEP10 + GERAL com nome, tag e tipo de atendimento iguais ao `docs/01` §2 | `test_catalogo_igual_a_tabela_dos_requisitos`, `test_solicitacao_formal_so_onde_o_tipo_de_atendimento_preve` | Passou | 2026-12-12 |
 | Descrição simples em todos os serviços | `test_catalogo_valido` (schema exige de 20 a 160 caracteres) | Passou | 2026-12-12 |
 | Prazos marcados como simulação até haver fonte | `test_prazos_sem_fonte_sao_simulacao`, `test_schema_rejeita` (prazo legal sem fonte e simulação com fonte) | Passou | 2026-12-12 |
-| JSON Schema do arquivo, validado no CI | `test_schema_rejeita` (8 casos), `test_script_acusa_catalogo_ruim`; `python scripts/validar_contratos.py` | Passou | 2026-12-12 |
-| Compatível com `ServicoAdmin` do OpenAPI | `test_compativel_com_a_api` | Passou | 2026-12-12 |
+| JSON Schema do arquivo, validado no CI | `test_schema_rejeita` (11 casos), `test_script_acusa_catalogo_ruim`, `test_script_acusa_schema_ruim`; `python scripts/validar_contratos.py` | Passou | 2026-12-12 |
+| Compatível com `ServicoAdmin` do OpenAPI | `test_compativel_com_a_api`, `test_servico_preenchido_atende_ao_schema_e_a_api` | Passou | 2026-12-12 |

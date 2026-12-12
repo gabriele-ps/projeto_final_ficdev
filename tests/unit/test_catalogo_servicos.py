@@ -112,6 +112,20 @@ def _campo_desconhecido(c: dict) -> None:
     c["servicos"][0]["extra"] = 1
 
 
+def _opcoes_em_campo_texto(c: dict) -> None:
+    c["servicos"][0]["campos_obrigatorios"] = [
+        {"nome": "tipo", "rotulo": "Tipo", "tipo": "texto", "opcoes": ["A"]}
+    ]
+
+
+def _nome_em_branco(c: dict) -> None:
+    c["servicos"][0]["nome"] = "   "
+
+
+def _url_com_espacos(c: dict) -> None:
+    c["servicos"][0]["canais_oficiais"] = [{"nome": "Canal", "url": "https:// nao e url", "fonte": FONTE}]
+
+
 @pytest.mark.parametrize(
     "estragar",
     [
@@ -123,6 +137,9 @@ def _campo_desconhecido(c: dict) -> None:
         _opcao_sem_opcoes,
         _prazo_zero,
         _campo_desconhecido,
+        _opcoes_em_campo_texto,
+        _nome_em_branco,
+        _url_com_espacos,
     ],
 )
 def test_schema_rejeita(
@@ -133,8 +150,8 @@ def test_schema_rejeita(
     assert not esquema.is_valid(alterado)
 
 
-def test_schema_aceita_prazo_canal_e_campo_com_fonte(
-    catalogo: dict, esquema: jsonschema.Draft202012Validator
+def test_servico_preenchido_atende_ao_schema_e_a_api(
+    catalogo: dict, esquema: jsonschema.Draft202012Validator, openapi: dict
 ) -> None:
     catalogo["servicos"][0].update(
         prazo_interno_simulacao=False,
@@ -143,6 +160,8 @@ def test_schema_aceita_prazo_canal_e_campo_com_fonte(
         campos_obrigatorios=[{"nome": "tipo", "rotulo": "Tipo", "tipo": "opcao", "opcoes": ["A"]}],
     )
     assert esquema.is_valid(catalogo)
+    api = {"$ref": "#/components/schemas/ServicoAdmin", "components": openapi["components"]}
+    assert jsonschema.Draft202012Validator(api).is_valid(catalogo["servicos"][0])
 
 
 def test_script_aceita_o_catalogo_do_repositorio(script: ModuleType) -> None:
@@ -161,3 +180,14 @@ def test_script_acusa_catalogo_ruim(
         arquivo.write_text(conteudo, encoding="utf-8")
     assert script._validar_servicos(arquivo, ESQUEMA) == 1
     assert mensagem in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("conteudo", [None, "{", '{"type": "inexistente"}'])
+def test_script_acusa_schema_ruim(
+    script: ModuleType, tmp_path: Path, capsys: pytest.CaptureFixture, conteudo: str | None
+) -> None:
+    esquema_ruim = tmp_path / "servicos.v1.json"
+    if conteudo is not None:
+        esquema_ruim.write_text(conteudo, encoding="utf-8")
+    assert script._validar_servicos(CATALOGO, esquema_ruim) == 1
+    assert "servicos.v1.json" in capsys.readouterr().out
