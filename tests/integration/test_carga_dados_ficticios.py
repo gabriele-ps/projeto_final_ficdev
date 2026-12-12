@@ -1,0 +1,142 @@
+"""Carga dos dados fictícios (#43) num banco descartável.
+
+Depende das tabelas da #11: enquanto a migração não estiver no repositório, o teste é pulado. Para rodar com
+migrações de outra pasta, defina ``SEPLAG_PASTA_MIGRACOES``.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import subprocess
+import sys
+import uuid
+from collections import Counter
+from datetime import date
+from pathlib import Path
+
+import psycopg
+import pytest
+from psycopg import sql
+
+from seplag_ia.dados.ficticios.carga import carregar
+from seplag_ia.dados.ficticios.gerador import gerar
+from seplag_ia.dados.ficticios.parametros import Parametros
+
+pytestmark = pytest.mark.integration
+
+RAIZ = Path(__file__).resolve().parents[2]
+PASTA = Path(os.environ.get("SEPLAG_PASTA_MIGRACOES", RAIZ / "db" / "migrations"))
+
+
+def _sem_banco(motivo: str):
+    """No CI, banco inacessível é falha (não pode passar em silêncio); local, é skip."""
+    if os.environ.get("CI"):
+        pytest.fail(motivo)
+    pytest.skip(motivo)
+
+
+@pytest.fixture(scope="module")
+def conexao():
+    if not list(PASTA.glob("V*__dados_solicitacoes.sql")):
+        pytest.skip("as tabelas da #11 ainda não estão nas migrações")
+    url = os.environ.get("DATABASE_URL")
+    if not url:
+        _sem_banco("DATABASE_URL não definida")
+    base = re.sub(r"^postgres(?:ql)?(?:\+\w+)?://", "postgresql://", url)
+    try:
+        admin = psycopg.connect(base, autocommit=True, connect_timeout=5)
+    except psycopg.Error as erro:
+        _sem_banco(f"Postgres inacessível: {type(erro).__name__}")
+    nome = f"seplag_ficticios43_{uuid.uuid4().hex[:10]}"
+    with admin:
+        admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(nome)))
+        try:
+            destino = psycopg.conninfo.make_conninfo(base, dbname=nome)
+            subprocess.run(
+                [sys.executable, str(RAIZ / "scripts" / "migrate.py"), "--pasta", str(PASTA)],
+                env={**os.environ, "DATABASE_URL": destino},
+                check=True,
+                capture_output=True,
+            )
+            with psycopg.connect(destino, autocommit=True) as conexao:
+                yield conexao
+        finally:
+            admin.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(nome)))
+
+
+@pytest.fixture(scope="module")
+def lote():
+    return gerar(Parametros(data_referencia=date(2026, 12, 12)))
+
+
+def _um(conexao: psycopg.Connection, consulta: str):
+    return conexao.execute(consulta).fetchone()[0]
+
+
+def test_carga_completa_e_idempotente(conexao, lote):
+    tabelas = {
+        "app.usuario": lote.usuarios,
+        "app.usuario_papel": lote.usuarios,
+        "app.conversa": lote.conversas,
+        "app.mensagem": lote.mensagens,
+        "app.citacao": lote.citacoes,
+        "app.feedback": lote.feedbacks,
+        "app.solicitacao": lote.solicitacoes,
+        "app.historico_situacao": lote.historico,
+        "app.dicionario_resposta": lote.respostas,
+        "app.revisao": lote.revisoes,
+        "audit.execucao_agente": lote.execucoes,
+        "audit.chamada_llm": lote.execucoes,
+    }
+    assert carregar(lote, conexao) is True
+    esperado = {tabela: len(registros) for tabela, registros in tabelas.items()}
+    assert {t: _um(conexao, f"SELECT count(*) FROM {t}") for t in tabelas} == esperado
+    sequencia = _um(conexao, "SELECT sum(ultimo) FROM app.protocolo_sequencia")
+
+    assert carregar(lote, conexao) is False
+    assert {t: _um(conexao, f"SELECT count(*) FROM {t}") for t in tabelas} == esperado
+    assert _um(conexao, "SELECT sum(ultimo) FROM app.protocolo_sequencia") == sequencia
+
+    situacoes = dict(conexao.execute("SELECT situacao, count(*) FROM app.solicitacao GROUP BY 1").fetchall())
+    assert situacoes == Counter(s.situacao for s in lote.solicitacoes)
+    # Em banco vazio, a numeração do banco coincide com a dos arquivos.
+    protocolos = dict(conexao.execute("SELECT id, protocolo FROM app.solicitacao").fetchall())
+    assert protocolos == {s.id: s.protocolo for s in lote.solicitacoes}
+
+
+def test_coerencia_no_banco(conexao, lote):
+    carregar(lote, conexao)
+    # A última linha do histórico (pela ordem de gravação) é a situação atual.
+    divergentes = """
+        SELECT count(*) FROM app.solicitacao s JOIN LATERAL (
+            SELECT para FROM app.historico_situacao h WHERE h.solicitacao_id = s.id ORDER BY id DESC LIMIT 1
+        ) h ON true WHERE h.para <> s.situacao
+    """
+    assert _um(conexao, divergentes) == 0
+    protocolo_divergente = """
+        SELECT count(*) FROM app.dicionario_resposta r JOIN app.solicitacao s ON s.id = r.solicitacao_id
+        WHERE r.conteudo ->> 'protocolo' <> s.protocolo
+    """
+    assert _um(conexao, protocolo_divergente) == 0
+
+
+def test_banco_sem_dado_pessoal_nem_senha_nem_efeito_colateral(conexao, lote):
+    carregar(lote, conexao)
+    com_dado = """
+        SELECT count(*) FROM app.usuario WHERE num_nonnulls(nome_cifrado, cpf_cifrado, email_cifrado,
+            telefone_cifrado) > 0 OR senha_hash IS NOT NULL OR status <> 'pendente'
+            OR nome_exibicao NOT LIKE '%[FICTÍCIO]' OR email_hmac NOT LIKE 'ficticio:%'
+    """
+    assert _um(conexao, com_dado) == 0
+    assert _um(conexao, "SELECT count(*) FROM app.notificacao") == 0
+    assert _um(conexao, "SELECT count(*) FROM audit.evento") == 0
+
+
+def test_falha_desfaz_o_lote_inteiro(conexao):
+    lote = gerar(Parametros(data_referencia=date(2026, 12, 12), seed=99, solicitacoes=5, conversas=5))
+    lote.execucoes[-1].custo_usd = -1
+    antes = _um(conexao, "SELECT count(*) FROM app.usuario")
+    with pytest.raises(psycopg.errors.CheckViolation):
+        carregar(lote, conexao)
+    assert _um(conexao, "SELECT count(*) FROM app.usuario") == antes

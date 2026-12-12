@@ -1,0 +1,378 @@
+"""Gerador de dados fictícios (#43), sem banco."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+from collections import Counter, defaultdict
+from dataclasses import asdict
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from random import Random
+from statistics import median
+
+import pytest
+
+from seplag_ia.dados.ficticios.calendario import FUSO, inicio_do_dia, somar_dias_uteis, somar_tempo_util
+from seplag_ia.dados.ficticios.carga import CargaRecusada, validar_destino
+from seplag_ia.dados.ficticios.cpf import completar_cpf, gerar_cpfs_ficticios
+from seplag_ia.dados.ficticios.exportacao import ENTIDADES, exportar
+from seplag_ia.dados.ficticios.gerador import gerar
+from seplag_ia.dados.ficticios.modelo import Conjunto, Transicao
+from seplag_ia.dados.ficticios.parametros import Parametros
+
+RAIZ = Path(__file__).resolve().parents[2]
+REFERENCIA = date(2026, 12, 12)
+
+# Escrita aqui a partir de docs/01 §10, sem importar do gerador, para o teste não repetir um erro dele.
+CAMINHOS = {
+    None: {"recebida"},
+    "recebida": {"em_processamento", "cancelada"},
+    "em_processamento": {"aguardando_revisao", "aguardando_complementacao", "erro_processamento"},
+    "erro_processamento": {"em_processamento"},
+    "aguardando_complementacao": {"em_processamento", "cancelada_por_decurso", "cancelada"},
+    "aguardando_revisao": {"aprovada", "reprovada", "em_correcao", "aguardando_complementacao"},
+    "reprovada": {"em_correcao"},
+    "em_correcao": {"em_processamento", "aguardando_revisao"},
+    "aprovada": {"respondida", "aguardando_revisao"},
+}
+
+
+@pytest.fixture(scope="module")
+def lote() -> Conjunto:
+    return gerar(Parametros(data_referencia=REFERENCIA))
+
+
+@pytest.fixture(scope="module")
+def andamento(lote: Conjunto) -> dict[object, list[Transicao]]:
+    por_solicitacao = defaultdict(list)
+    for transicao in lote.historico:
+        por_solicitacao[transicao.solicitacao_id].append(transicao)
+    return por_solicitacao
+
+
+def _cpf_valido(cpf: str) -> bool:
+    """Algoritmo oficial, escrito de outra forma que a do gerador."""
+    n = [int(d) for d in cpf]
+    for tamanho in (9, 10):
+        resto = sum(n[i] * (tamanho + 1 - i) for i in range(tamanho)) % 11
+        if n[tamanho] != (0 if resto < 2 else 11 - resto):
+            return False
+    return len(n) == 11 and len(set(n)) > 1
+
+
+# --- CPF e dados pessoais ---
+
+
+def test_cpf_conhecido():
+    assert completar_cpf("111444777") == "11144477735"
+
+
+@pytest.mark.parametrize("base", ["", "12345678", "1234567890", "12345678a", "٣٣٣٣٣٣٣٣٣"])
+def test_base_de_cpf_invalida(base):
+    with pytest.raises(ValueError, match="9 dígitos"):
+        completar_cpf(base)
+
+
+def test_cpfs_validos_distintos_e_com_a_marca():
+    cpfs = gerar_cpfs_ficticios(Random(1), 5_000)
+    assert len(set(cpfs)) == 5_000
+    assert all(_cpf_valido(cpf) and cpf.startswith("999") for cpf in cpfs)
+
+
+def test_usuarios_marcados_e_sem_contato_real(lote):
+    for usuario in lote.usuarios:
+        assert usuario.ficticio is True
+        assert usuario.nome_exibicao.endswith("[FICTÍCIO]")
+        assert usuario.email.endswith("@ficticio.invalid")
+        assert usuario.telefone is None or usuario.telefone.startswith("(00) ")
+        assert (usuario.cpf_ficticio is None) == (usuario.papel != "solicitante")
+        assert usuario.cpf_ficticio is None or _cpf_valido(usuario.cpf_ficticio)
+    assert len({u.email for u in lote.usuarios}) == len(lote.usuarios)
+
+
+def test_textos_marcados_e_sem_senha(lote):
+    assert all(s.descricao.startswith("[FICTÍCIO]") and len(s.descricao) >= 20 for s in lote.solicitacoes)
+    assert all(m.conteudo.startswith("[FICTÍCIO]") for m in lote.mensagens if m.papel == "assistente")
+    assert all(c.url.startswith("https://ficticio.invalid/") for c in lote.citacoes)
+    assert not any("senha" in campo for campo in asdict(lote.usuarios[0]))
+
+
+# --- reprodutibilidade ---
+
+
+def test_mesmos_parametros_mesmo_lote(lote):
+    assert gerar(Parametros(data_referencia=REFERENCIA)) == lote
+
+
+@pytest.mark.parametrize("mudanca", [{"seed": 44}, {"data_referencia": date(2026, 12, 13)}, {"dias": 89}])
+def test_parametro_diferente_gera_outros_ids(lote, mudanca):
+    outro = gerar(Parametros(**{"data_referencia": REFERENCIA, **mudanca}))
+    assert outro.lote_id != lote.lote_id
+    assert not {u.id for u in outro.usuarios} & {u.id for u in lote.usuarios}
+
+
+def test_gerador_nao_usa_o_random_global(lote):
+    import random
+
+    estado = random.getstate()
+    gerar(Parametros(data_referencia=REFERENCIA, solicitacoes=5, conversas=5))
+    assert random.getstate() == estado
+
+
+# --- coerência ---
+
+
+def test_quantidades_e_periodo(lote):
+    assert len(lote.solicitacoes) == 450
+    assert len(lote.conversas) == 900
+    inicio, fim = inicio_do_dia(date(2026, 9, 13)), inicio_do_dia(REFERENCIA)
+    assert all(inicio <= s.criado_em < fim for s in lote.solicitacoes)
+    momentos = [t.ocorrido_em for t in lote.historico]
+    momentos += [m.criado_em for m in lote.mensagens]
+    momentos += [f.criado_em for f in lote.feedbacks]
+    momentos += [e.concluido_em for e in lote.execucoes]
+    assert max(momentos) < fim
+    assert min(momentos) >= inicio - timedelta(days=1)
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3, 43])
+def test_historico_so_tem_transicoes_permitidas_em_ordem(seed):
+    lote = gerar(Parametros(data_referencia=REFERENCIA, seed=seed))
+    por_solicitacao = defaultdict(list)
+    for transicao in lote.historico:
+        por_solicitacao[transicao.solicitacao_id].append(transicao)
+    for s in lote.solicitacoes:
+        passos = por_solicitacao[s.id]
+        assert passos[0].de is None
+        assert passos[0].ocorrido_em == s.criado_em
+        assert passos[-1].para == s.situacao
+        assert passos[-1].ocorrido_em == s.atualizado_em
+        for anterior, atual in zip([None, *passos], passos, strict=False):
+            assert atual.para in CAMINHOS[atual.de]
+            if anterior:
+                assert atual.de == anterior.para
+                assert atual.ocorrido_em >= anterior.ocorrido_em
+        # docs/01 §10: estas duas situações nunca ficam paradas.
+        assert s.situacao not in ("aprovada", "reprovada")
+
+
+def test_decisao_humana_e_segregacao_de_funcoes(lote):
+    papel = {u.id: u.papel for u in lote.usuarios}
+    respostas = {r.id: r for r in lote.respostas}
+    for revisao in lote.revisoes:
+        assert papel[revisao.revisor_id] in ("revisor", "gestor")
+        assert revisao.revisor_id != respostas[revisao.resposta_id].editado_por
+        assert revisao.decisao == "aprovar" or revisao.justificativa
+    for t in lote.historico:
+        assert (t.ator_id is None) == t.automatica == (t.ator_papel == "sistema")
+        assert t.ator_id is None or papel[t.ator_id] == t.ator_papel
+        if t.para in ("aprovada", "reprovada"):
+            assert t.ator_papel in ("revisor", "gestor")
+
+
+def test_versao_da_ia_nao_apaga_o_ultimo_editor():
+    lote = gerar(Parametros(data_referencia=REFERENCIA, solicitacoes=3_000, conversas=0))
+    anterior = {(r.solicitacao_id, r.versao + 1): r for r in lote.respostas}
+    herdadas = 0
+    for resposta in lote.respostas:
+        antes = anterior.get((resposta.solicitacao_id, resposta.versao))
+        if antes and antes.editado_por:
+            assert resposta.editado_por
+            herdadas += resposta.origem == "ia" and resposta.editado_por == antes.editado_por
+    assert herdadas
+
+
+def test_resposta_publicada_so_apos_aprovacao(lote):
+    aprovadas = {r.resposta_id: r for r in lote.revisoes if r.decisao == "aprovar"}
+    publicadas = [r for r in lote.respostas if r.publicado_em]
+    assert {r.id for r in publicadas} == set(aprovadas)
+    assert all(r.publicado_em == aprovadas[r.id].decidido_em for r in publicadas)
+    assert len(publicadas) == sum(s.situacao == "respondida" for s in lote.solicitacoes)
+
+
+def test_complementacao_respeita_o_prazo(lote, andamento):
+    for s in lote.solicitacoes:
+        assert bool(s.prazo) == bool(s.pendencias)
+        for anterior, atual in zip(andamento[s.id], andamento[s.id][1:], strict=False):
+            if atual.de == "aguardando_complementacao":
+                limite = inicio_do_dia(anterior.ocorrido_em.date() + timedelta(days=11))
+                assert (atual.ocorrido_em >= limite) == (atual.para == "cancelada_por_decurso")
+
+
+def test_referencias_e_datas_entre_entidades(lote):
+    usuarios = {u.id: u for u in lote.usuarios}
+    conversas = {c.id: c for c in lote.conversas}
+    mensagens = {m.id: m for m in lote.mensagens}
+    for c in lote.conversas:
+        assert usuarios[c.usuario_id].criado_em < c.criado_em
+    for s in lote.solicitacoes:
+        assert usuarios[s.usuario_id].criado_em < s.criado_em
+        if s.conversa_id:
+            origem = conversas[s.conversa_id]
+            assert (origem.usuario_id, origem.tags) == (s.usuario_id, [s.servico_codigo])
+            assert origem.atualizado_em < s.criado_em
+    for m in lote.mensagens:
+        assert conversas[m.conversa_id].criado_em <= m.criado_em <= conversas[m.conversa_id].atualizado_em
+    citadas = {c.mensagem_id for c in lote.citacoes}
+    assert citadas == {m.id for m in lote.mensagens if m.teve_evidencia}
+    assert all(mensagens[f.mensagem_id].papel == "assistente" for f in lote.feedbacks)
+    for entidade in (
+        "conversas",
+        "mensagens",
+        "citacoes",
+        "solicitacoes",
+        "respostas",
+        "revisoes",
+        "execucoes",
+    ):
+        ids = [r.id for r in getattr(lote, entidade)]
+        assert len(set(ids)) == len(ids)
+
+
+# --- distribuições que o dashboard mostra ---
+
+
+def test_demanda_cai_no_fim_de_semana_e_fora_do_horario(lote):
+    uteis = sum(s.criado_em.weekday() < 5 for s in lote.solicitacoes)
+    comercial = sum(8 <= s.criado_em.hour < 18 for s in lote.solicitacoes)
+    assert 0.88 < uteis / 450 < 1
+    assert 0.65 < comercial / 450 < 0.95
+
+
+def test_servicos_cobertos_e_desiguais(lote):
+    solicitacoes = Counter(s.servico_codigo for s in lote.solicitacoes)
+    assert set(solicitacoes) == {"GERAL", *(f"SEP{n:02d}" for n in range(1, 10))}
+    assert {c.tags[0] for c in lote.conversas} == {*solicitacoes, "SEP10"}
+    assert solicitacoes["SEP07"] > 3 * solicitacoes["SEP08"]
+
+
+def test_indicadores_em_faixa_plausivel(lote, andamento):
+    decisoes = Counter(r.decisao for r in lote.revisoes)
+    assert 0.8 < decisoes["aprovar"] / (decisoes["aprovar"] + decisoes["reprovar"]) < 0.97
+    avaliacoes = Counter(f.avaliacao for f in lote.feedbacks)
+    assert 0.6 < avaliacoes["positivo"] / avaliacoes.total() < 0.95
+    complementadas = sum(
+        any(t.para == "aguardando_complementacao" for t in passos) for passos in andamento.values()
+    )
+    assert 0.1 < complementadas / 450 < 0.4
+    horas = [
+        (passos[-1].ocorrido_em - passos[0].ocorrido_em) / timedelta(hours=1)
+        for passos in andamento.values()
+        if passos[-1].para == "respondida"
+    ]
+    assert 24 < median(horas) < 5 * 24
+    assert max(horas) > 4 * median(horas)
+    respostas = {r.id: r.solicitacao_id for r in lote.respostas}
+    prazos = {s.id: s.prazo_sla for s in lote.solicitacoes}
+    no_prazo = [r.decidido_em.date() <= prazos[respostas[r.resposta_id]] for r in lote.revisoes]
+    assert 0.6 < sum(no_prazo) / len(no_prazo) < 0.97
+
+
+def test_ha_pendencias_e_vencidas_para_a_fila(lote):
+    abertas = [s for s in lote.solicitacoes if s.situacao == "aguardando_revisao"]
+    assert abertas
+    assert any(s.prazo_sla < REFERENCIA for s in abertas)
+    assert any(s.responsavel_id for s in abertas)
+
+
+# --- limites ---
+
+
+@pytest.mark.parametrize(
+    "parametros",
+    [
+        {"solicitacoes": 0, "conversas": 0},
+        {"dias": 1, "solicitantes": 1, "solicitacoes": 30, "conversas": 30},
+        {"solicitacoes": 20, "conversas": 0},
+        {"data_referencia": date(2027, 1, 20)},
+    ],
+)
+def test_parametros_de_borda(parametros):
+    lote = gerar(Parametros(**{"data_referencia": REFERENCIA, **parametros}))
+    assert len(lote.conversas) == lote.parametros["conversas"]
+    assert len({s.protocolo for s in lote.solicitacoes}) == len(lote.solicitacoes)
+    assert all(str(s.criado_em.year) == s.protocolo[7:11] for s in lote.solicitacoes)
+
+
+def test_tempo_util_pula_noite_e_fim_de_semana():
+    sexta = datetime(2026, 12, 11, 17, tzinfo=FUSO)
+    assert somar_tempo_util(sexta, timedelta(hours=2)) == datetime(2026, 12, 14, 9, tzinfo=FUSO)
+    assert somar_dias_uteis(date(2026, 12, 11), 5) == date(2026, 12, 18)
+
+
+# --- exportação e linha de comando ---
+
+
+def test_exportacao_identica_e_legivel(lote, tmp_path):
+    manifesto = exportar(lote, tmp_path / "a")
+    assert exportar(lote, tmp_path / "b") == manifesto
+    for nome, dados in manifesto["arquivos"].items():
+        conteudo = (tmp_path / "a" / nome).read_bytes()
+        assert conteudo == (tmp_path / "b" / nome).read_bytes()
+        linhas = [json.loads(linha) for linha in conteudo.decode().splitlines()]
+        assert len(linhas) == dados["registros"]
+    assert len(manifesto["arquivos"]) == len(ENTIDADES)
+    assert manifesto["origem_dado"] == "ficticio"
+
+
+@pytest.fixture(scope="module")
+def script():
+    spec = importlib.util.spec_from_file_location(
+        "gerar_dados_ficticios", RAIZ / "scripts" / "gerar_dados_ficticios.py"
+    )
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
+def test_script_exporta(script, tmp_path, capsys):
+    argumentos = ["--data-referencia", "2026-12-12", "--solicitacoes", "3", "--conversas", "3"]
+    assert script.main([*argumentos, "--saida", str(tmp_path)]) == 0
+    assert json.loads(capsys.readouterr().out)["evento"] == "exportado"
+    assert len((tmp_path / "solicitacoes.jsonl").read_text(encoding="utf-8").splitlines()) == 3
+
+
+def test_script_recusa_parametro_invalido(script, tmp_path, capsys):
+    assert script.main(["--data-referencia", "2026-12-12", "--dias", "0", "--saida", str(tmp_path)]) == 2
+    assert "dias" in capsys.readouterr().out
+
+
+def test_script_recusa_producao_antes_de_gerar(script, tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("AMBIENTE", "producao")
+    monkeypatch.setenv("DATABASE_URL", "postgresql://u@localhost/x")
+    assert script.main(["--data-referencia", "2026-12-12", "--carregar", "--saida", str(tmp_path)]) == 2
+    assert "producao" in capsys.readouterr().out
+    assert not list(tmp_path.iterdir())
+
+
+# --- destino da carga ---
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["postgresql+psycopg://u:s@localhost:5432/x", "postgres://u@127.0.0.1/x", "host=db dbname=x"],
+)
+def test_destino_local_aceito(url):
+    assert validar_destino(url, {"AMBIENTE": "teste"})
+
+
+@pytest.mark.parametrize(
+    ("url", "ambiente"),
+    [
+        ("postgresql://u@localhost/x", {"AMBIENTE": "producao"}),
+        ("postgresql://u@localhost/x", {"AMBIENTE": "preview"}),
+        ("postgresql://u@localhost/x", {"AMBIENTE": "prod"}),
+        ("postgresql://u@banco.exemplo.invalid/x", {}),
+        ("postgresql://u@localhost,banco.exemplo.invalid/x", {}),
+        ("postgresql://u@localhost/x?hostaddr=203.0.113.1", {}),
+        ("postgresql://u@localhost/x", {"PGHOSTADDR": "203.0.113.1"}),
+        ("postgresql://u@localhost/x?service=producao", {}),
+        ("postgresql:///x", {}),
+        ("", {}),
+        ("isto não é uma url", {}),
+    ],
+)
+def test_destino_recusado(url, ambiente):
+    with pytest.raises(CargaRecusada):
+        validar_destino(url, ambiente)
