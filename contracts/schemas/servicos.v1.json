@@ -1,0 +1,387 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gabriele-ps/projeto_final_ficdev/contracts/schemas/servicos.v1.json",
+  "title": "Catálogo de serviços SEPLAG-MT",
+  "description": "Contrato de config/dominio/servicos.json. Dono: Squad Dados. Consumidores: todos os squads. Ver config/dominio/README.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "servicos"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "servicos": {
+      "type": "array",
+      "description": "Cada código aparece exatamente uma vez.",
+      "minItems": 11,
+      "maxItems": 11,
+      "items": {
+        "$ref": "#/$defs/servico"
+      },
+      "allOf": [
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "codigo"
+            ],
+            "properties": {
+              "codigo": {
+                "const": "SEP01"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "codigo"
+            ],
+            "properties": {
+              "codigo": {
+                "const": "SEP02"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "codigo"
+            ],
+            "properties": {
+              "codigo": {
+                "const": "SEP03"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "codigo"
+            ],
+            "properties": {
+              "codigo": {
+                "const": "SEP04"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "codigo"
+            ],
+            "properties": {
+              "codigo": {
+                "const": "SEP05"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "codigo"
+            ],
+            "properties": {
+              "codigo": {
+                "const": "SEP06"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "codigo"
+            ],
+            "properties": {
+              "codigo": {
+                "const": "SEP07"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "codigo"
+            ],
+            "properties": {
+              "codigo": {
+                "const": "SEP08"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "codigo"
+            ],
+            "properties": {
+              "codigo": {
+                "const": "SEP09"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "codigo"
+            ],
+            "properties": {
+              "codigo": {
+                "const": "SEP10"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "codigo"
+            ],
+            "properties": {
+              "codigo": {
+                "const": "GERAL"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "fonte": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "documento_id",
+        "trecho"
+      ],
+      "properties": {
+        "documento_id": {
+          "type": "string",
+          "pattern": "^(GERAL|SEP(0[1-9]|10))-DOC-\\d{3}$"
+        },
+        "trecho": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https?://"
+        }
+      }
+    },
+    "servico": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "codigo",
+        "nome",
+        "tag",
+        "descricao",
+        "tipo_atendimento",
+        "aceita_solicitacao_formal",
+        "ativo",
+        "campos_obrigatorios",
+        "anexos_obrigatorios",
+        "canais_oficiais",
+        "prazo_complementacao_dias",
+        "sla_revisao_dias_uteis",
+        "prazo_interno_simulacao",
+        "fonte_prazo"
+      ],
+      "properties": {
+        "codigo": {
+          "type": "string",
+          "enum": [
+            "SEP01",
+            "SEP02",
+            "SEP03",
+            "SEP04",
+            "SEP05",
+            "SEP06",
+            "SEP07",
+            "SEP08",
+            "SEP09",
+            "SEP10",
+            "GERAL"
+          ]
+        },
+        "nome": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tag": {
+          "type": "string",
+          "minLength": 1
+        },
+        "descricao": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 160,
+          "description": "Texto em linguagem simples para os cartões. Não afirma regra, prazo ou canal sem fonte."
+        },
+        "tipo_atendimento": {
+          "type": "string",
+          "minLength": 1
+        },
+        "aceita_solicitacao_formal": {
+          "type": "boolean"
+        },
+        "ativo": {
+          "type": "boolean"
+        },
+        "campos_obrigatorios": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "nome",
+              "rotulo",
+              "tipo"
+            ],
+            "properties": {
+              "nome": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "rotulo": {
+                "type": "string",
+                "minLength": 1
+              },
+              "tipo": {
+                "enum": [
+                  "texto",
+                  "data",
+                  "numero",
+                  "opcao"
+                ]
+              },
+              "opcoes": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "if": {
+              "properties": {
+                "tipo": {
+                  "const": "opcao"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "opcoes"
+              ]
+            }
+          }
+        },
+        "anexos_obrigatorios": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "canais_oficiais": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "nome",
+              "url",
+              "fonte"
+            ],
+            "properties": {
+              "nome": {
+                "type": "string",
+                "minLength": 1
+              },
+              "url": {
+                "type": "string",
+                "pattern": "^https?://"
+              },
+              "fonte": {
+                "$ref": "#/$defs/fonte"
+              }
+            }
+          }
+        },
+        "prazo_complementacao_dias": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 90,
+          "description": "Dias corridos (RN02)."
+        },
+        "sla_revisao_dias_uteis": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60,
+          "description": "Dias úteis (RN04)."
+        },
+        "prazo_interno_simulacao": {
+          "type": "boolean",
+          "description": "true = prazos internos da simulação, sem fonte legal."
+        },
+        "fonte_prazo": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/fonte"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "if": {
+        "properties": {
+          "prazo_interno_simulacao": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "fonte_prazo": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "fonte_prazo": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}

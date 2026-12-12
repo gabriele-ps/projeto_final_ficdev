@@ -1,5 +1,6 @@
 """Valida os contratos: JSON Schemas e JSONs de config são JSON válidos, o
-`contracts/openapi.yaml` segue o OpenAPI 3.1 (ADR-005) e, se houver lotes do acervo em
+`contracts/openapi.yaml` segue o OpenAPI 3.1 (ADR-005), o catálogo de serviços segue o
+`servicos.v1.json` e, se houver lotes do acervo em
 data/acervo/gemini, valida-os contra o schema."""
 
 from __future__ import annotations
@@ -34,15 +35,37 @@ def _validar_openapi(caminho: Path) -> int:
     return 0
 
 
+def _validar_servicos(caminho: Path, esquema: Path) -> int:
+    """Valida o catálogo de serviços contra o schema; devolve o número de erros."""
+    if not caminho.exists():
+        print(f"ERRO {_rel(caminho)}: arquivo ausente")
+        return 1
+    import jsonschema
+
+    try:
+        dados = json.loads(caminho.read_text(encoding="utf-8"))
+    except ValueError as e:
+        print(f"ERRO {_rel(caminho)}: {e}")
+        return 1
+    validador = jsonschema.Draft202012Validator(json.loads(esquema.read_text(encoding="utf-8")))
+    erros = sorted(validador.iter_errors(dados), key=lambda e: e.json_path)
+    for e in erros[:20]:
+        print(f"ERRO {_rel(caminho)} {e.json_path}: {e.message[:300]}")
+    return len(erros)
+
+
 def main() -> int:
     falhas = 0
-    for p in [*RAIZ.glob("contracts/schemas/*.json"), *RAIZ.glob("config/dominio/*.json")]:
+    catalogo = RAIZ / "config" / "dominio" / "servicos.json"
+    outros = [p for p in RAIZ.glob("config/dominio/*.json") if p != catalogo]
+    for p in [*RAIZ.glob("contracts/schemas/*.json"), *outros]:
         try:
             json.loads(p.read_text(encoding="utf-8"))
         except ValueError as e:
             print(f"ERRO {p.relative_to(RAIZ)}: {e}")
             falhas += 1
     falhas += _validar_openapi(RAIZ / "contracts" / "openapi.yaml")
+    falhas += _validar_servicos(catalogo, RAIZ / "contracts" / "schemas" / "servicos.v1.json")
     lotes = sorted(RAIZ.glob("data/acervo/gemini/*.json"))
     if lotes:
         import jsonschema
