@@ -1,5 +1,6 @@
-"""Valida que os contratos (JSON Schemas e JSONs de config) são JSON válidos e,
-se houver lotes do acervo em data/acervo/gemini, valida-os contra o schema."""
+"""Valida os contratos: JSON Schemas e JSONs de config são JSON válidos, o
+`contracts/openapi.yaml` segue o OpenAPI 3.1 (ADR-005) e, se houver lotes do acervo em
+data/acervo/gemini, valida-os contra o schema."""
 
 from __future__ import annotations
 
@@ -10,6 +11,21 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[1]
 
 
+def _validar_openapi(caminho: Path) -> int:
+    """Valida o contrato OpenAPI com `openapi-spec-validator` (grupo dev; ADR-005)."""
+    if not caminho.exists():
+        return 0
+    import yaml
+    from openapi_spec_validator import validate
+
+    try:
+        validate(yaml.safe_load(caminho.read_text(encoding="utf-8")))
+    except Exception as e:  # o validador levanta tipos variados (YAML, referência, especificação)
+        print(f"ERRO {caminho.relative_to(RAIZ)}: {e}")
+        return 1
+    return 0
+
+
 def main() -> int:
     falhas = 0
     for p in [*RAIZ.glob("contracts/schemas/*.json"), *RAIZ.glob("config/dominio/*.json")]:
@@ -18,6 +34,7 @@ def main() -> int:
         except ValueError as e:
             print(f"ERRO {p.relative_to(RAIZ)}: {e}")
             falhas += 1
+    falhas += _validar_openapi(RAIZ / "contracts" / "openapi.yaml")
     lotes = sorted(RAIZ.glob("data/acervo/gemini/*.json"))
     if lotes:
         import jsonschema
