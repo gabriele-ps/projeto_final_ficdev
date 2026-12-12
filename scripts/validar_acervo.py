@@ -21,7 +21,7 @@ import sys
 from collections.abc import Iterable, Iterator
 from datetime import date
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import Any, NamedTuple, NoReturn
 
 import jsonschema
 
@@ -74,6 +74,28 @@ def _citar(valor: Any) -> str:
 def _caminho(partes: Iterable[str | int]) -> str:
     """`["fatos", 3, "documento_id"]` vira `fatos[3].documento_id` (posição a partir de 0)."""
     return "".join(f"[{p}]" if isinstance(p, int) else f".{p}" for p in partes).lstrip(".")
+
+
+def _seguro(texto: str) -> str:
+    """Impede que conteúdo ou nome de lote vire outra linha ou comando do GitHub Actions no log.
+
+    O runner aceita `::comando::` no início da linha e `##[comando]` em qualquer posição.
+    Acentos e demais caracteres imprimíveis ficam como estão.
+    """
+    visivel = "".join(c if c.isprintable() else c.encode("unicode_escape").decode("ascii") for c in texto)
+    return visivel.replace("##[", "# #[")
+
+
+def _emitir(texto: str) -> None:
+    """Único ponto de saída do script: escreve uma linha saneada."""
+    print(_seguro(texto))
+
+
+class _Parser(argparse.ArgumentParser):
+    """Saneia também o erro de uso, que repete em stderr os argumentos recebidos."""
+
+    def error(self, message: str) -> NoReturn:
+        super().error(_seguro(message))
 
 
 # --- leitura -------------------------------------------------------------------------------
@@ -186,6 +208,14 @@ def _erros_ids(dados: dict[str, Any]) -> list[Problema]:
                 mensagem = f"ID {_citar(id_)} duplicado; já usado em {colecao}[{primeiro[id_]}]"
                 erros.append(Problema(campo, mensagem))
             primeiro.setdefault(id_, i)
+            # O `$` e o `\d` do schema deixam passar quebra de linha no fim e dígitos de outros alfabetos.
+            estranhos = sorted({c for c in id_ if not (c.isascii() and c.isprintable())})
+            if estranhos:
+                codigos = ", ".join(f"U+{ord(c):04X}" for c in estranhos)
+                mensagem = (
+                    f"ID {_citar(id_)} tem caractere não permitido ({codigos}); use só A-Z, 0-9 e hífen"
+                )
+                erros.append(Problema(campo, mensagem))
             if isinstance(lote, str) and not id_.startswith(f"{lote}-"):
                 erros.append(
                     Problema(campo, f"ID {_citar(id_)} deve começar com o lote: {_citar(lote + '-')}")
@@ -232,6 +262,14 @@ def _erros_referencias(dados: dict[str, Any]) -> list[Problema]:
     return erros
 
 
+def _data(valor: Any) -> date | None:
+    """Data do calendário, ou None se o valor não for uma."""
+    try:
+        return date.fromisoformat(valor)
+    except (TypeError, ValueError):
+        return None
+
+
 def _erros_datas(dados: dict[str, Any]) -> list[Problema]:
     """Datas no formato certo mas inexistentes no calendário (o schema só confere o formato)."""
     datas = {"data_pesquisa": dados.get("data_pesquisa")}
@@ -242,17 +280,22 @@ def _erros_datas(dados: dict[str, Any]) -> list[Problema]:
             datas |= {f"documentos[{i}].vigencia.{c}": vigencia.get(c) for c in ("inicio", "fim")}
     erros = []
     for campo, valor in datas.items():
-        if isinstance(valor, str) and re.search(r"^\d{4}-\d{2}-\d{2}$", valor):
-            try:
-                date.fromisoformat(valor)
-            except ValueError:
-                erros.append(Problema(campo, f"a data {_citar(valor)} não existe no calendário"))
+        no_formato = isinstance(valor, str) and re.search(r"^\d{4}-\d{2}-\d{2}$", valor)
+        if no_formato and _data(valor) is None:
+            erros.append(Problema(campo, f"a data {_citar(valor)} não existe no calendário"))
     return erros
 
 
 def _avisos(dados: dict[str, Any]) -> list[Problema]:
-    """Regras do prompt de pesquisa que o contrato não exige."""
+    """Regras do prompt de pesquisa e incoerências que o contrato não proíbe."""
     avisos = []
+    for i, doc in _itens(dados, "documentos"):
+        vigencia = doc.get("vigencia")
+        if isinstance(vigencia, dict):
+            inicio, fim = _data(vigencia.get("inicio")), _data(vigencia.get("fim"))
+            if inicio and fim and fim < inicio:
+                mensagem = f"fim ({fim}) anterior ao início ({inicio})"
+                avisos.append(Problema(f"documentos[{i}].vigencia", mensagem))
     for colecao in ("fatos", "regras_negocio_candidatas"):
         for i, item in _itens(dados, colecao):
             trecho = item.get("trecho_literal")
@@ -304,24 +347,24 @@ def _rel(caminho: Path) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Valida os lotes JSON do acervo.")
+    parser = _Parser(description="Valida os lotes JSON do acervo.")
     parser.add_argument("arquivos", nargs="*", type=Path, help="lotes (padrão: data/acervo/gemini/*.json)")
     arquivos: list[Path] = parser.parse_args(argv).arquivos
 
     if not arquivos:
         if not PASTA_LOTES.is_dir():
-            print(f"ERRO {_rel(PASTA_LOTES)}: pasta não encontrada")
+            _emitir(f"ERRO {_rel(PASTA_LOTES)}: pasta não encontrada")
             return 2
         # Sem glob("*.json"): no Linux ele ignoraria em silêncio um "SEP03.JSON".
         arquivos = sorted(p for p in PASTA_LOTES.iterdir() if p.suffix.lower() == ".json")
         if not arquivos:
-            print(f"acervo ok: nenhum lote em {_rel(PASTA_LOTES)}, nada a validar")
+            _emitir(f"acervo ok: nenhum lote em {_rel(PASTA_LOTES)}, nada a validar")
             return 0
 
     try:
         schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:
-        print(f"ERRO {_rel(SCHEMA)}: schema ilegível: {e}")
+        _emitir(f"ERRO {_rel(SCHEMA)}: schema ilegível: {e}")
         return 2
     validador = jsonschema.Draft202012Validator(schema)
 
@@ -330,11 +373,11 @@ def main(argv: list[str] | None = None) -> int:
         resultado = validar_lote(arquivo, validador)
         for rotulo, problemas in (("ERRO", resultado.erros), ("AVISO", resultado.avisos)):
             for p in problemas:
-                print(f"{rotulo} {_rel(arquivo)}: {p.campo + ': ' if p.campo else ''}{p.mensagem}")
+                _emitir(f"{rotulo} {_rel(arquivo)}: {p.campo + ': ' if p.campo else ''}{p.mensagem}")
         total_erros += len(resultado.erros)
         total_avisos += len(resultado.avisos)
     situacao = "acervo com erros" if total_erros else "acervo ok"
-    print(f"{situacao}: {len(arquivos)} lote(s), {total_erros} erro(s), {total_avisos} aviso(s)")
+    _emitir(f"{situacao}: {len(arquivos)} lote(s), {total_erros} erro(s), {total_avisos} aviso(s)")
     return 1 if total_erros else 0
 
 

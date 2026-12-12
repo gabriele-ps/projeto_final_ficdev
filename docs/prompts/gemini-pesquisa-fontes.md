@@ -7,7 +7,7 @@
 3. Cole o **PROMPT-BASE** inteiro e, no fim, a linha `LOTE: SEP03` (ou o lote da vez).
 4. Salve a resposta **exatamente** como `data/acervo/gemini/<LOTE>.json` (ex.: `SEP03.json`) e abra um PR com label `squad:dados`.
 5. Se o Gemini avisar que a resposta foi truncada, mande: `Continue exatamente de onde parou, sem repetir, mantendo o JSON válido.` e junte as partes.
-6. Valide antes do PR: `python scripts/validar_acervo.py data/acervo/gemini/SEP03.json` (precisa de `pip install -e .[dev]`). `ERRO` precisa ser corrigido; `AVISO` pede conferência, mas não reprova.
+6. Valide antes do PR: `python scripts/validar_acervo.py data/acervo/gemini/SEP03.json` (precisa de `pip install -e ".[dev]"`). `ERRO` precisa ser corrigido; `AVISO` pede conferência, mas não reprova.
 
 Lotes e foco de cada um:
 

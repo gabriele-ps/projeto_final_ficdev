@@ -437,3 +437,123 @@ def test_trecho_longo_de_regra_de_negocio_vira_aviso(rodar: Rodar, lote: Lote) -
     codigo, saida = rodar(lote)
     assert codigo == 0
     assert "regras_negocio_candidatas[0].trecho_literal: 601 caracteres" in saida
+
+
+# --- ajustes da revisão (#13) ---
+
+
+@pytest.mark.parametrize(
+    ("bruto", "seguro"),
+    [
+        ("a\n::error::b", "a\\n::error::b"),
+        ("a\r::error::b", "a\\r::error::b"),
+        ("x ##[error]y", "x # #[error]y"),
+        ("###[error]y", "## #[error]y"),
+        ("a\u2028b\x85c", "a\\u2028b\\x85c"),
+        ("a\x1b[31mb\x00", "a\\x1b[31mb\\x00"),
+        ("\ud800", "\\ud800"),
+        ("Órgão não é ação → 日本", "Órgão não é ação → 日本"),
+    ],
+)
+def test_seguro_neutraliza_comandos_e_preserva_acentos(
+    validador: ModuleType, bruto: str, seguro: str
+) -> None:
+    assert validador._seguro(bruto) == seguro
+
+
+ATAQUE = "\n::error::a ##[error]b \u2028::error::c \x1b[31m"
+
+
+def _sem_comandos(saida: str) -> None:
+    assert "##[" not in saida
+    assert all(c.isprintable() for c in saida.replace("\n", ""))
+    assert all(linha.startswith(("ERRO ", "AVISO ", "acervo ")) for linha in saida.splitlines())
+
+
+def test_conteudo_do_lote_nao_injeta_comando_no_log(rodar: Rodar, lote: Lote) -> None:
+    lote[ATAQUE] = 1
+    lote["lote"] = ATAQUE
+    lote["documentos"][0]["tipo"] = ATAQUE
+    lote["fatos"][0]["documento_id"] = ATAQUE
+    lote["faq"][0]["fatos_ids"] = [ATAQUE]
+    codigo, saida = rodar(lote)
+    assert codigo == 1
+    _sem_comandos(saida)
+
+
+def test_nome_do_arquivo_nao_injeta_comando_no_log(
+    validador: ModuleType, rodar: Rodar, lote: Lote, capsys: pytest.CaptureFixture
+) -> None:
+    codigo, saida = rodar(lote, nome="##[error]\u2028x.json")
+    assert codigo == 1
+    assert "# #[error]\\u2028x.json: lote" in saida
+    _sem_comandos(saida)
+    # Nome com quebra de linha não pode ser criado no Windows; basta informá-lo.
+    assert validador.main([ATAQUE]) == 1
+    _sem_comandos(capsys.readouterr().out)
+
+
+def test_erro_de_uso_nao_injeta_comando_no_log(validador: ModuleType, capsys: pytest.CaptureFixture) -> None:
+    with pytest.raises(SystemExit) as saiu:
+        # Sem espaços: com eles, o argparse trata o texto como arquivo, e não como opção.
+        validador.main([f"--x{ATAQUE}".replace(" ", "")])
+    assert saiu.value.code == 2
+    erro = capsys.readouterr().err
+    assert "--x" in erro
+    assert "##[" not in erro
+    assert "\n::error::" not in erro
+    assert "\u2028" not in erro
+
+
+@pytest.mark.parametrize("colecao", ["documentos", "fatos", "regras_negocio_candidatas"])
+@pytest.mark.parametrize(("final", "codigo_char"), [("001\n", "U+000A"), ("00\u0661", "U+0661")])
+def test_id_com_caractere_fora_de_ascii_e_erro(
+    rodar: Rodar, lote: Lote, colecao: str, final: str, codigo_char: str
+) -> None:
+    # As referências usam o mesmo ID, para que o único erro seja o do caractere.
+    antigo = lote[colecao][0]["id"]
+    novo = antigo[:-3] + final
+    texto = json.dumps(lote).replace(json.dumps(antigo), json.dumps(novo))
+    codigo, saida = rodar(texto)
+    assert codigo == 1
+    assert f"{colecao}[0].id: ID" in saida
+    assert f"tem caractere não permitido ({codigo_char})" in saida
+    assert "1 erro(s)" in saida
+
+
+@pytest.mark.parametrize(
+    ("inicio", "fim", "avisos"),
+    [
+        ("2026-01-02", "2026-01-01", 1),
+        ("2026-01-01", "2026-01-01", 0),
+        ("2026-01-01", "2026-01-02", 0),
+        (None, "2026-01-01", 0),
+        ("2026-01-01", None, 0),
+    ],
+)
+def test_vigencia_invertida_vira_aviso(
+    rodar: Rodar, lote: Lote, inicio: str | None, fim: str | None, avisos: int
+) -> None:
+    lote["documentos"][0]["vigencia"] |= {"inicio": inicio, "fim": fim}
+    codigo, saida = rodar(lote)
+    assert codigo == 0
+    assert f"0 erro(s), {avisos} aviso(s)" in saida
+    esperado = "documentos[0].vigencia: fim (2026-01-01) anterior ao início (2026-01-02)"
+    assert (esperado in saida) == bool(avisos)
+
+
+def test_valor_longo_e_cortado_em_80_caracteres(rodar: Rodar, lote: Lote) -> None:
+    # 78 caracteres + 2 aspas = 80: cabe inteiro; com 79, corta.
+    lote["documentos"][0]["tipo"] = "x" * 78
+    lote["documentos"][0]["formato"] = "y" * 79
+    _, saida = rodar(lote)
+    assert f'valor "{"x" * 78}" não permitido' in saida
+    assert f'valor "{"y" * 76}... não permitido' in saida
+
+
+def test_trecho_de_exatamente_600_caracteres_nao_gera_aviso(rodar: Rodar, lote: Lote) -> None:
+    lote["fatos"][0]["trecho_literal"] = "x" * 600
+    lote["regras_negocio_candidatas"][0]["trecho_literal"] = "x" * 600
+    codigo, saida = rodar(lote)
+    assert codigo == 0
+    assert "0 aviso(s)" in saida
