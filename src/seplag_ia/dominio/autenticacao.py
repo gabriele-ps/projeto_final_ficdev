@@ -429,6 +429,9 @@ class ServicoAutenticacao:
         self._chave_codigos = chave_codigos
         self._relogio = relogio
         self.ttl_refresh = ttl_refresh
+        # Gera o hash fictício já na subida: senão o 1º login de usuário inexistente custaria
+        # dois scrypt (gerar + verificar) e ficaria distinguível pelo tempo.
+        hash_ficticio()
 
     # ----------------------------------------------------------------- cadastro
     def cadastrar(

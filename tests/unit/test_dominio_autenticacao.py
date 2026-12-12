@@ -526,3 +526,11 @@ def test_notificador_console_nao_registra_codigo_nem_email(registros_log):
 def test_notificador_memoria_sem_codigo_para_desafio():
     with pytest.raises(KeyError):
         NotificadorMemoria().ultimo_codigo("x")
+
+
+def test_hash_ficticio_e_gerado_na_criacao_do_servico(monkeypatch, repo, notif, relogio):
+    from seplag_ia.core.seguranca import senhas as mod_senhas
+
+    monkeypatch.setattr(mod_senhas, "_hash_ficticio", None)
+    ServicoAutenticacao(repo, notif, EmissorTokens(CHAVE_JWT_TESTE), CHAVE_CODIGOS_TESTE, relogio)
+    assert mod_senhas._hash_ficticio is not None
