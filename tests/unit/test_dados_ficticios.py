@@ -2,8 +2,14 @@
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
+import itertools
 import json
+import os
+import re
+import subprocess
+import sys
 from collections import Counter, defaultdict
 from dataclasses import asdict
 from datetime import date, datetime, timedelta
@@ -394,3 +400,165 @@ def test_destino_local_aceito(url):
 def test_destino_recusado(url, ambiente):
     with pytest.raises(CargaRecusada):
         validar_destino(url, ambiente)
+
+
+# --- QA: tamanhos mínimos e extremos, destino e processos (#43) ---
+
+TAMANHOS = [
+    {"dias": 1, "solicitantes": 1, "solicitacoes": 0, "conversas": 0},
+    {"dias": 1, "solicitantes": 1, "solicitacoes": 1, "conversas": 1},
+    {"dias": 1, "solicitantes": 1, "solicitacoes": 40, "conversas": 5},
+    {"dias": 2, "solicitantes": 3, "solicitacoes": 30, "conversas": 80},
+    {"dias": 400, "solicitantes": 20, "solicitacoes": 60, "conversas": 60},
+]
+
+
+@pytest.mark.parametrize("seed", [0, -5, 7, 2**40])
+@pytest.mark.parametrize(
+    "tamanho", TAMANHOS, ids=lambda t: f"{t['dias']}d-{t['solicitacoes']}s-{t['conversas']}c"
+)
+def test_invariantes_em_tamanhos_minimos_e_extremos(seed, tamanho):
+    parametros = Parametros(seed=seed, data_referencia=date(2024, 2, 29), **tamanho)
+    lote = gerar(parametros)
+    fim = inicio_do_dia(parametros.data_referencia)
+    inicio = fim - timedelta(days=parametros.dias)
+
+    assert len(lote.solicitacoes) == parametros.solicitacoes
+    assert len(lote.conversas) == parametros.conversas
+    cpfs = [u.cpf_ficticio for u in lote.usuarios if u.cpf_ficticio]
+    assert len(cpfs) == len(set(cpfs)) == parametros.solicitantes
+    assert all(_cpf_valido(c) and c.startswith("999") for c in cpfs)
+    assert len({u.email for u in lote.usuarios}) == len(lote.usuarios)
+    assert all(u.email.endswith("@ficticio.invalid") for u in lote.usuarios)
+
+    usuarios = {u.id for u in lote.usuarios}
+    conversas = {c.id for c in lote.conversas}
+    solicitacoes = {s.id: s for s in lote.solicitacoes}
+    assert all(c.usuario_id in usuarios for c in lote.conversas)
+    assert all(m.conversa_id in conversas for m in lote.mensagens)
+    assert all(s.usuario_id in usuarios for s in lote.solicitacoes)
+    assert all(s.conversa_id is None or s.conversa_id in conversas for s in lote.solicitacoes)
+    assert all(s.responsavel_id is None or s.responsavel_id in usuarios for s in lote.solicitacoes)
+    assert all(t.solicitacao_id in solicitacoes for t in lote.historico)
+    assert len({s.protocolo for s in lote.solicitacoes}) == len(lote.solicitacoes)
+
+    # Nada no futuro e nada sem fuso; as solicitações ficam dentro do período.
+    momentos = [t.ocorrido_em for t in lote.historico] + [m.criado_em for m in lote.mensagens]
+    momentos += [c.criado_em for c in lote.conversas] + [e.concluido_em for e in lote.execucoes]
+    momentos += [r.decidido_em for r in lote.revisoes] + [r.criado_em for r in lote.respostas]
+    assert all(m.tzinfo is not None and m < fim for m in momentos)
+    assert all(inicio <= s.criado_em < fim for s in lote.solicitacoes)
+    assert all(a.data_acesso < parametros.data_referencia for a in lote.citacoes)
+
+    andamento = defaultdict(list)
+    for t in lote.historico:
+        andamento[t.solicitacao_id].append(t)
+    for s in lote.solicitacoes:
+        passos = andamento[s.id]
+        assert passos[0].de is None and passos[0].ocorrido_em == s.criado_em
+        for anterior, atual in itertools.pairwise(passos):
+            assert atual.de == anterior.para
+            assert atual.ocorrido_em >= anterior.ocorrido_em
+        assert all(t.para in CAMINHOS[t.de] for t in passos)
+        assert passos[-1].para == s.situacao
+
+
+def test_texto_gerado_sem_cpf_nem_email_plausivel(lote):
+    textos = [m.conteudo for m in lote.mensagens] + [s.descricao for s in lote.solicitacoes]
+    textos += [c.titulo for c in lote.conversas] + [c.trecho for c in lote.citacoes]
+    texto = "\n".join(textos)
+    assert not re.search(r"\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b", texto)
+    assert not re.search(r"@(?!ficticio\.invalid)[\w-]+\.\w+", texto)
+
+
+def _manifesto_em_outro_processo(destino: Path, hash_seed: str, fuso: str) -> str:
+    # Hash de strings e fuso do sistema variam entre processos; o lote não pode depender deles.
+    ambiente = {**os.environ, "PYTHONHASHSEED": hash_seed, "TZ": fuso, "PYTHONPATH": str(RAIZ / "src")}
+    comando = [sys.executable, str(RAIZ / "scripts" / "gerar_dados_ficticios.py")]
+    comando += ["--data-referencia", "2026-12-12", "--solicitacoes", "40", "--conversas", "60"]
+    comando += ["--solicitantes", "10", "--dias", "20", "--saida", str(destino)]
+    subprocess.run(comando, env=ambiente, check=True, capture_output=True)
+    resumo = hashlib.sha256()
+    for arquivo in sorted(destino.iterdir()):
+        resumo.update(arquivo.name.encode() + arquivo.read_bytes())
+    return resumo.hexdigest()
+
+
+def test_arquivos_identicos_entre_processos_com_hash_e_fuso_diferentes(tmp_path):
+    a = _manifesto_em_outro_processo(tmp_path / "a", "0", "UTC")
+    b = _manifesto_em_outro_processo(tmp_path / "b", "987", "Asia/Tokyo")
+    assert a == b
+
+
+@pytest.mark.parametrize(
+    "argumentos",
+    [
+        ["--data-referencia", "2026-13-01"],
+        ["--data-referencia", "abc"],
+        [],
+        ["--data-referencia", "2026-12-12", "--seed", "x"],
+        ["--data-referencia", "2026-12-12", "--dias", "1.5"],
+    ],
+)
+def test_script_recusa_argumento_malformado_com_codigo_2(script, argumentos, capsys):
+    with pytest.raises(SystemExit) as saida:
+        script.main(argumentos)
+    assert saida.value.code == 2
+    capsys.readouterr()
+
+
+@pytest.mark.parametrize(
+    "limite",
+    ["--dias=0", "--dias=731", "--solicitantes=0", "--solicitacoes=-1", "--conversas=50001"],
+)
+def test_script_recusa_fora_dos_limites_sem_gravar_nada(script, tmp_path, capsys, limite):
+    assert script.main(["--data-referencia", "2026-12-12", limite, "--saida", str(tmp_path / "x")]) == 2
+    assert not (tmp_path / "x").exists()
+    assert '"evento": "erro"' in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "postgresql://u@banco.exemplo.invalid,localhost/x",
+        "postgresql://u@localhost,banco.exemplo.invalid/x",
+        "postgresql://u@localhost/x?host=banco.exemplo.invalid",
+        "postgresql://u@localhost/x?hostaddr=203.0.113.1&host=localhost",
+        "postgresql://u@/x?host=/var/run/postgresql",
+        "postgresql://u@localhost%2Cbanco.exemplo.invalid/x",
+        "postgresql://u@db.exemplo.invalid/x",
+        "postgresql://u@localhost./x",
+        "postgresql://u@0.0.0.0/x",
+        "host=localhost host=banco.exemplo.invalid dbname=x",
+        "host=banco.exemplo.invalid hostaddr=127.0.0.1 dbname=x",
+        "host=localhost hostaddr=203.0.113.1 dbname=x",
+    ],
+)
+def test_destino_remoto_ou_ambiguo_recusado_em_desenvolvimento(url):
+    with pytest.raises(CargaRecusada):
+        validar_destino(url, {"AMBIENTE": "desenvolvimento"})
+
+
+@pytest.mark.parametrize("ambiente", ["producao", "PRODUCAO", " producao ", "preview", "", "dev", "teste2"])
+def test_ambiente_nao_permitido_recusado_mesmo_com_banco_local(ambiente):
+    with pytest.raises(CargaRecusada):
+        validar_destino("postgresql://u@localhost/x", {"AMBIENTE": ambiente})
+
+
+@pytest.mark.parametrize("ambiente", ["TESTE", " Desenvolvimento "])
+def test_ambiente_com_maiuscula_ou_espaco_vale_como_a_configuracao(ambiente):
+    assert validar_destino("postgresql://u@localhost/x", {"AMBIENTE": ambiente})
+
+
+def test_pghost_no_ambiente_nao_desvia_url_com_host_explicito():
+    # O libpq só usa PGHOST quando a URL não traz host, e esse caso já é recusado.
+    ambiente = {"AMBIENTE": "teste", "PGHOST": "banco.exemplo.invalid"}
+    assert validar_destino("postgresql://u@localhost/x", ambiente)
+    with pytest.raises(CargaRecusada):
+        validar_destino("postgresql:///x", ambiente)
+
+
+@pytest.mark.parametrize("variavel", ["PGSERVICE", "PGHOSTADDR"])
+def test_variavel_que_desvia_a_conexao_recusa_a_carga(variavel):
+    with pytest.raises(CargaRecusada):
+        validar_destino("postgresql://u@localhost/x", {"AMBIENTE": "teste", variavel: "x"})

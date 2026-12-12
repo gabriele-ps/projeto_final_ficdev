@@ -140,3 +140,48 @@ def test_falha_desfaz_o_lote_inteiro(conexao):
     with pytest.raises(psycopg.errors.CheckViolation):
         carregar(lote, conexao)
     assert _um(conexao, "SELECT count(*) FROM app.usuario") == antes
+
+
+def test_ordem_das_mensagens_reproduz_a_conversa_gerada(conexao, lote):
+    carregar(lote, conexao)
+    esperado = {}
+    for m in lote.mensagens:
+        esperado.setdefault(m.conversa_id, []).append(m.id)
+    lidas = {}
+    consulta = "SELECT conversa_id, id FROM app.mensagem ORDER BY conversa_id, ordem"
+    for conversa_id, mensagem_id in conexao.execute(consulta):
+        lidas.setdefault(conversa_id, []).append(mensagem_id)
+    assert lidas == esperado
+    # Pergunta e resposta alternam, e o tempo nunca anda para trás pela ordem do banco.
+    fora_de_ordem = """
+        SELECT count(*) FROM (
+            SELECT criado_em, papel, lag(criado_em) OVER w AS antes, lag(papel) OVER w AS papel_antes
+            FROM app.mensagem WINDOW w AS (PARTITION BY conversa_id ORDER BY ordem)
+        ) t WHERE criado_em < antes OR papel = papel_antes
+    """
+    assert _um(conexao, fora_de_ordem) == 0
+
+
+def test_carga_repetida_nao_toca_nas_linhas_ja_gravadas(conexao, lote):
+    carregar(lote, conexao)
+    consulta = """
+        SELECT (SELECT string_agg(xmin::text, ',' ORDER BY id) FROM app.historico_situacao),
+               (SELECT string_agg(xmin::text, ',' ORDER BY id) FROM app.solicitacao),
+               (SELECT string_agg(xmin::text, ',' ORDER BY id) FROM app.mensagem)
+    """
+    antes = conexao.execute(consulta).fetchone()
+    assert carregar(lote, conexao) is False
+    assert conexao.execute(consulta).fetchone() == antes
+
+
+def test_carga_so_cria_contas_pendentes_e_nao_toca_em_sessao_nem_otp(conexao, lote):
+    carregar(lote, conexao)
+    assert _um(conexao, "SELECT count(*) FROM app.usuario WHERE status <> 'pendente'") == 0
+    for tabela in (
+        "app.refresh_token",
+        "app.otp",
+        "app.limite_requisicao",
+        "app.notificacao",
+        "audit.evento",
+    ):
+        assert _um(conexao, f"SELECT count(*) FROM {tabela}") == 0, tabela
