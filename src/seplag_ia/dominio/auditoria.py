@@ -10,7 +10,7 @@ Alterar, remover ou reordenar qualquer evento quebra a cadeia (:func:`verificar_
 
 **Sem dado pessoal:** o evento leva só ids, situações, o ator (id e papel) e textos passados
 por :func:`~seplag_ia.core.privacidade.mascarar` (motivo). Nada de nome, CPF, e-mail ou
-telefone. Na tabela ``audit.evento`` (#11) ``UPDATE`` e ``DELETE`` ficam revogados.
+telefone. Na tabela ``audit.evento`` (handoff #81) ``UPDATE`` e ``DELETE`` ficam revogados.
 """
 
 from __future__ import annotations

@@ -8,12 +8,12 @@ A implementação **em memória** serve aos testes unitários e à demonstraçã
 Postgres fará: verificação otimista por ``versao`` (``UPDATE ... WHERE versao = :esperada``) e
 cadeia de auditoria sem bifurcação (no Postgres, *advisory lock* ao anexar em ``audit.evento``).
 
-A implementação Postgres entra quando as tabelas da issue #11 existirem
+A implementação Postgres entra quando as tabelas pedidas no handoff #81 (Squad Dados) existirem
 (``app.solicitacao.versao``, ``app.historico_situacao``, ``app.transicao_permitida`` e
 ``audit.evento``).
 """
 
-# TODO(#29): implementação Postgres após migrações da #11
+# TODO(#81): implementação Postgres após as tabelas do handoff da #29 (Squad Dados)
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ from typing import Protocol, Self
 from uuid import UUID
 
 from seplag_ia.core.erros import Conflito, NaoEncontrado, TransicaoInvalida
-from seplag_ia.dominio.auditoria import EventoAuditoria
+from seplag_ia.dominio.auditoria import HASH_GENESIS, EventoAuditoria, calcular_hash, json_canonico
 from seplag_ia.dominio.estados import SituacaoSolicitacao
 
 
@@ -93,11 +93,23 @@ class RepositorioAuditoria(Protocol):
     """``audit.evento`` (somente inclusão, cadeia de hash)."""
 
     def ultimo(self) -> EventoAuditoria | None:
-        """Último evento da cadeia (``None`` se vazia)."""
+        """Último evento da cadeia (``None`` se vazia).
+
+        Postgres: chame ``pg_advisory_xact_lock(<chave fixa da cadeia>)`` **antes** de ler o
+        último evento, na mesma transação; senão duas transações leem o mesmo elo e a cadeia
+        bifurca. O lock é liberado no commit/rollback.
+        """
         ...
 
     def anexar(self, evento: EventoAuditoria) -> None:
         """Inclui o próximo elo. ``Conflito`` se ele não continuar a cadeia atual.
+
+        Confere sequência, ``hash_anterior`` (``HASH_GENESIS`` no primeiro) e recalcula o
+        ``hash`` com :func:`~seplag_ia.dominio.auditoria.calcular_hash`.
+        Postgres: guarde o JSON canônico (:func:`~seplag_ia.dominio.auditoria.json_canonico`)
+        numa coluna ``text``, **não** ``jsonb``: o ``jsonb`` reordena chaves e normaliza
+        números/espaços, e o hash deixaria de ser reprodutível. Use o mesmo advisory lock de
+        :meth:`ultimo`.
 
         A cadeia de auditoria não é versão de recurso do cliente: por isso o erro é ``Conflito``
         e não ``TransicaoInvalida`` (que fica para a versão da solicitação).
@@ -219,8 +231,11 @@ class _AuditoriaEmMemoria:
     def anexar(self, evento: EventoAuditoria) -> None:
         ultimo = self.ultimo()
         esperado = 1 if ultimo is None else ultimo.sequencia + 1
-        if evento.sequencia != esperado or (ultimo is not None and evento.hash_anterior != ultimo.hash):
+        hash_anterior = HASH_GENESIS if ultimo is None else ultimo.hash
+        if evento.sequencia != esperado or evento.hash_anterior != hash_anterior:
             raise Conflito("O evento de auditoria não continua a cadeia atual.")
+        if calcular_hash(evento.hash_anterior, json_canonico(evento)) != evento.hash:
+            raise Conflito("O hash do evento de auditoria não confere com o conteúdo.")
         self.novos.append(evento)
 
     def listar(self) -> list[EventoAuditoria]:
@@ -280,7 +295,8 @@ class UnidadeDeTrabalhoEmMemoria:
                     raise Conflito("A cadeia de auditoria mudou durante a operação. Tente de novo.")
             for sid in self._solicitacoes.alteradas:
                 gravada = self._solicitacoes.obter(sid)
-                assert gravada is not None  # só altera o que existe
+                if gravada is None:
+                    raise RuntimeError("solicitação alterada sumiu da unidade de trabalho")
                 arm.solicitacoes[sid] = gravada
             arm.historico.extend(self._historico.novos)
             arm.eventos.extend(novos_eventos)
