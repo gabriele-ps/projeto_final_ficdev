@@ -1,0 +1,170 @@
+# Acervo: ingestão, leitura e curadoria
+
+Guia do pipeline que transforma os JSON do Gemini em texto por página no banco (#42). Fluxo geral: [`docs/02`](../02-arquitetura-e-fluxogramas.md) §12 e §13. Regras do acervo: [`docs/01`](../01-requisitos-e-regras.md) §9, RF05 e RF24. Tabelas e colunas: migração `db/migrations/V202612122000__dados_acervo.sql`.
+
+Etapas, em ordem: validação, download, extração, carga, verificação dos trechos. Cada item que falha vai para a quarentena e os demais seguem.
+
+## Como indexar o acervo?
+
+1. Salve o JSON do Gemini em `data/acervo/gemini/<LOTE>.json` (ex.: `SEP03.json`). O prompt está em [`docs/prompts/gemini-pesquisa-fontes.md`](../prompts/gemini-pesquisa-fontes.md).
+2. Valide:
+
+   ```bash
+   python scripts/validar_acervo.py                                 # todos os lotes
+   python scripts/validar_acervo.py data/acervo/gemini/SEP03.json   # só um
+   ```
+
+3. Suba o banco, aplique as migrações e defina `DATABASE_URL` (nunca copie a URL para logs ou issues):
+
+   ```bash
+   docker compose -f infra/docker-compose.yml up -d db
+   python scripts/migrate.py
+   ```
+
+4. Ingira:
+
+   ```bash
+   python scripts/ingerir_acervo.py                                  # todos os lotes da pasta
+   python scripts/ingerir_acervo.py data/acervo/gemini/SEP03.json    # só os informados
+   ```
+
+Rodar de novo é seguro: lote com o mesmo SHA-256 não é gravado outra vez, e arquivo com o mesmo conteúdo reaproveita a linha de `bronze.arquivo`.
+
+| Saída | Significado |
+|---|---|
+| `0` | Execução concluída, sem pendências |
+| `1` | Concluída com pendências na quarentena, ou erro durante a execução |
+| `2` | Uso incorreto (argumentos) ou ambiente (ex.: `DATABASE_URL` ausente) |
+
+O resultado fica em `silver.execucao_pipeline` (`status`: `concluida`, `concluida_com_pendencias` ou `erro`; contagens em `resumo`). O `id` da execução aparece como `id_execucao` nas demais tabelas.
+
+## Como o Squad IA lê o texto?
+
+O chunking (#52) parte de `silver.documento_pagina`. Esta consulta traz as páginas da **versão ativa** de documentos **autorizados**, com os metadados para filtro e citação:
+
+```sql
+SELECT
+    d.id AS documento_id, d.titulo, d.orgao, d.tipo, d.numero_ato,
+    d.url, d.url_arquivo, d.data_acesso, d.data_publicacao, d.versao_informada,
+    d.situacao, d.vigencia_inicio, d.vigencia_fim, d.servicos, d.confiabilidade,
+    (d.situacao = 'revogado') AS exige_aviso_revogado,
+    v.id AS versao_id, v.versao, a.sha256 AS arquivo_sha256,
+    p.numero AS pagina, p.metodo, p.texto
+FROM silver.documento d
+JOIN silver.documento_versao v ON v.documento_id = d.id AND v.ativa AND v.status_extracao = 'extraido'
+JOIN bronze.arquivo a ON a.id = v.arquivo_id
+JOIN silver.documento_pagina p ON p.versao_id = v.id
+WHERE d.autorizado
+  AND d.servicos && ARRAY['ferias']      -- filtro opcional por serviço (ajuste o código)
+ORDER BY d.id, p.numero;
+```
+
+Pontos de atenção:
+
+- **Citação (regra 4 do `CLAUDE.md`):** use `titulo`, `numero_ato`, `pagina`, `url` e `data_acesso`. A página é a de `documento_pagina.numero`; formatos sem página usam 1 e planilhas, uma página por aba.
+- **Texto:** vem com as quebras de linha preservadas, para o chunker reconhecer artigos, parágrafos e incisos. Não normalize antes de guardar o chunk.
+- **Revogado (RN07):** a consulta devolve documento `revogado` de propósito, com `exige_aviso_revogado = true`. Quem monta a resposta deve exibir "norma revogada — contexto histórico" e nunca usá-lo para fundamentar procedimento atual. Se preferir não indexar, filtre `d.situacao <> 'revogado'`.
+- **Vigência:** `vigencia_inicio` e `vigencia_fim` podem ser nulos; trate nulo como desconhecido, não como vigente. Guarde `situacao` e as datas no `rag.chunk` para o filtro de vigência.
+- **Sem texto:** versões com `status_extracao <> 'extraido'` não entram (ver Limitações).
+
+### Como detectar versão nova para reindexar?
+
+Muda o conteúdo do arquivo, muda a versão: a versão anterior fica com `ativa = false` e só uma é ativa por documento. Guarde no `rag.chunk` o `versao_id` (ou `arquivo_sha256`) usado no chunking e compare com a consulta abaixo. Diferença significa reindexar; o chunk da versão anterior fica inativo (docs/02 §13).
+
+```sql
+SELECT d.id AS documento_id, v.id AS versao_id, v.versao, a.sha256 AS arquivo_sha256
+FROM silver.documento d
+JOIN silver.documento_versao v ON v.documento_id = d.id AND v.ativa AND v.status_extracao = 'extraido'
+JOIN bronze.arquivo a ON a.id = v.arquivo_id
+WHERE d.autorizado
+ORDER BY d.id;
+```
+
+Mudança de `autorizado` também pede ação: se passou a `false`, retire os chunks da busca.
+
+Consultas testadas em banco descartável, com as migrações aplicadas e dados fictícios. A consulta de leitura devolveu as páginas dos dois documentos fictícios autorizados (um deles revogado) e zero linhas antes da autorização.
+
+## Como o pipeline confere os trechos do Gemini?
+
+Cada fato traz um `trecho_literal`. A função `silver.conferir_trecho(trecho, texto)` compara o trecho com o texto das páginas da versão ativa, ignorando maiúsculas, acentos e pontuação, e junta palavras hifenizadas na quebra de linha. Ela devolve:
+
+- `similaridade`, de 0 a 1 (`pg_trgm`, melhor ponto do texto);
+- `numeros_conferem`, que diz se cada número do trecho aparece no texto com a palavra seguinte.
+
+O fato fica `verificado = true` só se **semelhança >= 0,8 e `numeros_conferem`**. O banco recusa `verificado` com semelhança menor (`ck_fato_verificado`).
+
+**Por que a regra dos números?** Trocar um número quase não muda a semelhança. Exemplo fictício, no texto "O prazo para recurso e de 30 dias corridos, contados da ciencia.":
+
+| Trecho | Semelhança | Números conferem |
+|---|---|---|
+| "O prazo para recurso e de 30 dias corridos" | 1,000 | sim |
+| "O prazo para recurso e de 20 dias corridos" | 0,864 | **não** |
+
+Só pela semelhança, "20 dias" passaria. Com a regra, o fato de valor trocado vai para a quarentena (etapa `verificacao`) e o curador decide. Prazos e valores são exatamente o que o chatbot repete ao cidadão.
+
+## Como autorizar um documento?
+
+O pipeline **nunca autoriza**: todo documento entra com `autorizado = false`, e documento com versão nova volta para `false`. Só o curador (RF24, #78) muda para `true`, pela tela de curadoria. A constraint `ck_documento_autorizacao` exige `autorizado_por` e `autorizado_em` junto:
+
+```sql
+UPDATE silver.documento
+   SET autorizado = true,
+       autorizado_por = :id_do_curador,   -- app.usuario.id, vindo da sessão, nunca do formulário
+       autorizado_em = now()
+ WHERE id = :documento_id AND NOT autorizado;
+```
+
+Para desautorizar, volte os três campos juntos:
+
+```sql
+UPDATE silver.documento
+   SET autorizado = false, autorizado_por = NULL, autorizado_em = NULL
+ WHERE id = :documento_id;
+```
+
+Registre as duas ações na auditoria (`audit.evento`, ver [`modelo-operacional.md`](modelo-operacional.md)) e dispare a reindexação depois.
+
+## O que fazer com a quarentena?
+
+`quarentena.registro` guarda o que o pipeline não aproveitou. A mesma falha repetida soma em `ocorrencias` (chave: etapa, referência e motivo) e `resolvido_em` fica nulo enquanto ela existir.
+
+```sql
+-- Pendências
+SELECT etapa, motivo, referencia, detalhe, ocorrencias, criado_em, atualizado_em
+FROM quarentena.registro
+WHERE resolvido_em IS NULL
+ORDER BY etapa, referencia;
+
+-- Resumo por etapa e motivo
+SELECT etapa, motivo, count(*) AS itens
+FROM quarentena.registro
+WHERE resolvido_em IS NULL
+GROUP BY etapa, motivo
+ORDER BY etapa, motivo;
+```
+
+| Etapa | `referencia` | O que fazer |
+|---|---|---|
+| `validacao` | nome do arquivo do lote | Rode `scripts/validar_acervo.py` no arquivo, corrija o JSON e ingira de novo. |
+| `download` | id do documento | Confira `url` e `url_arquivo` no navegador. Se mudou, corrija o JSON (versão nova do lote) e reingira. Se a fonte saiu do ar, o documento fica sem texto: avise o Núcleo. |
+| `extracao` | id do documento | Abra o arquivo original (`bronze.arquivo`) e veja se tem texto. Imagem sem texto vira `aguarda_ocr` (ver Limitações). Arquivo corrompido: troque a fonte. |
+| `verificacao` | id do fato | Compare `trecho_literal` com o texto da página (`documento_pagina`). Se o trecho está errado, corrija no JSON; se o documento mudou, o curador decide. O fato continua `verificado = false`. |
+
+Os códigos de `motivo` são estáveis e ficam no código, não aqui. Consulte as docstrings de `src/seplag_ia/dados/pipelines/acervo/download.py` e `extracao.py`; o formato geral está em `ErroAcervo` (`modelos.py`). A coluna `detalhe` explica cada caso e nunca traz dado pessoal.
+
+Quando o problema deixa de ocorrer em uma nova execução, o pipeline preenche `resolvido_em`. Não apague registros à mão.
+
+## Limitações
+
+- **PDF digitalizado (sem texto):** a versão fica com `status_extracao = 'aguarda_ocr'` e não tem páginas. Ela não entra na leitura do Squad IA nem na verificação dos fatos, até existir o OCR do Squad IA (#56). Para listar:
+
+  ```sql
+  SELECT d.id, d.titulo, v.status_extracao
+  FROM silver.documento d
+  JOIN silver.documento_versao v ON v.documento_id = d.id AND v.ativa
+  WHERE v.status_extracao <> 'extraido';
+  ```
+
+  Quando o OCR gravar as páginas, elas terão `metodo = 'ocr'`.
+- **Autorização é manual:** nada do que o pipeline faz libera documento para a busca.
+- **Download depende da fonte:** o pipeline não contorna bloqueio, login ou captcha; esses casos vão para a quarentena.
