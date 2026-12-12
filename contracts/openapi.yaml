@@ -1,0 +1,3212 @@
+# =====================================================================================
+# Contrato da API REST — Assistente Inteligente SEPLAG-MT (protótipo acadêmico)
+#
+# Versão do contrato: 1.0.0 (caminhos com prefixo /v1). Dono: Squad Núcleo.
+# Consumidores: Squad Experiência (web/cliente_api.py) e Squad IA (serviço de chat).
+#
+# Regra de mudança (docs/03-git-e-coordenacao.md §5):
+#   - Toda mudança vai em PR próprio com label `contrato`, marcando os squads consumidores,
+#     e é mergeada ANTES da implementação.
+#   - Dentro da v1 só entram mudanças compatíveis (novo caminho, novo campo opcional na
+#     resposta, novo valor de enum só onde o consumidor tolera). Sobe o MINOR de info.version.
+#   - Mudança incompatível (remover/renomear campo ou caminho, tornar campo obrigatório,
+#     mudar tipo ou semântica) exige /v2 e aviso na issue de status.
+#
+# Convenções:
+#   - Identificadores em português sem acento (domínio: solicitacao, minuta, protocolo...).
+#   - `x-permissao` em TODA operação: permissão exigida pela dependência `exige('<perm>')`
+#     (docs/01 §5). Valores especiais: `publico` (sem token) e `cron` (CRON_SECRET).
+#     O catálogo das permissões está em info.description e em x-catalogo-permissoes.
+#   - O usuario_id vem sempre do token, nunca do corpo (RNF-SEG-09).
+#   - Erros: RFC 9457/7807 (`application/problem+json`, schema `Problema`) com correlation_id.
+#   - Cabeçalho `X-Correlation-ID` aceito em toda requisição e devolvido em toda resposta.
+#   - Dados de exemplo são FICTÍCIOS (CPF gerado com dígitos válidos, e-mails @exemplo.gov.br).
+# =====================================================================================
+openapi: 3.1.0
+info:
+  title: API Assistente Inteligente SEPLAG-MT
+  version: 1.0.0
+  summary: Contrato v1 entre a API (Squad Núcleo), a web (Squad Experiência) e a IA (Squad IA).
+  description: |
+    Protótipo acadêmico (projeto final FIC Dev IA). **Não é canal oficial da SEPLAG-MT.**
+
+    Fontes da verdade: `docs/01-requisitos-e-regras.md` (RF/RN, perfis §5, estados §10) e
+    `docs/02-arquitetura-e-fluxogramas.md`.
+
+    ## Permissões (`x-permissao`) — derivadas da matriz de perfis (§5)
+
+    | Permissão | Perfis | Origem na matriz §5 |
+    |---|---|---|
+    | `publico` | sem autenticação | — |
+    | `conta:propria` | todos os perfis autenticados | dados da própria conta, notificações, LGPD (RF22, RF25) |
+    | `chat:usar` | todos | "Usar chat" |
+    | `solicitacao:propria` | todos | "abrir e acompanhar as próprias solicitações" |
+    | `fila:ver` | atendente, revisor, gestor, auditor (leitura), admin | "Ver fila de solicitações (dados mascarados)" |
+    | `minuta:editar` | atendente, revisor | "Editar minuta individual / pedir complementação" |
+    | `minuta:aprovar` | revisor, gestor | "Aprovar ou reprovar resposta individual" |
+    | `cpf:ver_completo` | revisor | "Ver CPF completo de solicitante" (gera audit.evento) |
+    | `dashboard:ver` | atendente, revisor, gestor, auditor, admin | "Ver dashboard operacional" |
+    | `relatorio:gerar` | gestor | "Gerar minuta de relatório gerencial" |
+    | `relatorio:aprovar` | gestor | "Aprovar relatório gerencial" |
+    | `auditoria:ver` | auditor, admin | "Ver auditoria completa e logs" |
+    | `admin:gerenciar` | admin | "Gerenciar usuários, papéis e configurações" |
+    | `cron` | Vercel Cron (CRON_SECRET) | RNF-SEG-10 |
+
+    A atribuição papel → permissão fica em `app.papel_permissao` (seed dos 7 perfis), não no código.
+    A segregação de funções (RN10: quem editou a minuta por último não aprova) é regra de domínio,
+    verificada além da permissão (resposta 403 com `type` `.../segregacao-de-funcoes`).
+
+    ## Decisões de desenho desta versão
+    1. Uma permissão por operação. Por isso o pedido de complementação (atendente e revisor,
+       `minuta:editar`) é uma operação própria, separada da decisão aprovar/reprovar/corrigir
+       (`minuta:aprovar`).
+    2. A publicação da resposta não tem endpoint humano: ao aprovar, o domínio publica os campos
+       públicos da versão aprovada e muda `aprovada → respondida` (RN08).
+    3. Mensagens do chat respondem em SSE (`text/event-stream`) quando `Accept` pede; caso
+       contrário, JSON completo.
+    4. Recursos de solicitação são endereçados pelo protocolo `SEPLAG-AAAA-NNNNNN`.
+    5. `/health` e `/internal/jobs/diario` ficam fora do prefixo `/v1` (operacionais, citados
+       assim na arquitetura e na configuração do Vercel Cron).
+  contact:
+    name: Squad Núcleo (issue com label contrato)
+  license:
+    name: Uso acadêmico
+    identifier: LicenseRef-academico
+x-catalogo-permissoes:
+  - publico
+  - conta:propria
+  - chat:usar
+  - solicitacao:propria
+  - fila:ver
+  - minuta:editar
+  - minuta:aprovar
+  - cpf:ver_completo
+  - dashboard:ver
+  - relatorio:gerar
+  - relatorio:aprovar
+  - auditoria:ver
+  - admin:gerenciar
+  - cron
+servers:
+  - url: http://localhost:8000
+    description: Desenvolvimento local (uvicorn)
+  - url: https://{dominio}
+    description: Vercel (preview da develop ou produção da main)
+    variables:
+      dominio:
+        default: exemplo.vercel.app
+security:
+  - bearerJWT: []
+tags:
+  - name: health
+    description: Saúde do serviço.
+  - name: auth
+    description: Cadastro com CPF, login com 2FA por e-mail, sessão e recuperação de senha (RF13–RF15, RNF-SEG-01..04).
+  - name: catalogo
+    description: Catálogo público de serviços SEP01–SEP10 e tags do chat (§2).
+  - name: conversas
+    description: Conversas múltiplas do chat (RF16).
+  - name: mensagens
+    description: Mensagens do chat com streaming e citações (RF06, RF17, RF18, RF26).
+  - name: solicitacoes
+    description: Solicitações formais do próprio usuário (RF01, RF19, RN01–RN03).
+  - name: anexos
+    description: Upload de arquivos (RF02) — até 4 MB, tipos permitidos.
+  - name: revisao
+    description: Fila e mesa de revisão da minuta individual (RF09, RF10, RF20, RN08, RN10).
+  - name: dashboard
+    description: Indicadores com filtros período/serviço/situação (RF07, §8).
+  - name: relatorio
+    description: Relatório gerencial — gerar, revisar, aprovar e exportar (RF08, RF09, RN09).
+  - name: admin
+    description: Convites, papéis, ativação, serviços e prazos, auditoria (RF23).
+  - name: titular
+    description: Direitos do titular — LGPD (RF25, RNF-LGPD-05).
+  - name: notificacoes
+    description: Notificações na aplicação e preferências de e-mail (RF21, RF22).
+  - name: jobs
+    description: Rotinas diárias chamadas pelo Vercel Cron (RF21, RN03, RN04, RNF-LGPD-06).
+
+paths:
+  # ------------------------------------------------------------------ health
+  /health:
+    get:
+      tags: [health]
+      operationId: health
+      summary: Saúde da API e versão
+      security: []
+      x-permissao: publico
+      responses:
+        "200":
+          description: Serviço no ar.
+          headers:
+            X-Correlation-ID: {$ref: "#/components/headers/XCorrelationID"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Saude"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+
+  # ------------------------------------------------------------------ auth
+  /v1/auth/cadastro:
+    post:
+      tags: [auth]
+      operationId: auth_cadastrar
+      summary: Cadastro de solicitante com CPF (RF13)
+      description: |
+        Valida CPF (dígitos verificadores e unicidade por `cpf_hmac`), política de senha forte
+        (RNF-SEG-01) e aceite dos termos. Cria a conta com status `pendente` e envia código de
+        6 dígitos por e-mail. A conta só fica ativa após `POST /v1/auth/confirmar-email`.
+        Para não permitir enumeração, CPF/e-mail já cadastrado devolve a mesma resposta 202.
+      security: []
+      x-permissao: publico
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/CadastroEntrada"}
+      responses:
+        "202":
+          description: Cadastro recebido; código enviado ao e-mail.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/DesafioCodigo"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/auth/confirmar-email:
+    post:
+      tags: [auth]
+      operationId: auth_confirmar_email
+      summary: Confirma o e-mail com o código de 6 dígitos e ativa a conta
+      security: []
+      x-permissao: publico
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/CodigoEntrada"}
+      responses:
+        "204": {description: Conta ativada.}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/auth/codigo/reenvio:
+    post:
+      tags: [auth]
+      operationId: auth_reenviar_codigo
+      summary: Reenvia o código de um desafio (após 60 s)
+      description: Vale para confirmação de e-mail, 2FA e recuperação de senha (RF14). Antes de 60 s → 429.
+      security: []
+      x-permissao: publico
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [desafio_id]
+              properties:
+                desafio_id: {type: string, format: uuid}
+      responses:
+        "202":
+          description: Novo código enviado (o anterior é invalidado).
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/DesafioCodigo"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/auth/login:
+    post:
+      tags: [auth]
+      operationId: auth_login
+      summary: Login com CPF ou e-mail + senha (1ª etapa)
+      description: |
+        Senha correta → `etapa: "2fa"` com `desafio_id` e código enviado por e-mail (RF14).
+        Enquanto o 2FA não estiver implementado (F1), a API pode responder `etapa: "concluido"`
+        com os tokens; o cliente deve tratar as duas formas.
+        Falha → 401 genérico (sem dizer se o usuário existe) e bloqueio progressivo.
+      security: []
+      x-permissao: publico
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/LoginEntrada"}
+      responses:
+        "200":
+          description: Primeira etapa concluída.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/LoginResposta"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/auth/2fa:
+    post:
+      tags: [auth]
+      operationId: auth_verificar_2fa
+      summary: Valida o código 2FA e abre a sessão
+      description: Código de 6 dígitos, validade de 10 min, 5 tentativas, uso único (RF14, RNF-SEG-03).
+      security: []
+      x-permissao: publico
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/CodigoEntrada"}
+      responses:
+        "200":
+          description: Sessão criada.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Tokens"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/auth/refresh:
+    post:
+      tags: [auth]
+      operationId: auth_refresh
+      summary: Troca o refresh token por um novo par (rotação a cada uso)
+      description: |
+        O refresh usado é revogado. Reuso de refresh já rotacionado revoga a sessão inteira
+        (detecção de roubo) e devolve 401 (RNF-SEG-04).
+      security: []
+      x-permissao: publico
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token: {type: string, minLength: 32}
+      responses:
+        "200":
+          description: Novo par de tokens.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Tokens"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/auth/logout:
+    post:
+      tags: [auth]
+      operationId: auth_logout
+      summary: Encerra a sessão atual (revoga o refresh)
+      x-permissao: conta:propria
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      responses:
+        "204": {description: Sessão revogada.}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/auth/eu:
+    get:
+      tags: [auth]
+      operationId: auth_eu
+      summary: Dados da sessão atual (papéis e permissões para a navegação)
+      x-permissao: conta:propria
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      responses:
+        "200":
+          description: Usuário autenticado.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/UsuarioSessao"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/auth/senha/recuperacao:
+    post:
+      tags: [auth]
+      operationId: auth_iniciar_recuperacao_senha
+      summary: Pede código de recuperação de senha por e-mail (RF15)
+      description: Resposta sempre 202, exista ou não a conta (sem enumeração).
+      security: []
+      x-permissao: publico
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [login]
+              properties:
+                login: {$ref: "#/components/schemas/LoginIdentificador"}
+      responses:
+        "202":
+          description: Se a conta existir, o código foi enviado.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/DesafioCodigo"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/auth/senha/redefinicao:
+    post:
+      tags: [auth]
+      operationId: auth_redefinir_senha
+      summary: Define nova senha forte com o código; invalida todas as sessões (RF15)
+      security: []
+      x-permissao: publico
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [desafio_id, codigo, nova_senha]
+              properties:
+                desafio_id: {type: string, format: uuid}
+                codigo: {$ref: "#/components/schemas/CodigoSeisDigitos"}
+                nova_senha: {$ref: "#/components/schemas/Senha"}
+      responses:
+        "204": {description: Senha alterada; todas as sessões foram revogadas.}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/auth/convite/aceite:
+    post:
+      tags: [auth]
+      operationId: auth_aceitar_convite
+      summary: Usuário da equipe SEPLAG aceita o convite e define a senha (RF23)
+      description: Não há autocadastro de servidor interno; o token do convite chega por e-mail.
+      security: []
+      x-permissao: publico
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token_convite, senha, aceite_termos]
+              properties:
+                token_convite: {type: string, minLength: 32}
+                senha: {$ref: "#/components/schemas/Senha"}
+                aceite_termos: {$ref: "#/components/schemas/AceiteTermos"}
+      responses:
+        "204": {description: Conta da equipe ativada.}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "409": {$ref: "#/components/responses/Conflito"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+
+  # ------------------------------------------------------------------ catálogo
+  /v1/servicos:
+    get:
+      tags: [catalogo]
+      operationId: catalogo_listar_servicos
+      summary: Lista os serviços ativos (cartões da boas-vindas e tags do chat)
+      description: Espelha `config/dominio/servicos.json` (Squad Dados). "Sem fonte, sem serviço".
+      security: []
+      x-permissao: publico
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      responses:
+        "200":
+          description: Serviços.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: "#/components/schemas/Servico"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+
+  # ------------------------------------------------------------------ conversas
+  /v1/conversas:
+    get:
+      tags: [conversas]
+      operationId: conversas_listar
+      summary: Lista as conversas do usuário (barra lateral)
+      description: Ordem — fixadas primeiro, depois por `atualizada_em` desc.
+      x-permissao: chat:usar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+        - name: arquivadas
+          in: query
+          schema: {type: boolean, default: false}
+        - $ref: "#/components/parameters/Pagina"
+        - $ref: "#/components/parameters/PorPagina"
+      responses:
+        "200":
+          description: Página de conversas.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Paginacao"
+                  - type: object
+                    properties:
+                      itens:
+                        type: array
+                        items: {$ref: "#/components/schemas/Conversa"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+    post:
+      tags: [conversas]
+      operationId: conversas_criar
+      summary: Cria nova conversa
+      description: O título é gerado pelo LLM a partir da 1ª mensagem quando não informado.
+      x-permissao: chat:usar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                titulo: {type: string, maxLength: 120}
+                tags: {type: array, items: {$ref: "#/components/schemas/CodigoServico"}}
+      responses:
+        "201":
+          description: Conversa criada.
+          headers:
+            Location: {schema: {type: string}}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Conversa"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/conversas/{conversa_id}:
+    parameters:
+      - $ref: "#/components/parameters/ConversaId"
+    get:
+      tags: [conversas]
+      operationId: conversas_obter
+      summary: Detalhe de uma conversa do usuário
+      x-permissao: chat:usar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      responses:
+        "200":
+          description: Conversa.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Conversa"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+    patch:
+      tags: [conversas]
+      operationId: conversas_atualizar
+      summary: Renomeia, fixa/desafixa, arquiva/desarquiva
+      x-permissao: chat:usar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                titulo: {type: string, minLength: 1, maxLength: 120}
+                fixada: {type: boolean}
+                arquivada: {type: boolean}
+                tags: {type: array, items: {$ref: "#/components/schemas/CodigoServico"}}
+      responses:
+        "200":
+          description: Conversa atualizada.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Conversa"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+    delete:
+      tags: [conversas]
+      operationId: conversas_excluir
+      summary: Exclui a conversa e suas mensagens (o registro de auditoria é preservado)
+      x-permissao: chat:usar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      responses:
+        "204": {description: Excluída.}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+
+  # ------------------------------------------------------------------ mensagens
+  /v1/conversas/{conversa_id}/mensagens:
+    parameters:
+      - $ref: "#/components/parameters/ConversaId"
+    get:
+      tags: [mensagens]
+      operationId: mensagens_listar
+      summary: Histórico de mensagens da conversa (ordem cronológica)
+      x-permissao: chat:usar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+        - $ref: "#/components/parameters/Pagina"
+        - $ref: "#/components/parameters/PorPagina"
+      responses:
+        "200":
+          description: Página de mensagens.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Paginacao"
+                  - type: object
+                    properties:
+                      itens:
+                        type: array
+                        items: {$ref: "#/components/schemas/Mensagem"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+    post:
+      tags: [mensagens]
+      operationId: mensagens_enviar
+      summary: Envia pergunta e recebe a resposta do assistente (streaming SSE + citações) (RF06)
+      description: |
+        Fluxo do §8 da arquitetura: guardrails de entrada → agente Agno (Squad IA) → filtro de
+        saída. Toda resposta institucional traz citações do acervo; sem evidência, a resposta
+        diz "não encontrei" e `oferta_solicitacao = true` (RN06).
+
+        - `Accept: text/event-stream` → eventos SSE, na ordem: `inicio`, `delta` (n vezes),
+          `citacoes`, `fim`. Em falha no meio do stream: evento `erro` com um `Problema`.
+        - `Accept: application/json` → `RespostaAssistente` completa.
+
+        Limite: 20 mensagens/min por usuário (RNF-SEG-06) → 429.
+      x-permissao: chat:usar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/MensagemEntrada"}
+      responses:
+        "200":
+          description: Resposta do assistente.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+                description: |
+                  Fluxo SSE. Cada evento tem `event:` com o tipo e `data:` com JSON do schema
+                  correspondente em `EventoChat`.
+              x-eventos-sse: {$ref: "#/components/schemas/EventoChat"}
+              example: |
+                event: inicio
+                data: {"mensagem_id":"7b1d1f3e-2c4a-4f6e-9a1b-1c2d3e4f5a6b"}
+
+                event: delta
+                data: {"texto":"A posse deve ocorrer em até "}
+
+                event: citacoes
+                data: {"citacoes":[{"indice":1,"documento_id":"SEP02-DOC-001","titulo":"Documento fictício de exemplo","url":"https://exemplo.gov.br/documento","trecho":"trecho de exemplo","data_acesso":"2026-12-12"}]}
+
+                event: fim
+                data: {"mensagem_id":"7b1d1f3e-2c4a-4f6e-9a1b-1c2d3e4f5a6b","teve_evidencia":true,"oferta_solicitacao":false}
+            application/json:
+              schema: {$ref: "#/components/schemas/RespostaAssistente"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/conversas/{conversa_id}/mensagens/{mensagem_id}/feedback:
+    parameters:
+      - $ref: "#/components/parameters/ConversaId"
+      - name: mensagem_id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    put:
+      tags: [mensagens]
+      operationId: mensagens_registrar_feedback
+      summary: Registra 👍/👎 com motivo em uma resposta do assistente (RF26)
+      x-permissao: chat:usar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/Feedback"}
+      responses:
+        "204": {description: Feedback registrado (idempotente; substitui o anterior).}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/audio/transcricao:
+    post:
+      tags: [mensagens]
+      operationId: audio_transcrever
+      summary: Transcreve áudio gravado ou enviado (RF18, STT)
+      description: O texto volta para o usuário confirmar/editar antes de enviar a mensagem.
+      x-permissao: chat:usar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [arquivo]
+              properties:
+                arquivo: {type: string, contentMediaType: application/octet-stream, description: "Áudio ≤ 4 MB (wav, mp3, m4a, webm, ogg)."}
+      responses:
+        "200":
+          description: Texto transcrito.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [texto]
+                properties:
+                  texto: {type: string}
+                  duracao_segundos: {type: number}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "413": {$ref: "#/components/responses/MuitoGrande"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/audio/sintese:
+    post:
+      tags: [mensagens]
+      operationId: audio_sintetizar
+      summary: Gera o áudio "Ouvir resposta" de uma mensagem do assistente (RF18, TTS)
+      x-permissao: chat:usar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mensagem_id]
+              properties:
+                mensagem_id: {type: string, format: uuid, description: Mensagem do assistente em conversa do próprio usuário.}
+      responses:
+        "200":
+          description: Áudio MP3.
+          content:
+            audio/mpeg:
+              schema: {type: string, contentMediaType: audio/mpeg}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+
+  # ------------------------------------------------------------------ anexos
+  /v1/anexos:
+    post:
+      tags: [anexos]
+      operationId: anexos_enviar
+      summary: Envia um arquivo (≤ 4 MB) para usar em solicitação ou complementação (RF02)
+      description: |
+        Validação: extensão e *magic bytes* da lista permitida, tamanho ≤ 4 194 304 bytes
+        (limite de corpo da Vercel: 4,5 MB), nome sanitizado. O original fica em `bronze.arquivo`
+        com SHA-256; arquivo repetido (mesmo SHA-256 e mesmo dono) devolve o anexo existente
+        (RN05). Limite: 10 uploads/h por usuário (RNF-SEG-06).
+        Tipo fora da lista → 422 com `type` `.../tipo-arquivo-nao-permitido`.
+      x-permissao: solicitacao:propria
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [arquivo]
+              properties:
+                arquivo:
+                  type: string
+                  contentMediaType: application/octet-stream
+                  description: "Tipos permitidos: ver `TipoArquivo`."
+      responses:
+        "201":
+          description: Anexo recebido.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Anexo"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "413": {$ref: "#/components/responses/MuitoGrande"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/anexos/{anexo_id}:
+    parameters:
+      - $ref: "#/components/parameters/AnexoId"
+    get:
+      tags: [anexos]
+      operationId: anexos_obter
+      summary: Metadados de um anexo do próprio usuário
+      x-permissao: solicitacao:propria
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      responses:
+        "200":
+          description: Anexo.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Anexo"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+    delete:
+      tags: [anexos]
+      operationId: anexos_excluir
+      summary: Remove um anexo ainda não vinculado a solicitação
+      x-permissao: solicitacao:propria
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      responses:
+        "204": {description: Removido.}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "409": {$ref: "#/components/responses/Conflito"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/anexos/{anexo_id}/conteudo:
+    parameters:
+      - $ref: "#/components/parameters/AnexoId"
+    get:
+      tags: [anexos]
+      operationId: anexos_baixar
+      summary: Baixa o arquivo original de um anexo do próprio usuário
+      x-permissao: solicitacao:propria
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      responses:
+        "200":
+          description: Arquivo original (Content-Disposition attachment).
+          content:
+            application/octet-stream:
+              schema: {type: string, contentMediaType: application/octet-stream}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+
+  # ------------------------------------------------------------------ solicitações
+  /v1/solicitacoes:
+    get:
+      tags: [solicitacoes]
+      operationId: solicitacoes_listar_minhas
+      summary: Minhas solicitações (RF19)
+      description: Só as do usuário do token. Ordem por `criada_em` desc.
+      x-permissao: solicitacao:propria
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+        - name: situacao
+          in: query
+          schema: {type: array, items: {$ref: "#/components/schemas/SituacaoSolicitacao"}}
+          style: form
+          explode: true
+        - $ref: "#/components/parameters/Pagina"
+        - $ref: "#/components/parameters/PorPagina"
+      responses:
+        "200":
+          description: Página de solicitações.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Paginacao"
+                  - type: object
+                    properties:
+                      itens:
+                        type: array
+                        items: {$ref: "#/components/schemas/SolicitacaoResumo"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+    post:
+      tags: [solicitacoes]
+      operationId: solicitacoes_criar
+      summary: Abre solicitação formal e gera o protocolo SEPLAG-AAAA-NNNNNN (RF01, RN01, RN02)
+      description: |
+        Exige `Idempotency-Key`. Repetir a mesma chave com o mesmo corpo devolve a solicitação já
+        criada (200, cabeçalho `Idempotency-Replayed: true`); a mesma chave com corpo diferente → 409.
+        O protocolo é gerado por sequência no banco (sem colisão). Situação inicial: `recebida`.
+        Descrição < 20 caracteres → 422. Faltas de campos/anexos obrigatórios do serviço NÃO
+        bloqueiam a criação: o processamento leva a `aguardando_complementacao` (RN02).
+      x-permissao: solicitacao:propria
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/SolicitacaoEntrada"}
+      responses:
+        "201":
+          description: Solicitação criada.
+          headers:
+            Location: {schema: {type: string, example: /v1/solicitacoes/SEPLAG-2026-000123}}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/SolicitacaoDetalhe"}
+        "200":
+          description: Repetição idempotente — devolve a solicitação criada antes.
+          headers:
+            Idempotency-Replayed: {schema: {type: boolean}}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/SolicitacaoDetalhe"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "409": {$ref: "#/components/responses/Conflito"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/solicitacoes/{protocolo}:
+    parameters:
+      - $ref: "#/components/parameters/Protocolo"
+    get:
+      tags: [solicitacoes]
+      operationId: solicitacoes_obter
+      summary: Detalhe do protocolo com linha do tempo, pendências e resposta aprovada (RF19)
+      description: |
+        Só do dono (protocolo de outro usuário → 404, para não revelar existência).
+        Nunca contém minuta não aprovada: `resposta` só existe quando `situacao = respondida`
+        e traz apenas os campos públicos da versão aprovada (RF10, RN08).
+      x-permissao: solicitacao:propria
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      responses:
+        "200":
+          description: Solicitação.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/SolicitacaoDetalhe"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/solicitacoes/{protocolo}/complementacao:
+    parameters:
+      - $ref: "#/components/parameters/Protocolo"
+    post:
+      tags: [solicitacoes]
+      operationId: solicitacoes_complementar
+      summary: Solicitante envia a complementação pedida (aguardando_complementacao → em_processamento)
+      description: Fora de `aguardando_complementacao` → 409 (transição inválida). Exige `Idempotency-Key`.
+      x-permissao: solicitacao:propria
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ComplementacaoEntrada"}
+      responses:
+        "200":
+          description: Complementação registrada; solicitação volta ao processamento.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/SolicitacaoDetalhe"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "409": {$ref: "#/components/responses/TransicaoInvalida"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/solicitacoes/{protocolo}/cancelamento:
+    parameters:
+      - $ref: "#/components/parameters/Protocolo"
+    post:
+      tags: [solicitacoes]
+      operationId: solicitacoes_cancelar
+      summary: Solicitante cancela (só de recebida ou aguardando_complementacao → cancelada)
+      x-permissao: solicitacao:propria
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                motivo: {type: string, maxLength: 500}
+      responses:
+        "200":
+          description: Cancelada.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/SolicitacaoDetalhe"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "409": {$ref: "#/components/responses/TransicaoInvalida"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/solicitacoes/{protocolo}/resposta.pdf:
+    parameters:
+      - $ref: "#/components/parameters/Protocolo"
+    get:
+      tags: [solicitacoes]
+      operationId: solicitacoes_exportar_resposta_pdf
+      summary: Resposta aprovada em PDF (RF28, prioridade C)
+      description: Só quando `situacao = respondida`; senão 409.
+      x-permissao: solicitacao:propria
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      responses:
+        "200":
+          description: PDF.
+          content:
+            application/pdf:
+              schema: {type: string, contentMediaType: application/pdf}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "409": {$ref: "#/components/responses/Conflito"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+
+  # ------------------------------------------------------------------ revisão
+  /v1/revisao/fila:
+    get:
+      tags: [revisao]
+      operationId: revisao_listar_fila
+      summary: Fila de solicitações ordenada por SLA (RF20)
+      description: Dados do solicitante mascarados. Ordem padrão — `prazo_sla` asc (vencidas primeiro).
+      x-permissao: fila:ver
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+        - name: situacao
+          in: query
+          schema: {type: array, items: {$ref: "#/components/schemas/SituacaoSolicitacao"}}
+          style: form
+          explode: true
+        - name: servico
+          in: query
+          schema: {type: array, items: {$ref: "#/components/schemas/CodigoServico"}}
+          style: form
+          explode: true
+        - name: sla
+          in: query
+          schema: {$ref: "#/components/schemas/FaixaSla"}
+        - name: atribuidas_a_mim
+          in: query
+          schema: {type: boolean, default: false}
+        - $ref: "#/components/parameters/Pagina"
+        - $ref: "#/components/parameters/PorPagina"
+      responses:
+        "200":
+          description: Página da fila.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Paginacao"
+                  - type: object
+                    properties:
+                      itens:
+                        type: array
+                        items: {$ref: "#/components/schemas/ItemFila"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/revisao/{protocolo}:
+    parameters:
+      - $ref: "#/components/parameters/Protocolo"
+    get:
+      tags: [revisao]
+      operationId: revisao_obter
+      summary: Mesa de revisão — dicionário atual, fontes, anexos, alertas e histórico
+      x-permissao: fila:ver
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      responses:
+        "200":
+          description: Item de revisão.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ItemRevisao"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/revisao/{protocolo}/atribuicao:
+    parameters:
+      - $ref: "#/components/parameters/Protocolo"
+    put:
+      tags: [revisao]
+      operationId: revisao_atribuir
+      summary: Atribui o item a um responsável (sem corpo = a mim)
+      x-permissao: minuta:editar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                responsavel_id: {type: string, format: uuid}
+      responses:
+        "200":
+          description: Atribuído.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ItemFila"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/revisao/{protocolo}/versoes:
+    parameters:
+      - $ref: "#/components/parameters/Protocolo"
+    get:
+      tags: [revisao]
+      operationId: revisao_listar_versoes
+      summary: Versões do dicionário/minuta (quem editou, quando, situação)
+      x-permissao: fila:ver
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      responses:
+        "200":
+          description: Versões em ordem crescente.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: "#/components/schemas/VersaoResumo"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+    post:
+      tags: [revisao]
+      operationId: revisao_criar_versao
+      summary: Edita a minuta — cria a versão N+1 (RF10, RN08)
+      description: |
+        `versao_base` precisa ser a versão atual; senão 409 (edição concorrente).
+        Efeitos de estado (validados no domínio; fora deles → 409):
+        `aguardando_revisao` → continua `aguardando_revisao`; `em_correcao` → `aguardando_revisao`
+        (edição manual concluída); `aprovada` → `aguardando_revisao` (RN08: exige nova aprovação).
+        Quem cria a versão passa a ser o "último editor" para a segregação de funções.
+      x-permissao: minuta:editar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/EdicaoMinuta"}
+      responses:
+        "201":
+          description: Nova versão criada.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ItemRevisao"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "409": {$ref: "#/components/responses/TransicaoInvalida"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/revisao/{protocolo}/versoes/{versao}:
+    parameters:
+      - $ref: "#/components/parameters/Protocolo"
+      - $ref: "#/components/parameters/Versao"
+    get:
+      tags: [revisao]
+      operationId: revisao_obter_versao
+      summary: Dicionário de resposta completo de uma versão
+      x-permissao: fila:ver
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      responses:
+        "200":
+          description: Dicionário da versão.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/DicionarioResposta"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/revisao/{protocolo}/diff:
+    parameters:
+      - $ref: "#/components/parameters/Protocolo"
+    get:
+      tags: [revisao]
+      operationId: revisao_diff
+      summary: Diferença entre duas versões (RF20)
+      x-permissao: fila:ver
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+        - {name: de, in: query, required: true, schema: {type: integer, minimum: 1}}
+        - {name: para, in: query, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        "200":
+          description: Diff.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Diff"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/revisao/{protocolo}/decisao:
+    parameters:
+      - $ref: "#/components/parameters/Protocolo"
+    post:
+      tags: [revisao]
+      operationId: revisao_decidir
+      summary: Aprovar, reprovar ou pedir correção da minuta individual (RF09, RF10, RN08, RN10)
+      description: |
+        O domínio valida, nesta ordem: permissão; versão informada = versão atual (senão 409);
+        segregação de funções — quem editou a versão por último não aprova (403,
+        `type` `.../segregacao-de-funcoes`); transição permitida a partir de `aguardando_revisao`
+        (senão 409).
+        - `aprovar` → `aprovada`; em seguida o **sistema** publica os campos públicos da versão
+          aprovada, muda para `respondida` e envia o e-mail (RN08). Não existe endpoint humano
+          de publicação.
+        - `reprovar` → `reprovada` (justificativa obrigatória).
+        - `corrigir` → `em_correcao` (justificativa obrigatória).
+        Pedir complementação ao cidadão é outra operação: `POST .../complementacao`.
+      x-permissao: minuta:aprovar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/DecisaoEntrada"}
+      responses:
+        "200":
+          description: Decisão registrada (revisao + historico_situacao + audit.evento).
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/DecisaoResultado"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "409": {$ref: "#/components/responses/TransicaoInvalida"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/revisao/{protocolo}/complementacao:
+    parameters:
+      - $ref: "#/components/parameters/Protocolo"
+    post:
+      tags: [revisao]
+      operationId: revisao_pedir_complementacao
+      summary: Pede complementação ao solicitante (aguardando_revisao → aguardando_complementacao)
+      description: |
+        Prazo padrão de `config/dominio` (RN02: 10 dias, salvo fonte). O solicitante recebe e-mail
+        com as pendências e o prazo (RF21). Fora de `aguardando_revisao` → 409.
+      x-permissao: minuta:editar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/PedidoComplementacao"}
+      responses:
+        "200":
+          description: Pedido registrado.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/DecisaoResultado"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "409": {$ref: "#/components/responses/TransicaoInvalida"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/revisao/{protocolo}/reprocessamento:
+    parameters:
+      - $ref: "#/components/parameters/Protocolo"
+    post:
+      tags: [revisao]
+      operationId: revisao_reprocessar
+      summary: Regerar com IA (em_correcao → em_processamento) ou retentativa manual (erro_processamento → em_processamento)
+      description: Aciona o Workflow `ProcessarSolicitacao` de forma idempotente. Outras situações → 409.
+      x-permissao: minuta:editar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                orientacao: {type: string, maxLength: 2000, description: Instrução do revisor para a nova minuta (tratada como dado, não como comando).}
+      responses:
+        "202":
+          description: Reprocessamento iniciado.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/DecisaoResultado"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "409": {$ref: "#/components/responses/TransicaoInvalida"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/revisao/{protocolo}/anexos/{anexo_id}/conteudo:
+    parameters:
+      - $ref: "#/components/parameters/Protocolo"
+      - $ref: "#/components/parameters/AnexoId"
+    get:
+      tags: [revisao]
+      operationId: revisao_baixar_anexo
+      summary: Baixa anexo da solicitação na mesa de revisão
+      x-permissao: fila:ver
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      responses:
+        "200":
+          description: Arquivo original.
+          content:
+            application/octet-stream:
+              schema: {type: string, contentMediaType: application/octet-stream}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/revisao/{protocolo}/solicitante/cpf:
+    parameters:
+      - $ref: "#/components/parameters/Protocolo"
+    get:
+      tags: [revisao]
+      operationId: revisao_ver_cpf_completo
+      summary: Mostra o CPF completo do solicitante (gera audit.evento — LGPD)
+      x-permissao: cpf:ver_completo
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      responses:
+        "200":
+          description: CPF completo; o acesso foi registrado em audit.evento.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cpf]
+                properties:
+                  cpf: {$ref: "#/components/schemas/Cpf"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+
+  # ------------------------------------------------------------------ dashboard
+  /v1/dashboard/resumo:
+    get:
+      tags: [dashboard]
+      operationId: dashboard_resumo
+      summary: KPIs do topo do dashboard e indicadores do domínio (§8.3)
+      x-permissao: dashboard:ver
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+        - $ref: "#/components/parameters/FiltroInicio"
+        - $ref: "#/components/parameters/FiltroFim"
+        - $ref: "#/components/parameters/FiltroServico"
+        - $ref: "#/components/parameters/FiltroSituacao"
+      responses:
+        "200":
+          description: Indicadores.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ResumoDashboard"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/dashboard/visualizacoes/{codigo}:
+    get:
+      tags: [dashboard]
+      operationId: dashboard_visualizacao
+      summary: Dados de um gráfico (G1–G6) ou tabela (T1–T6) do §8
+      description: |
+        Formato tabular genérico (colunas + linhas). Definição, numerador e denominador vêm das
+        views `gold` documentadas em `docs/dados/metricas.md` (Squad Dados).
+        Nenhum dado pessoal direto (RNF-LGPD-08).
+      x-permissao: dashboard:ver
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+        - name: codigo
+          in: path
+          required: true
+          schema: {$ref: "#/components/schemas/CodigoVisualizacao"}
+        - $ref: "#/components/parameters/FiltroInicio"
+        - $ref: "#/components/parameters/FiltroFim"
+        - $ref: "#/components/parameters/FiltroServico"
+        - $ref: "#/components/parameters/FiltroSituacao"
+      responses:
+        "200":
+          description: Dados da visualização.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Visualizacao"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+
+  # ------------------------------------------------------------------ relatório gerencial
+  /v1/relatorios:
+    get:
+      tags: [relatorio]
+      operationId: relatorios_listar
+      summary: Fila de relatórios gerenciais do gestor (RF09)
+      x-permissao: relatorio:gerar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+        - name: situacao
+          in: query
+          schema: {$ref: "#/components/schemas/SituacaoRelatorio"}
+        - $ref: "#/components/parameters/Pagina"
+        - $ref: "#/components/parameters/PorPagina"
+      responses:
+        "200":
+          description: Página de relatórios.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Paginacao"
+                  - type: object
+                    properties:
+                      itens:
+                        type: array
+                        items: {$ref: "#/components/schemas/RelatorioResumo"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+    post:
+      tags: [relatorio]
+      operationId: relatorios_gerar
+      summary: Gera a minuta do relatório gerencial a partir do snapshot das views gold (RF08)
+      description: |
+        O LLM recebe só o snapshot JSON (números já calculados) e `versao_dados` (hash).
+        Validador em código: todo número do texto existe no snapshot; se divergir, regera 1 vez;
+        persistindo, segue para o gestor com `alertas` (§8.4). Resultado em `aguardando_revisao`.
+      x-permissao: relatorio:gerar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/FiltrosIndicadores"}
+      responses:
+        "201":
+          description: Minuta gerada.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Relatorio"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "409": {$ref: "#/components/responses/Conflito"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/relatorios/{relatorio_id}:
+    parameters:
+      - $ref: "#/components/parameters/RelatorioId"
+    get:
+      tags: [relatorio]
+      operationId: relatorios_obter
+      summary: Relatório com versão atual, snapshot, filtros e alertas do validador
+      x-permissao: relatorio:gerar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      responses:
+        "200":
+          description: Relatório.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Relatorio"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/relatorios/{relatorio_id}/versoes:
+    parameters:
+      - $ref: "#/components/parameters/RelatorioId"
+    get:
+      tags: [relatorio]
+      operationId: relatorios_listar_versoes
+      summary: Versões do relatório
+      x-permissao: relatorio:gerar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      responses:
+        "200":
+          description: Versões.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: "#/components/schemas/VersaoResumo"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+    post:
+      tags: [relatorio]
+      operationId: relatorios_editar
+      summary: Gestor edita o texto — cria nova versão (o validador de números roda de novo)
+      description: Relatório `aprovado` é congelado → 409.
+      x-permissao: relatorio:gerar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [versao_base, texto_markdown]
+              properties:
+                versao_base: {type: integer, minimum: 1}
+                texto_markdown: {type: string, minLength: 1}
+      responses:
+        "201":
+          description: Nova versão.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Relatorio"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "409": {$ref: "#/components/responses/TransicaoInvalida"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/relatorios/{relatorio_id}/diff:
+    parameters:
+      - $ref: "#/components/parameters/RelatorioId"
+    get:
+      tags: [relatorio]
+      operationId: relatorios_diff
+      summary: Diferença entre duas versões do relatório
+      x-permissao: relatorio:gerar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+        - {name: de, in: query, required: true, schema: {type: integer, minimum: 1}}
+        - {name: para, in: query, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        "200":
+          description: Diff.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Diff"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/relatorios/{relatorio_id}/decisao:
+    parameters:
+      - $ref: "#/components/parameters/RelatorioId"
+    post:
+      tags: [relatorio]
+      operationId: relatorios_decidir
+      summary: Aprovar, reprovar ou pedir correção do relatório (RF09)
+      description: |
+        `aprovar` congela a versão e libera a exportação. `reprovar` impede a publicação e
+        permite regerar. Aprovar o relatório **não** aprova solicitações individuais (RN09).
+      x-permissao: relatorio:aprovar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/DecisaoEntrada"}
+      responses:
+        "200":
+          description: Decisão registrada.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Relatorio"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "409": {$ref: "#/components/responses/TransicaoInvalida"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/relatorios/{relatorio_id}/regeracao:
+    parameters:
+      - $ref: "#/components/parameters/RelatorioId"
+    post:
+      tags: [relatorio]
+      operationId: relatorios_regerar
+      summary: Regera a minuta com o mesmo snapshot (após reprovação ou pedido de correção)
+      x-permissao: relatorio:gerar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      responses:
+        "201":
+          description: Nova versão gerada.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Relatorio"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "409": {$ref: "#/components/responses/TransicaoInvalida"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/relatorios/{relatorio_id}/exportacao:
+    parameters:
+      - $ref: "#/components/parameters/RelatorioId"
+    get:
+      tags: [relatorio]
+      operationId: relatorios_exportar
+      summary: Exporta o relatório aprovado em Markdown ou PDF (RF08, RF28)
+      description: Só a versão aprovada; relatório não aprovado → 409.
+      x-permissao: relatorio:gerar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+        - name: formato
+          in: query
+          required: true
+          schema: {type: string, enum: [md, pdf]}
+      responses:
+        "200":
+          description: Arquivo exportado.
+          content:
+            text/markdown:
+              schema: {type: string}
+            application/pdf:
+              schema: {type: string, contentMediaType: application/pdf}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "409": {$ref: "#/components/responses/Conflito"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+
+  # ------------------------------------------------------------------ admin
+  /v1/admin/convites:
+    post:
+      tags: [admin]
+      operationId: admin_convidar
+      summary: Convida usuário da equipe SEPLAG por e-mail com papéis iniciais (RF23)
+      x-permissao: admin:gerenciar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ConviteEntrada"}
+      responses:
+        "201":
+          description: Convite enviado (validade definida em config).
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Convite"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "409": {$ref: "#/components/responses/Conflito"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/admin/usuarios:
+    get:
+      tags: [admin]
+      operationId: admin_listar_usuarios
+      summary: Lista usuários (dados pessoais mascarados)
+      x-permissao: admin:gerenciar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+        - name: papel
+          in: query
+          schema: {$ref: "#/components/schemas/Papel"}
+        - name: status
+          in: query
+          schema: {$ref: "#/components/schemas/StatusUsuario"}
+        - $ref: "#/components/parameters/Pagina"
+        - $ref: "#/components/parameters/PorPagina"
+      responses:
+        "200":
+          description: Página de usuários.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Paginacao"
+                  - type: object
+                    properties:
+                      itens:
+                        type: array
+                        items: {$ref: "#/components/schemas/UsuarioAdmin"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/admin/usuarios/{usuario_id}:
+    parameters:
+      - $ref: "#/components/parameters/UsuarioId"
+    patch:
+      tags: [admin]
+      operationId: admin_ativar_desativar_usuario
+      summary: Ativa ou desativa conta (desativar revoga as sessões)
+      x-permissao: admin:gerenciar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ativo]
+              properties:
+                ativo: {type: boolean}
+                motivo: {type: string, maxLength: 500}
+      responses:
+        "200":
+          description: Usuário atualizado.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/UsuarioAdmin"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "409": {$ref: "#/components/responses/Conflito"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/admin/usuarios/{usuario_id}/papeis:
+    parameters:
+      - $ref: "#/components/parameters/UsuarioId"
+    put:
+      tags: [admin]
+      operationId: admin_definir_papeis
+      summary: Define o conjunto de papéis do usuário (auditado)
+      description: O admin não pode remover o próprio papel `admin` se for o último admin ativo → 409.
+      x-permissao: admin:gerenciar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [papeis]
+              properties:
+                papeis: {type: array, minItems: 1, uniqueItems: true, items: {$ref: "#/components/schemas/Papel"}}
+      responses:
+        "200":
+          description: Papéis atualizados.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/UsuarioAdmin"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "409": {$ref: "#/components/responses/Conflito"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/admin/papeis:
+    get:
+      tags: [admin]
+      operationId: admin_listar_papeis
+      summary: Papéis e permissões vigentes (app.papel_permissao)
+      x-permissao: admin:gerenciar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      responses:
+        "200":
+          description: Papéis.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [papel, permissoes]
+                  properties:
+                    papel: {$ref: "#/components/schemas/Papel"}
+                    permissoes: {type: array, items: {$ref: "#/components/schemas/Permissao"}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/admin/servicos:
+    get:
+      tags: [admin]
+      operationId: admin_listar_servicos
+      summary: Serviços com prazos e fontes (inclui inativos)
+      x-permissao: admin:gerenciar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      responses:
+        "200":
+          description: Serviços.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: "#/components/schemas/ServicoAdmin"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/admin/servicos/{codigo}:
+    patch:
+      tags: [admin]
+      operationId: admin_atualizar_servico
+      summary: Ativa/desativa serviço e edita prazos (auditado; RN02/RN04)
+      description: |
+        Prazo diferente do padrão exige `fonte_prazo` (documento do acervo) ou
+        `prazo_interno_simulacao = true` (RN02). Toda alteração grava audit.evento.
+      x-permissao: admin:gerenciar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+        - name: codigo
+          in: path
+          required: true
+          schema: {$ref: "#/components/schemas/CodigoServico"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ServicoAdminEdicao"}
+      responses:
+        "200":
+          description: Serviço atualizado.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ServicoAdmin"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/admin/auditoria:
+    get:
+      tags: [admin]
+      operationId: admin_listar_auditoria
+      summary: Eventos de auditoria (decisões, acessos a CPF, mudanças de papel, execuções do agente)
+      x-permissao: auditoria:ver
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+        - $ref: "#/components/parameters/FiltroInicio"
+        - $ref: "#/components/parameters/FiltroFim"
+        - name: tipo
+          in: query
+          schema: {type: string, maxLength: 60}
+        - name: alvo
+          in: query
+          description: Protocolo, id de usuário ou id de relatório.
+          schema: {type: string, maxLength: 60}
+        - $ref: "#/components/parameters/Pagina"
+        - $ref: "#/components/parameters/PorPagina"
+      responses:
+        "200":
+          description: Página de eventos.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Paginacao"
+                  - type: object
+                    properties:
+                      itens:
+                        type: array
+                        items: {$ref: "#/components/schemas/EventoAuditoria"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+
+  # ------------------------------------------------------------------ titular (LGPD)
+  /v1/meus-dados:
+    get:
+      tags: [titular]
+      operationId: titular_obter
+      summary: Meus dados pessoais (acesso — RF25)
+      x-permissao: conta:propria
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      responses:
+        "200":
+          description: Dados do titular.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/MeusDados"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+    patch:
+      tags: [titular]
+      operationId: titular_corrigir
+      summary: Corrige dados pessoais (correção — RF25)
+      description: CPF não é editável. Troca de e-mail exige confirmação por código no novo endereço.
+      x-permissao: conta:propria
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                nome: {type: string, minLength: 3, maxLength: 150}
+                nome_exibicao: {type: string, minLength: 1, maxLength: 60}
+                email: {type: string, format: email}
+                telefone: {type: [string, "null"], pattern: "^\\+?[0-9 ()-]{8,20}$"}
+      responses:
+        "200":
+          description: Dados atualizados.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/MeusDados"}
+        "202":
+          description: E-mail novo aguardando confirmação.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/DesafioCodigo"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "409": {$ref: "#/components/responses/Conflito"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/meus-dados/exportacao:
+    get:
+      tags: [titular]
+      operationId: titular_exportar
+      summary: Portabilidade — exporta todos os meus dados em JSON (RF25)
+      x-permissao: conta:propria
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      responses:
+        "200":
+          description: Arquivo JSON (conta, consentimentos, conversas, solicitações, respostas publicadas).
+          content:
+            application/json:
+              schema: {type: object, additionalProperties: true}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/meus-dados/exclusao:
+    post:
+      tags: [titular]
+      operationId: titular_pedir_exclusao
+      summary: Pede eliminação/anonimização da conta (RF25)
+      description: |
+        Processado pelo job diário: anonimiza dados pessoais e preserva a auditoria (RNF-SEG-12).
+        Exige reconfirmação da senha. Pedido já aberto → 409.
+      x-permissao: conta:propria
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [senha]
+              properties:
+                senha: {type: string, format: password}
+                motivo: {type: string, maxLength: 500}
+      responses:
+        "202":
+          description: Pedido registrado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [pedido_id, situacao, criado_em]
+                properties:
+                  pedido_id: {type: string, format: uuid}
+                  situacao: {type: string, enum: [pendente, concluido]}
+                  criado_em: {type: string, format: date-time}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "409": {$ref: "#/components/responses/Conflito"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/meus-dados/consentimentos:
+    get:
+      tags: [titular]
+      operationId: titular_listar_consentimentos
+      summary: Consentimentos registrados (versão do termo/política, data, situação)
+      x-permissao: conta:propria
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      responses:
+        "200":
+          description: Consentimentos.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: "#/components/schemas/Consentimento"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/meus-dados/consentimentos/{consentimento_id}/revogacao:
+    post:
+      tags: [titular]
+      operationId: titular_revogar_consentimento
+      summary: Revoga um consentimento (RF25)
+      description: Revogar o termo de uso ou a política de privacidade encerra as sessões e impede novo uso até novo aceite.
+      x-permissao: conta:propria
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+        - name: consentimento_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        "200":
+          description: Revogado.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Consentimento"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "409": {$ref: "#/components/responses/Conflito"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/meus-dados/acessos:
+    get:
+      tags: [titular]
+      operationId: titular_listar_acessos
+      summary: Histórico de acesso aos meus dados (logins e visualizações do CPF completo)
+      x-permissao: conta:propria
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+        - $ref: "#/components/parameters/Pagina"
+        - $ref: "#/components/parameters/PorPagina"
+      responses:
+        "200":
+          description: Página de acessos.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Paginacao"
+                  - type: object
+                    properties:
+                      itens:
+                        type: array
+                        items:
+                          type: object
+                          required: [quando, tipo]
+                          properties:
+                            quando: {type: string, format: date-time}
+                            tipo: {type: string, enum: [login, visualizacao_cpf, exportacao, correcao]}
+                            ator: {type: string, description: "\"voce\" ou papel do servidor (sem nome)."}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+
+  # ------------------------------------------------------------------ notificações
+  /v1/notificacoes:
+    get:
+      tags: [notificacoes]
+      operationId: notificacoes_listar
+      summary: Notificações do usuário (sino — RF22)
+      x-permissao: conta:propria
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+        - name: nao_lidas
+          in: query
+          schema: {type: boolean, default: false}
+        - $ref: "#/components/parameters/Pagina"
+        - $ref: "#/components/parameters/PorPagina"
+      responses:
+        "200":
+          description: Página de notificações.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Paginacao"
+                  - type: object
+                    properties:
+                      nao_lidas: {type: integer, minimum: 0}
+                      itens:
+                        type: array
+                        items: {$ref: "#/components/schemas/Notificacao"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/notificacoes/{notificacao_id}/leitura:
+    put:
+      tags: [notificacoes]
+      operationId: notificacoes_marcar_lida
+      summary: Marca notificação como lida (idempotente)
+      x-permissao: conta:propria
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+        - name: notificacao_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        "204": {description: Marcada.}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/notificacoes/preferencias:
+    get:
+      tags: [notificacoes]
+      operationId: notificacoes_obter_preferencias
+      summary: Preferências de e-mail por evento (RF21)
+      x-permissao: conta:propria
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      responses:
+        "200":
+          description: Preferências.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/PreferenciasNotificacao"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+    put:
+      tags: [notificacoes]
+      operationId: notificacoes_definir_preferencias
+      summary: Atualiza preferências (código 2FA e confirmações de segurança não podem ser desligados)
+      x-permissao: conta:propria
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/PreferenciasNotificacao"}
+      responses:
+        "200":
+          description: Preferências salvas.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/PreferenciasNotificacao"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+
+  # ------------------------------------------------------------------ jobs
+  /internal/jobs/diario:
+    get:
+      tags: [jobs]
+      operationId: jobs_diario_cron
+      summary: Rotina diária disparada pelo Vercel Cron (GET com Authorization Bearer CRON_SECRET)
+      description: |
+        O Vercel Cron chama o caminho configurado com **GET** e envia `Authorization: Bearer
+        <CRON_SECRET>`. No plano Hobby roda 1 vez por dia, em qualquer minuto da hora agendada,
+        sem retentativa automática e com possível entrega duplicada — por isso cada tarefa é
+        idempotente e reconcilia o que ficou pendente desde a última execução.
+        Tarefas: SLA D-2 e vencidas (revisor + cópia ao gestor), complementação D-2, decurso
+        (`aguardando_complementacao → cancelada_por_decurso`, RN03), retentativa de
+        `erro_processamento`, refresh das views gold, retenção LGPD, reenvio de e-mails com falha.
+        Grava log de execução. Duração máxima da função no Hobby: 300 s (ADR-002).
+      security:
+        - cronSecret: []
+      x-permissao: cron
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      responses:
+        "200":
+          description: Execução concluída (ou parcialmente; ver `tarefas`).
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ExecucaoJob"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+    post:
+      tags: [jobs]
+      operationId: jobs_diario_manual
+      summary: Disparo manual da rotina diária (mesmo segredo; uso de operação/devops)
+      security:
+        - cronSecret: []
+      x-permissao: cron
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tarefas:
+                  type: array
+                  description: Subconjunto a executar; vazio = todas.
+                  items: {$ref: "#/components/schemas/TarefaJob"}
+      responses:
+        "200":
+          description: Execução concluída.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ExecucaoJob"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+
+components:
+  securitySchemes:
+    bearerJWT:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token JWT HS256 de 15 min (RNF-SEG-04). Claims mínimos — sub (usuario_id), papeis, exp, jti.
+    cronSecret:
+      type: http
+      scheme: bearer
+      description: Valor de CRON_SECRET (variável de ambiente da Vercel). Só para /internal/jobs/*.
+
+  headers:
+    XCorrelationID:
+      description: Identificador de correlação (UUID). Ecoa o enviado ou gera um novo (RNF-QUA-05).
+      schema: {type: string, format: uuid}
+    RetryAfter:
+      description: Segundos até poder tentar de novo.
+      schema: {type: integer, minimum: 1}
+
+  parameters:
+    XCorrelationID:
+      name: X-Correlation-ID
+      in: header
+      required: false
+      description: Opcional; a web envia um por ação do usuário para rastrear do front ao banco.
+      schema: {type: string, format: uuid}
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Chave única por intenção do cliente (UUID v4). Guardada por 24 h no mínimo (RF12).
+      schema: {type: string, minLength: 16, maxLength: 64}
+    Protocolo:
+      name: protocolo
+      in: path
+      required: true
+      schema: {$ref: "#/components/schemas/Protocolo"}
+    ConversaId:
+      name: conversa_id
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    AnexoId:
+      name: anexo_id
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    RelatorioId:
+      name: relatorio_id
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    UsuarioId:
+      name: usuario_id
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    Versao:
+      name: versao
+      in: path
+      required: true
+      schema: {type: integer, minimum: 1}
+    Pagina:
+      name: pagina
+      in: query
+      schema: {type: integer, minimum: 1, default: 1}
+    PorPagina:
+      name: por_pagina
+      in: query
+      schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+    FiltroInicio:
+      name: inicio
+      in: query
+      description: Data inicial (inclusive), fuso America/Cuiaba.
+      schema: {type: string, format: date}
+    FiltroFim:
+      name: fim
+      in: query
+      description: Data final (inclusive). `fim < inicio` → 422.
+      schema: {type: string, format: date}
+    FiltroServico:
+      name: servico
+      in: query
+      schema: {type: array, items: {$ref: "#/components/schemas/CodigoServico"}}
+      style: form
+      explode: true
+    FiltroSituacao:
+      name: situacao
+      in: query
+      schema: {type: array, items: {$ref: "#/components/schemas/SituacaoSolicitacao"}}
+      style: form
+      explode: true
+
+  responses:
+    RequisicaoInvalida:
+      description: Requisição malformada (JSON inválido, parâmetro de consulta inválido).
+      headers:
+        X-Correlation-ID: {$ref: "#/components/headers/XCorrelationID"}
+      content:
+        application/problem+json:
+          schema: {$ref: "#/components/schemas/Problema"}
+    NaoAutenticado:
+      description: Sem token, token expirado/inválido, credenciais ou código incorretos (mensagem genérica).
+      headers:
+        X-Correlation-ID: {$ref: "#/components/headers/XCorrelationID"}
+        WWW-Authenticate: {schema: {type: string}}
+      content:
+        application/problem+json:
+          schema: {$ref: "#/components/schemas/Problema"}
+          example:
+            type: https://seplag-ia.exemplo.gov.br/problemas/nao-autenticado
+            title: Não autenticado
+            status: 401
+            detail: Sessão expirada. Entre novamente.
+            correlation_id: 0b8f3c2e-5d1a-4c6b-9e7f-112233445566
+    Proibido:
+      description: Autenticado sem a permissão exigida (`x-permissao`) ou barrado pela segregação de funções.
+      headers:
+        X-Correlation-ID: {$ref: "#/components/headers/XCorrelationID"}
+      content:
+        application/problem+json:
+          schema: {$ref: "#/components/schemas/Problema"}
+          examples:
+            sem_permissao:
+              value:
+                type: https://seplag-ia.exemplo.gov.br/problemas/sem-permissao
+                title: Sem permissão
+                status: 403
+                detail: Seu perfil não permite esta ação.
+                permissao: minuta:aprovar
+                correlation_id: 0b8f3c2e-5d1a-4c6b-9e7f-112233445566
+            segregacao:
+              value:
+                type: https://seplag-ia.exemplo.gov.br/problemas/segregacao-de-funcoes
+                title: Segregação de funções
+                status: 403
+                detail: Quem editou a última versão não pode aprová-la. Peça a outro revisor ou ao gestor.
+                correlation_id: 0b8f3c2e-5d1a-4c6b-9e7f-112233445566
+    NaoEncontrado:
+      description: Recurso inexistente ou de outro usuário (não revela existência).
+      headers:
+        X-Correlation-ID: {$ref: "#/components/headers/XCorrelationID"}
+      content:
+        application/problem+json:
+          schema: {$ref: "#/components/schemas/Problema"}
+    Conflito:
+      description: Conflito com o estado atual (chave de idempotência com corpo diferente, recurso já existente, exportação de item não aprovado).
+      headers:
+        X-Correlation-ID: {$ref: "#/components/headers/XCorrelationID"}
+      content:
+        application/problem+json:
+          schema: {$ref: "#/components/schemas/Problema"}
+    TransicaoInvalida:
+      description: Transição de estado não permitida (§10) ou versão desatualizada (edição concorrente).
+      headers:
+        X-Correlation-ID: {$ref: "#/components/headers/XCorrelationID"}
+      content:
+        application/problem+json:
+          schema: {$ref: "#/components/schemas/Problema"}
+          example:
+            type: https://seplag-ia.exemplo.gov.br/problemas/transicao-invalida
+            title: Transição de estado inválida
+            status: 409
+            detail: A solicitação está em "respondida" e não pode ir para "em_correcao".
+            situacao_atual: respondida
+            correlation_id: 0b8f3c2e-5d1a-4c6b-9e7f-112233445566
+    MuitoGrande:
+      description: Arquivo acima de 4 MB (limite de corpo da Vercel 4,5 MB; ADR-002).
+      headers:
+        X-Correlation-ID: {$ref: "#/components/headers/XCorrelationID"}
+      content:
+        application/problem+json:
+          schema: {$ref: "#/components/schemas/Problema"}
+    ErroValidacao:
+      description: Corpo válido como JSON, mas com campos inválidos (Pydantic). Detalhe por campo em `erros`.
+      headers:
+        X-Correlation-ID: {$ref: "#/components/headers/XCorrelationID"}
+      content:
+        application/problem+json:
+          schema: {$ref: "#/components/schemas/Problema"}
+          example:
+            type: https://seplag-ia.exemplo.gov.br/problemas/validacao
+            title: Dados inválidos
+            status: 422
+            detail: Confira os campos destacados.
+            erros:
+              - campo: descricao
+                mensagem: Descreva o pedido com pelo menos 20 caracteres.
+            correlation_id: 0b8f3c2e-5d1a-4c6b-9e7f-112233445566
+    MuitasRequisicoes:
+      description: Limite de taxa excedido (RNF-SEG-06).
+      headers:
+        X-Correlation-ID: {$ref: "#/components/headers/XCorrelationID"}
+        Retry-After: {$ref: "#/components/headers/RetryAfter"}
+      content:
+        application/problem+json:
+          schema: {$ref: "#/components/schemas/Problema"}
+
+  schemas:
+    # ------------------------------------------------ erros
+    Problema:
+      type: object
+      description: Detalhe de problema (RFC 7807 / RFC 9457) com extensões do projeto.
+      required: [type, title, status, correlation_id]
+      properties:
+        type: {type: string, format: uri, description: "URI do tipo do problema (ex.: .../problemas/transicao-invalida)."}
+        title: {type: string}
+        status: {type: integer, minimum: 400, maximum: 599}
+        detail: {type: string, description: Mensagem acionável em linguagem simples (sem dado pessoal).}
+        instance: {type: string, description: Caminho da requisição.}
+        correlation_id: {type: string, format: uuid}
+        erros:
+          type: array
+          items:
+            type: object
+            required: [campo, mensagem]
+            properties:
+              campo: {type: string}
+              mensagem: {type: string}
+        permissao: {$ref: "#/components/schemas/Permissao"}
+        situacao_atual: {$ref: "#/components/schemas/SituacaoSolicitacao"}
+      additionalProperties: true
+
+    # ------------------------------------------------ comuns
+    Paginacao:
+      type: object
+      required: [itens, total, pagina, por_pagina]
+      properties:
+        itens: {type: array, items: {}}
+        total: {type: integer, minimum: 0}
+        pagina: {type: integer, minimum: 1}
+        por_pagina: {type: integer, minimum: 1, maximum: 100}
+    Saude:
+      type: object
+      required: [status, versao]
+      properties:
+        status: {type: string, enum: [ok, degradado]}
+        versao: {type: string, example: 0.1.0}
+        banco: {type: string, enum: [ok, indisponivel]}
+    Permissao:
+      type: string
+      enum:
+        - publico
+        - conta:propria
+        - chat:usar
+        - solicitacao:propria
+        - fila:ver
+        - minuta:editar
+        - minuta:aprovar
+        - cpf:ver_completo
+        - dashboard:ver
+        - relatorio:gerar
+        - relatorio:aprovar
+        - auditoria:ver
+        - admin:gerenciar
+        - cron
+    Papel:
+      type: string
+      description: Perfis do §5.
+      enum: [solicitante, atendente, revisor, gestor, curador_acervo, auditor, admin]
+    StatusUsuario:
+      type: string
+      enum: [pendente, ativo, bloqueado, desativado]
+    Protocolo:
+      type: string
+      pattern: "^SEPLAG-\\d{4}-\\d{6}$"
+      example: SEPLAG-2026-000123
+    CodigoServico:
+      type: string
+      enum: [GERAL, SEP01, SEP02, SEP03, SEP04, SEP05, SEP06, SEP07, SEP08, SEP09, SEP10]
+    SituacaoSolicitacao:
+      type: string
+      description: |
+        Estados da solicitação — idênticos a docs/01-requisitos-e-regras.md §10 (PDF §9).
+        "(complementada)" e "(retentativa)" do §10 são eventos, não estados.
+      enum:
+        - recebida
+        - em_processamento
+        - aguardando_revisao
+        - aprovada
+        - respondida
+        - aguardando_complementacao
+        - erro_processamento
+        - reprovada
+        - em_correcao
+        - cancelada_por_decurso
+        - cancelada
+    SituacaoRelatorio:
+      type: string
+      description: Situações do relatório gerencial (fluxo §11 da arquitetura).
+      enum: [aguardando_revisao, em_correcao, aprovado, reprovado]
+    FaixaSla:
+      type: string
+      enum: [no_prazo, vence_d2, vencida]
+    Cpf:
+      type: string
+      description: CPF com dígitos verificadores válidos, com ou sem máscara. Exemplos SEMPRE fictícios.
+      pattern: "^(\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}|\\d{11})$"
+      example: 356.230.123-53
+    CodigoSeisDigitos:
+      type: string
+      pattern: "^\\d{6}$"
+      example: "482913"
+    Senha:
+      type: string
+      format: password
+      minLength: 12
+      maxLength: 128
+      description: "RNF-SEG-01: ≥ 12 caracteres com maiúscula, minúscula, dígito e símbolo; não pode estar na lista de senhas comuns nem conter nome, CPF ou e-mail."
+    LoginIdentificador:
+      type: string
+      description: CPF ou e-mail.
+      minLength: 5
+      maxLength: 254
+      example: maria.ficticia@exemplo.gov.br
+    AceiteTermos:
+      type: object
+      required: [termo_uso_versao, politica_privacidade_versao]
+      properties:
+        termo_uso_versao: {type: string, example: "1.0"}
+        politica_privacidade_versao: {type: string, example: "1.0"}
+
+    # ------------------------------------------------ auth
+    CadastroEntrada:
+      type: object
+      required: [nome, cpf, email, senha, aceite_termos]
+      properties:
+        nome: {type: string, minLength: 3, maxLength: 150, example: Maria Fictícia da Silva}
+        cpf: {$ref: "#/components/schemas/Cpf"}
+        email: {type: string, format: email, example: maria.ficticia@exemplo.gov.br}
+        senha: {$ref: "#/components/schemas/Senha"}
+        aceite_termos: {$ref: "#/components/schemas/AceiteTermos"}
+    DesafioCodigo:
+      type: object
+      required: [desafio_id, expira_em, reenvio_disponivel_em]
+      properties:
+        desafio_id: {type: string, format: uuid}
+        expira_em: {type: string, format: date-time, description: 10 min após o envio.}
+        reenvio_disponivel_em: {type: string, format: date-time, description: 60 s após o envio.}
+        email_mascarado: {type: string, example: "m***@exemplo.gov.br"}
+    CodigoEntrada:
+      type: object
+      required: [desafio_id, codigo]
+      properties:
+        desafio_id: {type: string, format: uuid}
+        codigo: {$ref: "#/components/schemas/CodigoSeisDigitos"}
+    LoginEntrada:
+      type: object
+      required: [login, senha]
+      properties:
+        login: {$ref: "#/components/schemas/LoginIdentificador"}
+        senha: {type: string, format: password, minLength: 1, maxLength: 128}
+    LoginResposta:
+      oneOf:
+        - type: object
+          required: [etapa, desafio]
+          properties:
+            etapa: {const: "2fa"}
+            desafio: {$ref: "#/components/schemas/DesafioCodigo"}
+        - type: object
+          required: [etapa, tokens]
+          properties:
+            etapa: {const: concluido}
+            tokens: {$ref: "#/components/schemas/Tokens"}
+    Tokens:
+      type: object
+      required: [access_token, token_type, expires_in, refresh_token, refresh_expires_in]
+      properties:
+        access_token: {type: string, description: JWT HS256 (15 min).}
+        token_type: {const: Bearer}
+        expires_in: {type: integer, example: 900}
+        refresh_token: {type: string, description: Token opaco (7 dias), uso único com rotação. Guardar só em st.session_state.}
+        refresh_expires_in: {type: integer, example: 604800}
+    UsuarioSessao:
+      type: object
+      required: [id, nome_exibicao, papeis, permissoes]
+      properties:
+        id: {type: string, format: uuid}
+        nome_exibicao: {type: string, example: Maria}
+        email_mascarado: {type: string, example: "m***@exemplo.gov.br"}
+        papeis: {type: array, items: {$ref: "#/components/schemas/Papel"}}
+        permissoes: {type: array, items: {$ref: "#/components/schemas/Permissao"}}
+
+    # ------------------------------------------------ catálogo
+    Servico:
+      type: object
+      required: [codigo, nome, tag, tipo_atendimento, aceita_solicitacao_formal]
+      properties:
+        codigo: {$ref: "#/components/schemas/CodigoServico"}
+        nome: {type: string, example: Licenças}
+        tag: {type: string, example: Licenças}
+        tipo_atendimento: {type: string}
+        aceita_solicitacao_formal: {type: boolean}
+        campos_obrigatorios:
+          type: array
+          items:
+            type: object
+            required: [nome, rotulo, tipo]
+            properties:
+              nome: {type: string}
+              rotulo: {type: string}
+              tipo: {type: string, enum: [texto, data, numero, opcao]}
+              opcoes: {type: array, items: {type: string}}
+        anexos_obrigatorios: {type: array, items: {type: string}}
+        canais_oficiais:
+          type: array
+          items:
+            type: object
+            properties:
+              nome: {type: string}
+              url: {type: string, format: uri}
+    ServicoAdmin:
+      allOf:
+        - $ref: "#/components/schemas/Servico"
+        - type: object
+          required: [ativo, prazo_complementacao_dias, sla_revisao_dias_uteis, prazo_interno_simulacao]
+          properties:
+            ativo: {type: boolean}
+            prazo_complementacao_dias: {type: integer, minimum: 1, maximum: 90, example: 10}
+            sla_revisao_dias_uteis: {type: integer, minimum: 1, maximum: 60, example: 5}
+            prazo_interno_simulacao: {type: boolean, description: "true = prazo sem fonte legal (RN02)."}
+            fonte_prazo: {oneOf: [{$ref: "#/components/schemas/FontePrazo"}, {type: "null"}]}
+    ServicoAdminEdicao:
+      type: object
+      minProperties: 1
+      properties:
+        ativo: {type: boolean}
+        prazo_complementacao_dias: {type: integer, minimum: 1, maximum: 90}
+        sla_revisao_dias_uteis: {type: integer, minimum: 1, maximum: 60}
+        prazo_interno_simulacao: {type: boolean}
+        fonte_prazo: {oneOf: [{$ref: "#/components/schemas/FontePrazo"}, {type: "null"}]}
+        justificativa: {type: string, minLength: 5, maxLength: 500}
+    FontePrazo:
+      type: object
+      required: [documento_id, trecho]
+      properties:
+        documento_id: {type: string, example: SEP07-DOC-001}
+        trecho: {type: string}
+        url: {type: string, format: uri}
+
+    # ------------------------------------------------ chat
+    Conversa:
+      type: object
+      required: [id, titulo, fixada, arquivada, criada_em, atualizada_em]
+      properties:
+        id: {type: string, format: uuid}
+        titulo: {type: string, example: Prazo para tomar posse}
+        tags: {type: array, items: {$ref: "#/components/schemas/CodigoServico"}}
+        fixada: {type: boolean}
+        arquivada: {type: boolean}
+        criada_em: {type: string, format: date-time}
+        atualizada_em: {type: string, format: date-time}
+    MensagemEntrada:
+      type: object
+      required: [texto]
+      properties:
+        texto: {type: string, minLength: 1, maxLength: 4000}
+        tags:
+          type: array
+          maxItems: 3
+          description: Pílulas selecionadas (RF17). Vazio → o classificador infere.
+          items: {$ref: "#/components/schemas/CodigoServico"}
+        anexo_ids:
+          type: array
+          maxItems: 5
+          items: {type: string, format: uuid}
+    Citacao:
+      type: object
+      description: Citação verificada (pertence aos trechos recuperados).
+      required: [indice, documento_id, titulo, url, trecho, data_acesso]
+      properties:
+        indice: {type: integer, minimum: 1, description: "Número [n] usado no texto."}
+        documento_id: {type: string}
+        chunk_id: {type: string}
+        titulo: {type: string}
+        url: {type: string, format: uri}
+        trecho: {type: string}
+        pagina: {type: [integer, "null"]}
+        data_acesso: {type: string, format: date}
+        revogado: {type: boolean, default: false, description: "RN07: mostrar aviso \"norma revogada — contexto histórico\"."}
+    Mensagem:
+      type: object
+      required: [id, papel, conteudo, criada_em]
+      properties:
+        id: {type: string, format: uuid}
+        papel: {type: string, enum: [usuario, assistente]}
+        conteudo: {type: string}
+        tags: {type: array, items: {$ref: "#/components/schemas/CodigoServico"}}
+        citacoes: {type: array, items: {$ref: "#/components/schemas/Citacao"}}
+        teve_evidencia: {type: [boolean, "null"]}
+        feedback: {oneOf: [{$ref: "#/components/schemas/Feedback"}, {type: "null"}]}
+        criada_em: {type: string, format: date-time}
+    RespostaAssistente:
+      type: object
+      required: [mensagem_id, texto, citacoes, teve_evidencia, oferta_solicitacao]
+      properties:
+        mensagem_id: {type: string, format: uuid}
+        texto: {type: string}
+        citacoes: {type: array, items: {$ref: "#/components/schemas/Citacao"}}
+        teve_evidencia: {type: boolean}
+        oferta_solicitacao: {type: boolean, description: "true quando não há evidência ou o tema exige pedido formal."}
+        servico_sugerido: {oneOf: [{$ref: "#/components/schemas/CodigoServico"}, {type: "null"}]}
+        bloqueada_por_guardrail: {type: boolean, default: false}
+    EventoChat:
+      description: Payload JSON de cada evento SSE (`event:` = valor de `tipo`).
+      oneOf:
+        - type: object
+          title: inicio
+          required: [mensagem_id]
+          properties: {mensagem_id: {type: string, format: uuid}}
+        - type: object
+          title: delta
+          required: [texto]
+          properties: {texto: {type: string}}
+        - type: object
+          title: citacoes
+          required: [citacoes]
+          properties: {citacoes: {type: array, items: {$ref: "#/components/schemas/Citacao"}}}
+        - type: object
+          title: fim
+          required: [mensagem_id, teve_evidencia, oferta_solicitacao]
+          properties:
+            mensagem_id: {type: string, format: uuid}
+            teve_evidencia: {type: boolean}
+            oferta_solicitacao: {type: boolean}
+            servico_sugerido: {oneOf: [{$ref: "#/components/schemas/CodigoServico"}, {type: "null"}]}
+        - $ref: "#/components/schemas/Problema"
+    Feedback:
+      type: object
+      required: [avaliacao]
+      properties:
+        avaliacao: {type: string, enum: [positivo, negativo]}
+        motivo:
+          type: [string, "null"]
+          enum: [incorreta, incompleta, sem_fonte, dificil_de_entender, fora_do_tema, outro, null]
+        comentario: {type: [string, "null"], maxLength: 500}
+
+    # ------------------------------------------------ anexos
+    TipoArquivo:
+      type: string
+      description: "Lista permitida (RF02): PDF, imagens de documento, DOCX, XLSX, CSV, JSON e áudio."
+      enum:
+        - application/pdf
+        - image/png
+        - image/jpeg
+        - application/vnd.openxmlformats-officedocument.wordprocessingml.document
+        - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+        - text/csv
+        - application/json
+        - audio/mpeg
+        - audio/wav
+        - audio/mp4
+        - audio/webm
+        - audio/ogg
+    Anexo:
+      type: object
+      required: [id, nome_arquivo, tipo, tamanho_bytes, sha256, criado_em]
+      properties:
+        id: {type: string, format: uuid}
+        nome_arquivo: {type: string, description: Nome sanitizado.}
+        tipo: {$ref: "#/components/schemas/TipoArquivo"}
+        tamanho_bytes: {type: integer, minimum: 1, maximum: 4194304}
+        sha256: {type: string, pattern: "^[a-f0-9]{64}$"}
+        protocolo: {oneOf: [{$ref: "#/components/schemas/Protocolo"}, {type: "null"}]}
+        situacao_extracao: {type: string, enum: [pendente, extraido, erro], default: pendente}
+        criado_em: {type: string, format: date-time}
+
+    # ------------------------------------------------ solicitações
+    SolicitacaoEntrada:
+      type: object
+      required: [servico, descricao]
+      properties:
+        servico: {$ref: "#/components/schemas/CodigoServico"}
+        descricao: {type: string, minLength: 20, maxLength: 5000}
+        campos:
+          type: object
+          description: Campos do serviço (`Servico.campos_obrigatorios`); validação de presença no processamento (RN02).
+          additionalProperties: {type: [string, number, boolean, "null"]}
+        anexo_ids:
+          type: array
+          maxItems: 10
+          uniqueItems: true
+          items: {type: string, format: uuid}
+        conversa_id:
+          type: [string, "null"]
+          format: uuid
+          description: Conversa de origem quando aberta pelo atalho do chat.
+      example:
+        servico: SEP07
+        descricao: Gostaria de saber quais documentos preciso para pedir licença para capacitação.
+        campos: {}
+        anexo_ids: []
+    SolicitacaoResumo:
+      type: object
+      required: [protocolo, servico, situacao, criada_em]
+      properties:
+        protocolo: {$ref: "#/components/schemas/Protocolo"}
+        servico: {$ref: "#/components/schemas/CodigoServico"}
+        situacao: {$ref: "#/components/schemas/SituacaoSolicitacao"}
+        prazo: {type: [string, "null"], format: date, description: Prazo de complementação do solicitante, quando houver.}
+        criada_em: {type: string, format: date-time}
+        atualizada_em: {type: string, format: date-time}
+    EventoLinhaTempo:
+      type: object
+      description: Item público do historico_situacao (sem nome de servidor, sem minuta).
+      required: [situacao, quando]
+      properties:
+        situacao: {$ref: "#/components/schemas/SituacaoSolicitacao"}
+        situacao_anterior: {oneOf: [{$ref: "#/components/schemas/SituacaoSolicitacao"}, {type: "null"}]}
+        quando: {type: string, format: date-time}
+        descricao_publica: {type: string, example: Recebemos sua complementação.}
+    Pendencia:
+      type: object
+      required: [codigo, descricao]
+      properties:
+        codigo: {type: string, example: DOC_AUSENTE}
+        descricao: {type: string}
+        prazo: {type: [string, "null"], format: date}
+    RespostaPublicada:
+      type: object
+      description: Somente os `campos_publicos` da versão aprovada do DicionarioResposta (RF10).
+      required: [protocolo, categoria, minuta_resposta, fontes, versao, publicada_em]
+      properties:
+        protocolo: {$ref: "#/components/schemas/Protocolo"}
+        categoria: {$ref: "#/components/schemas/CodigoServico"}
+        minuta_resposta: {type: string}
+        fontes: {type: array, items: {$ref: "#/components/schemas/Citacao"}}
+        versao: {type: integer, minimum: 1}
+        publicada_em: {type: string, format: date-time}
+    SolicitacaoDetalhe:
+      allOf:
+        - $ref: "#/components/schemas/SolicitacaoResumo"
+        - type: object
+          required: [descricao, anexos, linha_do_tempo, pendencias]
+          properties:
+            descricao: {type: string}
+            campos: {type: object, additionalProperties: true}
+            anexos: {type: array, items: {$ref: "#/components/schemas/Anexo"}}
+            linha_do_tempo: {type: array, items: {$ref: "#/components/schemas/EventoLinhaTempo"}}
+            pendencias: {type: array, items: {$ref: "#/components/schemas/Pendencia"}}
+            resposta: {oneOf: [{$ref: "#/components/schemas/RespostaPublicada"}, {type: "null"}]}
+    ComplementacaoEntrada:
+      type: object
+      minProperties: 1
+      properties:
+        texto: {type: string, minLength: 1, maxLength: 5000}
+        campos: {type: object, additionalProperties: {type: [string, number, boolean, "null"]}}
+        anexo_ids: {type: array, maxItems: 10, uniqueItems: true, items: {type: string, format: uuid}}
+
+    # ------------------------------------------------ revisão
+    ItemFila:
+      type: object
+      required: [protocolo, servico, situacao, recebida_em, prazo_sla, faixa_sla, solicitante_mascarado]
+      properties:
+        protocolo: {$ref: "#/components/schemas/Protocolo"}
+        servico: {$ref: "#/components/schemas/CodigoServico"}
+        situacao: {$ref: "#/components/schemas/SituacaoSolicitacao"}
+        recebida_em: {type: string, format: date-time}
+        prazo_sla: {type: string, format: date}
+        faixa_sla: {$ref: "#/components/schemas/FaixaSla"}
+        solicitante_mascarado: {type: string, example: "M*** F*** (CPF ***.230.123-**)"}
+        responsavel: {type: [string, "null"], description: Nome de exibição do servidor atribuído.}
+        alertas: {type: array, items: {type: string}, example: [duplicidade]}
+    VersaoResumo:
+      type: object
+      required: [versao, criada_em, origem, situacao]
+      properties:
+        versao: {type: integer, minimum: 1}
+        criada_em: {type: string, format: date-time}
+        origem: {type: string, enum: [ia, edicao_humana]}
+        editado_por: {type: [string, "null"], description: Nome de exibição (null quando gerada pela IA).}
+        situacao: {type: string, description: "Situação registrada para a versão (ex.: aguardando_revisao, aprovada, reprovada)."}
+    DicionarioResposta:
+      type: object
+      description: |
+        DicionarioResposta (RF10, docs/01 §11). Schema canônico: `contracts/schemas/dicionario_resposta.v1.json`
+        (dono: Squad IA + Núcleo, ainda não publicado). Quando for mergeado, este componente passa a
+        fazer `$ref` para ele (mudança compatível). Até lá, valem os campos abaixo e campos extras são aceitos.
+      required: [schema_version, protocolo, categoria, verificacoes, fontes, pendencias, resultado_proposto, minuta_resposta, campos_publicos, versao, situacao]
+      additionalProperties: true
+      properties:
+        schema_version: {type: string, example: "1.0"}
+        protocolo: {$ref: "#/components/schemas/Protocolo"}
+        categoria: {$ref: "#/components/schemas/CodigoServico"}
+        dados_extraidos: {type: object, additionalProperties: true}
+        verificacoes:
+          type: array
+          items:
+            type: object
+            required: [regra, situacao]
+            properties:
+              regra: {type: string, example: RN02}
+              situacao: {type: string, enum: [atende, nao_atende, nao_verificado]}
+              detalhe: {type: string}
+        fontes: {type: array, items: {$ref: "#/components/schemas/Citacao"}}
+        pendencias: {type: array, items: {$ref: "#/components/schemas/Pendencia"}}
+        alertas: {type: array, items: {type: string}}
+        resultado_proposto: {type: string, enum: [orientacao_fornecida, complementacao_necessaria, encaminhar_humano, fora_de_competencia]}
+        minuta_resposta: {type: string}
+        campos_publicos: {type: array, items: {type: string}}
+        versao: {type: integer, minimum: 1}
+        situacao: {$ref: "#/components/schemas/SituacaoSolicitacao"}
+        revisao: {type: [object, "null"], additionalProperties: true}
+        execucao: {type: [object, "null"], additionalProperties: true}
+    ItemRevisao:
+      type: object
+      required: [solicitacao, dicionario, versoes, pode_aprovar]
+      properties:
+        solicitacao:
+          allOf:
+            - $ref: "#/components/schemas/ItemFila"
+            - type: object
+              properties:
+                descricao: {type: string}
+                anexos: {type: array, items: {$ref: "#/components/schemas/Anexo"}}
+                linha_do_tempo: {type: array, items: {$ref: "#/components/schemas/EventoLinhaTempo"}}
+        dicionario: {$ref: "#/components/schemas/DicionarioResposta"}
+        versoes: {type: array, items: {$ref: "#/components/schemas/VersaoResumo"}}
+        pode_aprovar:
+          type: boolean
+          description: false quando o usuário não tem `minuta:aprovar` ou foi o último editor (a web desabilita o botão; o domínio verifica de novo).
+        motivo_nao_pode_aprovar: {type: [string, "null"]}
+    EdicaoMinuta:
+      type: object
+      required: [versao_base, minuta_resposta]
+      properties:
+        versao_base: {type: integer, minimum: 1}
+        minuta_resposta: {type: string, minLength: 1, maxLength: 20000}
+        pendencias: {type: array, items: {$ref: "#/components/schemas/Pendencia"}}
+        campos_publicos: {type: array, items: {type: string}}
+        comentario: {type: string, maxLength: 1000}
+    DecisaoEntrada:
+      type: object
+      required: [decisao, versao]
+      properties:
+        decisao: {type: string, enum: [aprovar, reprovar, corrigir]}
+        versao: {type: integer, minimum: 1, description: Versão sobre a qual se decide (precisa ser a atual).}
+        justificativa: {type: string, minLength: 5, maxLength: 2000}
+      if:
+        properties:
+          decisao: {enum: [reprovar, corrigir]}
+      then:
+        required: [justificativa]
+    PedidoComplementacao:
+      type: object
+      required: [pendencias, versao]
+      properties:
+        versao: {type: integer, minimum: 1}
+        pendencias: {type: array, minItems: 1, items: {$ref: "#/components/schemas/Pendencia"}}
+        mensagem_ao_solicitante: {type: string, maxLength: 2000}
+    DecisaoResultado:
+      type: object
+      required: [protocolo, situacao, versao, registrada_em]
+      properties:
+        protocolo: {$ref: "#/components/schemas/Protocolo"}
+        situacao: {$ref: "#/components/schemas/SituacaoSolicitacao"}
+        versao: {type: integer, minimum: 1}
+        registrada_em: {type: string, format: date-time}
+        publicada: {type: boolean, description: true quando a aprovação já gerou a publicação (respondida).}
+    Diff:
+      type: object
+      required: [de, para, alteracoes]
+      properties:
+        de: {type: integer}
+        para: {type: integer}
+        alteracoes:
+          type: array
+          items:
+            type: object
+            required: [campo, tipo]
+            properties:
+              campo: {type: string}
+              tipo: {type: string, enum: [adicionado, removido, alterado]}
+              antes: {}
+              depois: {}
+        diff_unificado: {type: string, description: Diff de texto da minuta (formato unified).}
+
+    # ------------------------------------------------ dashboard e relatório
+    FiltrosIndicadores:
+      type: object
+      required: [inicio, fim]
+      properties:
+        inicio: {type: string, format: date}
+        fim: {type: string, format: date}
+        servicos: {type: array, items: {$ref: "#/components/schemas/CodigoServico"}}
+        situacoes: {type: array, items: {$ref: "#/components/schemas/SituacaoSolicitacao"}}
+    Indicador:
+      type: object
+      required: [codigo, nome, valor, unidade]
+      properties:
+        codigo: {type: string, example: cumprimento_sla}
+        nome: {type: string, example: Cumprimento de SLA}
+        valor: {type: [number, "null"], description: "null quando o denominador é zero."}
+        unidade: {type: string, enum: [contagem, percentual, horas, dolares, razao]}
+        numerador: {type: [number, "null"]}
+        denominador: {type: [number, "null"]}
+        definicao: {type: string}
+    ResumoDashboard:
+      type: object
+      required: [filtros, versao_dados, gerado_em, indicadores]
+      properties:
+        filtros: {$ref: "#/components/schemas/FiltrosIndicadores"}
+        versao_dados: {type: string, description: Hash do snapshot das views gold.}
+        gerado_em: {type: string, format: date-time}
+        indicadores: {type: array, items: {$ref: "#/components/schemas/Indicador"}}
+    CodigoVisualizacao:
+      type: string
+      description: "G1–G6 gráficos e T1–T6 tabelas do §8 dos requisitos."
+      enum: [G1, G2, G3, G4, G5, G6, T1, T2, T3, T4, T5, T6]
+    Visualizacao:
+      type: object
+      required: [codigo, titulo, tipo, colunas, linhas, filtros, versao_dados]
+      properties:
+        codigo: {$ref: "#/components/schemas/CodigoVisualizacao"}
+        titulo: {type: string}
+        tipo: {type: string, enum: [linha, barras, barras_horizontais, barras_empilhadas, linha_dupla, tabela]}
+        colunas:
+          type: array
+          items:
+            type: object
+            required: [nome, tipo]
+            properties:
+              nome: {type: string}
+              rotulo: {type: string}
+              tipo: {type: string, enum: [texto, inteiro, decimal, percentual, data, data_hora]}
+        linhas: {type: array, items: {type: array, items: {}}}
+        definicao: {type: string, description: Fórmula, numerador, denominador e tratamento de nulos/duplicidades.}
+        filtros: {$ref: "#/components/schemas/FiltrosIndicadores"}
+        versao_dados: {type: string}
+    RelatorioResumo:
+      type: object
+      required: [id, situacao, filtros, versao_atual, criado_em]
+      properties:
+        id: {type: string, format: uuid}
+        situacao: {$ref: "#/components/schemas/SituacaoRelatorio"}
+        filtros: {$ref: "#/components/schemas/FiltrosIndicadores"}
+        versao_atual: {type: integer, minimum: 1}
+        criado_em: {type: string, format: date-time}
+    Relatorio:
+      allOf:
+        - $ref: "#/components/schemas/RelatorioResumo"
+        - type: object
+          required: [texto_markdown, versao_dados, snapshot, alertas]
+          properties:
+            texto_markdown:
+              type: string
+              description: "Seções fixas: Resumo, Indicadores, Tendências observáveis, Pendências, Limitações dos dados, Metadados (§8.4)."
+            versao_dados: {type: string}
+            snapshot: {type: object, additionalProperties: true, description: JSON das views gold usado como única entrada do LLM.}
+            indicadores_usados: {type: array, items: {type: string}}
+            alertas:
+              type: array
+              description: "Ex.: numero_fora_do_snapshot (validador §8.4)."
+              items: {type: string}
+            modelo: {type: string, example: gpt-5.6-terra}
+            prompt_versao: {type: string, example: minuta_gerencial@1.0.0}
+            revisao:
+              type: [object, "null"]
+              properties:
+                decisao: {type: string, enum: [aprovar, reprovar, corrigir]}
+                revisor: {type: string}
+                decidido_em: {type: string, format: date-time}
+                justificativa: {type: string}
+                versao: {type: integer}
+
+    # ------------------------------------------------ admin
+    ConviteEntrada:
+      type: object
+      required: [nome, email, papeis]
+      properties:
+        nome: {type: string, minLength: 3, maxLength: 150, example: Servidor Fictício}
+        email: {type: string, format: email, example: servidor.ficticio@exemplo.gov.br}
+        papeis:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            allOf:
+              - $ref: "#/components/schemas/Papel"
+              - not: {const: solicitante}
+    Convite:
+      type: object
+      required: [id, email_mascarado, papeis, expira_em]
+      properties:
+        id: {type: string, format: uuid}
+        email_mascarado: {type: string}
+        papeis: {type: array, items: {$ref: "#/components/schemas/Papel"}}
+        expira_em: {type: string, format: date-time}
+    UsuarioAdmin:
+      type: object
+      required: [id, nome_exibicao, email_mascarado, papeis, status, criado_em]
+      properties:
+        id: {type: string, format: uuid}
+        nome_exibicao: {type: string}
+        email_mascarado: {type: string}
+        papeis: {type: array, items: {$ref: "#/components/schemas/Papel"}}
+        status: {$ref: "#/components/schemas/StatusUsuario"}
+        ultimo_login_em: {type: [string, "null"], format: date-time}
+        criado_em: {type: string, format: date-time}
+    EventoAuditoria:
+      type: object
+      required: [id, quando, tipo, ator, hash]
+      properties:
+        id: {type: integer}
+        quando: {type: string, format: date-time}
+        tipo: {type: string, example: revisao.decisao}
+        ator: {type: string, description: Pseudônimo/nome de exibição do ator ou "sistema".}
+        alvo: {type: string}
+        detalhe: {type: object, additionalProperties: true, description: Sem dado pessoal em claro.}
+        hash: {type: string, description: "sha256(hash_anterior ‖ payload) — RNF-SEG-12."}
+        hash_anterior: {type: [string, "null"]}
+
+    # ------------------------------------------------ titular e notificações
+    MeusDados:
+      type: object
+      required: [id, nome, cpf, email, criado_em, papeis]
+      properties:
+        id: {type: string, format: uuid}
+        nome: {type: string, example: Maria Fictícia da Silva}
+        nome_exibicao: {type: string, example: Maria}
+        cpf: {$ref: "#/components/schemas/Cpf"}
+        email: {type: string, format: email, example: maria.ficticia@exemplo.gov.br}
+        telefone: {type: [string, "null"]}
+        papeis: {type: array, items: {$ref: "#/components/schemas/Papel"}}
+        criado_em: {type: string, format: date-time}
+    Consentimento:
+      type: object
+      required: [id, tipo, versao, aceito_em]
+      properties:
+        id: {type: string, format: uuid}
+        tipo: {type: string, enum: [termo_uso, politica_privacidade]}
+        versao: {type: string}
+        aceito_em: {type: string, format: date-time}
+        revogado_em: {type: [string, "null"], format: date-time}
+    TipoNotificacao:
+      type: string
+      description: Eventos do RF21.
+      enum:
+        - codigo_2fa
+        - solicitacao_recebida
+        - complementacao_pedida
+        - complementacao_prazo_d2
+        - resposta_aprovada
+        - minuta_sla_d2
+        - minuta_sla_vencida
+        - relatorio_pronto_revisao
+        - solicitacao_cancelada_decurso
+    Notificacao:
+      type: object
+      required: [id, tipo, titulo, criada_em, lida]
+      properties:
+        id: {type: string, format: uuid}
+        tipo: {$ref: "#/components/schemas/TipoNotificacao"}
+        titulo: {type: string}
+        texto: {type: string}
+        protocolo: {oneOf: [{$ref: "#/components/schemas/Protocolo"}, {type: "null"}]}
+        criada_em: {type: string, format: date-time}
+        lida: {type: boolean}
+    PreferenciasNotificacao:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: object
+          description: Evento → enviar por e-mail? `codigo_2fa` é sempre true (ignorado se vier false).
+          propertyNames: {$ref: "#/components/schemas/TipoNotificacao"}
+          additionalProperties: {type: boolean}
+
+    # ------------------------------------------------ jobs
+    TarefaJob:
+      type: string
+      enum:
+        - sla_minutas
+        - complementacao_d2
+        - decurso_prazo
+        - retentativa_erro_processamento
+        - refresh_gold
+        - retencao_lgpd
+        - reenvio_emails
+    ExecucaoJob:
+      type: object
+      required: [execucao_id, iniciada_em, concluida_em, tarefas]
+      properties:
+        execucao_id: {type: string, format: uuid}
+        iniciada_em: {type: string, format: date-time}
+        concluida_em: {type: string, format: date-time}
+        tarefas:
+          type: array
+          items:
+            type: object
+            required: [tarefa, status, processados]
+            properties:
+              tarefa: {$ref: "#/components/schemas/TarefaJob"}
+              status: {type: string, enum: [ok, erro, pulada]}
+              processados: {type: integer, minimum: 0}
+              detalhe: {type: string}
