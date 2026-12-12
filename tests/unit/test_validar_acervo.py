@@ -373,3 +373,67 @@ def test_ci_valida_o_acervo_antes_dos_contratos() -> None:
     assert acervo
     assert contratos
     assert acervo.start() < contratos.start()
+
+
+# --- lacunas encontradas no QA (#13) ---
+
+
+def test_lote_minimo_so_com_campos_obrigatorios_passa(rodar: Rodar) -> None:
+    """Só o que o schema exige, no lote GERAL: nenhum campo opcional e nenhum aviso de formato."""
+    minimo: Lote = {
+        "schema_version": "1.0",
+        "lote": "GERAL",
+        "data_pesquisa": "2026-01-15",
+        "documentos": [
+            {
+                "id": "GERAL-DOC-001",
+                "titulo": "Doc",
+                "orgao": "x",
+                "tipo": "pagina_web",
+                "formato": "HTML",
+                "url": "https://exemplo.invalid",
+                "data_acesso": "2026-01-15",
+                "vigencia": {"situacao": "vigente"},
+                "servicos_relacionados": ["GERAL"],
+                "finalidade": "x",
+                "confiabilidade": "oficial_primaria",
+            }
+        ],
+        "fatos": [],
+        "perguntas_exemplo": [
+            {"pergunta": "a", "respondivel": False, "fatos_ids": [], "resposta_esperada": "x"},
+            {"pergunta": "b", "respondivel": False, "fatos_ids": [], "resposta_esperada": "x"},
+        ],
+        "lacunas": [],
+    }
+    codigo, saida = rodar(minimo, nome="GERAL.json")
+    assert (codigo, saida) == (0, "acervo ok: 1 lote(s), 0 erro(s), 0 aviso(s)\n")
+
+
+@pytest.mark.parametrize(
+    "caminho",
+    [
+        ["documentos", 0, "data_publicacao"],
+        ["documentos", 0, "data_acesso"],
+        ["documentos", 0, "vigencia", "inicio"],
+    ],
+    ids=["data_publicacao", "data_acesso", "vigencia_inicio"],
+)
+def test_data_inexistente_em_cada_campo_de_data_do_documento(
+    rodar: Rodar, lote: Lote, caminho: list[str | int]
+) -> None:
+    alvo: Any = lote
+    for parte in caminho[:-1]:
+        alvo = alvo[parte]
+    alvo[caminho[-1]] = "2026-02-30"
+    codigo, saida = rodar(lote)
+    assert codigo == 1
+    campo = ".".join(map(str, caminho)).replace(".0.", "[0].")
+    assert f'{campo}: a data "2026-02-30" não existe' in saida
+
+
+def test_trecho_longo_de_regra_de_negocio_vira_aviso(rodar: Rodar, lote: Lote) -> None:
+    lote["regras_negocio_candidatas"][0]["trecho_literal"] = "x" * 601
+    codigo, saida = rodar(lote)
+    assert codigo == 0
+    assert "regras_negocio_candidatas[0].trecho_literal: 601 caracteres" in saida
