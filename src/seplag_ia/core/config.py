@@ -1,0 +1,62 @@
+"""Configuração da aplicação lida de variáveis de ambiente.
+
+Usa só Pydantic v2 + ``os.environ`` (pydantic-settings não está na stack, ADR-001).
+Este módulo **não** carrega ``.env``: em desenvolvimento use ``uvicorn --env-file .env``;
+na Vercel as variáveis vêm do painel do projeto.
+
+Variáveis:
+    AMBIENTE: ``desenvolvimento`` (padrão), ``teste``, ``preview`` ou ``producao``.
+    WEB_ORIGEM: origens permitidas no CORS, separadas por vírgula
+        (padrão ``http://localhost:8501``). ``*`` é recusado.
+    NIVEL_LOG: nível do log (padrão ``INFO``).
+"""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Mapping
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, field_validator
+
+Ambiente = Literal["desenvolvimento", "teste", "preview", "producao"]
+
+ORIGEM_PADRAO = "http://localhost:8501"
+
+
+class Configuracao(BaseModel):
+    """Configuração imutável da API."""
+
+    model_config = ConfigDict(frozen=True)
+
+    ambiente: Ambiente = "desenvolvimento"
+    web_origens: tuple[str, ...] = (ORIGEM_PADRAO,)
+    nivel_log: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+
+    @field_validator("web_origens")
+    @classmethod
+    def _sem_curinga(cls, origens: tuple[str, ...]) -> tuple[str, ...]:
+        if not origens:
+            raise ValueError("WEB_ORIGEM precisa de ao menos uma origem")
+        for origem in origens:
+            if origem == "*" or not origem.startswith(("http://", "https://")):
+                raise ValueError(f"origem de CORS inválida: {origem!r} (use http(s)://host[:porta])")
+        return origens
+
+
+def _separar_origens(valor: str) -> tuple[str, ...]:
+    return tuple(o.strip().rstrip("/") for o in valor.split(",") if o.strip())
+
+
+def carregar_configuracao(ambiente: Mapping[str, str] | None = None) -> Configuracao:
+    """Monta a :class:`Configuracao` a partir de um mapeamento (padrão: ``os.environ``).
+
+    Raises:
+        pydantic.ValidationError: valor inválido (ex.: ``WEB_ORIGEM=*``).
+    """
+    env = os.environ if ambiente is None else ambiente
+    return Configuracao(
+        ambiente=env.get("AMBIENTE", "desenvolvimento").strip().lower(),
+        web_origens=_separar_origens(env.get("WEB_ORIGEM", ORIGEM_PADRAO)),
+        nivel_log=env.get("NIVEL_LOG", "INFO").strip().upper(),
+    )
