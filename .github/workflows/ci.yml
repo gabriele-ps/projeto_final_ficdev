@@ -42,7 +42,7 @@ jobs:
         run: |
           ruff check .
           ruff format --check .
-      - name: Validar contratos JSON
+      - name: Validar contratos (JSON Schemas e OpenAPI 3.1)
         run: python scripts/validar_contratos.py
       - name: Migrações (se existirem)
         run: if [ -f scripts/migrate.py ]; then python scripts/migrate.py; fi

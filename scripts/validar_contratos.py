@@ -1,5 +1,6 @@
-"""Valida que os contratos (JSON Schemas e JSONs de config) são JSON válidos e,
-se houver lotes do acervo em data/acervo/gemini, valida-os contra o schema."""
+"""Valida os contratos: JSON Schemas e JSONs de config são JSON válidos, o
+`contracts/openapi.yaml` segue o OpenAPI 3.1 (ADR-005) e, se houver lotes do acervo em
+data/acervo/gemini, valida-os contra o schema."""
 
 from __future__ import annotations
 
@@ -10,6 +11,29 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[1]
 
 
+def _rel(caminho: Path) -> str:
+    """Caminho relativo à raiz quando possível (mensagens curtas no CI)."""
+    return str(caminho.relative_to(RAIZ)) if caminho.is_relative_to(RAIZ) else str(caminho)
+
+
+def _validar_openapi(caminho: Path) -> int:
+    """Valida o contrato OpenAPI com `openapi-spec-validator` (grupo dev; ADR-005)."""
+    if not caminho.exists():
+        print(f"ERRO {_rel(caminho)}: arquivo ausente")
+        return 1
+    import yaml
+    from openapi_spec_validator import validate
+
+    try:
+        validate(yaml.safe_load(caminho.read_text(encoding="utf-8")))
+    except Exception as e:  # o validador levanta tipos variados (YAML, referência, especificação)
+        # Só a 1ª linha, até 500 caracteres: a mensagem completa traz o documento inteiro (~138 KB).
+        resumo = (str(e).splitlines() or [type(e).__name__])[0][:500]
+        print(f"ERRO {_rel(caminho)}: {type(e).__name__}: {resumo}")
+        return 1
+    return 0
+
+
 def main() -> int:
     falhas = 0
     for p in [*RAIZ.glob("contracts/schemas/*.json"), *RAIZ.glob("config/dominio/*.json")]:
@@ -18,6 +42,7 @@ def main() -> int:
         except ValueError as e:
             print(f"ERRO {p.relative_to(RAIZ)}: {e}")
             falhas += 1
+    falhas += _validar_openapi(RAIZ / "contracts" / "openapi.yaml")
     lotes = sorted(RAIZ.glob("data/acervo/gemini/*.json"))
     if lotes:
         import jsonschema
