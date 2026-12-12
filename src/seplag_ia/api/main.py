@@ -1,0 +1,60 @@
+"""Aplicação FastAPI do Assistente SEPLAG-MT.
+
+Entrada local: ``uvicorn seplag_ia.api.main:app --reload``.
+Entrada na Vercel: ``api/index.py`` importa ``app`` daqui.
+"""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from seplag_ia.api import saude
+from seplag_ia.api.erros import registrar_tratadores
+from seplag_ia.api.middleware import CorrelacaoMiddleware
+from seplag_ia.api.saude import versao_instalada
+from seplag_ia.core.config import Configuracao, carregar_configuracao
+from seplag_ia.core.correlacao import CABECALHO
+from seplag_ia.core.logs import configurar_logs
+
+PREFIXO_V1 = "/v1"
+
+# Routers de negócio entram aqui (auth, conversas, solicitações...) nas próximas issues.
+router_v1 = APIRouter(prefix=PREFIXO_V1)
+
+
+def criar_app(config: Configuracao | None = None) -> FastAPI:
+    """Fábrica da aplicação. ``config`` explícita facilita os testes."""
+    config = config or carregar_configuracao()
+    configurar_logs(config.nivel_log)
+
+    em_producao = config.ambiente == "producao"
+    app = FastAPI(
+        title="API Assistente Inteligente SEPLAG-MT",
+        version=versao_instalada(),
+        docs_url=None if em_producao else "/docs",
+        redoc_url=None,
+        openapi_url=None if em_producao else "/openapi.json",
+    )
+    app.state.config = config
+
+    registrar_tratadores(app)
+    app.include_router(saude.router)
+    app.include_router(router_v1)
+
+    # Ordem: o último adicionado é o mais externo. Correlação fica por fora do CORS
+    # para que até o preflight leve X-Correlation-ID.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(config.web_origens),
+        allow_credentials=False,  # JWT vai no cabeçalho Authorization, sem cookies
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", CABECALHO, "Idempotency-Key"],
+        expose_headers=[CABECALHO, "Retry-After", "Idempotency-Replayed"],
+        max_age=600,
+    )
+    app.add_middleware(CorrelacaoMiddleware)
+    return app
+
+
+app = criar_app()
