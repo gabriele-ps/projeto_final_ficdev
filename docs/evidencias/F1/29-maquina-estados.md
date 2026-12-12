@@ -4,7 +4,7 @@ Data: 2026-12-12 · Branch: `feat/nucleo/29-maquina-estados-dominio` · Linux, P
 
 Escopo desta entrega: validação das transições **em código** (`src/seplag_ia/dominio/`). A validação no
 banco (`app.transicao_permitida` + *trigger*) e a implementação Postgres dos repositórios dependem das
-tabelas da issue #11 (`# TODO(#29)` em `repositorios.py`).
+tabelas pedidas ao Squad Dados no handoff #81 (`# TODO(#81)` em `repositorios.py`). O PR usa "Parte de #29".
 
 ## Como reproduzir
 ```bash
@@ -29,55 +29,58 @@ pytest -q --cov
 | Histórico e auditoria juntos (falha → nada gravado) | `test_falha_ao_gravar_historico_ou_auditoria_nao_grava_nada` (4 casos), `test_falha_ao_publicar_desfaz_a_aprovacao`, `test_unidade_sem_commit_nao_grava_nada` | Passou |
 | Cadeia de hash íntegra, adulterada, removida, reordenada | `test_dominio_auditoria.py` (15 testes) | Passou |
 | Nenhuma PII no evento, no histórico nem no log | `test_motivo_com_pii_e_mascarado_no_historico_na_auditoria_e_no_log`, `test_dados_sao_mascarados_e_so_escalares` | Passou |
-| Concorrência otimista por versão (409 `TransicaoInvalida`, com `situacao_atual`, conforme o contrato) | `test_versao_esperada_desatualizada_e_transicao_invalida`, `test_duas_unidades_concorrentes_so_a_primeira_vence`, `test_concorrencia_da_solicitacao_traz_situacao_atual_e_cadeia_continua_conflito` | Passou |
+| Concorrência otimista por versão (409 `TransicaoInvalida`, com `situacao_atual`, conforme o contrato) | `test_versao_linha_esperada_desatualizada_e_transicao_invalida`, `test_duas_unidades_concorrentes_so_a_primeira_vence`, `test_concorrencia_da_solicitacao_traz_situacao_atual_e_cadeia_continua_conflito` | Passou |
 | Cadeia de auditoria estendida por outra unidade (409 `Conflito`: não é versão de recurso) | `test_cadeia_de_auditoria_nao_bifurca_com_unidades_concorrentes` | Passou |
-| Ordem das validações (404, versão, estado, permissão, motivo) | `test_ordem_das_validacoes_inexistente_versao_estado_permissao_motivo` | Passou |
 | O sistema nunca aprova/reprova/pede correção | `test_sistema_nunca_aprova_reprova_nem_pede_correcao` | Passou |
 | Automáticas encadeadas: ator sistema, sem motivo, cadeia contínua | `test_transicoes_automaticas_encadeadas_sao_do_sistema_sem_motivo_e_na_ordem` | Passou |
 | Sem PII no log nem no evento | `test_evento_e_log_nao_trazem_pii_alem_do_necessario` | Passou |
+| Ordem do contrato: posse (404) → permissão (403) → versão (409) → segregação (403) → transição (409) → motivo (400); 403 sem `situacao_atual` | `test_ordem_das_validacoes_posse_permissao_versao_segregacao_transicao_motivo` | Passou |
+| Não dono nunca descobre a solicitação (404 sem extensões) | `test_nao_dono_recebe_404_sem_situacao_atual_em_qualquer_transicao` (18 casos) | Passou |
+| RN10: último editor não aprova (403 `segregacao-de-funcoes`), outro aprova; não vale para reprovar; `ultimo_editor_id` obrigatório ao aprovar | `test_segregacao_ultimo_editor_nao_aprova`, `test_segregacao_vale_so_para_aprovar`, `test_aprovar_sem_ultimo_editor_e_erro_de_programacao`, `test_segregacao_vira_problem_json_com_type_do_contrato` | Passou |
+| Repositório de auditoria confere gênese e recalcula o hash | `test_repositorio_recusa_primeiro_evento_sem_genesis`, `test_repositorio_recusa_evento_com_hash_que_nao_confere` | Passou |
+| `correlation_id` só UUID; relógio com fuso; limite do laço de automáticas | `test_correlation_id_precisa_ser_uuid` (4), `test_correlation_id_maiusculo_e_normalizado`, `test_relogio_sem_fuso_e_recusado_e_nada_e_gravado`, `test_laco_de_automaticas_e_interrompido` | Passou |
 | Cobertura ≥ 80% em `dominio/` | `pytest -q --cov` | 99% |
 
-## Saídas
+## Saídas (depois das correções da revisão)
 ```
 $ python scripts/verificar_segredos.py --todos
-ok: 132 arquivo(s) sem segredos
+ok: 133 arquivo(s) sem segredos
 $ ruff check .
 All checks passed!
 $ ruff format --check .
-112 files already formatted
+113 files already formatted
 $ python scripts/validar_contratos.py
 contratos ok
 $ pytest -q tests/unit/test_dominio_*.py
-240 passed in 0.59s
+259 passed in 1.92s
 $ pytest -q --cov
+src/seplag_ia/core/erros.py                   33      0   100%
 src/seplag_ia/dominio/auditoria.py            59      0   100%
 src/seplag_ia/dominio/estados.py              57      0   100%
-src/seplag_ia/dominio/maquina_estados.py     100      1    99%   134
+src/seplag_ia/dominio/maquina_estados.py     132      1    99%   311
 src/seplag_ia/dominio/permissoes.py           19      0   100%
-src/seplag_ia/dominio/repositorios.py        133      1    99%   227
-TOTAL                                        489      3    99%
-517 passed, 16 skipped in 14.91s   (os 16 pulados são de integração: sem DATABASE_URL)
+src/seplag_ia/dominio/repositorios.py        137      2    99%   242, 299
+TOTAL                                        528      4    99%
+531 passed, 16 skipped in 25.72s   (os 16 pulados são de integração: sem DATABASE_URL)
 ```
 
 ## Demonstração (armazenamento em memória, CPF fictício no motivo)
-Reprovar → editar → aprovar, depois uma transição inválida:
+Reprovar → editar → tentativas barradas → aprovação por outra pessoa → transição inválida:
 ```
+editor aprova a própria edição: 403 segregacao-de-funcoes extensoes={}
+não dono tenta cancelar: 404 nao-encontrado extensoes={}
+auditor tenta reprovar: 403 sem-permissao extensoes={'permissao': 'minuta:aprovar'}
   aguardando_revisao -> reprovada            auto=False papel=revisor  motivo=Falta a fonte. Contato [CPF]
            reprovada -> em_correcao          auto=True  papel=sistema  motivo=None
          em_correcao -> aguardando_revisao   auto=False papel=revisor  motivo=None
-  aguardando_revisao -> aprovada             auto=False papel=revisor  motivo=None
+  aguardando_revisao -> aprovada             auto=False papel=gestor   motivo=None
             aprovada -> respondida           auto=True  papel=sistema  motivo=None
 final: respondida versao: 6
-1 000000000000 -> 9577f8d1ef35
-2 9577f8d1ef35 -> 2103a10ae09c
-3 2103a10ae09c -> a2042a4618a2
-4 a2042a4618a2 -> e19a43acd76e
-5 e19a43acd76e -> 8dbcc9a71471
 cadeia: ResultadoVerificacao(integra=True, posicao=None, motivo=None)
 409 A solicitação está em "respondida" e não pode ir para "em_correcao". {'situacao_atual': 'respondida'}
 ```
-Na demo o mesmo revisor edita e aprova: a segregação de funções (RN10) não é desta camada; ela depende
-do último editor da versão da minuta e fica no serviço de revisão, antes de chamar `transicionar`.
+`versao_linha_esperada` é o controle interno de concorrência da linha `app.solicitacao`; a versão da
+minuta do contrato (`DecisaoEntrada.versao`) é conferida pelo serviço de revisão (#31).
 
 ## Bug encontrado e corrigido durante os testes
 `aprovada → respondida` chamada diretamente (retomada pelo job diário) não publicava a versão aprovada;
