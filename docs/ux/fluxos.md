@@ -467,7 +467,7 @@ Implementado uma vez em `web/cliente_api.py` e num componente de mensagem. Todos
 
 ## 8. Estados de cada tela
 
-Padrões visuais (detalhados em `wireframes.md` §1.4):
+Padrões visuais (detalhados em [`wireframes.md` §1.4](wireframes.md#14-padrões-de-estado)):
 - **Carregando:** `st.spinner` com texto do que está acontecendo, ou `st.status` em etapas longas (gerar relatório, enviar anexos). Nunca tela em branco.
 - **Vazio:** `st.info` com explicação + próxima ação (botão).
 - **Erro:** `st.error` com causa em linguagem simples + ação ("Tentar de novo") + código para suporte quando técnico.
