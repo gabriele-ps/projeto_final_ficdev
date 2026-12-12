@@ -273,11 +273,31 @@ em_processamento → aguardando_complementacao → (complementada) → em_proces
 em_processamento → erro_processamento → (retentativa) → em_processamento
 aguardando_revisao → reprovada → em_correcao → em_processamento
 aguardando_revisao → em_correcao (pedido de correção) → aguardando_revisao
+aguardando_revisao → aguardando_complementacao (equipe pede dados ao solicitante)
+aprovada → aguardando_revisao (edição após aprovação, RN08)
 aguardando_complementacao → cancelada_por_decurso
 recebida|aguardando_complementacao → cancelada (pelo solicitante)
 ```
 
-Transições permitidas ficam na tabela `app.transicao_permitida`. Uma *trigger* recusa transição inválida e cada mudança grava `app.historico_situacao` (quem, quando, motivo). O diagrama está em `docs/02-arquitetura-e-fluxogramas.md` §6.
+Transições permitidas ficam na tabela `app.transicao_permitida`. Uma *trigger* recusa transição inválida e cada mudança grava `app.historico_situacao` (quem, quando, motivo). O diagrama está em `docs/02-arquitetura-e-fluxogramas.md` §6; as operações da API que disparam cada transição estão em `contracts/openapi.yaml`.
+
+Definições (contrato v1, issue #8):
+- **`reprovada → em_correcao` é automática.** Ao reprovar, o domínio grava `reprovada` no histórico (com a justificativa obrigatória) e, na mesma transação, passa para `em_correcao`. A solicitação nunca fica parada em `reprovada`; dali segue por edição manual (`em_correcao → aguardando_revisao`) ou regeração com IA (`em_correcao → em_processamento`).
+- **`aguardando_revisao → aprovada → respondida` numa única transação.** Aprovar, publicar os campos públicos da versão aprovada e gravar o e-mail na outbox (`app.notificacao`) acontecem juntos; se algo falhar, nada é gravado e a solicitação continua em `aguardando_revisao` (RN08). O e-mail sai depois do commit.
+- **Solicitações paradas** (`recebida`, `em_processamento` e, por defesa, `aprovada`) há mais que o limite configurado são retomadas pela tarefa `retomar_processamento` do job diário (o Workflow é idempotente e retoma do último checkpoint).
+- **Segregação de funções (RN10)** vale só para aprovar. Contam como edição: criar versão da minuta e pedir regeração com orientação.
+
+### 10.1 Situações do relatório gerencial (RF08, RF09)
+
+```
+(geração) → aguardando_revisao
+aguardando_revisao → aprovado (gestor aprova; versão congelada, exportação liberada)
+aguardando_revisao → reprovado (justificativa) → aguardando_revisao (regeração)
+aguardando_revisao → em_correcao (pedido de correção) → aguardando_revisao (edição ou regeração)
+aguardando_revisao → aguardando_revisao (edição pelo gestor; nova versão)
+```
+
+`aprovado` é final. Aprovar o relatório não aprova solicitações individuais (RN09).
 
 ## 11. Contrato do dicionário de resposta (PDF §9 / RF10)
 
