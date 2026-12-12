@@ -1,0 +1,325 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gabriele-ps/projeto_final_ficdev/contracts/schemas/regras.v1.json",
+  "title": "Parâmetros das regras de negócio SEPLAG-MT",
+  "description": "Contrato de config/dominio/regras.json. Dono: Squad Dados. Consumidores: todos os squads. Ver config/dominio/README.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "parametros",
+    "prazos_legais"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "parametros": {
+      "type": "object",
+      "description": "Lista fechada: prazos por serviço ficam em servicos.json e invariantes do domínio (ex.: aprovação humana) não são configuráveis.",
+      "additionalProperties": false,
+      "required": [
+        "descricao_minima_caracteres",
+        "alerta_complementacao_antecedencia_dias",
+        "alerta_sla_revisao_antecedencia_dias",
+        "duplicidade_similaridade_minima",
+        "duplicidade_janela_dias",
+        "retomada_solicitacao_parada_minutos"
+      ],
+      "properties": {
+        "descricao_minima_caracteres": {
+          "$ref": "#/$defs/parametro",
+          "properties": {
+            "regra": {
+              "const": "RN02"
+            },
+            "unidade": {
+              "const": "caracteres"
+            },
+            "valor": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5000
+            }
+          }
+        },
+        "alerta_complementacao_antecedencia_dias": {
+          "$ref": "#/$defs/parametro",
+          "properties": {
+            "regra": {
+              "const": "RN03"
+            },
+            "unidade": {
+              "const": "dias_corridos"
+            },
+            "valor": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30
+            }
+          }
+        },
+        "alerta_sla_revisao_antecedencia_dias": {
+          "$ref": "#/$defs/parametro",
+          "properties": {
+            "regra": {
+              "const": "RN04"
+            },
+            "unidade": {
+              "const": "dias_uteis"
+            },
+            "valor": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30
+            }
+          }
+        },
+        "duplicidade_similaridade_minima": {
+          "$ref": "#/$defs/parametro",
+          "properties": {
+            "regra": {
+              "const": "RN05"
+            },
+            "unidade": {
+              "const": "proporcao"
+            },
+            "valor": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1
+            }
+          }
+        },
+        "duplicidade_janela_dias": {
+          "$ref": "#/$defs/parametro",
+          "properties": {
+            "regra": {
+              "const": "RN05"
+            },
+            "unidade": {
+              "const": "dias_corridos"
+            },
+            "valor": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 365
+            }
+          }
+        },
+        "retomada_solicitacao_parada_minutos": {
+          "$ref": "#/$defs/parametro",
+          "properties": {
+            "regra": {
+              "const": null
+            },
+            "unidade": {
+              "const": "minutos"
+            },
+            "valor": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1440
+            }
+          }
+        }
+      }
+    },
+    "prazos_legais": {
+      "type": "object",
+      "description": "Prazos de norma citados nos requisitos. Com verificacao = pendente, não usar em cálculo nem apresentar como informação oficial.",
+      "additionalProperties": false,
+      "required": [
+        "lai_resposta_pedido"
+      ],
+      "properties": {
+        "lai_resposta_pedido": {
+          "$ref": "#/$defs/prazo_legal"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "fonte": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "documento_id",
+        "trecho"
+      ],
+      "properties": {
+        "documento_id": {
+          "type": "string",
+          "pattern": "^(GERAL|SEP(0[1-9]|10))-DOC-\\d{3}$"
+        },
+        "trecho": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https?://[^\\s/]+\\S*$"
+        }
+      }
+    },
+    "parametro": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "regra",
+        "valor",
+        "unidade",
+        "descricao",
+        "referencia",
+        "parametro_interno_simulacao",
+        "fonte"
+      ],
+      "properties": {
+        "regra": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^RN\\d{2}$",
+          "description": "null = parâmetro citado fora da tabela de regras (§7)."
+        },
+        "valor": {
+          "type": "number"
+        },
+        "unidade": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "descricao": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "referencia": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S",
+          "description": "Onde o projeto define o parâmetro. Não é fonte oficial."
+        },
+        "parametro_interno_simulacao": {
+          "type": "boolean",
+          "description": "true = escolha da simulação, sem fonte oficial."
+        },
+        "fonte": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/fonte"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "if": {
+        "properties": {
+          "parametro_interno_simulacao": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "fonte": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "fonte": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "prazo_legal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "regra",
+        "norma",
+        "dispositivo",
+        "prazo_dias",
+        "prorrogacao_dias",
+        "referencia",
+        "verificacao",
+        "fonte"
+      ],
+      "properties": {
+        "regra": {
+          "type": "string",
+          "pattern": "^RN\\d{2}$"
+        },
+        "norma": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "dispositivo": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "prazo_dias": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "prorrogacao_dias": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "referencia": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "verificacao": {
+          "enum": [
+            "pendente",
+            "verificada"
+          ],
+          "description": "verificada = conferida em documento do acervo, com fonte."
+        },
+        "fonte": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/fonte"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "if": {
+        "properties": {
+          "verificacao": {
+            "const": "pendente"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "fonte": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "fonte": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}
