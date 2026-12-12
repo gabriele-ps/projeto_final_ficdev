@@ -23,7 +23,7 @@ Aplicação web com IA para orientar cidadãos e servidores sobre os serviços d
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 cp .env.example .env        # preencha a OPENAI_API_KEY
-docker compose -f infra/docker-compose.yml up -d db   # Postgres 16 + pgvector (só em 127.0.0.1)
+docker compose --env-file .env -f infra/docker-compose.yml up -d db   # Postgres 16 + pgvector (só em 127.0.0.1)
 python scripts/migrate.py                              # aplica db/migrations (idempotente)
 pytest -q && ruff check .
 ```
@@ -40,9 +40,18 @@ docker compose -f infra/docker-compose.yml down -v     # para e APAGA os dados l
 Problema comum: **porta 5432 já ocupada** (PostgreSQL instalado no sistema, por exemplo). Suba o container em outra porta e aponte o `DATABASE_URL` para ela:
 
 ```bash
+# 1) defina POSTGRES_PORTA_HOST=5433 no seu .env e use --env-file (recomendado):
+docker compose --env-file .env -f infra/docker-compose.yml up -d db
+# 2) ou, sem .env, exporte/prefixe a variável no shell:
 POSTGRES_PORTA_HOST=5433 docker compose -f infra/docker-compose.yml up -d db
 export DATABASE_URL=postgresql+psycopg://seplag:seplag@localhost:5433/seplag
 python scripts/migrate.py
 ```
 
+**Atenção:** com `-f infra/docker-compose.yml` o compose lê as variáveis de `infra/.env`, **não** do `.env` da raiz. Por isso o comando usa `--env-file .env` (a variável do shell tem precedência sobre o arquivo; sem nenhuma das duas vale 5432). Os comandos `ps`, `down` e `logs` do mesmo projeto também aceitam `--env-file .env`.
+
 `POSTGRES_PORTA_HOST` é lida pelo compose (padrão 5432). As migrações são arquivos `db/migrations/V<AAAAMMDDHHMM>__<squad>_<descricao>.sql`; nunca edite uma já aplicada (o script acusa checksum alterado), crie outra.
+
+Regras das migrações (o `migrate.py` valida): squad `nucleo|dados|ia|experiencia`, data válida na versão, extensão `.sql` minúscula; cada arquivo roda **numa transação**, então **não use `BEGIN`/`COMMIT`/`ROLLBACK`/`START TRANSACTION`** (o arquivo é rejeitado) **nem `CREATE INDEX CONCURRENTLY`** e outros comandos que não rodam em transação (limitação: transação escondida dentro de `$$ ... $$` não é detectada pelo script, mas o Postgres a recusa). `--dry-run` e `--status` não criam a tabela de controle. Sem `DATABASE_URL` válida, o script sai com 2; erros do banco saem com 1 e log JSON, sem a senha. `MIGRATE_CONNECT_TIMEOUT` (padrão 30 s) e `MIGRATE_LOCK_TIMEOUT`/`--lock-timeout` (padrão 60 s) são ajustáveis.
+
+**Produção (Neon):** migre sempre com a URL **direta** (sem `-pooler` no host). O lock consultivo é de sessão e o PgBouncer em modo transação pode deixá-lo preso; o script emite um aviso se detectar `-pooler`.

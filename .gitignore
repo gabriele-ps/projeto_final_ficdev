@@ -32,3 +32,6 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .vercel
+
+# worktrees de agentes (Claude Code)
+.claude/worktrees/
