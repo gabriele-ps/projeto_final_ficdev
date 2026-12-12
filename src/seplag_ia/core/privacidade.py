@@ -3,6 +3,9 @@
 ``mascarar()`` troca CPF, e-mail e telefone por marcadores fixos. É usado no log
 (PII nunca aparece em log) e, depois, antes de qualquer chamada ao LLM.
 As expressões são lineares (sem quantificadores aninhados) para evitar ReDoS.
+
+Falso positivo aceito: qualquer sequência isolada de 10 ou 11 dígitos (ex.: um *epoch*
+Unix) é mascarada como telefone ou CPF. Erra para o lado seguro.
 """
 
 from __future__ import annotations
