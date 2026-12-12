@@ -129,6 +129,7 @@ Um servidor estadual que pergunta do próprio holerite é **solicitante**.
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | Usar chat / abrir e acompanhar as **próprias** solicitações | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Ver fila de solicitações (dados mascarados) | | ✅ | ✅ | ✅ | | ✅ (leitura) | ✅ |
+| Ver conteúdo da solicitação em claro (dados extraídos e anexos originais; CPF, e-mail e telefone seguem mascarados) | | ✅ | ✅ | ✅ | | | |
 | Editar minuta individual / pedir complementação | | ✅ | ✅ | | | | |
 | **Aprovar ou reprovar resposta individual** | | | ✅ | ✅ | | | |
 | Ver dashboard operacional | | ✅ | ✅ | ✅ | | ✅ | ✅ |
@@ -141,6 +142,8 @@ Um servidor estadual que pergunta do próprio holerite é **solicitante**.
 
 Regras:
 - **Segregação de funções:** quem editou a minuta por último não pode aprová-la. O sistema exige outro revisor ou o gestor.
+- **Ver conteúdo em claro** corresponde à permissão `solicitacao:ver_conteudo` do contrato (`contracts/openapi.yaml`). Mesmo com ela, CPF, e-mail e telefone em `dados_extraidos` vêm mascarados; o CPF completo só com a permissão "Ver CPF completo". Anexos originais podem conter dados pessoais em claro (risco aceito, mitigado pela auditoria de cada download).
+- **"Pedir correção"** (citado no RF20) não aparece na matriz: o contrato o trata como decisão de revisão (revisor e gestor, junto com aprovar e reprovar), **pendente de confirmação com o professor** (`docs/perguntas-professor.md`, item 1).
 - Um usuário pode ter vários papéis. As permissões ficam em `app.papel_permissao`, não no código. A checagem é feita na API por dependência `exige("minuta:aprovar")`.
 - Toda visualização de CPF completo gera evento em `audit.evento` (LGPD: princípio da responsabilização).
 

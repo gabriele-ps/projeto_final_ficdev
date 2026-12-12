@@ -99,4 +99,4 @@ Onde está no código: `contracts/openapi.yaml` (campos `x-permissao` das opera�
 | Decisão | Escolha | Data |
 |---|---|---|
 | Fuso dos filtros de data (dashboard, SLA, relatórios) | `America/Cuiaba`; o banco guarda em UTC | 2026-12-12 |
-| Método do job diário | GET (Cron da Vercel) e POST (disparo manual), ambos com `CRON_SECRET`; o diagrama do §14 será corrigido | 2026-12-12 |
+| Método do job diário | GET (Cron da Vercel) e POST (disparo manual), ambos com `CRON_SECRET`; diagrama do §14 corrigido na #8 | 2026-12-12 |

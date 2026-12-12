@@ -387,6 +387,26 @@ def test_conteudo_em_claro_so_com_permissao_propria(por_id: dict[str, Operacao])
     assert "mascarado" in por_id["revisao_obter"][2]["description"]
 
 
+def test_pii_em_dados_extraidos_sempre_mascarada(
+    doc: dict[str, Any], schemas: dict[str, Any], por_id: dict[str, Operacao]
+) -> None:
+    descricao = schemas["DicionarioResposta"]["properties"]["dados_extraidos"]["description"]
+    assert "CPF, e-mail e telefone vêm **sempre** mascarados" in descricao
+    assert "POST .../solicitante/cpf" in descricao
+    assert "sempre mascarados" in doc["info"]["description"]
+    assert "Risco aceito" in doc["info"]["description"]
+    assert "Risco aceito (LGPD)" in por_id["revisao_baixar_anexo"][2]["description"]
+
+
+def test_aceite_de_termos_fechado(doc: dict[str, Any], por_id: dict[str, Operacao]) -> None:
+    validador = _validador(doc, "AceiteTermos")
+    aceite = {"termo_uso_versao": "1.0", "politica_privacidade_versao": "1.0"}
+    assert validador.is_valid(aceite)
+    assert not validador.is_valid({**aceite, "usuario_id": "x"})
+    for operation_id in ("auth_login", "auth_verificar_2fa"):
+        assert "GET /v1/auth/eu" in por_id[operation_id][2]["description"], operation_id
+
+
 # ------------------------------------------------------------------ chat (SSE)
 
 

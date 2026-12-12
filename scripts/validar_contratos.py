@@ -11,17 +11,25 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[1]
 
 
+def _rel(caminho: Path) -> str:
+    """Caminho relativo à raiz quando possível (mensagens curtas no CI)."""
+    return str(caminho.relative_to(RAIZ)) if caminho.is_relative_to(RAIZ) else str(caminho)
+
+
 def _validar_openapi(caminho: Path) -> int:
     """Valida o contrato OpenAPI com `openapi-spec-validator` (grupo dev; ADR-005)."""
     if not caminho.exists():
-        return 0
+        print(f"ERRO {_rel(caminho)}: arquivo ausente")
+        return 1
     import yaml
     from openapi_spec_validator import validate
 
     try:
         validate(yaml.safe_load(caminho.read_text(encoding="utf-8")))
     except Exception as e:  # o validador levanta tipos variados (YAML, referência, especificação)
-        print(f"ERRO {caminho.relative_to(RAIZ)}: {e}")
+        # Só a 1ª linha, até 500 caracteres: a mensagem completa traz o documento inteiro (~138 KB).
+        resumo = (str(e).splitlines() or [type(e).__name__])[0][:500]
+        print(f"ERRO {_rel(caminho)}: {type(e).__name__}: {resumo}")
         return 1
     return 0
 

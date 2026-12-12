@@ -44,14 +44,14 @@ info:
     | `chat:usar` | todos | "Usar chat" |
     | `solicitacao:propria` | todos | "abrir e acompanhar as próprias solicitações" |
     | `fila:ver` | atendente, revisor, gestor, auditor (leitura), admin | "Ver fila de solicitações (dados mascarados)" |
-    | `solicitacao:ver_conteudo` | atendente, revisor, gestor | quem edita ou aprova a minuta precisa do conteúdo em claro: `dados_extraidos` e anexos originais |
+    | `solicitacao:ver_conteudo` | atendente, revisor, gestor | quem edita ou aprova a minuta precisa do conteúdo em claro: `dados_extraidos` e anexos originais. CPF, e-mail e telefone dentro de `dados_extraidos` vêm **sempre** mascarados, inclusive para estes perfis; o CPF completo só sai por `POST .../solicitante/cpf` (`cpf:ver_completo`) |
     | `minuta:editar` | atendente, revisor | "Editar minuta individual / pedir complementação" (pedir complementação: pendente de confirmação com o professor — ver docs/perguntas-professor.md, item 1) |
     | `minuta:aprovar` | revisor, gestor | "Aprovar ou reprovar resposta individual"; "pedir correção" foi tratado como decisão de revisão (pendente de confirmação com o professor — ver docs/perguntas-professor.md, item 1) |
     | `cpf:ver_completo` | revisor | "Ver CPF completo de solicitante" (gera audit.evento) |
     | `dashboard:ver` | atendente, revisor, gestor, auditor, admin | "Ver dashboard operacional" |
     | `relatorio:gerar` | gestor | "Gerar minuta de relatório gerencial" |
     | `relatorio:aprovar` | gestor | "Aprovar relatório gerencial" |
-    | `acervo:gerenciar` | curador_acervo, admin | "Gerenciar acervo / autorizar fontes / reindexar" — registrada no catálogo; as rotas (tag `acervo`) entram em issue própria, em mudança compatível da v1 |
+    | `acervo:gerenciar` | curador_acervo, admin | "Gerenciar acervo / autorizar fontes / reindexar" — registrada no catálogo; as rotas (tag `acervo`) entram na issue #78, em mudança compatível da v1 |
     | `auditoria:ver` | auditor, admin | "Ver auditoria completa e logs" |
     | `admin:gerenciar` | admin | "Gerenciar usuários, papéis e configurações" |
     | `cron` | Vercel Cron (CRON_SECRET) | RNF-SEG-10 |
@@ -94,7 +94,12 @@ info:
        histórico (com a justificativa) e, na mesma transação, faz `reprovada → em_correcao`
        (docs/01 §10). Reprocessar e criar versão partem sempre de `em_correcao`.
     7. Na fila e na mesa de revisão, quem não tem `solicitacao:ver_conteudo` (auditor, admin) recebe
-       `dados_extraidos` mascarado e não baixa anexos. Todo download de anexo grava `audit.evento`.
+       `dados_extraidos` mascarado e não baixa anexos. Para **qualquer** perfil, CPF, e-mail e
+       telefone dentro de `dados_extraidos` vêm sempre mascarados; o CPF completo só sai por
+       `POST /v1/revisao/{protocolo}/solicitante/cpf` (`cpf:ver_completo`, com motivo e auditoria).
+       **Risco aceito:** os anexos originais podem conter CPF e outros dados pessoais em claro (não
+       há como mascarar o arquivo original). Mitigação: só `solicitacao:ver_conteudo` baixa, e todo
+       download grava `audit.evento` e aparece no histórico de acessos do titular.
   contact:
     name: Squad Núcleo (issue com label contrato)
   license:
@@ -269,7 +274,9 @@ paths:
         Enquanto o 2FA não estiver implementado (F1), a API pode responder `etapa: "concluido"`
         com os tokens; o cliente deve tratar as duas formas.
         Falha → 401 genérico (sem dizer se o usuário existe) e bloqueio progressivo.
-        Aceite de termos pendente não bloqueia o login: ver `UsuarioSessao.aceites_pendentes`.
+        Aceite de termos pendente não bloqueia o login: com os tokens (aqui, em `etapa: "concluido"`,
+        ou no `POST /v1/auth/2fa`), a web chama `GET /v1/auth/eu` para ler
+        `UsuarioSessao.aceites_pendentes`; ausência do campo equivale a `[]`.
       security: []
       x-permissao: publico
       parameters:
@@ -294,7 +301,10 @@ paths:
       tags: [auth]
       operationId: auth_verificar_2fa
       summary: Valida o código 2FA e abre a sessão
-      description: Código de 6 dígitos, validade de 10 min, 5 tentativas, uso único (RF14, RNF-SEG-03).
+      description: |
+        Código de 6 dígitos, validade de 10 min, 5 tentativas, uso único (RF14, RNF-SEG-03).
+        Logo depois de receber os tokens, a web chama `GET /v1/auth/eu` para ler
+        `aceites_pendentes`; ausência do campo equivale a `[]`.
       security: []
       x-permissao: publico
       parameters:
@@ -1126,7 +1136,8 @@ paths:
       description: |
         Sem `solicitacao:ver_conteudo` (auditor e admin, leitura): `dicionario.dados_extraidos`
         vem mascarado (`core.privacidade.mascarar()`), a lista de anexos traz só metadados e
-        `pode_aprovar = false`. O mesmo vale para `GET .../versoes/{versao}`.
+        `pode_aprovar = false`. O mesmo vale para `GET .../versoes/{versao}`. Para todos os
+        perfis, CPF, e-mail e telefone em `dados_extraidos` vêm sempre mascarados.
       x-permissao: fila:ver
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -1399,6 +1410,9 @@ paths:
         Arquivo original, sem máscara: exige `solicitacao:ver_conteudo` (auditor e admin não
         baixam). Todo download grava `audit.evento` (`revisao.anexo_baixado`: ator, protocolo,
         anexo, quando) e aparece no histórico de acessos do titular.
+        **Risco aceito (LGPD):** o arquivo original pode conter CPF e outros dados pessoais em
+        claro, que não dá para mascarar; a mitigação é a permissão restrita e a auditoria de
+        cada download.
       x-permissao: solicitacao:ver_conteudo
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -2657,6 +2671,7 @@ components:
         status: {type: string, enum: [ok, degradado]}
         versao: {type: string, example: 0.1.0}
         banco: {type: string, enum: [ok, indisponivel]}
+        ambiente: {type: string, enum: [desenvolvimento, teste, preview, producao]}
     Permissao:
       type: string
       enum:
@@ -2746,6 +2761,7 @@ components:
     AceiteTermos:
       type: object
       required: [termo_uso_versao, politica_privacidade_versao]
+      additionalProperties: false
       properties:
         termo_uso_versao: {type: string, example: "1.0"}
         politica_privacidade_versao: {type: string, example: "1.0"}
@@ -2820,7 +2836,7 @@ components:
         aceites_pendentes:
           type: array
           description: |
-            Documentos cuja versão vigente ainda não foi aceita. Não vazio → a web leva à tela de
+            Documentos cuja versão vigente ainda não foi aceita. Ausente equivale a `[]`. Não vazio → a web leva à tela de
             aceite e as operações fora de `auth_*`, `titular_*` e `catalogo_*` respondem 403
             `.../aceite-pendente` até `POST /v1/meus-dados/consentimentos`.
           items:
@@ -3181,7 +3197,11 @@ components:
         dados_extraidos:
           type: object
           additionalProperties: true
-          description: Em claro só para quem tem `solicitacao:ver_conteudo`; para os demais, valores mascarados.
+          description: |
+            Em claro só para quem tem `solicitacao:ver_conteudo`; para os demais, valores mascarados.
+            CPF, e-mail e telefone vêm **sempre** mascarados, para qualquer perfil (ex.: CPF
+            `***.230.123-**`). O CPF completo só sai por `POST .../solicitante/cpf`
+            (`cpf:ver_completo`, com motivo e auditoria).
         verificacoes:
           type: array
           items:
