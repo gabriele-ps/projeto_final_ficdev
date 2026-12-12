@@ -19,10 +19,13 @@ from seplag_ia.dados.ficticios.cpf import completar_cpf, gerar_cpfs_ficticios
 from seplag_ia.dados.ficticios.exportacao import ENTIDADES, exportar
 from seplag_ia.dados.ficticios.gerador import gerar
 from seplag_ia.dados.ficticios.modelo import Conjunto, Transicao
-from seplag_ia.dados.ficticios.parametros import Parametros
+from seplag_ia.dados.ficticios.parametros import PESO_SOLICITACAO, Parametros
+from seplag_ia.dados.ficticios.textos import PEDIDOS
 
 RAIZ = Path(__file__).resolve().parents[2]
+CATALOGO = RAIZ / "config" / "dominio" / "servicos.json"
 REFERENCIA = date(2026, 12, 12)
+SERVICOS_FORMAIS = {"SEP01", "SEP06", "SEP07", "SEP09"}
 
 # Escrita aqui a partir de docs/01 §10, sem importar do gerador, para o teste não repetir um erro dele.
 CAMINHOS = {
@@ -240,11 +243,26 @@ def test_demanda_cai_no_fim_de_semana_e_fora_do_horario(lote):
     assert 0.65 < comercial / 450 < 0.95
 
 
-def test_servicos_cobertos_e_desiguais(lote):
+def test_solicitacoes_so_dos_servicos_formais_e_conversas_de_todos(lote):
     solicitacoes = Counter(s.servico_codigo for s in lote.solicitacoes)
-    assert set(solicitacoes) == {"GERAL", *(f"SEP{n:02d}" for n in range(1, 10))}
-    assert {c.tags[0] for c in lote.conversas} == {*solicitacoes, "SEP10"}
-    assert solicitacoes["SEP07"] > 3 * solicitacoes["SEP08"]
+    assert set(solicitacoes) == SERVICOS_FORMAIS == set(PESO_SOLICITACAO) == set(PEDIDOS)
+    assert {c.tags[0] for c in lote.conversas} == {"GERAL", *(f"SEP{n:02d}" for n in range(1, 11))}
+    assert solicitacoes["SEP07"] > 1.3 * solicitacoes["SEP01"]
+
+
+def test_servicos_formais_iguais_aos_do_catalogo():
+    if not CATALOGO.exists():
+        pytest.skip("config/dominio/servicos.json ainda não está no repositório (PR #83, issue #12)")
+    servicos = json.loads(CATALOGO.read_text(encoding="utf-8"))["servicos"]
+    assert {s["codigo"] for s in servicos if s["aceita_solicitacao_formal"]} == SERVICOS_FORMAIS
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3, 4, 5, 43])
+def test_lote_padrao_cobre_situacoes_finais_e_filas(seed):
+    lote = gerar(Parametros(data_referencia=REFERENCIA, seed=seed))
+    esperadas = {"respondida", "cancelada", "cancelada_por_decurso"}
+    esperadas |= {"aguardando_revisao", "aguardando_complementacao"}
+    assert esperadas <= {s.situacao for s in lote.solicitacoes}
 
 
 def test_indicadores_em_faixa_plausivel(lote, andamento):

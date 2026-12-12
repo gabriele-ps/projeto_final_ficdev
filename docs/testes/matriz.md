@@ -40,7 +40,7 @@ Testes em `tests/unit/test_dados_ficticios.py` e, com banco, `tests/integration/
 | Critério de aceite | Teste / evidência | Resultado | Data |
 |---|---|---|---|
 | CPFs válidos marcados como fictícios | `test_cpfs_validos_*`, `test_usuarios_marcados_*` | Passou | 2026-12-12 |
-| Distribuições realistas | `test_demanda_*`, `test_servicos_*`, `test_indicadores_*`, `test_ha_pendencias_*` (faixas hipotéticas, sem estatística real) | Passou | 2026-12-12 |
+| Distribuições realistas | `test_demanda_*`, `test_solicitacoes_so_dos_servicos_formais_*`, `test_lote_padrao_cobre_*`, `test_indicadores_*`, `test_ha_pendencias_*` (faixas hipotéticas, sem estatística real) | Passou | 2026-12-12 |
 | Reprodutível por seed | `test_mesmos_parametros_mesmo_lote`, `test_exportacao_identica_*` | Passou | 2026-12-12 |
 | Histórico só com transições permitidas e datas coerentes | `test_historico_*`, `test_complementacao_*`, `test_referencias_*` | Passou | 2026-12-12 |
 | Alimenta o dashboard e os testes | Arquivos: `test_script_exporta`. Banco: 4 testes de integração, com os rascunhos da #11 posteriores ao commit `0afd6f7`, em banco descartável | Passou; no CI, pulado até o merge da #11. Dashboard ainda não existe | 2026-12-12 |

@@ -84,21 +84,9 @@ PERGUNTAS = {
 
 PEDIDOS = {
     "SEP01": ("Peço informação sobre a situação de um concurso.", "Peço acesso ao resultado de uma etapa."),
-    "SEP02": (
-        "Peço orientação sobre os documentos para a posse.",
-        "Peço análise de mais prazo para a posse.",
-    ),
-    "SEP03": ("Peço explicação sobre uma parcela da remuneração.", "Peço revisão de um valor recebido."),
-    "SEP04": ("Peço ajuda para acessar o holerite.", "Peço esclarecimento sobre um item do holerite."),
-    "SEP05": ("Peço correção do comprovante de rendimentos.", "Peço orientação para obter o comprovante."),
     "SEP06": ("Peço análise da minha progressão funcional.", "Peço revisão da data da minha progressão."),
     "SEP07": ("Peço uma licença.", "Peço alteração do período de uma licença."),
-    "SEP08": ("Peço orientação sobre um desconto consignado.", "Peço verificação da margem consignável."),
     "SEP09": ("Peço atualização do endereço no cadastro.", "Peço correção de um dado do cadastro."),
-    "GERAL": (
-        "Peço informação sobre os canais de atendimento.",
-        "Peço informação sobre o uso dos meus dados.",
-    ),
 }
 DETALHES = (
     "Já tentei resolver pelo chat.",

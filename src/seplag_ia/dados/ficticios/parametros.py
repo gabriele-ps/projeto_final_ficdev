@@ -55,19 +55,9 @@ PESO_DIA_SEMANA = (1.25, 1.15, 1.05, 1.0, 0.85, 0.2, 0.12)
 PESO_HORA = (1, 1, 1, 1, 1, 2, 6, 20, 60, 90, 95, 75, 45, 65, 90, 95, 80, 55, 35, 30, 28, 20, 10, 4)
 CRESCIMENTO_NO_PERIODO = 0.25
 
-# SEP10 é consulta aos próprios protocolos (docs/01 §2): aparece no chat, mas não vira solicitação.
-PESO_SOLICITACAO = {
-    "SEP07": 24,
-    "SEP09": 21,
-    "SEP06": 17,
-    "SEP01": 12,
-    "SEP02": 7,
-    "SEP03": 6,
-    "SEP04": 4,
-    "SEP05": 3,
-    "SEP08": 3,
-    "GERAL": 3,
-}
+# Só os serviços com aceita_solicitacao_formal no catálogo (config/dominio/servicos.json, #12).
+# Os demais são de orientação ou consulta e aparecem só nas conversas.
+PESO_SOLICITACAO = {"SEP07": 32, "SEP09": 28, "SEP06": 24, "SEP01": 16}
 PESO_CONVERSA = {
     "SEP04": 17,
     "SEP01": 15,
@@ -94,7 +84,7 @@ PROB_CANCELA_NO_INICIO = 0.02
 PROB_ESPERA_ROTINA_DIARIA = 0.08
 PROB_ERRO_PROCESSAMENTO = 0.05
 MAX_ERROS = 2
-PROB_COMPLEMENTACAO = {"SEP07": 0.3, "SEP09": 0.28, "SEP02": 0.2}
+PROB_COMPLEMENTACAO = {"SEP07": 0.3, "SEP09": 0.28}
 PROB_COMPLEMENTACAO_PADRAO = 0.1
 PROB_COMPLEMENTACAO_REPETIDA = 0.04
 MAX_COMPLEMENTACOES = 2
@@ -103,7 +93,7 @@ DECISAO_REVISAO = {"aprovar": 0.76, "reprovar": 0.09, "corrigir": 0.1, "compleme
 MAX_DEVOLUCOES = 2
 PROB_EDICAO_MANUAL = 0.65
 PROB_SEM_RESPONSAVEL = 0.15
-FATOR_TEMPO_REVISAO = {"SEP06": 1.5, "SEP07": 1.35, "SEP04": 0.7, "SEP05": 0.7, "GERAL": 0.6}
+FATOR_TEMPO_REVISAO = {"SEP06": 1.5, "SEP07": 1.35}
 
 PRAZO_COMPLEMENTACAO_DIAS = 10  # RN02, prazo interno da simulação
 PRAZO_SLA_DIAS_UTEIS = 5  # RN04

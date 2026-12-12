@@ -35,7 +35,7 @@ from seplag_ia.dados.ficticios.modelo import (
 from seplag_ia.dados.ficticios.parametros import Parametros
 
 # Aumente a versão ao mudar o que é gerado: o lote passa a ter outro identificador.
-VERSAO_GERADOR = 1
+VERSAO_GERADOR = 2
 _NAMESPACE = UUID("6f6d2f43-0043-4043-8043-000000000043")
 _MODELO_SIMULADO = "modelo-ficticio"
 _PROMPT_SIMULADO = "ficticio@1"
