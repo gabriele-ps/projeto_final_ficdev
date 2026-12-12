@@ -1,0 +1,418 @@
+"""Issue #26: router /v1/auth contra o contrato (schemas lidos de contracts/openapi.yaml).
+
+Sem rede nem banco: serviço com repositório e notificador em memória e relógio controlado.
+"""
+
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Annotated
+
+import pytest
+import yaml
+from apoio_auth import CHAVE_CODIGOS_TESTE, CHAVE_JWT_TESTE, SENHA_FORTE, formatar_cpf, gerar_cpf
+from fastapi import Depends
+from fastapi.testclient import TestClient
+from jsonschema import Draft202012Validator
+
+from seplag_ia.api.auth import UsuarioAutenticado, criar_servico_padrao, usuario_com_aceites_em_dia
+from seplag_ia.api.main import PREFIXO_V1, criar_app
+from seplag_ia.core.config import carregar_configuracao
+from seplag_ia.core.seguranca.tokens import ChaveJwtAusente, EmissorTokens
+from seplag_ia.dominio.autenticacao import NotificadorMemoria, RepositorioMemoria, ServicoAutenticacao
+
+CONTRATO = yaml.safe_load((Path(__file__).resolve().parents[2] / "contracts" / "openapi.yaml").read_text())
+AUTH = PREFIXO_V1 + "/auth"
+CPF = gerar_cpf("529982247")
+CPF_FMT = formatar_cpf(CPF)
+EMAIL = "maria.ficticia@exemplo.gov.br"
+SENHA = SENHA_FORTE
+CADASTRO = {
+    "nome": "Maria Fictícia da Silva",
+    "cpf": CPF_FMT,
+    "email": EMAIL,
+    "senha": SENHA,
+    "aceite_termos": {"termo_uso_versao": "1.0", "politica_privacidade_versao": "1.0"},
+}
+
+
+def validar(nome_schema: str, corpo) -> None:
+    """Valida ``corpo`` contra ``components.schemas.<nome_schema>`` do contrato."""
+    schema = {"$ref": f"#/components/schemas/{nome_schema}", "components": CONTRATO["components"]}
+    validador = Draft202012Validator(schema, format_checker=Draft202012Validator.FORMAT_CHECKER)
+    erros = [e.message for e in validador.iter_errors(corpo)]
+    assert not erros, erros
+
+
+def status_do_contrato(caminho: str, metodo: str) -> set[int]:
+    return {int(s) for s in CONTRATO["paths"][caminho][metodo]["responses"]}
+
+
+def problema(resp, status: int) -> dict:
+    assert resp.status_code == status, resp.text
+    assert resp.headers["content-type"].startswith("application/problem+json")
+    corpo = resp.json()
+    validar("Problema", corpo)
+    return corpo
+
+
+class Relogio:
+    def __init__(self) -> None:
+        self.agora = datetime(2026, 12, 12, 12, 0, tzinfo=UTC)
+
+    def __call__(self) -> datetime:
+        return self.agora
+
+
+@pytest.fixture
+def relogio():
+    return Relogio()
+
+
+@pytest.fixture
+def notif():
+    return NotificadorMemoria()
+
+
+@pytest.fixture
+def svc(notif, relogio):
+    return ServicoAutenticacao(
+        repositorio=RepositorioMemoria(),
+        notificador=notif,
+        emissor=EmissorTokens(CHAVE_JWT_TESTE),
+        chave_codigos=CHAVE_CODIGOS_TESTE,
+        relogio=relogio,
+    )
+
+
+@pytest.fixture
+def app(svc):
+    app = criar_app(carregar_configuracao({"AMBIENTE": "teste"}), autenticacao=svc)
+
+    @app.get(PREFIXO_V1 + "/_teste/protegida")
+    def protegida(u: Annotated[UsuarioAutenticado, Depends(usuario_com_aceites_em_dia)]) -> dict:
+        return {"ok": True}
+
+    return app
+
+
+@pytest.fixture
+def cli(app):
+    return TestClient(app)
+
+
+def cadastrar_e_confirmar(cli, notif, corpo=None) -> None:
+    resp = cli.post(AUTH + "/cadastro", json=corpo or CADASTRO)
+    desafio_id = resp.json()["desafio_id"]
+    resp = cli.post(
+        AUTH + "/confirmar-email",
+        json={"desafio_id": desafio_id, "codigo": notif.ultimo_codigo(desafio_id)},
+    )
+    assert resp.status_code == 204
+
+
+def logar(cli, login=CPF_FMT, senha=SENHA) -> dict:
+    resp = cli.post(AUTH + "/login", json={"login": login, "senha": senha})
+    assert resp.status_code == 200, resp.text
+    return resp.json()["tokens"]
+
+
+def bearer(token: str) -> dict:
+    return {"Authorization": f"Bearer {token}"}
+
+
+# ------------------------------------------------------------------ rotas e operationIds
+def test_rotas_e_operation_ids_batem_com_o_contrato(app):
+    gerado = app.openapi()["paths"]
+    esperado = {
+        ("/v1/auth/cadastro", "post"): "auth_cadastrar",
+        ("/v1/auth/confirmar-email", "post"): "auth_confirmar_email",
+        ("/v1/auth/codigo/reenvio", "post"): "auth_reenviar_codigo",
+        ("/v1/auth/login", "post"): "auth_login",
+        ("/v1/auth/refresh", "post"): "auth_refresh",
+        ("/v1/auth/logout", "post"): "auth_logout",
+        ("/v1/auth/eu", "get"): "auth_eu",
+    }
+    for (caminho, metodo), op in esperado.items():
+        assert gerado[caminho][metodo]["operationId"] == op
+        assert CONTRATO["paths"][caminho][metodo]["operationId"] == op
+
+
+# ------------------------------------------------------------------ cadastro
+def test_cadastro_202_bate_com_desafio_codigo(cli, notif):
+    resp = cli.post(AUTH + "/cadastro", json=CADASTRO)
+    assert resp.status_code == 202
+    assert 202 in status_do_contrato("/v1/auth/cadastro", "post")
+    validar("DesafioCodigo", resp.json())
+    assert set(resp.json()) == {"desafio_id", "expira_em", "reenvio_disponivel_em"}
+    assert "email" not in resp.text and EMAIL not in resp.text
+
+
+def test_cadastro_duplicado_responde_igual(cli, notif):
+    cadastrar_e_confirmar(cli, notif)
+    for corpo in (
+        CADASTRO,
+        {**CADASTRO, "email": "outra@exemplo.gov.br"},
+        {**CADASTRO, "cpf": gerar_cpf("111444777")},
+    ):
+        resp = cli.post(AUTH + "/cadastro", json=corpo)
+        assert resp.status_code == 202
+        validar("DesafioCodigo", resp.json())
+        assert set(resp.json()) == {"desafio_id", "expira_em", "reenvio_disponivel_em"}
+    assert notif.avisos == [EMAIL, EMAIL, EMAIL]  # sempre ao e-mail da conta existente
+
+
+@pytest.mark.parametrize(
+    "cpf", ["111.111.111-11", CPF[:10] + "0" if CPF[10] != "0" else CPF[:10] + "1", "123"]
+)
+def test_cadastro_cpf_invalido_422_sem_ecoar(cli, cpf):
+    corpo = problema(cli.post(AUTH + "/cadastro", json={**CADASTRO, "cpf": cpf}), 422)
+    assert corpo["erros"][0]["campo"] == "cpf"
+    assert cpf not in str(corpo)
+
+
+def test_cadastro_senha_fraca_422_com_todas_as_regras(cli):
+    corpo = problema(cli.post(AUTH + "/cadastro", json={**CADASTRO, "senha": "mariaficticia1"}), 422)
+    assert {e["campo"] for e in corpo["erros"]} == {"senha"}
+    mensagens = " ".join(e["mensagem"] for e in corpo["erros"])
+    assert "maiúscula" in mensagens and "símbolo" in mensagens and "nome, CPF ou e-mail" in mensagens
+    assert "mariaficticia1" not in str(corpo)
+
+
+def test_cadastro_senha_curta_e_email_invalido(cli):
+    corpo = problema(cli.post(AUTH + "/cadastro", json={**CADASTRO, "senha": "Ab1!", "email": "x"}), 422)
+    assert {e["campo"] for e in corpo["erros"]} == {"senha", "email"}
+
+
+def test_cadastro_aceite_com_campo_extra_e_recusado(cli):
+    aceite = {**CADASTRO["aceite_termos"], "outro": "x"}
+    problema(cli.post(AUTH + "/cadastro", json={**CADASTRO, "aceite_termos": aceite}), 422)
+
+
+# ------------------------------------------------------------------ código
+def test_confirmar_email_204_e_codigo_errado_401(cli, notif):
+    desafio_id = cli.post(AUTH + "/cadastro", json=CADASTRO).json()["desafio_id"]
+    certo = notif.ultimo_codigo(desafio_id)
+    errado = f"{(int(certo) + 1) % 10**6:06d}"
+    resp = cli.post(AUTH + "/confirmar-email", json={"desafio_id": desafio_id, "codigo": errado})
+    problema(resp, 401)
+    assert resp.headers["WWW-Authenticate"] == "Bearer"
+    resp = cli.post(AUTH + "/confirmar-email", json={"desafio_id": desafio_id, "codigo": certo})
+    assert resp.status_code == 204 and resp.content == b""
+    assert 204 in status_do_contrato("/v1/auth/confirmar-email", "post")
+
+
+@pytest.mark.parametrize("codigo", ["12345", "1234567", "abcdef", "１２３４５６"])
+def test_codigo_com_formato_invalido_422(cli, codigo):
+    resp = cli.post(
+        AUTH + "/confirmar-email",
+        json={"desafio_id": "00000000-0000-4000-8000-000000000000", "codigo": codigo},
+    )
+    problema(resp, 422)
+
+
+def test_reenvio_sempre_202_e_429_com_retry_after(cli, relogio):
+    falso = "00000000-0000-4000-8000-000000000000"
+    resp = cli.post(AUTH + "/codigo/reenvio", json={"desafio_id": falso})
+    assert resp.status_code == 202
+    validar("DesafioCodigo", resp.json())
+    assert resp.json()["desafio_id"] == falso
+    resp = cli.post(AUTH + "/codigo/reenvio", json={"desafio_id": falso})
+    corpo = problema(resp, 429)
+    assert corpo["type"].endswith("/muitas-requisicoes")
+    assert resp.headers["Retry-After"] == "60"
+    assert 429 in status_do_contrato("/v1/auth/codigo/reenvio", "post")
+    relogio.agora += timedelta(seconds=60)
+    assert cli.post(AUTH + "/codigo/reenvio", json={"desafio_id": falso}).status_code == 202
+
+
+def test_reenvio_com_uuid_invalido_422(cli):
+    problema(cli.post(AUTH + "/codigo/reenvio", json={"desafio_id": "nao-e-uuid"}), 422)
+
+
+# ------------------------------------------------------------------ login
+def test_login_200_bate_com_login_resposta(cli, notif):
+    cadastrar_e_confirmar(cli, notif)
+    resp = cli.post(AUTH + "/login", json={"login": EMAIL, "senha": SENHA})
+    assert resp.status_code == 200
+    validar("LoginResposta", resp.json())
+    validar("Tokens", resp.json()["tokens"])
+    assert resp.json()["etapa"] == "concluido"
+    tokens = resp.json()["tokens"]
+    assert tokens["token_type"] == "Bearer" and tokens["expires_in"] == 900
+    assert tokens["refresh_expires_in"] == 604800
+    assert resp.headers["Cache-Control"] == "no-store"
+
+
+def test_login_erro_generico_identico(cli, notif):
+    cadastrar_e_confirmar(cli, notif)
+    corpos = []
+    for login, senha in [
+        (CPF_FMT, "Senha-Errada#2026"),
+        (gerar_cpf("111444777"), SENHA),
+        ("ninguem@exemplo.gov.br", SENHA),
+    ]:
+        resp = cli.post(AUTH + "/login", json={"login": login, "senha": senha})
+        corpo = problema(resp, 401)
+        assert resp.headers["WWW-Authenticate"] == "Bearer"
+        corpo.pop("correlation_id")
+        corpos.append(corpo)
+    assert corpos[0] == corpos[1] == corpos[2]
+    assert corpos[0]["detail"] == "CPF/e-mail ou senha inválidos."
+
+
+def test_login_entrada_invalida_422(cli):
+    problema(cli.post(AUTH + "/login", json={"login": "abc", "senha": ""}), 422)
+
+
+# ------------------------------------------------------------------ refresh e logout
+def test_refresh_rotaciona_e_reuso_derruba_a_sessao(cli, notif):
+    cadastrar_e_confirmar(cli, notif)
+    t1 = logar(cli)
+    resp = cli.post(AUTH + "/refresh", json={"refresh_token": t1["refresh_token"]})
+    assert resp.status_code == 200
+    validar("Tokens", resp.json())
+    assert resp.headers["Cache-Control"] == "no-store"
+    t2 = resp.json()
+    assert t2["refresh_token"] != t1["refresh_token"]
+    problema(cli.post(AUTH + "/refresh", json={"refresh_token": t1["refresh_token"]}), 401)
+    problema(cli.post(AUTH + "/refresh", json={"refresh_token": t2["refresh_token"]}), 401)
+    problema(cli.get(AUTH + "/eu", headers=bearer(t2["access_token"])), 401)
+
+
+def test_refresh_curto_422(cli):
+    problema(cli.post(AUTH + "/refresh", json={"refresh_token": "curto"}), 422)
+
+
+def test_logout_204_revoga_a_sessao(cli, notif):
+    cadastrar_e_confirmar(cli, notif)
+    a, b = logar(cli), logar(cli)
+    resp = cli.post(AUTH + "/logout", headers=bearer(a["access_token"]))
+    assert resp.status_code == 204 and resp.content == b""
+    problema(cli.get(AUTH + "/eu", headers=bearer(a["access_token"])), 401)
+    problema(cli.post(AUTH + "/refresh", json={"refresh_token": a["refresh_token"]}), 401)
+    assert cli.get(AUTH + "/eu", headers=bearer(b["access_token"])).status_code == 200
+
+
+def test_logout_sem_token_401(cli):
+    resp = cli.post(AUTH + "/logout")
+    problema(resp, 401)
+    assert resp.headers["WWW-Authenticate"] == "Bearer"
+
+
+# ------------------------------------------------------------------ eu e usuario_atual
+def test_eu_200_bate_com_usuario_sessao(cli, notif):
+    cadastrar_e_confirmar(cli, notif)
+    resp = cli.get(AUTH + "/eu", headers=bearer(logar(cli)["access_token"]))
+    assert resp.status_code == 200
+    validar("UsuarioSessao", resp.json())
+    corpo = resp.json()
+    assert corpo["nome_exibicao"] == "Maria"
+    assert corpo["email_mascarado"] == "m***@exemplo.gov.br"
+    assert corpo["papeis"] == ["solicitante"]
+    assert corpo["aceites_pendentes"] == []
+    assert CPF not in resp.text and EMAIL not in resp.text
+
+
+@pytest.mark.parametrize(
+    "cabecalhos",
+    [
+        {},
+        {"Authorization": "Bearer"},
+        {"Authorization": "Basic dXN1YXJpbzpzZW5oYQ=="},
+        {"Authorization": "Bearer abc.def.ghi"},
+        {"Authorization": "Token xyz"},
+    ],
+)
+def test_eu_sem_token_valido_401(cli, cabecalhos):
+    resp = cli.get(AUTH + "/eu", headers=cabecalhos)
+    corpo = problema(resp, 401)
+    assert resp.headers["WWW-Authenticate"] == "Bearer"
+    assert corpo["type"].endswith("/nao-autenticado")
+
+
+def test_access_expirado_401(cli, notif, relogio):
+    cadastrar_e_confirmar(cli, notif)
+    token = logar(cli)["access_token"]
+    relogio.agora += timedelta(minutes=15)
+    problema(cli.get(AUTH + "/eu", headers=bearer(token)), 401)
+
+
+def test_aceite_pendente_403_fora_do_auth_mas_eu_funciona(cli, notif):
+    corpo = {**CADASTRO, "aceite_termos": {"termo_uso_versao": "0.9", "politica_privacidade_versao": "1.0"}}
+    cadastrar_e_confirmar(cli, notif, corpo)
+    token = logar(cli)["access_token"]
+    eu = cli.get(AUTH + "/eu", headers=bearer(token))
+    assert eu.status_code == 200
+    validar("UsuarioSessao", eu.json())
+    assert eu.json()["aceites_pendentes"] == [{"tipo": "termo_uso", "versao_vigente": "1.0"}]
+    corpo = problema(cli.get(PREFIXO_V1 + "/_teste/protegida", headers=bearer(token)), 403)
+    assert corpo["type"].endswith("/aceite-pendente")
+
+
+def test_rota_protegida_com_aceites_em_dia(cli, notif):
+    cadastrar_e_confirmar(cli, notif)
+    token = logar(cli)["access_token"]
+    assert cli.get(PREFIXO_V1 + "/_teste/protegida", headers=bearer(token)).json() == {"ok": True}
+    problema(cli.get(PREFIXO_V1 + "/_teste/protegida"), 401)
+
+
+# ------------------------------------------------------------------ configuração
+@pytest.mark.parametrize("ambiente", ["producao", "preview"])
+def test_app_publicado_sem_jwt_segredo_nao_sobe(ambiente):
+    with pytest.raises(ChaveJwtAusente):
+        criar_app(carregar_configuracao({"AMBIENTE": ambiente}))
+
+
+def test_jwt_segredo_curto_nao_sobe():
+    with pytest.raises(ChaveJwtAusente):
+        criar_app(carregar_configuracao({"AMBIENTE": "producao", "JWT_SEGREDO": "curto"}))
+
+
+def test_jwt_segredo_nao_aparece_no_repr_da_config():
+    segredo = CHAVE_JWT_TESTE.decode()
+    config = carregar_configuracao({"AMBIENTE": "producao", "JWT_SEGREDO": segredo})
+    assert segredo not in repr(config) and segredo not in str(config.model_dump())
+
+
+def test_servico_padrao_avisa_que_e_em_memoria(registros_log):
+    criar_servico_padrao(carregar_configuracao({"AMBIENTE": "desenvolvimento"}))
+    assert "autenticacao_em_memoria" in registros_log.mensagens()
+    assert "jwt_chave_efemera" in registros_log.mensagens()
+
+
+def test_app_padrao_fluxo_completo(notif):
+    """Com o serviço padrão (console), cadastro e login respondem conforme o contrato."""
+    cli = TestClient(criar_app(carregar_configuracao({"AMBIENTE": "teste"})))
+    resp = cli.post(AUTH + "/cadastro", json=CADASTRO)
+    assert resp.status_code == 202
+    problema(cli.post(AUTH + "/login", json={"login": CPF_FMT, "senha": SENHA}), 401)  # conta pendente
+
+
+# ------------------------------------------------------------------ logs sem PII
+def test_fluxo_http_nao_registra_pii_nem_segredos(cli, notif, registros_log):
+    resp = cli.post(AUTH + "/cadastro", json=CADASTRO)
+    desafio_id = resp.json()["desafio_id"]
+    codigo = notif.ultimo_codigo(desafio_id)
+    cli.post(AUTH + "/confirmar-email", json={"desafio_id": desafio_id, "codigo": codigo})
+    cli.post(AUTH + "/login", json={"login": EMAIL, "senha": "Senha-Errada#2026"})
+    cli.post(AUTH + "/cadastro", json={**CADASTRO, "cpf": "111.111.111-11"})
+    tokens = logar(cli)
+    tokens2 = cli.post(AUTH + "/refresh", json={"refresh_token": tokens["refresh_token"]}).json()
+    cli.post(AUTH + "/refresh", json={"refresh_token": tokens["refresh_token"]})
+    cli.get(AUTH + "/eu", headers=bearer(tokens2["access_token"]))
+    cli.post(AUTH + "/logout", headers=bearer(tokens2["access_token"]))
+    assert registros_log.registros
+    for texto in (registros_log.texto_bruto(), registros_log.texto_json()):
+        for proibido in (
+            CPF,
+            CPF_FMT,
+            EMAIL,
+            SENHA,
+            "Senha-Errada#2026",
+            codigo,
+            tokens["access_token"],
+            tokens["refresh_token"],
+            tokens2["refresh_token"],
+            "Fictícia",
+        ):
+            assert proibido not in texto, proibido
