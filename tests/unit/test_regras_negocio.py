@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import re
+import shutil
 from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
@@ -190,3 +191,119 @@ def test_script_acusa_regras_ruins(
     arquivo.write_text(json.dumps(regras), encoding="utf-8")
     assert script._validar_config_dominio(arquivo, ESQUEMAS / "regras.v1.json") == 1
     assert "duplicidade_janela_dias.fonte" in capsys.readouterr().out
+
+
+def test_alerta_de_complementacao_igual_ao_fluxo_de_notificacoes(regras: dict) -> None:
+    """docs/02 §14 (J2: "Complementação D-2") é a referência do alerta ao solicitante."""
+    texto = (RAIZ / "docs" / "02-arquitetura-e-fluxogramas.md").read_text(encoding="utf-8")
+    dias = int(re.search(r"Complementação D-(\d+)", texto)[1])
+    assert regras["parametros"]["alerta_complementacao_antecedencia_dias"]["valor"] == dias
+
+
+def _alterar(chave: str, campo: str, valor: object) -> Callable[[dict], None]:
+    def alterar(r: dict) -> None:
+        r["parametros"][chave][campo] = valor
+
+    return alterar
+
+
+@pytest.mark.parametrize(
+    "estragar",
+    [
+        pytest.param(_alterar("duplicidade_janela_dias", "valor", "30"), id="valor_texto"),
+        pytest.param(_alterar("duplicidade_janela_dias", "valor", True), id="valor_booleano"),
+        pytest.param(_alterar("duplicidade_janela_dias", "valor", 30.5), id="inteiro_fracionado"),
+        pytest.param(_alterar("duplicidade_janela_dias", "valor", 0), id="janela_zero"),
+        pytest.param(_alterar("duplicidade_janela_dias", "valor", 366), id="janela_acima_do_limite"),
+        pytest.param(_alterar("descricao_minima_caracteres", "valor", 0), id="descricao_zero"),
+        pytest.param(_alterar("descricao_minima_caracteres", "valor", 5001), id="descricao_acima_da_api"),
+        pytest.param(_alterar("duplicidade_similaridade_minima", "valor", 0), id="similaridade_zero"),
+        pytest.param(
+            _alterar("retomada_solicitacao_parada_minutos", "valor", 1441), id="retomada_acima_de_um_dia"
+        ),
+        pytest.param(
+            _alterar("retomada_solicitacao_parada_minutos", "regra", "RN01"), id="retomada_com_regra"
+        ),
+        pytest.param(_alterar("duplicidade_janela_dias", "extra", 1), id="chave_desconhecida_no_parametro"),
+        pytest.param(_alterar("duplicidade_janela_dias", "descricao", "  "), id="descricao_em_branco"),
+        pytest.param(
+            lambda r: r["parametros"]["duplicidade_janela_dias"].update(
+                parametro_interno_simulacao=False, fonte={**FONTE, "documento_id": "X"}
+            ),
+            id="fonte_com_documento_invalido",
+        ),
+        pytest.param(
+            lambda r: r["prazos_legais"]["lai_resposta_pedido"].update(
+                verificacao="verificada", fonte={"documento_id": "GERAL-DOC-001", "trecho": " "}
+            ),
+            id="fonte_com_trecho_em_branco",
+        ),
+        pytest.param(
+            lambda r: r["prazos_legais"]["lai_resposta_pedido"].update(prazo_dias=0), id="lai_prazo_zero"
+        ),
+        pytest.param(lambda r: r["prazos_legais"].update(outra_lei={}), id="prazo_legal_desconhecido"),
+        pytest.param(lambda r: r.update(schema_version="2.0"), id="versao_desconhecida"),
+        pytest.param(lambda r: r.pop("prazos_legais"), id="sem_prazos_legais"),
+    ],
+)
+def test_schema_rejeita_valores_invalidos(
+    regras: dict, esquema: jsonschema.Draft202012Validator, estragar: Callable[[dict], None]
+) -> None:
+    estragar(regras)
+    assert not esquema.is_valid(regras)
+
+
+@pytest.mark.parametrize(
+    ("chave", "valor"),
+    [
+        ("duplicidade_janela_dias", 1),
+        ("duplicidade_janela_dias", 365),
+        ("descricao_minima_caracteres", 5000),
+        ("duplicidade_similaridade_minima", 0.01),
+        ("retomada_solicitacao_parada_minutos", 1440),
+    ],
+)
+def test_schema_aceita_limites(
+    regras: dict, esquema: jsonschema.Draft202012Validator, chave: str, valor: float
+) -> None:
+    regras["parametros"][chave]["valor"] = valor
+    assert esquema.is_valid(regras)
+
+
+@pytest.fixture
+def raiz_falsa(script: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Cópia de contracts/ e config/ numa raiz temporária, para o main() do script."""
+    shutil.copytree(RAIZ / "contracts", tmp_path / "contracts")
+    shutil.copytree(DOMINIO, tmp_path / "config" / "dominio")
+    monkeypatch.setattr(script, "RAIZ", tmp_path)
+    return tmp_path
+
+
+def test_script_main_aceita_a_copia_do_repositorio(script: ModuleType, raiz_falsa: Path) -> None:
+    assert script.main() == 0
+
+
+@pytest.mark.parametrize(
+    ("conteudo", "mensagem"),
+    [
+        (None, "config/dominio/regras.json: arquivo ausente"),
+        ("{", "regras.json"),
+        ('{"schema_version": "1.0", "parametros": {}}', "prazos_legais"),
+    ],
+)
+def test_script_main_falha_com_regras_ruins(
+    script: ModuleType,
+    raiz_falsa: Path,
+    capsys: pytest.CaptureFixture,
+    conteudo: str | None,
+    mensagem: str,
+) -> None:
+    arquivo = raiz_falsa / "config" / "dominio" / "regras.json"
+    if conteudo is None:
+        arquivo.unlink()
+    else:
+        arquivo.write_text(conteudo, encoding="utf-8")
+    assert script.main() == 1
+    saida = capsys.readouterr().out
+    assert mensagem.replace("/", "\\") in saida.replace("/", "\\")
+    assert saida.strip().endswith("erro(s)")
