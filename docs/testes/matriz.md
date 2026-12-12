@@ -32,3 +32,12 @@ Evidências completas: [`docs/evidencias/F0/09-esqueleto-api.md`](../evidencias/
 | /docs e /openapi.json só fora de produção | `test_docs_e_openapi_por_ambiente` | Passou | 2026-12-12 |
 | Entrada Vercel `api/index.py` | testes + instalação limpa e sem pacote | Passou (versão `desconhecida` sem metadados, risco B1) | 2026-12-12 |
 | DoD: ruff, segredos, pytest, cobertura >= 80% | 115 testes; api+core 98% | Passou | 2026-12-12 |
+
+## Issue #13: validador do acervo (Fase F0)
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Valida contra `acervo_gemini.v1.json` | `tests/unit/test_validar_acervo.py` (`test_violacao_de_contrato`, `test_cada_campo_obrigatorio_ausente_e_nomeado`) | Passou | 2026-12-12 |
+| Integridade dos IDs (`documento_id`, `fatos_ids`, duplicados, prefixo, nome do arquivo) | `test_documento_id_orfao`, `test_fatos_ids_orfao_e_repetido`, `test_id_*`, `test_lote_diverge_do_nome_do_arquivo` | Passou | 2026-12-12 |
+| JSON malformado ou com tipos errados gera mensagem, sem traceback | `test_arquivo_ilegivel_e_erro_claro`, `test_chave_repetida_e_erro`, `test_tipos_errados_nunca_quebram_o_script` | Passou | 2026-12-12 |
+| Roda no CI para `data/acervo/gemini/*.json` (pasta vazia passa) | passo "Validar acervo" do `ci.yml`; `test_ci_valida_o_acervo_antes_dos_contratos`, `test_pasta_vazia_passa_com_mensagem`, `test_valida_todos_os_lotes_da_pasta` | Passou localmente; CI real após o push | 2026-12-12 |
