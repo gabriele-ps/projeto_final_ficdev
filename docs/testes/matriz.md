@@ -32,3 +32,15 @@ Evidências completas: [`docs/evidencias/F0/09-esqueleto-api.md`](../evidencias/
 | /docs e /openapi.json só fora de produção | `test_docs_e_openapi_por_ambiente` | Passou | 2026-12-12 |
 | Entrada Vercel `api/index.py` | testes + instalação limpa e sem pacote | Passou (versão `desconhecida` sem metadados, risco B1) | 2026-12-12 |
 | DoD: ruff, segredos, pytest, cobertura >= 80% | 115 testes; api+core 98% | Passou | 2026-12-12 |
+
+## Issue #29: máquina de estados no domínio (Fase F1, parte sem banco)
+
+Evidências completas: [`docs/evidencias/F1/29-maquina-estados.md`](../evidencias/F1/29-maquina-estados.md).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Transições do §10 validadas em código | `test_dominio_estados.py` (tabela = §10, enums = contrato) e 19 casos válidos em `test_dominio_maquina_estados.py` | Passou | 2026-12-12 |
+| Transições do §10 validadas no banco | *Trigger* `app.transicao_permitida` | Pendente (#11) | 2026-12-12 |
+| Inválida → 409 com `situacao_atual` | 103 pares inválidos + situação atual ≠ `de` | Passou | 2026-12-12 |
+| Cada transição grava histórico e `audit.evento` com cadeia de hash | Testes de atomicidade (falha → nada gravado) e `test_dominio_auditoria.py` (adulteração, remoção, reordenação) | Passou (em memória; Postgres após #11) | 2026-12-12 |
+| DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 512 testes; `dominio/` 99% | Passou | 2026-12-12 |
