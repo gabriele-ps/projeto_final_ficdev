@@ -8,6 +8,7 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel
 
 import seplag_ia
+from seplag_ia.core.config import Ambiente
 
 router = APIRouter(tags=["health"])
 
@@ -17,7 +18,7 @@ class Saude(BaseModel):
 
     status: Literal["ok", "degradado"]
     versao: str
-    ambiente: str
+    ambiente: Ambiente
 
 
 def versao_api() -> str:
