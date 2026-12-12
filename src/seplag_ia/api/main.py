@@ -2,6 +2,17 @@
 
 Entrada local: ``uvicorn seplag_ia.api.main:app --reload``.
 Entrada na Vercel: ``api/index.py`` importa ``app`` daqui.
+
+Ordem das camadas (de fora para dentro): ``CorrelacaoMiddleware`` → ``CORSMiddleware`` → rotas.
+Limitações conhecidas e aceitas:
+
+* O 500 genérico é montado no ``CorrelacaoMiddleware`` (fora do CORS), então sai **sem**
+  cabeçalhos de CORS; o preflight recusado (origem, método ou cabeçalho não permitido) também
+  sai sem ``Access-Control-Allow-*``. Não afeta a web, que chama a API pelo servidor do
+  Streamlit (httpx), não pelo navegador.
+* ``core.privacidade.mascarar`` trata qualquer sequência de 10 ou 11 dígitos como telefone/CPF
+  (ex.: um *epoch* de 10 dígitos vira ``[TELEFONE]`` no log). É um falso positivo aceito:
+  erra para o lado seguro.
 """
 
 from __future__ import annotations
@@ -12,7 +23,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from seplag_ia.api import saude
 from seplag_ia.api.erros import registrar_tratadores
 from seplag_ia.api.middleware import CorrelacaoMiddleware
-from seplag_ia.api.saude import versao_instalada
+from seplag_ia.api.saude import versao_api
 from seplag_ia.core.config import Configuracao, carregar_configuracao
 from seplag_ia.core.correlacao import CABECALHO
 from seplag_ia.core.logs import configurar_logs
@@ -31,7 +42,7 @@ def criar_app(config: Configuracao | None = None) -> FastAPI:
     em_producao = config.ambiente == "producao"
     app = FastAPI(
         title="API Assistente Inteligente SEPLAG-MT",
-        version=versao_instalada(),
+        version=versao_api(),
         docs_url=None if em_producao else "/docs",
         redoc_url=None,
         openapi_url=None if em_producao else "/openapi.json",

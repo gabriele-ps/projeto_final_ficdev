@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "seplag-ia"
-version = "0.0.1"
+dynamic = ["version"]
 description = "Assistente Inteligente SEPLAG-MT — projeto final FIC Dev IA (protótipo acadêmico)"
 requires-python = ">=3.12"
 readme = "README.md"
@@ -38,6 +38,9 @@ dev = [
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.dynamic]
+version = {attr = "seplag_ia.__version__"}
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

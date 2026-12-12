@@ -9,9 +9,9 @@ import pytest
 from fastapi import Body
 from fastapi.testclient import TestClient
 
+import seplag_ia
 from seplag_ia.api.erros import BASE_TIPO, MEDIA_TYPE
 from seplag_ia.api.main import PREFIXO_V1, criar_app
-from seplag_ia.api.saude import versao_instalada
 from seplag_ia.core.config import carregar_configuracao
 from seplag_ia.core.erros import Conflito, NaoEncontrado, PermissaoNegada, TransicaoInvalida
 from seplag_ia.core.logs import LOGGER_RAIZ, FormatadorJson
@@ -85,8 +85,7 @@ def _assert_problema(resp, status, tipo):
 def test_health_200_com_versao(cliente):
     resp = cliente.get("/health")
     assert resp.status_code == 200
-    assert resp.json() == {"status": "ok", "versao": versao_instalada(), "ambiente": "teste"}
-    assert versao_instalada() != "desconhecida"
+    assert resp.json() == {"status": "ok", "versao": seplag_ia.__version__, "ambiente": "teste"}
     uuid.UUID(resp.headers["X-Correlation-ID"])
 
 
@@ -94,16 +93,21 @@ def test_health_fora_do_v1(cliente):
     assert cliente.get(PREFIXO_V1 + "/health").status_code == 404
 
 
-def test_versao_desconhecida_sem_pacote(monkeypatch):
-    from importlib.metadata import PackageNotFoundError
-
-    from seplag_ia.api import saude
+def test_versao_correta_sem_pacote_instalado(cliente, monkeypatch):
+    """Regressão B1: na Vercel o pacote pode não ter metadados instalados."""
+    import importlib.metadata
 
     def _falha(_):
-        raise PackageNotFoundError
+        raise importlib.metadata.PackageNotFoundError
 
-    monkeypatch.setattr(saude, "version", _falha)
-    assert saude.versao_instalada() == "desconhecida"
+    monkeypatch.setattr(importlib.metadata, "version", _falha)
+    assert cliente.get("/health").json()["versao"] == seplag_ia.__version__
+
+
+def test_versao_bate_com_metadados_instalados():
+    import importlib.metadata
+
+    assert importlib.metadata.version("seplag-ia") == seplag_ia.__version__
 
 
 def test_correlation_id_propagado(cliente):
