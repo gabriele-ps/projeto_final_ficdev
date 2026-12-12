@@ -107,3 +107,92 @@ def test_dry_run_e_status_nao_aplicam(url_banco, tmp_path):
     }
     assert "dry_a" not in tabelas
     assert _consulta(url_banco, "SELECT count(*) FROM public.schema_migracoes") == [(0,)]
+
+
+def _tabelas_publicas(url: str) -> set[str]:
+    return {r[0] for r in _consulta(url, "SELECT tablename FROM pg_tables WHERE schemaname = 'public'")}
+
+
+def test_falha_no_meio_nao_executa_seguinte_e_main_sai_com_1(url_banco, tmp_path, monkeypatch, capsys):
+    (tmp_path / "V202601010001__nucleo_a.sql").write_text("CREATE TABLE ok_a (id int);")
+    (tmp_path / "V202601010002__nucleo_b.sql").write_text("CREATE TABLE ok_b (id int); SELECT boom();")
+    (tmp_path / "V202601010003__nucleo_c.sql").write_text("CREATE TABLE ok_c (id int);")
+    monkeypatch.setattr(migrate, "carregar_ambiente", lambda: None)
+    monkeypatch.setenv("DATABASE_URL", url_banco)
+    assert migrate.main(["--pasta", str(tmp_path)]) == 1
+    saida = capsys.readouterr().out
+    assert "falha em V202601010002__nucleo_b.sql" in saida
+    assert "concluido" not in saida
+    assert _tabelas_publicas(url_banco) == {"ok_a", "schema_migracoes"}
+
+
+@pytest.mark.parametrize(
+    ("arquivos", "trecho"),
+    [
+        ({"V1__nucleo_x.sql": "SELECT 1;"}, "nome inválido"),
+        (
+            {"V202601010001__nucleo_a.sql": "SELECT 1;", "V202601010001__dados_b.sql": "SELECT 2;"},
+            "duplicada",
+        ),
+        (
+            {
+                "V202601010001__nucleo_a.sql": "CREATE TABLE antes (id int);",
+                "V202601010002__nucleo_b.sql": "",
+            },
+            "vazia",
+        ),
+    ],
+)
+def test_pasta_invalida_nao_aplica_nada(url_banco, tmp_path, monkeypatch, capsys, arquivos, trecho):
+    for nome, sql in arquivos.items():
+        (tmp_path / nome).write_text(sql)
+    monkeypatch.setattr(migrate, "carregar_ambiente", lambda: None)
+    monkeypatch.setenv("DATABASE_URL", url_banco)
+    assert migrate.main(["--pasta", str(tmp_path)]) == 1
+    assert trecho in capsys.readouterr().out
+    assert _tabelas_publicas(url_banco) == set()
+
+
+def test_crlf_depois_de_aplicar_lf_nao_e_divergencia(url_banco, tmp_path):
+    arquivo = tmp_path / "V202601010001__nucleo_a.sql"
+    arquivo.write_bytes(b"CREATE TABLE eol (id int);\nSELECT 1;\n")
+    assert _rodar(url_banco, tmp_path) == 0
+    arquivo.write_bytes(b"CREATE TABLE eol (id int);\r\nSELECT 1;\r\n")
+    assert _rodar(url_banco, tmp_path) == 0
+
+
+def test_duas_execucoes_simultaneas_aplicam_uma_vez(url_banco, tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    (tmp_path / "V202601010001__nucleo_lenta.sql").write_text(
+        "CREATE TABLE lenta (id int); SELECT pg_sleep(1.5);"
+    )
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        resultados = list(pool.map(lambda _: _rodar(url_banco, tmp_path), range(2)))
+    assert resultados == [0, 0]
+    assert _consulta(url_banco, "SELECT count(*) FROM public.schema_migracoes") == [(1,)]
+
+
+def test_dry_run_via_main_nao_altera_tabela_de_controle(url_banco, tmp_path, monkeypatch, capsys):
+    (tmp_path / "V202601010001__nucleo_a.sql").write_text("CREATE TABLE dry_b (id int);")
+    monkeypatch.setattr(migrate, "carregar_ambiente", lambda: None)
+    monkeypatch.setenv("DATABASE_URL", url_banco)
+    assert migrate.main(["--pasta", str(tmp_path), "--dry-run"]) == 0
+    assert "V202601010001__nucleo_a.sql" in capsys.readouterr().out
+    assert "dry_b" not in _tabelas_publicas(url_banco)
+    assert _consulta(url_banco, "SELECT count(*) FROM public.schema_migracoes") == [(0,)]
+    assert migrate.main(["--pasta", str(tmp_path)]) == 0
+    assert _consulta(url_banco, "SELECT count(*) FROM public.schema_migracoes") == [(1,)]
+
+
+def test_aplicada_sem_arquivo_local_e_fora_de_ordem_so_avisam(url_banco, tmp_path, capsys):
+    (tmp_path / "V202601010005__nucleo_e.sql").write_text("CREATE TABLE e5 (id int);")
+    assert _rodar(url_banco, tmp_path) == 0
+    (tmp_path / "V202601010005__nucleo_e.sql").unlink()
+    (tmp_path / "V202601010002__nucleo_b.sql").write_text("CREATE TABLE b2 (id int);")
+    capsys.readouterr()
+    assert _rodar(url_banco, tmp_path) == 0
+    saida = capsys.readouterr().out
+    assert "aplicada sem arquivo local" in saida
+    assert "menor que a última aplicada" in saida
+    assert "b2" in _tabelas_publicas(url_banco)

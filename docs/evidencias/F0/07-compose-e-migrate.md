@@ -62,3 +62,28 @@ $ python scripts/validar_contratos.py           # contratos ok
 ```
 
 Os testes de integração criam um banco descartável (`seplag_mig_<id>`) no servidor de `DATABASE_URL`. Como ele nasce de `template1` (sem as extensões do `init.sql`), eles também provam que a migração `nucleo_extensoes` sozinha cria as 4 extensões, que é o caso do Postgres do CI.
+
+## QA (nucleo-qa): matriz critério -> teste -> resultado
+
+Ambiente do QA: banco do compose do zero (`-p seplag-ia-qa`, porta 5434) e Postgres puro `pgvector/pgvector:pg16` sem `init.sql` (porta 5435), que simula o CI.
+
+| Critério | Teste | Resultado |
+|---|---|---|
+| Compose sobe Postgres 16 saudável | `up -d db` do zero, `ps` -> `Up (healthy)` | ok |
+| 4 extensões em `seplag` e `seplag_test` | `\dx` nos dois bancos (init.sql) | ok |
+| Migração cria as extensões sem `init.sql` (CI) | Postgres puro na 5435, `migrate.py` 2x: 1ª aplica, 2ª `aplicadas_agora: 0`; extensões presentes | ok |
+| Ordem e tabela de controle | `test_ordena_por_versao`, `test_aplica_migracoes_do_repositorio_duas_vezes` | ok |
+| Idempotência | idem (registros e checksums iguais após 2ª execução) | ok |
+| SQL inválido no meio: anteriores ficam, inválida faz rollback, seguinte não roda, exit 1 | `test_falha_para_e_faz_rollback`, `test_falha_no_meio_nao_executa_seguinte_e_main_sai_com_1` | ok |
+| Nome fora do padrão / versão duplicada / arquivo vazio: erro claro, nada aplicado | `test_rejeita_*` (unit), `test_pasta_invalida_nao_aplica_nada` (3 casos, integração) | ok |
+| Checksum alterado após aplicar | `test_checksum_alterado_e_erro` | ok |
+| CRLF vs LF mesmo checksum | `test_checksum_de_arquivo_crlf_e_igual_ao_lf`, `test_crlf_depois_de_aplicar_lf_nao_e_divergencia` | ok |
+| Execuções simultâneas (advisory lock) | `test_duas_execucoes_simultaneas_aplicam_uma_vez` (2 conexões, 1 registro); manual com 2 processos: um aplicou, o outro 0 | ok |
+| `DATABASE_URL` ausente: exit 2 | `test_main_sem_database_url_sai_com_2_e_mensagem` | ok |
+| Senha nunca em claro na saída | `test_main_conexao_recusada_sai_com_2_sem_vazar_senha`; manual com senha errada/porta fechada: 0 ocorrências | ok |
+| `--dry-run` não altera nada | `test_dry_run_e_status_nao_aplicam`, `test_dry_run_via_main_nao_altera_tabela_de_controle` | ok |
+| Avisos (sem arquivo local, fora de ordem) não são erro | `test_aplicada_sem_arquivo_local_e_fora_de_ordem_so_avisam` | ok |
+
+Números: `pytest -q` com `DATABASE_URL` (5434 compose e 5435 CI): 35 passed, 0 skipped. Sem `DATABASE_URL`: 23 passed, 12 skipped. `ruff check`, `ruff format --check`, `verificar_segredos.py --todos` (90 arquivos) e `validar_contratos.py` limpos.
+
+Observação: `migrate.py` carrega `.env` da raiz; por isso o caso "sem `DATABASE_URL`" é testado com `carregar_ambiente` neutralizado.

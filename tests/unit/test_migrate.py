@@ -100,3 +100,52 @@ def test_planejar_pendentes_divergentes_e_ordem(tmp_path):
 def test_migracao_do_repositorio_e_valida():
     nomes = [m.arquivo for m in migrate.listar_migracoes(RAIZ / "db" / "migrations")]
     assert "V202612121200__nucleo_extensoes.sql" in nomes
+
+
+def test_checksum_de_arquivo_crlf_e_igual_ao_lf(tmp_path):
+    lf, crlf = tmp_path / "lf", tmp_path / "crlf"
+    lf.mkdir()
+    crlf.mkdir()
+    (lf / "V202601010001__nucleo_a.sql").write_bytes(b"CREATE TABLE t (id int);\nSELECT 1;\n")
+    (crlf / "V202601010001__nucleo_a.sql").write_bytes(b"CREATE TABLE t (id int);\r\nSELECT 1;\r\n")
+    assert migrate.listar_migracoes(lf)[0].checksum == migrate.listar_migracoes(crlf)[0].checksum
+
+
+def test_checksum_muda_com_conteudo_diferente_mesmo_com_espacos():
+    assert migrate.calcular_checksum("SELECT 1;") != migrate.calcular_checksum("SELECT  1;")
+
+
+def test_main_sem_database_url_sai_com_2_e_mensagem(monkeypatch, capsys):
+    monkeypatch.setattr(migrate, "carregar_ambiente", lambda: None)
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    assert migrate.main([]) == 2
+    assert "DATABASE_URL não definida" in capsys.readouterr().out
+
+
+def test_main_conexao_recusada_sai_com_2_sem_vazar_senha(monkeypatch, capsys):
+    monkeypatch.setattr(migrate, "carregar_ambiente", lambda: None)
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://seplag:SenhaSecreta123@127.0.0.1:1/x")
+    assert migrate.main([]) == 2
+    saida = capsys.readouterr().out
+    assert "SenhaSecreta123" not in saida
+    assert "***" in saida
+
+
+def test_main_erro_de_validacao_sai_com_1(monkeypatch, tmp_path, capsys):
+    class ConexaoFalsa:
+        def close(self) -> None:
+            pass
+
+    monkeypatch.setattr(migrate, "carregar_ambiente", lambda: None)
+    monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@h/d")
+    monkeypatch.setattr(migrate, "conectar", lambda url: ConexaoFalsa())
+    _grava(tmp_path, "nome_ruim.sql")
+    assert migrate.main(["--pasta", str(tmp_path)]) == 1
+    assert "nome inválido" in capsys.readouterr().out
+
+
+def test_planejar_sem_nada_aplicado_tudo_pendente():
+    ms = [migrate.Migracao("202601010001", "V202601010001__nucleo_a.sql", "A", "x")]
+    plano = migrate.planejar(ms, {})
+    assert plano.pendentes == ms
+    assert not (plano.divergentes or plano.sem_arquivo or plano.fora_de_ordem)
