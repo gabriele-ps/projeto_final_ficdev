@@ -150,11 +150,11 @@ flowchart TD
     AT --> F1["Fila de solicitações<br/>SLA por cor · filtros · atribuição"]
     RV --> F1
     F1 --> M1["Mesa de revisão<br/>dicionário · fontes · anexos · minuta editável · diff de versões"]
-    M1 --> DEC{"Decisão<br/>(somente revisor/gestor)"}
-    DEC --> AP["Aprovar"]
+    M1 --> DEC{"Decisão<br/>(minuta:aprovar — revisor/gestor)"}
+    DEC --> AP["Aprovar<br/>(≠ último editor)"]
     DEC --> RP["Reprovar + justificativa"]
     DEC --> CO["Pedir correção"]
-    DEC --> CP["Pedir complementação ao cidadão"]
+    M1 --> CP["Pedir complementação ao cidadão<br/>(minuta:editar — atendente/revisor)"]
 
     GE --> DB1["Dashboard<br/>5 gráficos + 5 tabelas · filtros"]
     AT --> DB1
@@ -183,7 +183,7 @@ sequenceDiagram
     note over U,M: Cadastro
     U->>W: nome, CPF, e-mail, senha, aceite
     W->>W: valida formato e força da senha (feedback imediato)
-    W->>A: POST /auth/cadastro
+    W->>A: POST /v1/auth/cadastro
     A->>A: valida CPF (dígitos), política de senha, rate limit
     A->>DB: existe cpf_hmac ou email_hmac?
     A->>DB: INSERT usuario (dados com pgp_sym_encrypt, senha com scrypt, status=pendente)
@@ -191,14 +191,14 @@ sequenceDiagram
     A->>DB: INSERT otp (hmac do código, expira em 10 min)
     A->>M: e-mail com código
     U->>W: digita o código
-    W->>A: POST /auth/confirmar-email
+    W->>A: POST /v1/auth/confirmar-email
     A->>DB: confere hmac, tentativas e validade → status=ativo
     end
 
     rect rgb(240,255,240)
     note over U,M: Login com 2FA
     U->>W: CPF/e-mail + senha
-    W->>A: POST /auth/login
+    W->>A: POST /v1/auth/login
     A->>DB: busca por hmac, verifica scrypt (tempo constante), checa bloqueio
     alt senha inválida
         A->>DB: falhas++ (bloqueio progressivo)
@@ -208,7 +208,7 @@ sequenceDiagram
         A->>M: código por e-mail
         A-->>W: 200 {desafio_id}
         U->>W: código
-        W->>A: POST /auth/2fa
+        W->>A: POST /v1/auth/2fa
         A->>DB: valida OTP (uso único)
         A->>DB: cria sessão (refresh hash)
         A-->>W: access JWT (15 min) + refresh (7 dias)
@@ -236,7 +236,7 @@ stateDiagram-v2
     aguardando_revisao --> reprovada: revisor reprova + justificativa
     aguardando_revisao --> em_correcao: revisor pede correção
     aguardando_revisao --> aguardando_complementacao: revisor pede dados ao cidadão
-    reprovada --> em_correcao
+    reprovada --> em_correcao: automático, na mesma transação
     em_correcao --> em_processamento: regerar com IA
     em_correcao --> aguardando_revisao: edição manual concluída
     aprovada --> respondida: sistema publica versão aprovada + e-mail
@@ -308,11 +308,11 @@ sequenceDiagram
 
     U->>W: pergunta (texto ou 🎤) + tags selecionadas
     opt áudio
-        W->>A: POST /audio/transcrever
+        W->>A: POST /v1/audio/transcricao
         A->>O: gpt-4o-mini-transcribe
         A-->>W: texto (usuário confirma/edita)
     end
-    W->>A: POST /conversas/{id}/mensagens {texto, tags}
+    W->>A: POST /v1/conversas/{conversa_id}/mensagens {texto, tags}
     A->>G: moderação + detector de injeção + mascarar PII
     alt bloqueado
         G-->>W: resposta segura padrão + registro
@@ -405,22 +405,24 @@ sequenceDiagram
     participant M as SMTP
 
     RV->>W: abre item da fila (SLA)
-    W->>A: GET /revisao/{protocolo}
+    W->>A: GET /v1/revisao/{protocolo}
     A-->>W: dicionário vN, fontes, anexos, alertas, diff
     RV->>W: edita a minuta (opcional)
-    W->>A: PUT /minutas/{id} → cria versão N+1
-    RV->>W: Aprovar / Reprovar / Corrigir / Complementar
-    W->>A: POST /revisao/{protocolo}/decisao {decisao, justificativa, versao}
-    A->>D: valida permissão, segregação (≠ último editor), versão atual, transição
-    D->>DB: grava revisao + historico_situacao + audit.evento (hash)
-    alt aprovada
-        D->>DB: publica campos públicos da versão aprovada → respondida
-        D->>M: e-mail "sua resposta está disponível"
-    else reprovada/correção
-        D->>DB: em_correcao → reprocessa ou edição manual
-    else complementação
-        D->>DB: aguardando_complementacao + prazo
-        D->>M: e-mail ao solicitante
+    W->>A: POST /v1/revisao/{protocolo}/versoes → cria versão N+1
+    alt Aprovar / Reprovar / Corrigir (minuta:aprovar)
+        W->>A: POST /v1/revisao/{protocolo}/decisao {decisao, justificativa, versao}
+        A->>D: valida permissão, versão atual, segregação (só em aprovar: ≠ último editor), transição
+        D->>DB: grava revisao + historico_situacao + audit.evento (hash)
+        alt aprovar (uma transação)
+            D->>DB: aprovada → publica campos públicos da versão aprovada → respondida
+            D->>DB: e-mail "sua resposta está disponível" na outbox (app.notificacao)
+        else reprovar / corrigir
+            D->>DB: (reprovada →) em_correcao → regerar (POST .../reprocessamento) ou editar
+        end
+    else Complementar (minuta:editar)
+        W->>A: POST /v1/revisao/{protocolo}/complementacao {pendencias, versao}
+        D->>DB: aguardando_complementacao + prazo (America/Cuiaba)
+        D->>M: e-mail ao solicitante (via outbox)
     end
 ```
 
@@ -522,11 +524,12 @@ flowchart LR
         E4["Resposta aprovada"]
         E5["Relatório pronto p/ revisão"]
     end
-    subgraph CR["Vercel Cron diário 08:00 BRT → POST /internal/jobs/diario (CRON_SECRET)"]
+    subgraph CR["Rotina diária /internal/jobs/diario (Bearer CRON_SECRET)<br/>GET: Vercel Cron 0 11 * * * UTC = 07:00 Cuiabá · POST: disparo manual"]
         J1["Minutas D-2 e vencidas → revisor (+gestor)"]
         J2["Complementação D-2 → solicitante"]
         J3["Decurso de prazo → cancelada_por_decurso"]
         J4["Reprocessar erro_processamento (backoff)"]
+        J8["Retomar paradas: recebida, em_processamento, aprovada"]
         J5["Refresh das views gold"]
         J6["Retenção LGPD (anonimizar vencidos)"]
         J7["Reenviar e-mails com falha"]
