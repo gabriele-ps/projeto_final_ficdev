@@ -1,0 +1,7 @@
+# Arquivos que não vão para o build da Vercel (só a API precisa de src/, api/ e pyproject).
+data/
+docs/
+tests/
+web/
+.claude/
+.venv/
