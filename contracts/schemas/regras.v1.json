@@ -134,7 +134,15 @@
       ],
       "properties": {
         "lai_resposta_pedido": {
-          "$ref": "#/$defs/prazo_legal"
+          "$ref": "#/$defs/prazo_legal",
+          "properties": {
+            "regra": {
+              "const": "RN04"
+            },
+            "norma": {
+              "const": "Lei 12.527/2011 (Lei de Acesso à Informação)"
+            }
+          }
         }
       }
     }

@@ -21,7 +21,7 @@ Nenhum canal, campo, anexo ou prazo legal entra sem documento do acervo que o su
 
 ## `regras.json`
 
-Parâmetros configuráveis das regras de negócio (`docs/01-requisitos-e-regras.md` §7 e §10). Schema: [`contracts/schemas/regras.v1.json`](../../contracts/schemas/regras.v1.json).
+Parâmetros configuráveis das regras de negócio (`docs/01-requisitos-e-regras.md` §7 e §10, e RF21 no §4 para o D-2 da complementação). Schema: [`contracts/schemas/regras.v1.json`](../../contracts/schemas/regras.v1.json).
 
 - **`parametros`**: cada um traz a regra (RN), o valor, a unidade e a `referencia` (onde o projeto o define; não é fonte oficial). Hoje todos têm `parametro_interno_simulacao: true`. Com `false`, `fonte` é obrigatória.
 - **`prazos_legais`**: prazo de norma citado nos requisitos. O da Lei de Acesso à Informação está com `verificacao: "pendente"`: o texto da lei ainda não foi conferido no acervo (#14). Enquanto estiver assim, **não use em cálculo nem mostre ao usuário como informação oficial**.

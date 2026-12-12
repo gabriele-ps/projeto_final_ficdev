@@ -15,7 +15,7 @@
       "valor": 2,
       "unidade": "dias_corridos",
       "descricao": "Antecedência do aviso ao solicitante antes de vencer o prazo de complementação.",
-      "referencia": "docs/02-arquitetura-e-fluxogramas.md §14",
+      "referencia": "docs/01-requisitos-e-regras.md §4 (RF21); complemento: docs/02-arquitetura-e-fluxogramas.md §14",
       "parametro_interno_simulacao": true,
       "fonte": null
     },

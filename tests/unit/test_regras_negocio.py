@@ -18,6 +18,31 @@ RAIZ = Path(__file__).resolve().parents[2]
 DOMINIO = RAIZ / "config" / "dominio"
 ESQUEMAS = RAIZ / "contracts" / "schemas"
 FONTE = {"documento_id": "GERAL-DOC-001", "trecho": "trecho fictício de teste"}
+JANELA = "$.parametros.duplicidade_janela_dias"
+DESCRICAO = "$.parametros.descricao_minima_caracteres"
+SIMILARIDADE = "$.parametros.duplicidade_similaridade_minima"
+RETOMADA = "$.parametros.retomada_solicitacao_parada_minutos"
+LAI = "$.prazos_legais.lai_resposta_pedido"
+
+
+def _conferir_trecho(trecho: str, texto: str, origem: str) -> None:
+    assert trecho in texto, (
+        f"{origem} não contém mais {trecho!r}: o valor ou a redação mudou. "
+        "Confira config/dominio/regras.json e este teste."
+    )
+
+
+def _ler_numero(padrao: str, texto: str, origem: str) -> int:
+    achado = re.search(padrao, texto)
+    assert achado, f"{origem}: padrão {padrao!r} não encontrado, a redação mudou. Atualize este teste."
+    return int(achado[1])
+
+
+def _conferir_rejeicao(
+    esquema: jsonschema.Draft202012Validator, regras: dict, caminho: str, palavra_chave: str
+) -> None:
+    """O único motivo da recusa é o esperado: caminho do erro e palavra-chave do schema."""
+    assert {(e.json_path, e.validator) for e in esquema.iter_errors(regras)} == {(caminho, palavra_chave)}
 
 
 @pytest.fixture
@@ -39,9 +64,12 @@ def esquema() -> jsonschema.Draft202012Validator:
 
 @pytest.fixture(scope="module")
 def requisitos() -> dict[str, str]:
-    """Texto de cada RN da tabela de docs/01 §7."""
+    """Texto da RF21 (docs/01 §4) e de cada RN usada aqui (docs/01 §7)."""
     texto = (RAIZ / "docs" / "01-requisitos-e-regras.md").read_text(encoding="utf-8")
-    return dict(re.findall(r"^\| (RN\d{2}) \| (.+) \|$", texto, re.M))
+    linhas = dict(re.findall(r"^\| (RF21|RN\d{2}) \| (.+) \|$", texto, re.M))
+    faltando = {"RF21", "RN02", "RN04", "RN05"} - linhas.keys()
+    assert not faltando, f"docs/01: linhas {sorted(faltando)} não encontradas nas tabelas de requisitos"
+    return linhas
 
 
 @pytest.fixture
@@ -61,14 +89,18 @@ def test_regras_validas(regras: dict, esquema: jsonschema.Draft202012Validator) 
 def test_valores_iguais_aos_requisitos(regras: dict, requisitos: dict[str, str]) -> None:
     valor = {nome: p["valor"] for nome, p in regras["parametros"].items()}
     lai = regras["prazos_legais"]["lai_resposta_pedido"]
-    assert f"descrição ≥ {valor['descricao_minima_caracteres']} caracteres" in requisitos["RN02"]
-    assert f"Alertas em D-{valor['alerta_sla_revisao_antecedencia_dias']}" in requisitos["RN04"]
     similaridade = f"{valor['duplicidade_similaridade_minima']:.2f}".replace(".", ",")
-    assert f"≥ {similaridade} em {valor['duplicidade_janela_dias']} dias" in requisitos["RN05"]
-    assert (
-        f"Lei 12.527/2011, {lai['dispositivo']}: {lai['prazo_dias']} dias, "
-        f"prorrogáveis por mais {lai['prorrogacao_dias']}" in requisitos["RN04"]
-    )
+    for regra, trecho in [
+        ("RN02", f"descrição ≥ {valor['descricao_minima_caracteres']} caracteres"),
+        ("RN04", f"Alertas em D-{valor['alerta_sla_revisao_antecedencia_dias']} "),
+        ("RN05", f"≥ {similaridade} em {valor['duplicidade_janela_dias']} dias"),
+        (
+            "RN04",
+            f"Lei 12.527/2011, {lai['dispositivo']}: {lai['prazo_dias']} dias, "
+            f"prorrogáveis por mais {lai['prorrogacao_dias']})",
+        ),
+    ]:
+        _conferir_trecho(trecho, requisitos[regra], f"docs/01 §7 ({regra})")
 
 
 def test_valores_iguais_ao_openapi(regras: dict) -> None:
@@ -77,17 +109,23 @@ def test_valores_iguais_ao_openapi(regras: dict) -> None:
     ]["schemas"]
     parametros = regras["parametros"]
     descricao = esquemas["SolicitacaoEntrada"]["properties"]["descricao"]
-    assert parametros["descricao_minima_caracteres"]["valor"] == descricao["minLength"]
+    assert parametros["descricao_minima_caracteres"]["valor"] == descricao["minLength"], (
+        "descricao_minima_caracteres difere do minLength de SolicitacaoEntrada.descricao no OpenAPI"
+    )
     minutos = parametros["retomada_solicitacao_parada_minutos"]["valor"]
-    assert f"(config, padrão {minutos})" in esquemas["TarefaJob"]["description"]
+    _conferir_trecho(
+        f"(config, padrão {minutos})",
+        esquemas["TarefaJob"]["description"],
+        "contracts/openapi.yaml (TarefaJob)",
+    )
 
 
 def test_prazos_simulados_dos_servicos_seguem_o_padrao_dos_requisitos(
     servicos: list[dict], requisitos: dict[str, str]
 ) -> None:
     """Os prazos existem só em servicos.json; sem fonte, valem os padrões da RN02 e da RN04."""
-    complementacao = int(re.search(r"padrão (\d+)", requisitos["RN02"])[1])
-    sla = int(re.search(r"até (\d+) dias úteis", requisitos["RN04"])[1])
+    complementacao = _ler_numero(r"padrão (\d+)", requisitos["RN02"], "docs/01 §7 (RN02)")
+    sla = _ler_numero(r"até (\d+) dias úteis", requisitos["RN04"], "docs/01 §7 (RN04)")
     for s in servicos:
         if s["prazo_interno_simulacao"]:
             prazos = (s["prazo_complementacao_dias"], s["sla_revisao_dias_uteis"])
@@ -145,27 +183,41 @@ def _lai_pendente_com_fonte(r: dict) -> None:
     r["prazos_legais"]["lai_resposta_pedido"]["fonte"] = FONTE
 
 
+def _lai_com_outra_regra(r: dict) -> None:
+    r["prazos_legais"]["lai_resposta_pedido"]["regra"] = "RN01"
+
+
+def _lai_com_outra_norma(r: dict) -> None:
+    r["prazos_legais"]["lai_resposta_pedido"]["norma"] = "outra"
+
+
 @pytest.mark.parametrize(
-    "estragar",
+    ("estragar", "caminho", "palavra_chave"),
     [
-        _repetir_prazo_do_servico,
-        _desligar_aprovacao_humana,
-        _remover_parametro,
-        _oficial_sem_fonte,
-        _simulacao_com_fonte,
-        _sem_marcacao,
-        _similaridade_acima_de_um,
-        _unidade_trocada,
-        _regra_trocada,
-        _lai_verificada_sem_fonte,
-        _lai_pendente_com_fonte,
+        (_repetir_prazo_do_servico, "$.parametros", "additionalProperties"),
+        (_desligar_aprovacao_humana, "$.parametros", "additionalProperties"),
+        (_remover_parametro, "$.parametros", "required"),
+        (_oficial_sem_fonte, f"{JANELA}.fonte", "type"),
+        (_simulacao_com_fonte, f"{JANELA}.fonte", "type"),
+        (_sem_marcacao, JANELA, "required"),
+        (_similaridade_acima_de_um, f"{SIMILARIDADE}.valor", "maximum"),
+        (_unidade_trocada, "$.parametros.alerta_sla_revisao_antecedencia_dias.unidade", "const"),
+        (_regra_trocada, f"{JANELA}.regra", "const"),
+        (_lai_verificada_sem_fonte, f"{LAI}.fonte", "type"),
+        (_lai_pendente_com_fonte, f"{LAI}.fonte", "type"),
+        (_lai_com_outra_regra, f"{LAI}.regra", "const"),
+        (_lai_com_outra_norma, f"{LAI}.norma", "const"),
     ],
 )
 def test_schema_rejeita(
-    regras: dict, esquema: jsonschema.Draft202012Validator, estragar: Callable[[dict], None]
+    regras: dict,
+    esquema: jsonschema.Draft202012Validator,
+    estragar: Callable[[dict], None],
+    caminho: str,
+    palavra_chave: str,
 ) -> None:
     estragar(regras)
-    assert not esquema.is_valid(regras)
+    _conferir_rejeicao(esquema, regras, caminho, palavra_chave)
 
 
 def test_schema_aceita_itens_com_fonte(regras: dict, esquema: jsonschema.Draft202012Validator) -> None:
@@ -193,11 +245,16 @@ def test_script_acusa_regras_ruins(
     assert "duplicidade_janela_dias.fonte" in capsys.readouterr().out
 
 
-def test_alerta_de_complementacao_igual_ao_fluxo_de_notificacoes(regras: dict) -> None:
-    """docs/02 §14 (J2: "Complementação D-2") é a referência do alerta ao solicitante."""
-    texto = (RAIZ / "docs" / "02-arquitetura-e-fluxogramas.md").read_text(encoding="utf-8")
-    dias = int(re.search(r"Complementação D-(\d+)", texto)[1])
-    assert regras["parametros"]["alerta_complementacao_antecedencia_dias"]["valor"] == dias
+def test_alerta_de_complementacao_igual_a_rf21(regras: dict, requisitos: dict[str, str]) -> None:
+    """A RF21 define o D-2; docs/02 §14 (J2) só o repete no fluxo do job diário."""
+    valor = regras["parametros"]["alerta_complementacao_antecedencia_dias"]["valor"]
+    fluxo = (RAIZ / "docs" / "02-arquitetura-e-fluxogramas.md").read_text(encoding="utf-8")
+    for padrao, texto, origem in [
+        (r"prazo de complementação em D-(\d+)", requisitos["RF21"], "docs/01 §4 (RF21)"),
+        (r"Complementação D-(\d+)", fluxo, "docs/02 §14"),
+    ]:
+        dias = _ler_numero(padrao, texto, origem)
+        assert valor == dias, f"regras.json usa D-{valor} e {origem} diz D-{dias}"
 
 
 def _alterar(chave: str, campo: str, valor: object) -> Callable[[dict], None]:
@@ -208,49 +265,114 @@ def _alterar(chave: str, campo: str, valor: object) -> Callable[[dict], None]:
 
 
 @pytest.mark.parametrize(
-    "estragar",
+    ("estragar", "caminho", "palavra_chave"),
     [
-        pytest.param(_alterar("duplicidade_janela_dias", "valor", "30"), id="valor_texto"),
-        pytest.param(_alterar("duplicidade_janela_dias", "valor", True), id="valor_booleano"),
-        pytest.param(_alterar("duplicidade_janela_dias", "valor", 30.5), id="inteiro_fracionado"),
-        pytest.param(_alterar("duplicidade_janela_dias", "valor", 0), id="janela_zero"),
-        pytest.param(_alterar("duplicidade_janela_dias", "valor", 366), id="janela_acima_do_limite"),
-        pytest.param(_alterar("descricao_minima_caracteres", "valor", 0), id="descricao_zero"),
-        pytest.param(_alterar("descricao_minima_caracteres", "valor", 5001), id="descricao_acima_da_api"),
-        pytest.param(_alterar("duplicidade_similaridade_minima", "valor", 0), id="similaridade_zero"),
         pytest.param(
-            _alterar("retomada_solicitacao_parada_minutos", "valor", 1441), id="retomada_acima_de_um_dia"
+            _alterar("duplicidade_janela_dias", "valor", "30"), f"{JANELA}.valor", "type", id="valor_texto"
         ),
         pytest.param(
-            _alterar("retomada_solicitacao_parada_minutos", "regra", "RN01"), id="retomada_com_regra"
+            _alterar("duplicidade_janela_dias", "valor", True), f"{JANELA}.valor", "type", id="valor_booleano"
         ),
-        pytest.param(_alterar("duplicidade_janela_dias", "extra", 1), id="chave_desconhecida_no_parametro"),
-        pytest.param(_alterar("duplicidade_janela_dias", "descricao", "  "), id="descricao_em_branco"),
+        pytest.param(
+            _alterar("duplicidade_janela_dias", "valor", 30.5),
+            f"{JANELA}.valor",
+            "type",
+            id="inteiro_fracionado",
+        ),
+        pytest.param(
+            _alterar("duplicidade_janela_dias", "valor", 0), f"{JANELA}.valor", "minimum", id="janela_zero"
+        ),
+        pytest.param(
+            _alterar("duplicidade_janela_dias", "valor", 366),
+            f"{JANELA}.valor",
+            "maximum",
+            id="janela_acima_do_limite",
+        ),
+        pytest.param(
+            _alterar("descricao_minima_caracteres", "valor", 0),
+            f"{DESCRICAO}.valor",
+            "minimum",
+            id="descricao_zero",
+        ),
+        pytest.param(
+            _alterar("descricao_minima_caracteres", "valor", 5001),
+            f"{DESCRICAO}.valor",
+            "maximum",
+            id="descricao_acima_da_api",
+        ),
+        pytest.param(
+            _alterar("duplicidade_similaridade_minima", "valor", 0),
+            f"{SIMILARIDADE}.valor",
+            "exclusiveMinimum",
+            id="similaridade_zero",
+        ),
+        pytest.param(
+            _alterar("retomada_solicitacao_parada_minutos", "valor", 1441),
+            f"{RETOMADA}.valor",
+            "maximum",
+            id="retomada_acima_de_um_dia",
+        ),
+        pytest.param(
+            _alterar("retomada_solicitacao_parada_minutos", "regra", "RN01"),
+            f"{RETOMADA}.regra",
+            "const",
+            id="retomada_com_regra",
+        ),
+        pytest.param(
+            _alterar("duplicidade_janela_dias", "extra", 1),
+            JANELA,
+            "additionalProperties",
+            id="chave_desconhecida_no_parametro",
+        ),
+        pytest.param(
+            _alterar("duplicidade_janela_dias", "descricao", "  "),
+            f"{JANELA}.descricao",
+            "pattern",
+            id="descricao_em_branco",
+        ),
         pytest.param(
             lambda r: r["parametros"]["duplicidade_janela_dias"].update(
                 parametro_interno_simulacao=False, fonte={**FONTE, "documento_id": "X"}
             ),
+            f"{JANELA}.fonte",
+            "oneOf",
             id="fonte_com_documento_invalido",
         ),
         pytest.param(
             lambda r: r["prazos_legais"]["lai_resposta_pedido"].update(
                 verificacao="verificada", fonte={"documento_id": "GERAL-DOC-001", "trecho": " "}
             ),
+            f"{LAI}.fonte",
+            "oneOf",
             id="fonte_com_trecho_em_branco",
         ),
         pytest.param(
-            lambda r: r["prazos_legais"]["lai_resposta_pedido"].update(prazo_dias=0), id="lai_prazo_zero"
+            lambda r: r["prazos_legais"]["lai_resposta_pedido"].update(prazo_dias=0),
+            f"{LAI}.prazo_dias",
+            "minimum",
+            id="lai_prazo_zero",
         ),
-        pytest.param(lambda r: r["prazos_legais"].update(outra_lei={}), id="prazo_legal_desconhecido"),
-        pytest.param(lambda r: r.update(schema_version="2.0"), id="versao_desconhecida"),
-        pytest.param(lambda r: r.pop("prazos_legais"), id="sem_prazos_legais"),
+        pytest.param(
+            lambda r: r["prazos_legais"].update(outra_lei={}),
+            "$.prazos_legais",
+            "additionalProperties",
+            id="prazo_legal_desconhecido",
+        ),
+        pytest.param(
+            lambda r: r.update(schema_version="2.0"), "$.schema_version", "const", id="versao_desconhecida"
+        ),
+        pytest.param(lambda r: r.pop("prazos_legais"), "$", "required", id="sem_prazos_legais"),
     ],
 )
 def test_schema_rejeita_valores_invalidos(
-    regras: dict, esquema: jsonschema.Draft202012Validator, estragar: Callable[[dict], None]
+    regras: dict,
+    esquema: jsonschema.Draft202012Validator,
+    estragar: Callable[[dict], None],
+    caminho: str,
+    palavra_chave: str,
 ) -> None:
     estragar(regras)
-    assert not esquema.is_valid(regras)
+    _conferir_rejeicao(esquema, regras, caminho, palavra_chave)
 
 
 @pytest.mark.parametrize(
