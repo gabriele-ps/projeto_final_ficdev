@@ -11,10 +11,13 @@ Validação (RequestValidationError):
     * JSON malformado → 400 ``requisicao-invalida``.
     * Erros só em query, path ou cabeçalho → 400 ``requisicao-invalida`` com ``erros``.
     * Algum erro no corpo → 422 ``validacao`` com ``erros``.
-    * ``erros[].mensagem`` vem de :data:`MENSAGENS_VALIDACAO` (português simples). Para
-      ``value_error`` de validadores próprios usa-se a mensagem do validador, que **nunca**
-      deve interpolar o valor recebido; por defesa, se o valor aparecer nela, ou se ela
-      tiver dado pessoal, a mensagem vira "Valor inválido.".
+    * ``erros[].mensagem`` vem de :data:`MENSAGENS_VALIDACAO` (português simples).
+    * ``value_error`` segue uma **lista de permissão**: só a mensagem de
+      :class:`~seplag_ia.core.erros.ErroValidacaoPublica` (mensagem fixa, sem interpolar o
+      valor) é repassada. Qualquer outra ``ValueError``/``AssertionError`` de validador,
+      inclusive de ``model_validator``, vira "Valor inválido.", porque a mensagem pode
+      conter o valor (até normalizado, ex.: ``valor.upper()``). Por defesa extra, uma
+      mensagem pública que contenha CPF, e-mail ou telefone também vira "Valor inválido.".
 """
 
 from __future__ import annotations
@@ -29,7 +32,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from seplag_ia.core.correlacao import CABECALHO, correlation_id_atual, gerar
-from seplag_ia.core.erros import ErroDominio
+from seplag_ia.core.erros import ErroDominio, ErroValidacaoPublica
 from seplag_ia.core.privacidade import mascarar
 
 MEDIA_TYPE = "application/problem+json"
@@ -136,11 +139,12 @@ def _mensagem_validacao(erro: dict[str, Any]) -> str:
     """Traduz um erro do Pydantic sem nunca ecoar o valor recebido."""
     tipo = erro.get("type", "")
     ctx = erro.get("ctx") or {}
-    if tipo == "value_error":
-        mensagem = str(ctx.get("error", "")).strip()
-        entrada = erro.get("input")
-        valor = str(entrada) if entrada is not None else ""
-        if not mensagem or (valor and valor in mensagem) or mascarar(mensagem) != mensagem:
+    if tipo in ("value_error", "assertion_error"):
+        causa = ctx.get("error")
+        if not isinstance(causa, ErroValidacaoPublica):
+            return MENSAGEM_PADRAO
+        mensagem = causa.mensagem.strip()
+        if not mensagem or mascarar(mensagem) != mensagem:
             return MENSAGEM_PADRAO
         return mensagem
     modelo = MENSAGENS_VALIDACAO.get(tipo)

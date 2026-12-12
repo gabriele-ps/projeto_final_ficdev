@@ -59,3 +59,18 @@ class PermissaoNegada(ErroDominio):
     status = 403
     tipo = "sem-permissao"
     titulo = "Sem permissão"
+
+
+class ErroValidacaoPublica(ValueError):
+    """Erro de validação cuja mensagem pode ser mostrada ao usuário.
+
+    Única ``ValueError`` cuja mensagem a API repassa em ``erros[].mensagem``; qualquer
+    outra vira "Valor inválido.". Regra: a mensagem é **fixa**, em linguagem simples, e
+    **nunca** interpola o valor recebido (nada de f-string com o valor)::
+
+        raise ErroValidacaoPublica("O código deve começar com SEP.")
+    """
+
+    def __init__(self, mensagem: str) -> None:
+        super().__init__(mensagem)
+        self.mensagem = mensagem

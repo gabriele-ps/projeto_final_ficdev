@@ -6,14 +6,15 @@ import json
 import logging
 
 import pytest
-from fastapi import Body, Query
+from fastapi import BackgroundTasks, Body, Query
 from fastapi.testclient import TestClient
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, field_validator, model_validator
 
 from seplag_ia.api.erros import BASE_TIPO, MENSAGEM_PADRAO, _mensagem_validacao
 from seplag_ia.api.main import PREFIXO_V1, criar_app
 from seplag_ia.api.middleware import CorrelacaoMiddleware
 from seplag_ia.core.config import carregar_configuracao
+from seplag_ia.core.erros import ErroValidacaoPublica
 from seplag_ia.core.logs import LOGGER_RAIZ, FormatadorJson
 
 CPF_FICTICIO = "123.456.789-09"
@@ -26,7 +27,7 @@ class Pedido(BaseModel):
     @classmethod
     def _valida(cls, valor: str) -> str:
         if not valor.startswith("SEP"):
-            raise ValueError("O código deve começar com SEP.")
+            raise ErroValidacaoPublica("O código deve começar com SEP.")
         return valor
 
 
@@ -37,6 +38,24 @@ class PedidoQueEcoa(BaseModel):
     @classmethod
     def _valida(cls, valor: str) -> str:
         raise ValueError(f"código {valor} não existe")  # proibido: interpola o valor
+
+
+class PessoaNormalizada(BaseModel):
+    nome: str
+
+    @field_validator("nome")
+    @classmethod
+    def _valida(cls, valor: str) -> str:
+        raise ValueError(f"nome {valor.upper()} não confere")  # valor normalizado
+
+
+class PessoaModelo(BaseModel):
+    nome: str
+    apelido: str
+
+    @model_validator(mode="after")
+    def _valida(self):
+        raise ValueError(f"{self.nome} e {self.apelido} não combinam")
 
 
 @pytest.fixture
@@ -62,6 +81,22 @@ def cliente():
     @app.post(PREFIXO_V1 + "/_teste/pedido-ecoa")
     def _pedido_ecoa(pedido: PedidoQueEcoa):
         return {}
+
+    @app.post(PREFIXO_V1 + "/_teste/pessoa-normalizada")
+    def _pessoa_normalizada(pessoa: PessoaNormalizada):
+        return {}
+
+    @app.post(PREFIXO_V1 + "/_teste/pessoa-modelo")
+    def _pessoa_modelo(pessoa: PessoaModelo):
+        return {}
+
+    def _tarefa_que_falha():
+        raise RuntimeError(f"falha com {CPF_FICTICIO}")
+
+    @app.get(PREFIXO_V1 + "/_teste/background")
+    def _background(tarefas: BackgroundTasks):
+        tarefas.add_task(_tarefa_que_falha)
+        return {"ok": True}
 
     return TestClient(app, raise_server_exceptions=False)
 
@@ -105,13 +140,13 @@ def test_campo_obrigatorio_e_texto_longo(cliente):
     assert mensagens == {"nome": "Use no máximo 5 caractere(s).", "nota": "Campo obrigatório."}
 
 
-def test_value_error_usa_mensagem_do_validador(cliente):
+def test_value_error_publico_usa_mensagem_do_validador(cliente):
     resp = cliente.post(PREFIXO_V1 + "/_teste/pedido", json={"codigo": "XYZ-1"})
     assert resp.status_code == 422
     assert resp.json()["erros"] == [{"campo": "codigo", "mensagem": "O código deve começar com SEP."}]
 
 
-def test_value_error_que_interpola_valor_nao_ecoa(cliente):
+def test_value_error_comum_nao_e_repassado(cliente):
     resp = cliente.post(PREFIXO_V1 + "/_teste/pedido-ecoa", json={"codigo": CPF_FICTICIO})
     assert resp.json()["erros"] == [{"campo": "codigo", "mensagem": MENSAGEM_PADRAO}]
     assert CPF_FICTICIO not in resp.text
@@ -129,15 +164,35 @@ def test_value_error_que_interpola_valor_nao_ecoa(cliente):
         ({"type": "json_invalid"}, "O corpo não é um JSON válido."),
         ({"type": "url_parsing"}, MENSAGEM_PADRAO),
         ({"type": "greater_than"}, MENSAGEM_PADRAO),  # ctx ausente
-        ({"type": "value_error", "ctx": {"error": ValueError("")}}, MENSAGEM_PADRAO),
+        ({"type": "value_error", "ctx": {"error": ValueError("mensagem comum")}}, MENSAGEM_PADRAO),
+        ({"type": "value_error", "ctx": {"error": ErroValidacaoPublica("")}}, MENSAGEM_PADRAO),
+        ({"type": "value_error", "ctx": {"error": ErroValidacaoPublica("escreva a@b.com")}}, MENSAGEM_PADRAO),
         (
-            {"type": "value_error", "ctx": {"error": ValueError("escreva a@b.com")}, "input": "x"},
-            MENSAGEM_PADRAO,
+            {"type": "value_error", "ctx": {"error": ErroValidacaoPublica("Use SEP.")}, "input": "S"},
+            "Use SEP.",
         ),
+        ({"type": "assertion_error", "ctx": {"error": AssertionError("x")}}, MENSAGEM_PADRAO),
+        ({"type": "value_error"}, MENSAGEM_PADRAO),
     ],
 )
 def test_mensagens_por_tipo(erro, esperado):
     assert _mensagem_validacao(erro) == esperado
+
+
+def test_value_error_com_valor_normalizado_nao_vaza(cliente):
+    resp = cliente.post(PREFIXO_V1 + "/_teste/pessoa-normalizada", json={"nome": "Maria Fictícia"})
+    assert resp.status_code == 422
+    assert resp.json()["erros"] == [{"campo": "nome", "mensagem": MENSAGEM_PADRAO}]
+    assert "MARIA" not in resp.text.upper()
+
+
+def test_model_validator_nao_vaza(cliente):
+    resp = cliente.post(
+        PREFIXO_V1 + "/_teste/pessoa-modelo", json={"nome": "Maria Fictícia", "apelido": "Mari"}
+    )
+    assert resp.status_code == 422
+    assert [e["mensagem"] for e in resp.json()["erros"]] == [MENSAGEM_PADRAO]
+    assert "Maria" not in resp.text
 
 
 # ------------------------------------------------------------ item 6: cabeçalhos de segurança
@@ -212,3 +267,56 @@ def test_lifespan_do_app_real():
     app = criar_app(carregar_configuracao({"AMBIENTE": "teste"}))
     with TestClient(app) as cli:  # o context manager dispara o lifespan
         assert cli.get("/health").status_code == 200
+
+
+def test_background_task_que_falha_nao_envia_nada_apos_o_fim(cliente, caplog, capsys):
+    """Regressão: exceção depois da resposta concluída não gera body extra nem vaza PII."""
+    buffer = io.StringIO()
+    handler = logging.StreamHandler(buffer)
+    handler.setFormatter(FormatadorJson())
+    logger = logging.getLogger(LOGGER_RAIZ)
+    logger.addHandler(handler)
+    caplog.set_level(logging.DEBUG)
+    try:
+        resp = cliente.get(PREFIXO_V1 + "/_teste/background")
+    finally:
+        logger.removeHandler(handler)
+    assert resp.status_code == 200
+    assert resp.json() == {"ok": True}
+    registros = [json.loads(linha) for linha in buffer.getvalue().splitlines()]
+    erro = next(r for r in registros if r["mensagem"] == "excecao_nao_tratada")
+    assert erro["excecao"] == "RuntimeError"
+    saida = capsys.readouterr()
+    for texto in (buffer.getvalue(), caplog.text, saida.out, saida.err, resp.text):
+        assert CPF_FICTICIO not in texto
+        assert "12345678909" not in texto
+
+
+def test_middleware_nao_envia_body_apos_o_fim():
+    async def app_falha_apos_fim(scope, receive, send):
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        await send({"type": "http.response.body", "body": b"ok", "more_body": False})
+        raise RuntimeError(f"falha com {CPF_FICTICIO}")
+
+    enviados = _rodar(app_falha_apos_fim, _scope_http())
+    assert [m["type"] for m in enviados] == ["http.response.start", "http.response.body"]
+    assert enviados[-1]["body"] == b"ok"
+
+
+def test_middleware_ignora_falha_ao_encerrar_corpo():
+    async def app_quebra(scope, receive, send):
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        raise RuntimeError("x")
+
+    chamadas = []
+
+    async def receive():
+        return {"type": "http.request"}
+
+    async def send(message):
+        chamadas.append(message["type"])
+        if message["type"] == "http.response.body":
+            raise OSError("conexão fechada")
+
+    asyncio.run(CorrelacaoMiddleware(app_quebra)(_scope_http(), receive, send))
+    assert chamadas == ["http.response.start", "http.response.body"]

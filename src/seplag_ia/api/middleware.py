@@ -1,5 +1,12 @@
 """Middleware ASGI de correlation_id, log de acesso e erro 500 genérico (RNF-QUA-05).
 
+Exceção depois que a resposta começou (streaming/SSE) ou terminou (BackgroundTask):
+o middleware registra só o tipo, encerra o corpo se ainda estiver aberto e **não**
+relança (relançar faria o servidor imprimir o traceback, com a mensagem original e
+possível dado pessoal, no stderr). Ele é só a última linha de defesa: no SSE, a rota
+deve capturar o erro e emitir ``event: erro`` (com ``Problema``), e o cliente deve
+tratar a falta do evento ``fim`` como falha.
+
 Também aplica os cabeçalhos de segurança de toda resposta (RNF-SEG-10):
 ``X-Content-Type-Options: nosniff`` e ``Referrer-Policy: no-referrer``.
 
@@ -10,6 +17,7 @@ stacktrace nem mensagem interna; o log registra só o tipo da exceção.
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import time
 
@@ -44,9 +52,12 @@ class CorrelacaoMiddleware:
         inicio = time.perf_counter()
         status = 500
         iniciou = False
+        terminou = False
 
         async def enviar(message: Message) -> None:
-            nonlocal status, iniciou
+            nonlocal status, iniciou, terminou
+            if message["type"] == "http.response.body" and not message.get("more_body", False):
+                terminou = True
             if message["type"] == "http.response.start":
                 iniciou = True
                 status = message["status"]
@@ -58,12 +69,16 @@ class CorrelacaoMiddleware:
 
         try:
             await self.app(scope, receive, enviar)
-        except Exception:
-            log.error("excecao_nao_tratada", exc_info=True)
+        except Exception as exc:
+            # Sem exc_info: nenhum handler (nem de terceiros) consegue formatar a
+            # mensagem ou o traceback, que podem conter dado pessoal. Só o tipo.
+            log.error("excecao_nao_tratada", extra={"dados": {"excecao": type(exc).__name__}})
             if iniciou:
-                # Status e cabeçalhos já foram enviados: só encerra o corpo, sem relançar
-                # (relançar faria o servidor logar stacktrace com possível dado pessoal).
-                await send({"type": "http.response.body", "body": b"", "more_body": False})
+                # Status e cabeçalhos já foram enviados: encerra o corpo se ainda estiver
+                # aberto e nunca relança (ver docstring do módulo).
+                if not terminou:
+                    with contextlib.suppress(Exception):  # conexão já fechada: nada a fazer
+                        await send({"type": "http.response.body", "body": b"", "more_body": False})
                 return
             # Import tardio evita ciclo api.erros <-> middleware.
             from seplag_ia.api.erros import resposta_problema
