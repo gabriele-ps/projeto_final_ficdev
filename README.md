@@ -30,3 +30,13 @@ cp .env.example .env        # preencha a OPENAI_API_KEY
 docker compose -f infra/docker-compose.yml up -d db
 pytest -q && ruff check .
 ```
+
+## API (FastAPI)
+```bash
+uvicorn seplag_ia.api.main:app --reload --env-file .env   # http://localhost:8000
+curl -i http://localhost:8000/health                       # 200 {"status":"ok","versao":...}
+curl -i -H "X-Correlation-ID: 0b8f3c2e-5d1a-4c6b-9e7f-112233445566" http://localhost:8000/health
+```
+- Variáveis: `AMBIENTE` (`desenvolvimento`, `teste`, `preview`, `producao`; em produção `/docs` fica desligado), `WEB_ORIGEM` (origens do CORS separadas por vírgula; padrão `http://localhost:8501`; `*` é recusado) e `NIVEL_LOG` (padrão `INFO`). O código não carrega `.env` sozinho: use `--env-file`.
+- Erros sempre em `application/problem+json` (RFC 7807) com `correlation_id`; o cabeçalho `X-Correlation-ID` (UUID) é aceito e devolvido em toda resposta. Logs em JSON, com CPF, e-mail e telefone mascarados.
+- Na Vercel, a entrada é `api/index.py` e o `vercel.json` reescreve todas as rotas para ela.
