@@ -485,3 +485,9 @@ def test_upload_roda_parsing_e_validacao_no_threadpool(cli, monkeypatch):
     resp = cli.post(f"{PREFIXO_V1}/anexos", files={"arquivo": ("a.pdf", PDF, "application/pdf")})
     assert resp.status_code == 201
     assert em_loop == {"extrair": False, "enviar": False}
+
+
+def test_fechamento_no_meio_seguido_de_outra_parte_e_400():
+    cru = parte("c", None, b"x") + b"--b--\r\n" + parte("arquivo", "a.pdf", PDF) + b"--b--\r\n"
+    with pytest.raises(RequisicaoInvalida):
+        extrair_arquivo(cru, CT)

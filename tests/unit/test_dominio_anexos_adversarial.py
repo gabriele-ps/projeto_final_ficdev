@@ -347,3 +347,27 @@ def test_texto_com_controle_e_recusado_e_tab_e_quebras_passam(controle):
     assert validar_arquivo("a.csv", b"a;b\tc\r\nd;e\n")[1] is TipoArquivo.CSV
     with pytest.raises(TipoArquivoNaoPermitido):
         validar_arquivo("a.csv", f"a;b{controle}\n".encode())
+
+
+def test_eocd_que_declara_menos_entradas_nao_engana_o_teto(monkeypatch):
+    conteudo = bytearray(_zip_office("[Content_Types].xml", "word/document.xml", "x/1", "x/2"))
+    inicio = conteudo.rfind(b"PK\x05\x06")
+    conteudo[inicio + 8 : inicio + 12] = b"\x01\x00\x01\x00"  # declara 1 entrada
+    monkeypatch.setattr(anexos, "MAXIMO_ENTRADAS_ZIP", 3)
+    assert anexos._entradas_declaradas(bytes(conteudo)) == 1
+    with pytest.raises(TipoArquivoNaoPermitido):
+        validar_arquivo("a.docx", bytes(conteudo))
+
+
+def test_zip_com_eocd_valido_e_diretorio_corrompido_e_recusado():
+    conteudo = bytearray(_zip_office("[Content_Types].xml", "word/document.xml"))
+    central = conteudo.find(b"PK\x01\x02")
+    conteudo[central : central + 4] = b"XXXX"
+    with pytest.raises(TipoArquivoNaoPermitido):
+        validar_arquivo("a.docx", bytes(conteudo))
+
+
+def test_json_fora_de_utf8_e_recusado():
+    with pytest.raises(TipoArquivoNaoPermitido) as erro:
+        validar_arquivo("a.json", '{"cidade": "Cuiabá"}'.encode("latin-1"))
+    assert erro.value.detalhe == MSG_TIPO_NAO_PERMITIDO
