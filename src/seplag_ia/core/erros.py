@@ -61,6 +61,13 @@ class PermissaoNegada(ErroDominio):
     titulo = "Sem permissão"
 
 
+class SegregacaoDeFuncoes(PermissaoNegada):
+    """Quem editou a última versão da minuta não pode aprová-la (RN10, §5)."""
+
+    tipo = "segregacao-de-funcoes"
+    titulo = "Segregação de funções"
+
+
 class ErroValidacaoPublica(ValueError):
     """Erro de validação cuja mensagem pode ser mostrada ao usuário.
 
