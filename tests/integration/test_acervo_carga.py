@@ -963,6 +963,7 @@ def test_semelhanca_exatamente_0_8_verifica(cenario: Cenario) -> None:
         ("titulo", "Outra norma fictícia"),
         ("url_arquivo", "https://ficticio.example/novo.pdf"),
         ("vigencia", {"situacao": "revogado"}),
+        ("servicos_relacionados", ["GERAL"]),
     ],
 )
 def test_mudar_citacao_ou_vigencia_retira_a_autorizacao(cenario: Cenario, campo: str, valor: Any) -> None:
@@ -1049,3 +1050,26 @@ def test_trecho_nao_atravessa_pagina_que_falta(cenario: Cenario) -> None:
     cenario._extrair = lambda c, m: TextoExtraido(paginas, "falso@1") if c == TEXTO.encode() else falso(c, m)
     cenario.rodar()
     assert cenario.fato()[0] is False
+
+
+def test_curador_nao_grava_enquanto_os_metadados_mudam(
+    cenario: Cenario, url_banco: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cenario.rodar()
+    original = carga._upsert
+    bloqueios: list[str] = []
+
+    def upsert(conn: psycopg.Connection, tabela: str, linha: dict[str, Any], *resto: Any) -> int:
+        if tabela == "documento":
+            with psycopg.connect(url_banco, autocommit=True) as curador:
+                curador.execute("SET lock_timeout = '100ms'")
+                with pytest.raises(psycopg.errors.LockNotAvailable):
+                    curador.execute(
+                        "UPDATE silver.documento SET autorizado = false WHERE id = %s", (linha["id"],)
+                    )
+            bloqueios.append(linha["id"])
+        return original(conn, tabela, linha, *resto)
+
+    monkeypatch.setattr(carga, "_upsert", upsert)
+    cenario.rodar()
+    assert bloqueios == [DOC, DOC2]

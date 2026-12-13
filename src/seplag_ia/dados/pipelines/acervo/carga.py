@@ -279,6 +279,8 @@ def _gravar_lote(
             "confiabilidade": d["confiabilidade"],
             "id_execucao": id_execucao,
         }
+        # Sem a trava, o curador poderia autorizar os metadados antigos entre os dois comandos.
+        conn.execute("SELECT 1 FROM silver.documento WHERE id = %s FOR UPDATE", (d["id"],))
         contagem["autorizacoes_retiradas"] += _desautorizar_se_mudou(conn, linha)
         contagem["documentos_gravados"] += _upsert(conn, "documento", linha)
     for f in dados["fatos"]:
@@ -361,7 +363,8 @@ _SEM_AUTORIZACAO = (
     "UPDATE silver.documento SET autorizado = false, autorizado_por = NULL, autorizado_em = NULL,"
     " versao_autorizada_id = NULL, id_execucao = %(id_execucao)s WHERE autorizado"
 )
-# O que o chatbot cita e o que define se a norma vale. Mudou, o curador precisa ver de novo.
+# O que o chatbot cita, em que assunto o documento aparece e o que define se a norma vale.
+# Mudou, o curador precisa ver de novo.
 _CITACAO_E_VIGENCIA = (
     "titulo",
     "orgao",
@@ -373,6 +376,8 @@ _CITACAO_E_VIGENCIA = (
     "vigencia_inicio",
     "vigencia_fim",
     "alterado_por",
+    "servicos",
+    "confiabilidade",
 )
 
 

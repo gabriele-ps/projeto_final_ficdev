@@ -111,7 +111,7 @@ Só pela semelhança, "20 dias" passaria. Com a regra, o fato de valor trocado v
 
 ## Como autorizar um documento?
 
-O pipeline **nunca autoriza**: todo documento entra com `autorizado = false`, e volta para `false` quando ganha versão nova, quando uma versão antiga volta a valer, quando um `aguarda_ocr` passa a ter texto, quando muda o que o chatbot cita ou a vigência (título, órgão, tipo, número do ato, links, situação, datas de vigência, atos que alteraram) ou quando sai do lote. Só o curador (RF24, #78) muda para `true`, pela tela de curadoria. A constraint `ck_documento_autorizacao` exige junto `autorizado_por`, `autorizado_em` e `versao_autorizada_id`:
+O pipeline **nunca autoriza**: todo documento entra com `autorizado = false`, e volta para `false` quando ganha versão nova, quando uma versão antiga volta a valer, quando um `aguarda_ocr` passa a ter texto, quando muda o que o chatbot cita ou a vigência (título, órgão, tipo, número do ato, links, situação, datas de vigência, atos que alteraram, serviços, confiabilidade) ou quando sai do lote. Só o curador (RF24, #78) muda para `true`, pela tela de curadoria. A constraint `ck_documento_autorizacao` exige junto `autorizado_por`, `autorizado_em` e `versao_autorizada_id`:
 
 ```sql
 UPDATE silver.documento
@@ -181,7 +181,7 @@ Quando o problema deixa de ocorrer em uma nova execução, o pipeline preenche `
   ```
 
   Quando o OCR gravar as páginas, use `metodo = 'ocr'` e mude `status_extracao` para `extraido`. Na mesma transação, retire a autorização (`UPDATE` acima). Só então a próxima execução confere os fatos e resolve a pendência `sem_texto`.
-- **HTML sem texto:** é tratado como página de bloqueio ou manutenção. Vai para a quarentena e a versão anterior continua em uso.
+- **HTML sem texto:** é tratado como página de bloqueio ou manutenção. Vai para a quarentena e a versão anterior continua em uso. O original fica em `bronze.arquivo` para análise, uma cópia por conteúdo diferente.
 - **Extrator melhorado:** versão já extraída não é relida quando o extrator muda; só quando o arquivo muda.
 - **PDF digitalizado com carimbo em texto:** se o carimbo tiver 30 letras ou números, o arquivo passa como legível. O curador deve abrir o texto antes de autorizar.
 - **PDF com parte das páginas em imagem:** só entram as páginas com texto, e a numeração pula as outras.
