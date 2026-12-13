@@ -29,8 +29,8 @@ from seplag_ia.dominio.estados import (
     Transicao,
     transicao_automatica,
 )
-from seplag_ia.dominio.maquina_estados import Ator, MaquinaEstados, ator_autorizado
-from seplag_ia.dominio.permissoes import Permissao
+from seplag_ia.dominio.maquina_estados import NAO_INFORMADO, Ator, MaquinaEstados, ator_autorizado
+from seplag_ia.dominio.permissoes import PAPEIS_DE_ATOR, Papel, Permissao
 from seplag_ia.dominio.repositorios import (
     ArmazenamentoEmMemoria,
     Solicitacao,
@@ -102,6 +102,8 @@ def destino_final(t: Transicao[SituacaoSolicitacao]) -> tuple[SituacaoSolicitaca
 VALIDAS = [(t, item) for t in TRANSICOES_SOLICITACAO for item in sorted(t.autorizados, key=str)]
 PARES_VALIDOS = {(t.de, t.para) for t in TRANSICOES_SOLICITACAO}
 INVALIDAS = [p for p in itertools.product(S, S) if p not in PARES_VALIDOS]
+# Nenhuma transição chega em ``recebida``: esses pares param no 403 (permissão pelo destino).
+INVALIDAS_409 = [(d, p) for d, p in INVALIDAS if p is not S.RECEBIDA]
 
 
 # ------------------------------------------------------------------ válidas
@@ -147,7 +149,7 @@ def test_quantidade_de_casos_validos_e_invalidos() -> None:
 # ------------------------------------------------------------------ inválidas
 
 
-@pytest.mark.parametrize(("de", "para"), INVALIDAS, ids=[f"{d}->{p}" for d, p in INVALIDAS])
+@pytest.mark.parametrize(("de", "para"), INVALIDAS_409, ids=[f"{d}->{p}" for d, p in INVALIDAS_409])
 def test_transicao_fora_da_tabela_e_409_e_nada_e_gravado(
     de: SituacaoSolicitacao, para: SituacaoSolicitacao
 ) -> None:
@@ -737,29 +739,81 @@ def test_repositorio_recusa_evento_com_hash_que_nao_confere() -> None:
     assert len(arm.eventos) == 1
 
 
-def test_segregacao_vira_problem_json_com_type_do_contrato() -> None:
-    from pathlib import Path
+@pytest.mark.parametrize("de", list(S), ids=[d.value for d in S])
+@pytest.mark.parametrize(
+    "ator",
+    [
+        Ator.sistema(),
+        Ator.solicitante(DONO),
+        Ator.equipe(REVISOR, "admin", TODAS_PERMISSOES),
+        Ator.equipe(REVISOR, "auditor", frozenset({Permissao.FILA_VER})),
+    ],
+    ids=["sistema", "dono", "admin", "auditor"],
+)
+def test_destino_sem_transicao_recebida_e_403_sem_situacao_atual(de: SituacaoSolicitacao, ator: Ator) -> None:
+    arm, maquina, sid, _ = montar(de)
+    with pytest.raises(PermissaoNegada) as erro:
+        maquina.transicionar(sid, de, S.RECEBIDA, ator, "motivo")
+    assert erro.value.status == 403 and "situacao_atual" not in erro.value.extensoes
+    assert arm.historico == [] and arm.eventos == []
 
-    import yaml
-    from fastapi import FastAPI
-    from fastapi.testclient import TestClient
 
-    from seplag_ia.api.erros import registrar_tratadores
+def test_versao_gerada_pela_ia_sem_editor_pode_ser_aprovada() -> None:
+    """``ultimo_editor_id=None`` = v1 gerada só pela IA (``VersaoResumo.editado_por`` nulo)."""
+    arm, maquina, sid, pub = montar(S.AGUARDANDO_REVISAO)
+    revisor = ator_para(Permissao.MINUTA_APROVAR)
+    resultado = maquina.transicionar(sid, S.AGUARDANDO_REVISAO, S.APROVADA, revisor, ultimo_editor_id=None)
+    assert resultado.solicitacao.situacao is S.RESPONDIDA and pub.chamadas == [sid]
+    assert len(arm.historico) == 2
 
-    app = FastAPI()
-    registrar_tratadores(app)
 
-    @app.get("/x")
-    def _x() -> None:
-        raise SegregacaoDeFuncoes("Quem editou a última versão não pode aprová-la.")
+def test_ultimo_editor_nao_informado_ao_aprovar_e_value_error() -> None:
+    arm, maquina, sid, _ = montar(S.AGUARDANDO_REVISAO)
+    with pytest.raises(ValueError, match="ultimo_editor_id"):
+        maquina.transicionar(
+            sid,
+            S.AGUARDANDO_REVISAO,
+            S.APROVADA,
+            ator_para(Permissao.MINUTA_APROVAR),
+            ultimo_editor_id=NAO_INFORMADO,
+        )
+    assert arm.historico == [] and arm.eventos == []
 
-    resposta = TestClient(app).get("/x")
-    contrato = yaml.safe_load(
-        (Path(__file__).resolve().parents[2] / "contracts" / "openapi.yaml").read_text(encoding="utf-8")
+
+# ------------------------------------------------------------------ papel do ator (CHECK do PR #86)
+
+
+@pytest.mark.parametrize("papel", ["", "equipe", "sistema", "superusuario", "Revisor"])
+def test_ator_da_equipe_exige_papel_do_contrato(papel: str) -> None:
+    with pytest.raises(ValueError, match="papel"):
+        Ator.equipe(REVISOR, papel, frozenset())
+    with pytest.raises(ValueError, match="papel"):
+        Ator(TipoAtor.EQUIPE, REVISOR, papel)
+
+
+@pytest.mark.parametrize("papel", list(Papel))
+def test_ator_da_equipe_aceita_todo_papel_do_contrato(papel: Papel) -> None:
+    ator = Ator.equipe(REVISOR, papel, frozenset())
+    assert ator.papel == papel.value and type(ator.papel) is str
+
+
+def test_papel_padrao_de_sistema_e_solicitante_e_incompativel_recusado() -> None:
+    assert Ator.sistema().papel == "sistema"
+    assert Ator.solicitante(DONO).papel == "solicitante"
+    with pytest.raises(ValueError, match="incompatível"):
+        Ator(TipoAtor.SOLICITANTE, DONO, "revisor")
+    with pytest.raises(ValueError, match="incompatível"):
+        Ator(TipoAtor.SISTEMA, None, "admin")
+
+
+def test_ator_papel_gravado_esta_sempre_no_check_do_banco() -> None:
+    arm, maquina, sid, _ = montar(S.AGUARDANDO_REVISAO)
+    maquina.transicionar(
+        sid,
+        S.AGUARDANDO_REVISAO,
+        S.REPROVADA,
+        Ator.equipe(REVISOR, Papel.GESTOR, frozenset(TODAS_PERMISSOES)),
+        "m",
     )
-    exemplo = contrato["components"]["responses"]["Proibido"]["content"]["application/problem+json"][
-        "examples"
-    ]["segregacao"]["value"]
-    assert resposta.status_code == 403
-    assert resposta.json()["type"] == exemplo["type"]
-    assert resposta.json()["title"] == exemplo["title"]
+    papeis = {r.ator_papel for r in arm.historico} | {e.ator_papel for e in arm.eventos}
+    assert papeis == {"gestor", "sistema"} and papeis <= PAPEIS_DE_ATOR

@@ -24,6 +24,7 @@ import logging
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from enum import Enum, auto
 from types import MappingProxyType
 from typing import Final, Protocol
 from uuid import UUID
@@ -46,7 +47,7 @@ from seplag_ia.dominio.estados import (
     transicao_automatica,
     transicao_solicitacao,
 )
-from seplag_ia.dominio.permissoes import Permissao
+from seplag_ia.dominio.permissoes import PAPEL_SISTEMA, Papel, Permissao
 from seplag_ia.dominio.repositorios import RegistroHistorico, Solicitacao, UnidadeDeTrabalho
 
 log = logging.getLogger("seplag_ia.dominio.maquina_estados")
@@ -61,7 +62,10 @@ class Ator:
     Atributos:
         tipo: ``sistema``, ``solicitante`` ou ``equipe``.
         id: UUID do usuário (``None`` só para o sistema).
-        papel: rótulo para histórico e auditoria (ex.: ``revisor``); padrão = ``tipo``.
+        papel: rótulo gravado em ``ator_papel`` (histórico e auditoria). Sistema → ``sistema``;
+            solicitante → ``solicitante`` (papel do cidadão no contrato); equipe →
+            **obrigatório** e um dos valores de :class:`Papel`. O CHECK do banco aceita só
+            :data:`PAPEIS_DE_ATOR`.
         permissoes: permissões efetivas do usuário (lidas de ``app.papel_permissao``).
     """
 
@@ -73,8 +77,16 @@ class Ator:
     def __post_init__(self) -> None:
         if (self.tipo is TipoAtor.SISTEMA) != (self.id is None):
             raise ValueError("o sistema não tem id; usuários sempre têm")
-        if not self.papel:
-            object.__setattr__(self, "papel", self.tipo.value)
+        padrao = {TipoAtor.SISTEMA: PAPEL_SISTEMA, TipoAtor.SOLICITANTE: Papel.SOLICITANTE.value}
+        if self.tipo is TipoAtor.EQUIPE:
+            if self.papel not in set(Papel):
+                raise ValueError("ator da equipe precisa de um papel do contrato (Papel)")
+            papel = Papel(self.papel).value
+        else:
+            if self.papel and self.papel != padrao[self.tipo]:
+                raise ValueError("papel incompatível com o tipo do ator")
+            papel = padrao[self.tipo]
+        object.__setattr__(self, "papel", papel)
 
     @classmethod
     def sistema(cls) -> Ator:
@@ -87,9 +99,9 @@ class Ator:
         return cls(TipoAtor.SOLICITANTE, usuario_id)
 
     @classmethod
-    def equipe(cls, usuario_id: UUID, papel: str, permissoes: frozenset[Permissao]) -> Ator:
-        """Usuário interno da SEPLAG com as permissões dos seus papéis."""
-        return cls(TipoAtor.EQUIPE, usuario_id, papel, permissoes)
+    def equipe(cls, usuario_id: UUID, papel: Papel | str, permissoes: frozenset[Permissao]) -> Ator:
+        """Usuário interno da SEPLAG com as permissões dos seus papéis (``papel`` em :class:`Papel`)."""
+        return cls(TipoAtor.EQUIPE, usuario_id, str(papel), permissoes)
 
 
 def ator_autorizado(transicao: Transicao[SituacaoSolicitacao], ator: Ator, dono_id: UUID) -> bool:
@@ -126,6 +138,17 @@ class ResultadoTransicao:
     solicitacao: Solicitacao
     registros: tuple[RegistroHistorico, ...]
 
+
+class _NaoInformado(Enum):
+    NAO_INFORMADO = auto()
+
+
+NAO_INFORMADO: Final = _NaoInformado.NAO_INFORMADO
+"""Padrão de ``ultimo_editor_id``: o chamador não disse quem editou (erro ao aprovar).
+
+Diferente de ``None``, que significa "versão gerada só pela IA, sem editor humano"
+(``VersaoResumo.editado_por`` nulo no contrato).
+"""
 
 MAX_AUTOMATICAS_ENCADEADAS = 5
 """Defesa contra laço na tabela: hoje a maior cadeia tem 1 automática."""
@@ -201,7 +224,7 @@ class MaquinaEstados:
         correlation_id: str | None = None,
         *,
         versao_linha_esperada: int | None = None,
-        ultimo_editor_id: UUID | None = None,
+        ultimo_editor_id: UUID | _NaoInformado | None = NAO_INFORMADO,
     ) -> ResultadoTransicao:
         """Muda a situação de ``de`` para ``para`` e dispara as automáticas encadeadas.
 
@@ -219,8 +242,18 @@ class MaquinaEstados:
                 minuta do contrato (``DecisaoEntrada.versao``): essa é conferida pelo serviço de
                 revisão (#31) antes de chamar aqui. Se informada e diferente →
                 ``TransicaoInvalida``.
-            ultimo_editor_id: quem criou a versão atual da minuta (RN10). **Obrigatório** quando
-                ``para`` é ``aprovada``; ignorado nas demais transições.
+            ultimo_editor_id: quem criou a versão atual da minuta (RN10). **Obrigatório**
+                quando ``para`` é ``aprovada`` (sem ele → ``ValueError``). ``None`` = versão
+                gerada só pela IA, sem editor humano: qualquer pessoa com ``minuta:aprovar``
+                aprova. Ignorado nas demais transições.
+
+        Responsabilidade do serviço de revisão (#31), que chama este método ao decidir:
+            - ler a versão atual da minuta e o último editor **na mesma transação** que a
+              decisão (``SELECT ... FOR UPDATE`` na minuta) ou incrementar
+              ``app.solicitacao.versao`` ao criar versão, para que uma edição concorrente não
+              escape da segregação nem da conferência de versão;
+            - rodar ``exige(permissao)`` na API **antes** de conferir ``DecisaoEntrada.versao``,
+              mantendo a ordem do contrato (permissão → versão).
 
         Ordem das validações (contrato, ``revisao_decidir``): existência e posse → permissão →
         versão → segregação de funções → transição → motivo. Um 403 nunca traz
@@ -241,7 +274,7 @@ class MaquinaEstados:
             ``ErroDominio`` (400): motivo obrigatório ausente.
             Qualquer exceção do ``publicar`` ou da gravação é propagada.
         """
-        if para is SituacaoSolicitacao.APROVADA and ultimo_editor_id is None:
+        if para is SituacaoSolicitacao.APROVADA and ultimo_editor_id is NAO_INFORMADO:
             raise ValueError("ultimo_editor_id é obrigatório para aprovar (RN10)")
         correlation_id = _validar_correlation_id(correlation_id)
         motivo_limpo = mascarar(motivo.strip()) if motivo and motivo.strip() else None
@@ -252,16 +285,22 @@ class MaquinaEstados:
             ):
                 raise NaoEncontrado("Solicitação não encontrada.")
             dono = solicitacao.usuario_id
-            # Permissão pelo destino pedido (dado do cliente): não depende da situação atual.
+            # A permissão é conferida pelo destino pedido (dado do cliente) e não pelo par
+            # (de, para): assim o 403 sai antes de qualquer resposta que revele a situação
+            # atual. Destino que nenhuma transição alcança (ex.: recebida) também é 403.
             autorizam_destino = _AUTORIZADOS_POR_DESTINO.get(para, frozenset())
-            if autorizam_destino and not _algum_autoriza(autorizam_destino, ator, dono):
+            if not autorizam_destino or not _algum_autoriza(autorizam_destino, ator, dono):
                 raise _permissao_negada(autorizam_destino)
             if versao_linha_esperada is not None and solicitacao.versao != versao_linha_esperada:
                 raise TransicaoInvalida(
                     "A solicitação foi alterada por outra pessoa. Recarregue e tente de novo.",
                     situacao_atual=solicitacao.situacao.value,
                 )
-            if para is SituacaoSolicitacao.APROVADA and ultimo_editor_id == ator.id:
+            if (
+                para is SituacaoSolicitacao.APROVADA
+                and isinstance(ultimo_editor_id, UUID)
+                and ultimo_editor_id == ator.id
+            ):
                 raise SegregacaoDeFuncoes(
                     "Quem editou a última versão não pode aprová-la. Peça a outro revisor ou ao gestor."
                 )
