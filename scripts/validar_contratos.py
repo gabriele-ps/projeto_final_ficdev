@@ -1,7 +1,8 @@
 """Valida os contratos: JSON Schemas e JSONs de config são JSON válidos, o
-`contracts/openapi.yaml` segue o OpenAPI 3.1 (ADR-005), o catálogo de serviços segue o
-`servicos.v1.json` e, se houver lotes do acervo em
-data/acervo/gemini, valida-os contra o schema."""
+`contracts/openapi.yaml` segue o OpenAPI 3.1 (ADR-005) e o catálogo de serviços segue o
+`servicos.v1.json`.
+
+Os lotes de `data/acervo/gemini` ficam com `scripts/validar_acervo.py` (schema e integridade)."""
 
 from __future__ import annotations
 
@@ -72,18 +73,6 @@ def main() -> int:
             falhas += 1
     falhas += _validar_openapi(RAIZ / "contracts" / "openapi.yaml")
     falhas += _validar_servicos(catalogo, RAIZ / "contracts" / "schemas" / "servicos.v1.json")
-    lotes = sorted(RAIZ.glob("data/acervo/gemini/*.json"))
-    if lotes:
-        import jsonschema
-
-        schema = json.loads((RAIZ / "contracts/schemas/acervo_gemini.v1.json").read_text(encoding="utf-8"))
-        validador = jsonschema.Draft202012Validator(schema)
-        for p in lotes:
-            dados = json.loads(p.read_text(encoding="utf-8"))
-            erros = sorted(validador.iter_errors(dados), key=lambda e: list(e.path))
-            for e in erros[:20]:
-                print(f"ERRO {p.name} {'/'.join(map(str, e.path))}: {e.message}")
-            falhas += len(erros)
     print("contratos ok" if not falhas else f"{falhas} erro(s)")
     return 1 if falhas else 0
 

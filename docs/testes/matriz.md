@@ -43,6 +43,8 @@ Evidências completas: [`docs/evidencias/F0/09-esqueleto-api.md`](../evidencias/
 | Roda no CI para `data/acervo/gemini/*.json` (pasta vazia passa) | passo "Validar acervo" do `ci.yml`; `test_ci_valida_o_acervo_antes_dos_contratos`, `test_pasta_vazia_passa_com_mensagem`, `test_valida_todos_os_lotes_da_pasta` | Passou localmente; CI real após o push | 2026-12-12 |
 | Lote mínimo (só campos obrigatórios, lote GERAL) passa; datas inexistentes em todos os campos de data; aviso de trecho longo também em regras | `test_lote_minimo_so_com_campos_obrigatorios_passa`, `test_data_inexistente_em_cada_campo_de_data_do_documento`, `test_trecho_longo_de_regra_de_negocio_vira_aviso` (QA: 3 mutações sobreviventes mortas) | Passou | 2026-12-12 |
 | Ajustes da revisão: log sem injeção de comandos do GitHub Actions, ID só em ASCII, aviso de vigência invertida, limites de 80 e 600 caracteres | `test_seguro_*`, `test_*_nao_injeta_comando_no_log`, `test_id_com_caractere_fora_de_ascii_e_erro`, `test_vigencia_invertida_vira_aviso`, `test_valor_longo_e_cortado_em_80_caracteres`, `test_trecho_de_exatamente_600_caracteres_nao_gera_aviso` | Passou | 2026-12-12 |
+| Lotes reais (os 11 da #14, já na `develop`) | `python scripts/validar_acervo.py` → `acervo ok: 11 lote(s), 0 erro(s), 1 aviso(s)`. O aviso: `SEP02.json: fatos[26].localizacao: sem artigo, seção nem página` (para a curadoria; não reprova o CI) | Passou | 2026-12-13 |
+| Validação dos lotes num lugar só (revisão do PR #87) | `validar_contratos.py` não lê mais os lotes; o passo "Validar acervo" do CI cobre o schema e a integridade | Passou | 2026-12-13 |
 
 ## Issue #12: catálogo de serviços v1 (Fase F0)
 
