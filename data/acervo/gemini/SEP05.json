@@ -1,0 +1,1211 @@
+{
+  "schema_version": "1.0",
+  "lote": "SEP05",
+  "data_pesquisa": "2026-12-13",
+  "pesquisador": "gemini-4-neon",
+  "resumo_cobertura": "Foram levantados 11 documentos oficiais e 30 fatos verificáveis em fontes primárias estaduais (seplag.mt.gov.br, mt.gov.br) e federais (gov.br, planalto.gov.br) sobre a obtenção do comprovante de rendimentos (IRPF) no Estado de Mato Grosso, regras de acesso ao Portal do Servidor, suporte por vínculo (ativos na SEGES/órgão de origem e inativos/pensionistas no MT-Prev) e normas da Receita Federal sobre prazos, penalidades e consulta alternativa via Meus Rendimentos. Permaneceram como lacunas um ato normativo estadual com calendário anual de liberação da Cédula C no Portal do Servidor, a íntegra da IN RFB nº 2.060/2021, o texto completo da Pergunta 055 do P&R IRPF 2026, nota técnica estadual sobre a transição DIRF para EFD-Reinf/eSocial e horários oficiais de atendimento telefônico e presencial.",
+  "documentos": [
+    {
+      "id": "SEP05-DOC-001",
+      "titulo": "Portal do Servidor de Mato Grosso — Informações de Acesso, Esqueci minha Senha e Validar Holerite",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
+      "tipo": "pagina_web",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://portaldoservidor.seplag.mt.gov.br/",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "1.0.10",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Portal oficial em operação para consulta de holerite e comprovante de rendimentos (IRPF)."
+      },
+      "servicos_relacionados": [
+        "SEP05",
+        "SEP04"
+      ],
+      "finalidade": "Orientar servidores ativos, inativos e pensionistas sobre o acesso, credenciais, alteração de senha e canais de suporte do canal oficial de emissão do comprovante de rendimentos.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP05-DOC-002",
+      "titulo": "Manual Técnico de Processos e Procedimentos — Fundação Mato Grosso Previdência (MTPREV)",
+      "orgao": "Fundação Mato Grosso Previdência (MTPREV) / Superintendência de Modernização Organizacional - SEPLAG",
+      "tipo": "manual",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "http://egprocessos.seplag.mt.gov.br/assets/uploads/files/manual_tecnico/6eb7a-manual-atualizacao-2025.pdf",
+      "url_arquivo": "http://egprocessos.seplag.mt.gov.br/assets/uploads/files/manual_tecnico/6eb7a-manual-atualizacao-2025.pdf",
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Atualização Outubro/2025",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Cita a Portaria nº 524/2025/MTPREV, de 26/05/2025."
+      },
+      "servicos_relacionados": [
+        "SEP05",
+        "SEP04",
+        "SEP03",
+        "GERAL"
+      ],
+      "finalidade": "Contextualizar os sistemas de folha de pagamento do Executivo estadual (SEAP e antecessor QWS) e a integração de serviços no aplicativo MT Cidadão.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Página isolada de hospedagem não localizada; informada a URL direta do PDF."
+    },
+    {
+      "id": "SEP05-DOC-003",
+      "titulo": "Portal e-GProcessos SEPLAG-MT — Endereço Institucional e Macroprocessos de Gestão de Pessoas",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
+      "tipo": "pagina_web",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://egprocessos.seplag.mt.gov.br/homepage/sistema/2",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": null,
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Portal institucional em operação; lista de macroprocessos consultada em https://egprocessos.seplag.mt.gov.br/homepage/lista/sistema/1/macro-processo/."
+      },
+      "servicos_relacionados": [
+        "SEP05",
+        "SEP03",
+        "GERAL"
+      ],
+      "finalidade": "Fornecer o endereço físico oficial da sede da SEPLAG-MT e confirmar os macroprocessos de gestão de folha de pagamento e isenção de Imposto de Renda.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Inclui também a página complementar https://egprocessos.seplag.mt.gov.br/homepage/lista/sistema/1/macro-processo/."
+    },
+    {
+      "id": "SEP05-DOC-004",
+      "titulo": "Perguntas e Respostas — Políticas de Gestão de Pessoas",
+      "orgao": "Secretaria de Estado de Gestão (domínio legado vinculado à gestão de pessoas / SEPLAG-MT)",
+      "tipo": "faq",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "http://www.gestao.mt.gov.br/images/gestao-de-pessoas/arquivos/PERGUNTAS_E_RESPOSTAS_POLITICAS_GESTAO_DE_PESSOAS.pdf",
+      "url_arquivo": "http://www.gestao.mt.gov.br/images/gestao-de-pessoas/arquivos/PERGUNTAS_E_RESPOSTAS_POLITICAS_GESTAO_DE_PESSOAS.pdf",
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": null,
+      "vigencia": {
+        "situacao": "desconhecida",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Vigência não confirmável pelo fragmento disponível; hospedado em domínio legado gestao.mt.gov.br."
+      },
+      "servicos_relacionados": [
+        "SEP05"
+      ],
+      "finalidade": "Registrar referência histórica estadual à opção de acesso 'COMPROVANTE DE RENDIMENTOS', devendo ser usada apenas com cautela em conjunto com o Portal do Servidor atual.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_secundaria",
+      "observacoes": "Apenas um fragmento isolado do PDF estava disponível no levantamento."
+    },
+    {
+      "id": "SEP05-DOC-005",
+      "titulo": "Imposto sobre a Renda — Pessoa Física (IRPF 2026): Perguntas e Respostas",
+      "orgao": "Secretaria Especial da Receita Federal do Brasil (RFB)",
+      "tipo": "manual",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/perguntas-e-respostas/dirpf/p-r-irpf-2026-v1-00-2026-04-23.pdf",
+      "url_arquivo": "https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/perguntas-e-respostas/dirpf/p-r-irpf-2026-v1-00-2026-04-23.pdf",
+      "data_publicacao": "2026-04-23",
+      "data_acesso": "2026-12-13",
+      "versao": "v1.00",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": "2026-04-23",
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Vigente para o exercício 2026."
+      },
+      "servicos_relacionados": [
+        "SEP05"
+      ],
+      "finalidade": "Orientar sobre o procedimento em caso de falta ou recusa de entrega do comprovante pela fonte pagadora, canais de ouvidoria federal e penalidades legais aplicáveis.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Data de publicação e versão extraídas da URL oficial do arquivo."
+    },
+    {
+      "id": "SEP05-DOC-006",
+      "titulo": "Declaração do Imposto sobre a Renda Retido na Fonte — Dirf 2025: Perguntas e Respostas",
+      "orgao": "Secretaria Especial da Receita Federal do Brasil (RFB)",
+      "tipo": "manual",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/perguntas-e-respostas/dirf/dirf2025-perguntas-respostas-v20241230.pdf",
+      "url_arquivo": "https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/perguntas-e-respostas/dirf/dirf2025-perguntas-respostas-v20241230.pdf",
+      "data_publicacao": "2024-12-30",
+      "data_acesso": "2026-12-13",
+      "versao": "v20241230",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": "2024-12-30",
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Vigente para o ano-calendário 2024; registra substituição integral da Dirf pela EFD-Reinf/eSocial para fatos geradores a partir de 01/01/2025."
+      },
+      "servicos_relacionados": [
+        "SEP05"
+      ],
+      "finalidade": "Indicar o modelo oficial do comprovante de rendimentos (Anexo I da IN RFB nº 2.060/2021), a obrigatoriedade da Dirf 2025 e a substituição da Dirf pela EFD-Reinf a partir de 2025.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Trecho da Pergunta 12.2 sobre prazo final apresenta-se truncado no recorte disponível."
+    },
+    {
+      "id": "SEP05-DOC-007",
+      "titulo": "Serviço Digital \"Obter cópia de rendimentos informados por fontes pagadoras\"",
+      "orgao": "Secretaria Especial da Receita Federal do Brasil (RFB) / Gov.br",
+      "tipo": "carta_servicos",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://www.gov.br/pt-br/servicos/obter-copia-de-rendimentos-informados-por-fontes-pagadoras",
+      "url_arquivo": null,
+      "data_publicacao": "2026-08-06",
+      "data_acesso": "2026-12-13",
+      "versao": "Última modificação 06/08/2026",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Serviço digital federal ativo no portal Gov.br."
+      },
+      "servicos_relacionados": [
+        "SEP05"
+      ],
+      "finalidade": "Explicar como o cidadão pode consultar e imprimir rendimentos informados por fontes pagadoras no sistema Meus Rendimentos da RFB e informar o prazo de envio da DIRF.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista",
+        "cidadao",
+        "responsavel_legal"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP05-DOC-008",
+      "titulo": "Lei nº 10.833, de 29 de dezembro de 2003",
+      "orgao": "Presidência da República",
+      "tipo": "lei",
+      "numero_ato": "Lei nº 10.833/2003",
+      "formato": "HTML",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/2003/l10.833.htm",
+      "url_arquivo": null,
+      "data_publicacao": "2003-12-29",
+      "data_acesso": "2026-12-13",
+      "versao": "Texto em HTML no Planalto",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": "2003-12-29",
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Alterações supervenientes não detalhadas no excerto disponível."
+      },
+      "servicos_relacionados": [
+        "SEP05"
+      ],
+      "finalidade": "Fundamentar a existência de prazo específico de 15 dias da data da retenção na fonte em hipótese legal específica de fornecimento de comprovante.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Número exato do artigo não estava visível no excerto do levantamento."
+    },
+    {
+      "id": "SEP05-DOC-009",
+      "titulo": "Decreto nº 9.580, de 22 de novembro de 2018 (Regulamento do Imposto sobre a Renda — RIR/2018)",
+      "orgao": "Presidência da República",
+      "tipo": "decreto",
+      "numero_ato": "Decreto nº 9.580/2018",
+      "formato": "HTML",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/decreto/d9580.htm",
+      "url_arquivo": null,
+      "data_publicacao": "2018-11-22",
+      "data_acesso": "2026-12-13",
+      "versao": null,
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": "2018-11-22",
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Citado expressamente no P&R IRPF 2026 (art. 1.004)."
+      },
+      "servicos_relacionados": [
+        "SEP05"
+      ],
+      "finalidade": "Servir de base regulamentar federal sobre o comprovante de rendimentos pagos e de retenção do imposto sobre a renda na fonte.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP05-DOC-010",
+      "titulo": "Lei nº 13.709, de 14 de agosto de 2018 (Lei Geral de Proteção de Dados Pessoais — LGPD)",
+      "orgao": "Presidência da República",
+      "tipo": "lei",
+      "numero_ato": "Lei nº 13.709/2018",
+      "formato": "HTML",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm",
+      "url_arquivo": null,
+      "data_publicacao": "2018-08-14",
+      "data_acesso": "2026-12-13",
+      "versao": "Texto compilado com alterações da Lei nº 13.853/2019",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": "2018-08-14",
+        "fim": null,
+        "alterado_por": [
+          "Lei nº 13.853/2019"
+        ],
+        "observacao": "Texto original disponível em https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm."
+      },
+      "servicos_relacionados": [
+        "SEP05",
+        "GERAL"
+      ],
+      "finalidade": "Sustentar a base legal de tratamento e conservação de dados pessoais fiscais por obrigação legal/regulatória e os direitos do titular de acesso e correção.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP05-DOC-011",
+      "titulo": "Lei nº 12.527, de 18 de novembro de 2011 (Lei de Acesso à Informação — LAI)",
+      "orgao": "Presidência da República",
+      "tipo": "lei",
+      "numero_ato": "Lei nº 12.527/2011",
+      "formato": "HTML",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/lei/l12527.htm",
+      "url_arquivo": null,
+      "data_publicacao": "2011-11-18",
+      "data_acesso": "2026-12-13",
+      "versao": null,
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": "2011-11-18",
+        "fim": null,
+        "alterado_por": [],
+        "observacao": null
+      },
+      "servicos_relacionados": [
+        "SEP05",
+        "GERAL"
+      ],
+      "finalidade": "Fundamentar o dever de tratamento transparente e de proteção à intimidade e vida privada nas informações pessoais sob guarda pública.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    }
+  ],
+  "fatos": [
+    {
+      "id": "SEP05-FATO-001",
+      "servico": "SEP05",
+      "tipo_fato": "canal_atendimento",
+      "afirmacao": "O Portal do Servidor da SEPLAG-MT é o ambiente oficial onde o servidor encontra o holerite mensal e o comprovante de rendimentos para declaração do Imposto de Renda.",
+      "trecho_literal": "Nesse ambiente você irá encontrar informações sobre o seu holerite mensal e também sobre seu comprovante de rendimentos para declaração de imposto de renda.",
+      "documento_id": "SEP05-DOC-001",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Informações de acesso"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP05-FATO-002",
+      "servico": "SEP05",
+      "tipo_fato": "procedimento",
+      "afirmacao": "O acesso ao Portal do Servidor utiliza o mesmo login e senha do Holerite Online; pensionistas devem informar a matrícula de quem gerou a pensão, e servidores que ingressaram antes de 2008 devem retirar os quatro últimos dígitos da matrícula antiga.",
+      "trecho_literal": "Para acessar o Portal do Servidor utilize o mesmo login e senha do Holerite Online. A matrícula a ser informada é do funcionário, no caso de login de pensionistas, informar o número da matrícula de quem gerou a pensão. Para funcionarios que entraram antes do ano de 2008 a matricula sofreu alterações neste sistema. Ex: Matrícula antiga: 1234560010 - Nova Matrícula: 123456, ou seja, ela é obtida através da matrícula antiga, retirando os quatro últimos digitos.",
+      "documento_id": "SEP05-DOC-001",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Informações de acesso"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP05-FATO-003",
+      "servico": "SEP05",
+      "tipo_fato": "requisito",
+      "afirmacao": "Beneficiários de pensão precisam ter o CPF cadastrado no sistema SEAP para conseguir acessar o Portal do Servidor.",
+      "trecho_literal": "Beneficiário de pensão que não possue CPF cadastrado no sistema SEAP, não irá conseguir acessar o holerite através deste website. Nos casos de inativos ou pensionistas entrar em contato com o MT-Prev (65) 3363-5300 , no caso de ativos entrar em contato com o seu órgão de origem ou na SEGES (65) 3613-3635.",
+      "documento_id": "SEP05-DOC-001",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Informações de acesso"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP05-FATO-004",
+      "servico": "SEP05",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "Em caso de problemas de acesso ao Portal do Servidor, inativos e pensionistas devem contatar o MT-Prev pelo telefone (65) 3363-5300, enquanto servidores ativos devem procurar o órgão de origem ou a SEGES pelo telefone (65) 3613-3635.",
+      "trecho_literal": "Beneficiário de pensão que não possue CPF cadastrado no sistema SEAP, não irá conseguir acessar o holerite através deste website. Nos casos de inativos ou pensionistas entrar em contato com o MT-Prev (65) 3363-5300 , no caso de ativos entrar em contato com o seu órgão de origem ou na SEGES (65) 3613-3635.",
+      "documento_id": "SEP05-DOC-001",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Informações de acesso"
+      },
+      "confianca": "alta",
+      "observacao": "O suporte a inativos e pensionistas é de competência do MT-Prev."
+    },
+    {
+      "id": "SEP05-FATO-005",
+      "servico": "SEP05",
+      "tipo_fato": "procedimento",
+      "afirmacao": "A senha inicial do Portal do Servidor é o número do CPF sem pontos ou traços (no caso de pensionistas, o CPF do próprio pensionista), sendo recomendada a alteração já no primeiro acesso pela opção Alteração de Senha.",
+      "trecho_literal": "(1) A sua senha inicial é o número de seu CPF (sem traços ou pontos). No caso de pensionistas, a senha inicial é o CPF do pensionista. (2) Recomendamos ao servidor que já no primeiro acesso ao sistema, altere sua senha de acesso. Para efetuar essa operação, escolha a opção Alteração de Senha disponível no menu interno do sistema. Nessa operação será possível incluir uma nova senha contendo letras e/ou números.",
+      "documento_id": "SEP05-DOC-001",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Esqueci minha senha"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP05-FATO-006",
+      "servico": "SEP05",
+      "tipo_fato": "procedimento",
+      "afirmacao": "Caso o servidor não consiga acessar o sistema, pode tentar redefinir (resetar) a senha utilizando o botão específico da seção Esqueci minha senha no Portal do Servidor.",
+      "trecho_literal": "(3) Caso não consiga acessar o seu holerite, tente resetar a sua senha clicando no botão abaixo.",
+      "documento_id": "SEP05-DOC-001",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Esqueci minha senha"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP05-FATO-007",
+      "servico": "SEP05",
+      "tipo_fato": "procedimento",
+      "afirmacao": "O Portal do Servidor disponibiliza funcionalidade de validação mediante digitação do código de validação apresentado no rodapé do documento.",
+      "trecho_literal": "Digite do código de validação apresentado no rodapé do holerite.",
+      "documento_id": "SEP05-DOC-001",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Validar Holerite"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP05-FATO-008",
+      "servico": "SEP05",
+      "tipo_fato": "definicao",
+      "afirmacao": "O sistema SEAP possui módulo voltado à geração da folha de pagamento de todo o Poder Executivo estadual.",
+      "trecho_literal": "dos seguintes módulos do sistema: Geração de folha de pagamento de todo o Executivo",
+      "documento_id": "SEP05-DOC-002",
+      "localizacao": {
+        "pagina": 13,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seção 5 — Sistemas informatizados"
+      },
+      "confianca": "alta",
+      "observacao": "Trecho situado entre as páginas 13 e 14 do manual."
+    },
+    {
+      "id": "SEP05-FATO-009",
+      "servico": "GERAL",
+      "tipo_fato": "canal_atendimento",
+      "afirmacao": "Serviços vinculados aos sistemas estaduais descritos no manual técnico estão integrados ao aplicativo MT Cidadão e à Carta de Serviços.",
+      "trecho_literal": "Está disponível no aplicativo MT Cidadão e na Carta de Serviços de",
+      "documento_id": "SEP05-DOC-002",
+      "localizacao": {
+        "pagina": 14,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seção 5 — Sistemas informatizados"
+      },
+      "confianca": "media",
+      "observacao": "Fragmento parcial do manual; não substitui a ficha específica de Carta de Serviços para comprovante de rendimentos."
+    },
+    {
+      "id": "SEP05-FATO-010",
+      "servico": "SEP05",
+      "tipo_fato": "definicao",
+      "afirmacao": "O Sistema QWS era o sistema de folha de pagamento antecessor ao SEAP no Estado de Mato Grosso.",
+      "trecho_literal": "O Sistema QWS era o sistema de folha de pagamento antecessor ao SEAP, servindo",
+      "documento_id": "SEP05-DOC-002",
+      "localizacao": {
+        "pagina": 13,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seção 5 — Sistemas informatizados"
+      },
+      "confianca": "alta",
+      "observacao": "Trecho situado entre as páginas 13 e 14 do manual."
+    },
+    {
+      "id": "SEP05-FATO-011",
+      "servico": "GERAL",
+      "tipo_fato": "contato",
+      "afirmacao": "A sede da SEPLAG-MT localiza-se no Centro Político Administrativo, Bloco III, Rua C, CEP 78049-005, Cuiabá - MT.",
+      "trecho_literal": "Centro Político Administrativo, Bloco III, Rua C | CEP: 78049-005 | Cuiabá - MT",
+      "documento_id": "SEP05-DOC-003",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Endereço"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP05-FATO-012",
+      "servico": "SEP05",
+      "tipo_fato": "definicao",
+      "afirmacao": "O catálogo de macroprocessos da SEPLAG-MT contempla a criação de rubrica na folha de pagamento e a gestão da folha de pagamento.",
+      "trecho_literal": "3.1 Criação de Rubrica na Folha de Pagamento. 3.2 Gestão da Folha de Pagamento.",
+      "documento_id": "SEP05-DOC-003",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Lista de Macroprocessos, itens 3.1 e 3.2"
+      },
+      "confianca": "alta",
+      "observacao": "Consultado na página https://egprocessos.seplag.mt.gov.br/homepage/lista/sistema/1/macro-processo/."
+    },
+    {
+      "id": "SEP05-FATO-013",
+      "servico": "SEP05",
+      "tipo_fato": "definicao",
+      "afirmacao": "O catálogo de macroprocessos da SEPLAG-MT também registra o processo correlato de Isenção de Imposto de Renda.",
+      "trecho_literal": "5.4 Isenção de Imposto de Renda",
+      "documento_id": "SEP05-DOC-003",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Lista de Macroprocessos, item 5.4"
+      },
+      "confianca": "alta",
+      "observacao": "Consultado na página https://egprocessos.seplag.mt.gov.br/homepage/lista/sistema/1/macro-processo/."
+    },
+    {
+      "id": "SEP05-FATO-014",
+      "servico": "SEP05",
+      "tipo_fato": "procedimento",
+      "afirmacao": "Material institucional legado de gestão de pessoas menciona o acesso ao comprovante por meio da opção 'COMPROVANTE DE RENDIMENTOS'.",
+      "trecho_literal": "Após essa data, o acessos deverão ser realizados através do link. , na Opção “COMPROVANTE DE RENDIMENTOS”.",
+      "documento_id": "SEP05-DOC-004",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Corpo do documento"
+      },
+      "confianca": "baixa",
+      "observacao": "Documento hospedado em domínio legado sem data e sem link visível no fragmento."
+    },
+    {
+      "id": "SEP05-FATO-015",
+      "servico": "SEP05",
+      "tipo_fato": "procedimento",
+      "afirmacao": "Se o contribuinte não possuir o comprovante do desconto na fonte ou do rendimento recebido, deve solicitar uma via original à fonte pagadora; em caso de recusa, deve comunicar à Ouvidoria da Receita Federal ou registrar manifestação na plataforma Fala.BR.",
+      "trecho_literal": "Se o contribuinte não tem o comprovante do desconto na fonte ou do rendimento percebido, deve solicitar à fonte pagadora uma via original, a fim de guardá-la para futura comprovação. Se a fonte pagadora se recusar a fornecer o documento pedido, o contribuinte deve comunicar o fato à Ouvidoria da Secretaria Especial da Receita Federal do Brasil - RFB, para que a autoridade competente tome as medidas legais que se fizerem necessárias. Há, ainda, a possibilidade de ser registrada manifestação na Plataforma Integrada de Ouvidoria e Acesso à Informação (Fala.BR).",
+      "documento_id": "SEP05-DOC-005",
+      "localizacao": {
+        "pagina": 43,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Pergunta 056"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP05-FATO-016",
+      "servico": "SEP05",
+      "tipo_fato": "valor",
+      "afirmacao": "A fonte pagadora que deixar de fornecer aos beneficiários dentro do prazo, ou fornecer com inexatidão o informe de rendimentos e de retenção do imposto, sujeita-se a multa de R$ 41,43 por documento.",
+      "trecho_literal": "A fonte pagadora que deixar de fornecer aos beneficiários, dentro do prazo, ou fornecer com inexatidão o informe de rendimentos e de retenção do imposto, fica sujeita ao pagamento de multa equivalente a R$ 41,43 por documento.",
+      "documento_id": "SEP05-DOC-005",
+      "localizacao": {
+        "pagina": 43,
+        "artigo": null,
+        "paragrafo": "1º parágrafo da resposta",
+        "inciso": null,
+        "secao": "Pergunta 057"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP05-FATO-017",
+      "servico": "SEP05",
+      "tipo_fato": "valor",
+      "afirmacao": "A fonte pagadora que prestar informação falsa sobre rendimentos pagos, deduções ou imposto retido na fonte está sujeita a multa de 300% sobre cada valor omitido ou acrescido, penalidade que também alcança o beneficiário ciente da falsidade.",
+      "trecho_literal": "A fonte pagadora que prestar informação falsa sobre rendimentos pagos, deduções ou imposto retido na fonte, está sujeita à multa de 300% sobre cada valor omitido ou acrescido que possa causar indevida redução do imposto sobre a renda a pagar ou indevido aumento do imposto a restituir ou a compensar, independentemente de outras penalidades administrativas ou criminais. Na mesma penalidade incorre aquele que se beneficiar de informação sabendo ou devendo saber da falsidade.",
+      "documento_id": "SEP05-DOC-005",
+      "localizacao": {
+        "pagina": 43,
+        "artigo": null,
+        "paragrafo": "2º parágrafo da resposta",
+        "inciso": null,
+        "secao": "Pergunta 057"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP05-FATO-018",
+      "servico": "SEP05",
+      "tipo_fato": "base_legal",
+      "afirmacao": "As obrigações e penalidades relativas ao comprovante de rendimentos fundamentam-se na Lei nº 8.981/1995 (art. 86, §§ 3º e 4º), no RIR/2018 (Decreto nº 9.580/2018, art. 1.004), na IN SRF nº 698/2006 (arts. 6º e 7º) e na IN RFB nº 2.060/2021 (arts. 5º e 6º).",
+      "trecho_literal": "(Lei nº 8.981, 20 de janeiro de 1995, art. 86, § 3º e § 4º; Regulamento do Imposto sobre a Renda - RIR/2018, art. 1.004, aprovado pelo Decreto nº 9.580, de 22 de novembro de 2018; Instrução Normativa SRF nº 698, de 20 de dezembro de 2006, arts. 6º e 7º; e Instrução Normativa RFB nº 2.060, de 13 de dezembro de 2021, arts. 5º e 6º)",
+      "documento_id": "SEP05-DOC-005",
+      "localizacao": {
+        "pagina": 43,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Pergunta 057"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP05-FATO-019",
+      "servico": "SEP05",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A DIRF disciplinada pela IN RFB nº 1.990/2020 será integralmente substituída pelas escriturações EFD-Reinf para fatos geradores ocorridos a partir de 1º de janeiro de 2025.",
+      "trecho_literal": "a Declaração do Imposto sobre a Renda Retido na Fonte – Dirf de que trata a Instrução Normativa RFB nº 1.990, de 2020, será integralmente substituída em relação aos fatos geradores ocorridos a partir de 1º de janeiro de 2025 pelas escriturações EFD-Reinf",
+      "documento_id": "SEP05-DOC-006",
+      "localizacao": {
+        "pagina": 10,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seção 1.2"
+      },
+      "confianca": "alta",
+      "observacao": "Trecho localizado entre as páginas 10 e 11 do manual."
+    },
+    {
+      "id": "SEP05-FATO-020",
+      "servico": "SEP05",
+      "tipo_fato": "requisito",
+      "afirmacao": "As pessoas jurídicas e físicas obrigadas a apresentar a Dirf 2025 são as elencadas nos arts. 2º e 3º da Instrução Normativa RFB nº 1.990/2020.",
+      "trecho_literal": "Estarão obrigadas a apresentar a Dirf 2025 as pessoas jurídicas e físicas elencadas nos arts. 2º e 3º da Instrução Normativa RFB nº 1990, de 18 de novembro de 2020.",
+      "documento_id": "SEP05-DOC-006",
+      "localizacao": {
+        "pagina": 12,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Pergunta 3.1"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP05-FATO-021",
+      "servico": "SEP05",
+      "tipo_fato": "documento_exigido",
+      "afirmacao": "O modelo oficial do Comprovante de Rendimentos segue o padrão constante do Anexo I da Instrução Normativa RFB nº 2.060, de 13 de dezembro de 2021.",
+      "trecho_literal": "modelo constante do Anexo I da Instrução Normativa RFB nº 2.060, de 13 de dezembro de 2021.",
+      "documento_id": "SEP05-DOC-006",
+      "localizacao": {
+        "pagina": 31,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seção 12"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP05-FATO-022",
+      "servico": "SEP05",
+      "tipo_fato": "prazo",
+      "afirmacao": "O manual Dirf 2025 estabelece que o comprovante de rendimentos deve ser fornecido ao beneficiário até o último dia útil do mês fixado na norma federal (mês truncado no excerto disponível).",
+      "trecho_literal": "O comprovante deverá ser fornecido até o último dia útil do mês de",
+      "documento_id": "SEP05-DOC-006",
+      "localizacao": {
+        "pagina": 31,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Pergunta 12.2"
+      },
+      "confianca": "media",
+      "observacao": "Trecho truncado antes do nome do mês na fonte consultada; ver lacuna sobre a íntegra da IN RFB nº 2.060/2021."
+    },
+    {
+      "id": "SEP05-FATO-023",
+      "servico": "SEP05",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "A Receita Federal disponibiliza serviço próprio para o cidadão consultar e obter cópia dos rendimentos declarados por suas fontes pagadoras na DIRF.",
+      "trecho_literal": "Consulte e tire cópia dos seus rendimentos de acordo com as informações declaradas por suas fontes pagadoras na DIRF (Declaração de Imposto de Renda Retido na Fonte).",
+      "documento_id": "SEP05-DOC-007",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "O que é?"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP05-FATO-024",
+      "servico": "SEP05",
+      "tipo_fato": "prazo",
+      "afirmacao": "O prazo de entrega da DIRF pelas fontes pagadoras à Receita Federal é o último dia de fevereiro do ano seguinte ao do pagamento dos rendimentos, e o sistema federal só exibe os dados após esse envio.",
+      "trecho_literal": "O sistema só apresentará os rendimentos depois que suas fontes pagadoras (quem paga o seu salário, por exemplo) enviarem a DIRF à Receita Federal. O prazo de entrega desta declaração é o último dia de fevereiro do ano seguinte aos que os rendimentos foram pagos.",
+      "documento_id": "SEP05-DOC-007",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "O que é?"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP05-FATO-025",
+      "servico": "SEP05",
+      "tipo_fato": "canal_atendimento",
+      "afirmacao": "A consulta e impressão de cópia dos rendimentos informados pelas fontes pagadoras à Receita Federal ocorre com atendimento imediato no sistema Meus Rendimentos.",
+      "trecho_literal": "Acesse o sistema para consultar os rendimentos informados por suas fontes pagadoras. No sistema, você poderá imprimir uma cópia. Meus Rendimentos. Atendimento imediato.",
+      "documento_id": "SEP05-DOC-007",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Etapas"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP05-FATO-026",
+      "servico": "SEP05",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "O serviço de cópia de rendimentos informados por fontes pagadoras é de competência da Secretaria Especial da Receita Federal do Brasil, regido pelas IN RFB nº 1.915/2019 e nº 1.990/2020.",
+      "trecho_literal": "Este é um serviço do(a) Secretaria Especial da Receita Federal do Brasil . Em caso de dúvidas, reclamações ou sugestões favor contactá-lo. Legislação. Instrução Normativa RFB nº 1.915/2019. Instrução Normativa RFB nº 1.990/2020.",
+      "documento_id": "SEP05-DOC-007",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Legislação"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP05-FATO-027",
+      "servico": "SEP05",
+      "tipo_fato": "prazo",
+      "afirmacao": "Em hipótese específica prevista na Lei nº 10.833/2003, cabe à fonte pagadora cumprir a obrigação relativa ao comprovante no prazo de 15 dias da data da retenção.",
+      "trecho_literal": "Cabe à fonte pagadora, no prazo de 15 (quinze) dias da data da retenção",
+      "documento_id": "SEP05-DOC-008",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Dispositivo sobre Comprovante de Rendimentos Pagos e de Retenção do Imposto de Renda na Fonte"
+      },
+      "confianca": "media",
+      "observacao": "Numeração do artigo e hipóteses específicas de incidência não estavam visíveis no recorte."
+    },
+    {
+      "id": "SEP05-FATO-028",
+      "servico": "SEP05",
+      "tipo_fato": "base_legal",
+      "afirmacao": "O Regulamento do Imposto sobre a Renda (Decreto nº 9.580/2018) prevê a disciplina regulamentar do comprovante de rendimentos pagos e de retenção do imposto sobre a renda.",
+      "trecho_literal": "comprovante de rendimentos pagos e de retenção do imposto sobre a renda",
+      "documento_id": "SEP05-DOC-009",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Dispositivo sobre retenção na fonte"
+      },
+      "confianca": "media",
+      "observacao": "Numeração específica do dispositivo não visível no excerto do decreto, embora o P&R IRPF 2026 cite o art. 1.004."
+    },
+    {
+      "id": "SEP05-FATO-029",
+      "servico": "GERAL",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A LGPD autoriza o tratamento e a conservação de dados pessoais para o cumprimento de obrigação legal ou regulatória pelo controlador e assegura ao titular os direitos de confirmação, acesso e correção de dados incompletos, inexatos ou desatualizados.",
+      "trecho_literal": "Art. 18. O titular dos dados pessoais tem direito a obter do controlador, em relação aos dados do titular por ele tratados, a qualquer momento e mediante requisição: I - confirmação da existência de tratamento; II - acesso aos dados; III - correção de dados incompletos, inexatos ou desatualizados;",
+      "documento_id": "SEP05-DOC-010",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 18",
+        "paragrafo": null,
+        "inciso": "I a III",
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": "Complementado pelos arts. 7º, I e II, 16, I, e 17 da mesma lei."
+    },
+    {
+      "id": "SEP05-FATO-030",
+      "servico": "GERAL",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A Lei de Acesso à Informação determina que o tratamento de informações pessoais deve ser transparente e respeitar a intimidade, a vida privada, a honra e a imagem das pessoas.",
+      "trecho_literal": "Art. 31. O tratamento das informações pessoais deve ser feito de forma transparente e com respeito à intimidade, vida privada, honra e imagem das pessoas",
+      "documento_id": "SEP05-DOC-011",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 31",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    }
+  ],
+  "regras_negocio_candidatas": [
+    {
+      "id": "SEP05-RN-001",
+      "servico": "SEP05",
+      "descricao": "SE o usuário for servidor que ingressou antes de 2008 e tentar acessar o Portal do Servidor, ENTÃO orientar a retirar os quatro últimos dígitos da matrícula antiga.",
+      "condicao": "servidor_ingresso_antes_2008 == true",
+      "consequencia": "Instruir o uso da nova matrícula obtida pela remoção dos quatro últimos dígitos da matrícula antiga.",
+      "documento_id": "SEP05-DOC-001",
+      "trecho_literal": "Para funcionarios que entraram antes do ano de 2008 a matricula sofreu alterações neste sistema. Ex: Matrícula antiga: 1234560010 - Nova Matrícula: 123456, ou seja, ela é obtida através da matrícula antiga, retirando os quatro últimos digitos."
+    },
+    {
+      "id": "SEP05-RN-002",
+      "servico": "SEP05",
+      "descricao": "SE o usuário for pensionista acessando o Portal do Servidor, ENTÃO informar no login a matrícula de quem gerou a pensão e usar como senha inicial o CPF do próprio pensionista (sem traços ou pontos).",
+      "condicao": "vinculo == 'pensionista'",
+      "consequencia": "Orientar uso da matrícula do instituidor da pensão e senha inicial igual ao CPF do pensionista, desde que o CPF esteja cadastrado no SEAP.",
+      "documento_id": "SEP05-DOC-001",
+      "trecho_literal": "(1) A sua senha inicial é o número de seu CPF (sem traços ou pontos). No caso de pensionistas, a senha inicial é o CPF do pensionista."
+    },
+    {
+      "id": "SEP05-RN-003",
+      "servico": "SEP05",
+      "descricao": "SE o beneficiário de pensão não tiver CPF cadastrado no sistema SEAP ou o inativo/pensionista enfrentar problemas de acesso, ENTÃO encaminhar atendimento ao MT-Prev pelo telefone (65) 3363-5300.",
+      "condicao": "vinculo in ['aposentado', 'pensionista'] AND problema_acesso == true",
+      "consequencia": "Direcionar o usuário ao MT-Prev pelo telefone (65) 3363-5300 para regularização cadastral ou suporte de acesso.",
+      "documento_id": "SEP05-DOC-001",
+      "trecho_literal": "Beneficiário de pensão que não possue CPF cadastrado no sistema SEAP, não irá conseguir acessar o holerite através deste website. Nos casos de inativos ou pensionistas entrar em contato com o MT-Prev (65) 3363-5300 , no caso de ativos entrar em contato com o seu órgão de origem ou na SEGES (65) 3613-3635."
+    },
+    {
+      "id": "SEP05-RN-004",
+      "servico": "SEP05",
+      "descricao": "SE o servidor ativo enfrentar problemas de acesso ao Portal do Servidor, ENTÃO orientar contato com o órgão de origem ou com a SEGES pelo telefone (65) 3613-3635.",
+      "condicao": "vinculo == 'servidor_ativo' AND problema_acesso == true",
+      "consequencia": "Direcionar o usuário ao seu órgão de origem ou à SEGES pelo telefone (65) 3613-3635.",
+      "documento_id": "SEP05-DOC-001",
+      "trecho_literal": "Nos casos de inativos ou pensionistas entrar em contato com o MT-Prev (65) 3363-5300 , no caso de ativos entrar em contato com o seu órgão de origem ou na SEGES (65) 3613-3635."
+    },
+    {
+      "id": "SEP05-RN-005",
+      "servico": "SEP05",
+      "descricao": "SE o contribuinte não possuir o comprovante e a fonte pagadora se recusar a fornecê-lo, ENTÃO orientar o registro de comunicação na Ouvidoria da Receita Federal ou na plataforma Fala.BR.",
+      "condicao": "recusa_fonte_pagadora == true",
+      "consequencia": "Informar que a competência fiscalizatória é da RFB e orientar comunicação à Ouvidoria da RFB ou manifestação no Fala.BR.",
+      "documento_id": "SEP05-DOC-005",
+      "trecho_literal": "Se a fonte pagadora se recusar a fornecer o documento pedido, o contribuinte deve comunicar o fato à Ouvidoria da Secretaria Especial da Receita Federal do Brasil - RFB, para que a autoridade competente tome as medidas legais que se fizerem necessárias. Há, ainda, a possibilidade de ser registrada manifestação na Plataforma Integrada de Ouvidoria e Acesso à Informação (Fala.BR)."
+    },
+    {
+      "id": "SEP05-RN-006",
+      "servico": "SEP05",
+      "descricao": "SE o usuário consultar seus rendimentos no sistema Meus Rendimentos da Receita Federal antes do envio da DIRF pela fonte pagadora, ENTÃO informar que os valores só aparecem após o envio da declaração, cujo prazo legal é o último dia de fevereiro do ano seguinte.",
+      "condicao": "consulta_meus_rendimentos == true AND rendimentos_ausentes == true",
+      "consequencia": "Esclarecer que a exibição depende do envio da DIRF pela fonte pagadora à RFB até o último dia de fevereiro do ano subsequente.",
+      "documento_id": "SEP05-DOC-007",
+      "trecho_literal": "O sistema só apresentará os rendimentos depois que suas fontes pagadoras (quem paga o seu salário, por exemplo) enviarem a DIRF à Receita Federal. O prazo de entrega desta declaração é o último dia de fevereiro do ano seguinte aos que os rendimentos foram pagos."
+    }
+  ],
+  "campos_solicitacao_sugeridos": [
+    {
+      "servico": "SEP05",
+      "campo": "vinculo_funcional",
+      "obrigatorio": true,
+      "descricao": "Identifica se o usuário é servidor ativo, inativo (aposentado) ou pensionista, para definir regra de matrícula, senha inicial e canal de suporte (SEGES/órgão de origem ou MT-Prev).",
+      "documento_id": "SEP05-DOC-001"
+    },
+    {
+      "servico": "SEP05",
+      "campo": "matricula",
+      "obrigatorio": true,
+      "descricao": "Número da matrícula do servidor no Portal do Servidor (ou de quem gerou a pensão, para pensionistas; sem os 4 últimos dígitos para ingressantes antes de 2008).",
+      "documento_id": "SEP05-DOC-001"
+    },
+    {
+      "servico": "SEP05",
+      "campo": "cpf_cadastrado_seap",
+      "obrigatorio": true,
+      "descricao": "CPF sem pontos ou traços utilizado como senha inicial (e requisito obrigatório no sistema SEAP para acesso de pensionistas).",
+      "documento_id": "SEP05-DOC-001"
+    },
+    {
+      "servico": "SEP05",
+      "campo": "codigo_validacao",
+      "obrigatorio": false,
+      "descricao": "Código de validação apresentado no rodapé do documento para conferência de autenticidade na seção Validar Holerite.",
+      "documento_id": "SEP05-DOC-001"
+    }
+  ],
+  "faq": [
+    {
+      "pergunta": "Onde o servidor público de Mato Grosso obtém o comprovante de rendimentos para o IRPF?",
+      "resposta_curta": "O comprovante de rendimentos para declaração do Imposto de Renda está disponível no Portal do Servidor da SEPLAG-MT (https://portaldoservidor.seplag.mt.gov.br/), usando o mesmo login e senha do Holerite Online.",
+      "fatos_ids": [
+        "SEP05-FATO-001",
+        "SEP05-FATO-002"
+      ]
+    },
+    {
+      "pergunta": "Como um pensionista faz login pela primeira vez no Portal do Servidor?",
+      "resposta_curta": "O pensionista deve informar a matrícula de quem gerou a pensão e usar o próprio CPF (sem traços ou pontos) como senha inicial, alterando-a no primeiro acesso. É obrigatório que o CPF do pensionista esteja cadastrado no sistema SEAP.",
+      "fatos_ids": [
+        "SEP05-FATO-002",
+        "SEP05-FATO-003",
+        "SEP05-FATO-005"
+      ]
+    },
+    {
+      "pergunta": "Quem procurar em caso de erro de acesso ao Portal do Servidor?",
+      "resposta_curta": "Servidores ativos devem entrar em contato com seu órgão de origem ou com a SEGES pelo telefone (65) 3613-3635. Inativos e pensionistas devem entrar em contato com o MT-Prev pelo telefone (65) 3363-5300.",
+      "fatos_ids": [
+        "SEP05-FATO-004"
+      ]
+    },
+    {
+      "pergunta": "Qual é o prazo da Receita Federal para as fontes pagadoras entregarem a DIRF e existe consulta alternativa?",
+      "resposta_curta": "Segundo o portal Gov.br da Receita Federal, o prazo de entrega da DIRF pelas fontes pagadoras é o último dia de fevereiro do ano seguinte ao pagamento dos rendimentos. Após esse envio, é possível consultar e imprimir cópia pelo sistema federal Meus Rendimentos, com atendimento imediato.",
+      "fatos_ids": [
+        "SEP05-FATO-023",
+        "SEP05-FATO-024",
+        "SEP05-FATO-025"
+      ]
+    },
+    {
+      "pergunta": "O que fazer se a fonte pagadora se recusar a fornecer o comprovante de rendimentos?",
+      "resposta_curta": "O contribuinte deve solicitar uma via original à fonte pagadora e, havendo recusa, comunicar o fato à Ouvidoria da Receita Federal ou registrar manifestação na plataforma Fala.BR. A fonte pagadora que descumprir o prazo ou fornecer o informe com inexatidão sujeita-se à multa de R$ 41,43 por documento.",
+      "fatos_ids": [
+        "SEP05-FATO-015",
+        "SEP05-FATO-016"
+      ]
+    }
+  ],
+  "perguntas_exemplo": [
+    {
+      "pergunta": "Onde eu baixo o meu informe de rendimentos pra declarar o Imposto de Renda do Estado?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP05-FATO-001",
+        "SEP05-FATO-002"
+      ],
+      "resposta_esperada": "Informar que o comprovante de rendimentos está disponível no Portal do Servidor da SEPLAG-MT (https://portaldoservidor.seplag.mt.gov.br/), com o mesmo login e senha do Holerite Online."
+    },
+    {
+      "pergunta": "Entrei no Estado antes de 2008 e minha matrícula antiga não entra no Portal do Servidor, o que eu faço?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP05-FATO-002"
+      ],
+      "resposta_esperada": "Explicar que para servidores que ingressaram antes de 2008 a matrícula foi alterada, bastando retirar os quatro últimos dígitos da matrícula antiga."
+    },
+    {
+      "pergunta": "Sou pensionista e nunca entrei no Portal do Servidor. Qual matrícula e qual senha eu coloco?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP05-FATO-002",
+        "SEP05-FATO-003",
+        "SEP05-FATO-005"
+      ],
+      "resposta_esperada": "Orientar a informar a matrícula de quem gerou a pensão e usar o CPF do próprio pensionista (sem pontos ou traços) como senha inicial, recomendando a alteração no primeiro acesso e alertando que o CPF precisa estar cadastrado no SEAP."
+    },
+    {
+      "pergunta": "Meu CPF de pensionista não está no SEAP e não consigo acessar meu comprovante, com quem eu falo?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP05-FATO-003",
+        "SEP05-FATO-004"
+      ],
+      "resposta_esperada": "Orientar que pensionistas e inativos devem entrar em contato com o MT-Prev pelo telefone (65) 3363-5300."
+    },
+    {
+      "pergunta": "Sou servidor ativo e tô com problema pra entrar no Portal do Servidor, qual telefone ligar?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP05-FATO-004"
+      ],
+      "resposta_esperada": "Orientar a entrar em contato com o seu órgão de origem ou com a SEGES pelo telefone (65) 3613-3635."
+    },
+    {
+      "pergunta": "Esqueci minha senha do Portal do Servidor, tem como recuperar online?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP05-FATO-005",
+        "SEP05-FATO-006"
+      ],
+      "resposta_esperada": "Informar que na seção 'Esqueci minha senha' do Portal do Servidor há botão para resetar a senha e que, após acessar, é possível alterá-la no menu interno em 'Alteração de Senha'."
+    },
+    {
+      "pergunta": "Qual o prazo que a Receita Federal dá pra fonte pagadora mandar a DIRF?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP05-FATO-024"
+      ],
+      "resposta_esperada": "Informar que o prazo de entrega da DIRF pelas fontes pagadoras à Receita Federal é o último dia de fevereiro do ano seguinte ao do pagamento dos rendimentos."
+    },
+    {
+      "pergunta": "Consigo ver meus rendimentos direto na Receita Federal sem ser pelo portal do Estado?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP05-FATO-023",
+        "SEP05-FATO-024",
+        "SEP05-FATO-025"
+      ],
+      "resposta_esperada": "Explicar que a Receita Federal oferece o serviço 'Obter cópia de rendimentos informados por fontes pagadoras' no sistema Meus Rendimentos (atendimento imediato), disponível após o envio da DIRF pela fonte pagadora."
+    },
+    {
+      "pergunta": "Tem multa se a fonte pagadora atrasar ou errar o meu informe de rendimentos?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP05-FATO-016",
+        "SEP05-FATO-017"
+      ],
+      "resposta_esperada": "Informar que o atraso ou inexatidão sujeita a fonte pagadora à multa de R$ 41,43 por documento, e informação falsa sujeita à multa de 300% sobre cada valor omitido ou acrescido."
+    },
+    {
+      "pergunta": "A DIRF vai acabar mesmo? Como fica a partir de 2025?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP05-FATO-019"
+      ],
+      "resposta_esperada": "Informar que, conforme o manual Dirf 2025 da Receita Federal, a DIRF será integralmente substituída pelas escriturações EFD-Reinf para fatos geradores ocorridos a partir de 1º de janeiro de 2025."
+    },
+    {
+      "pergunta": "Em que dia exato a SEPLAG-MT libera a Cédula C no Portal do Servidor todo ano?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "O assistente deve dizer que não encontrou norma ou calendário oficial estadual definindo a data exata anual de liberação no Portal do Servidor e orientar o usuário a consultar o Portal do Servidor (https://portaldoservidor.seplag.mt.gov.br/), seu órgão de origem, a SEGES (65) 3613-3635 ou o MT-Prev (65) 3363-5300."
+    },
+    {
+      "pergunta": "Qual o horário de atendimento por telefone da SEGES e do MT-Prev, e qual e-mail eu mando pra pedir retificação do meu informe?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "O assistente deve dizer que as fontes oficiais consultadas não informam o horário de atendimento telefônico/presencial nem um e-mail dedicado para suporte de comprovante de rendimentos, indicando os telefones oficiais (SEGES: (65) 3613-3635; MT-Prev: (65) 3363-5300) e o endereço da sede da SEPLAG-MT."
+    },
+    {
+      "pergunta": "Se o meu comprovante vier com valores errados, o que diz a Pergunta 055 do Perguntas e Respostas do IRPF 2026 da Receita?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "O assistente deve informar que não possui o texto integral da Pergunta 055 do P&R IRPF 2026 em sua base, orientando a consultar diretamente a publicação da Receita Federal ou solicitar via original/retificação à fonte pagadora (e, em caso de recusa, acionar a Ouvidoria da RFB ou o Fala.BR)."
+    }
+  ],
+  "canais_atendimento": [
+    {
+      "nome": "Portal do Servidor (SEPLAG-MT)",
+      "tipo": "portal",
+      "endereco_ou_url": "https://portaldoservidor.seplag.mt.gov.br/",
+      "horario": null,
+      "documento_id": "SEP05-DOC-001"
+    },
+    {
+      "nome": "SEGES / SEPLAG-MT — Suporte Telefônico a Servidores Ativos",
+      "tipo": "telefone",
+      "endereco_ou_url": "(65) 3613-3635",
+      "horario": null,
+      "documento_id": "SEP05-DOC-001"
+    },
+    {
+      "nome": "MT-Prev / MTPREV — Suporte Telefônico a Inativos e Pensionistas",
+      "tipo": "telefone",
+      "endereco_ou_url": "(65) 3363-5300",
+      "horario": null,
+      "documento_id": "SEP05-DOC-001"
+    },
+    {
+      "nome": "Sede Institucional da SEPLAG-MT",
+      "tipo": "presencial",
+      "endereco_ou_url": "Centro Político Administrativo, Bloco III, Rua C, CEP 78049-005, Cuiabá - MT",
+      "horario": null,
+      "documento_id": "SEP05-DOC-003"
+    },
+    {
+      "nome": "Portal e-GProcessos (SEPLAG-MT)",
+      "tipo": "portal",
+      "endereco_ou_url": "https://egprocessos.seplag.mt.gov.br/homepage/sistema/2",
+      "horario": null,
+      "documento_id": "SEP05-DOC-003"
+    },
+    {
+      "nome": "Serviço Digital Meus Rendimentos (Gov.br / Receita Federal)",
+      "tipo": "sistema",
+      "endereco_ou_url": "https://www.gov.br/pt-br/servicos/obter-copia-de-rendimentos-informados-por-fontes-pagadoras",
+      "horario": "Atendimento imediato (online)",
+      "documento_id": "SEP05-DOC-007"
+    },
+    {
+      "nome": "Ouvidoria da Receita Federal do Brasil e Plataforma Fala.BR",
+      "tipo": "ouvidoria",
+      "endereco_ou_url": "Ouvidoria da Secretaria Especial da Receita Federal do Brasil (RFB) / Plataforma Fala.BR",
+      "horario": null,
+      "documento_id": "SEP05-DOC-005"
+    }
+  ],
+  "lacunas": [
+    {
+      "descricao": "Ato normativo ou calendário estadual específico definindo a data anual de liberação da Cédula C / Comprovante de Rendimentos no Portal do Servidor.",
+      "motivo": "nao_localizado",
+      "sugestao": "Consultar o Diário Oficial do Estado (iomat.mt.gov.br), comunicados internos da SEPLAG-MT e a legislação estadual em al.mt.gov.br."
+    },
+    {
+      "descricao": "Ficha específica da Carta de Serviços da SEPLAG-MT para emissão de Comprovante de Rendimentos no aplicativo MT Cidadão / Simplifica MT.",
+      "motivo": "nao_localizado",
+      "sugestao": "Consultar diretamente o portal Simplifica MT / Carta de Serviços do Estado de Mato Grosso e o aplicativo MT Cidadão."
+    },
+    {
+      "descricao": "Texto normativo integral da Instrução Normativa RFB nº 2.060, de 13 de dezembro de 2021 (incluindo o dispositivo completo sobre o prazo de fornecimento até o último dia útil de fevereiro).",
+      "motivo": "nao_localizado",
+      "sugestao": "Acessar o sistema de normas da Receita Federal (normas.receita.fazenda.gov.br) para obter a íntegra da IN RFB nº 2.060/2021."
+    },
+    {
+      "descricao": "Texto integral da Pergunta 055 ('Comprovante errado ou não entregue') e início da Pergunta 056 do P&R IRPF 2026 da Receita Federal.",
+      "motivo": "acesso_restrito",
+      "sugestao": "Baixar integralmente o arquivo PDF p-r-irpf-2026-v1-00-2026-04-23.pdf no portal gov.br/receitafederal e extrair a página 42/43 completa."
+    },
+    {
+      "descricao": "Nota técnica ou orientação estadual da SEPLAG-MT ou SEFAZ-MT sobre os impactos práticos da substituição da DIRF pela EFD-Reinf/eSocial para fatos geradores a partir de 2025.",
+      "motivo": "nao_localizado",
+      "sugestao": "Pesquisar portarias e notas técnicas em seplag.mt.gov.br, sefaz.mt.gov.br e iomat.mt.gov.br."
+    },
+    {
+      "descricao": "Íntegra do Regimento Interno vigente da SEPLAG-MT (para confirmar a denominação atual da unidade indicada como SEGES no Portal do Servidor) e numeração exata do artigo da Lei nº 10.833/2003 sobre o prazo de 15 dias.",
+      "motivo": "nao_localizado",
+      "sugestao": "Consultar o Decreto Estadual nº 1.490/2022 no IOMAT/SEPLAG-MT e o texto completo da Lei nº 10.833/2003 em planalto.gov.br."
+    },
+    {
+      "descricao": "Horários oficiais de atendimento presencial e telefônico da SEPLAG-MT, SEGES (65) 3613-3635 e MT-Prev (65) 3363-5300, bem como e-mail institucional dedicado ao suporte do comprovante de rendimentos.",
+      "motivo": "nao_localizado",
+      "sugestao": "Consultar páginas institucionais de contato em seplag.mt.gov.br e mtprev.mt.gov.br."
+    },
+    {
+      "descricao": "Conteúdo integral e situação de vigência do PDF legado 'PERGUNTAS_E_RESPOSTAS_POLITICAS_GESTAO_DE_PESSOAS.pdf' em gestao.mt.gov.br.",
+      "motivo": "desatualizado",
+      "sugestao": "Verificar se o documento foi substituído por FAQ oficial atualizado no domínio seplag.mt.gov.br."
+    }
+  ]
+}
