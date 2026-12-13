@@ -55,6 +55,9 @@ class RegistroExecucao(BaseModel):
     prompt_versao: str | None = Field(default=None, description="só o semver; nome em prompt_nome")
     tokens_entrada: int | None = Field(default=None, ge=0, description="None = desconhecido (sem usage)")
     tokens_saida: int | None = Field(default=None, ge=0, description="None = desconhecido (sem usage)")
+    tokens_entrada_cache: int | None = Field(
+        default=None, ge=0, description="Parte de tokens_entrada lida do cache (preço reduzido)"
+    )
     custo_usd: float | None = Field(
         default=None, ge=0, description="None = desconhecido, nunca 0 por falta de dado"
     )

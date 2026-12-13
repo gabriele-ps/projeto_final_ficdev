@@ -1,9 +1,9 @@
 """Tabela de preços de LLM para o cálculo de custo (RNF-QUA-04).
 
-ATENÇÃO — valores PROVISÓRIOS. Nenhum preço abaixo foi conferido na tabela oficial da OpenAI.
-Antes de usar números de custo no relatório técnico, confira em https://openai.com/api/pricing
-e atualize ``VERSAO_TABELA`` e ``conferido``. Modelos ausentes da tabela geram ``custo_usd=None``
-(o custo não é inventado). A tabela pode ser substituída ao construir o cliente.
+Preços conferidos na tabela oficial da OpenAI (https://openai.com/api/pricing) em 13/12/2026,
+vigentes desde 30/07/2026. Ao mudar um preço, atualize ``VERSAO_TABELA`` e ``conferido``.
+Modelos ausentes da tabela (embeddings e transcrição, ainda sem preço conferido) geram
+``custo_usd=None``: o custo não é inventado. A tabela pode ser substituída ao construir o cliente.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-VERSAO_TABELA = "2026-12-12-provisoria"
+VERSAO_TABELA = "2026-07-30-conferida-2026-12-13"
 UM_MILHAO = Decimal(1_000_000)
 
 
@@ -23,6 +23,9 @@ class PrecoModelo(BaseModel):
 
     entrada_por_1m: float = Field(ge=0)
     saida_por_1m: float = Field(ge=0)
+    entrada_cache_por_1m: float | None = Field(
+        default=None, ge=0, description="Entrada lida do cache; None = cobra o preço de entrada"
+    )
     conferido: bool = Field(default=False, description="True só após conferir na tabela oficial")
     observacao: str = ""
 
@@ -35,13 +38,24 @@ class TabelaPrecos(BaseModel):
     versao: str = VERSAO_TABELA
     modelos: dict[str, PrecoModelo]
 
-    def custo_usd(self, modelo: str, tokens_entrada: int, tokens_saida: int) -> float | None:
-        """Custo em US$ (8 casas) ou ``None`` se o modelo não está na tabela."""
+    def custo_usd(
+        self, modelo: str, tokens_entrada: int, tokens_saida: int, tokens_entrada_cache: int = 0
+    ) -> float | None:
+        """Custo em US$ (8 casas) ou ``None`` se o modelo não está na tabela.
+
+        ``tokens_entrada_cache`` é a parte de ``tokens_entrada`` lida do cache (como no ``usage``
+        da OpenAI); é limitada a ``tokens_entrada`` e cobrada a ``entrada_cache_por_1m``.
+        """
         preco = self.modelos.get(modelo)
         if preco is None:
             return None
+        cache = min(max(tokens_entrada_cache, 0), tokens_entrada)
+        preco_cache = (
+            preco.entrada_por_1m if preco.entrada_cache_por_1m is None else preco.entrada_cache_por_1m
+        )
         total = (
-            Decimal(str(preco.entrada_por_1m)) * tokens_entrada
+            Decimal(str(preco.entrada_por_1m)) * (tokens_entrada - cache)
+            + Decimal(str(preco_cache)) * cache
             + Decimal(str(preco.saida_por_1m)) * tokens_saida
         ) / UM_MILHAO
         return float(round(total, 8))
@@ -49,17 +63,20 @@ class TabelaPrecos(BaseModel):
 
 TABELA_PADRAO = TabelaPrecos(
     modelos={
-        # Provisório: mesma ordem de grandeza usada no protótipo anterior (gpt-4o-mini). Conferir.
         "gpt-5.6-luna": PrecoModelo(
-            entrada_por_1m=0.15,
-            saida_por_1m=0.60,
-            observacao="provisório, herdado do protótipo anterior; conferir",
+            entrada_por_1m=0.20,
+            saida_por_1m=1.20,
+            entrada_cache_por_1m=0.02,
+            conferido=True,
+            observacao="tabela oficial OpenAI, vigente desde 30/07/2026, conferida em 13/12/2026",
         ),
-        # Provisório: referência pública do text-embedding-3-small. Conferir.
-        "text-embedding-3-small": PrecoModelo(
-            entrada_por_1m=0.02, saida_por_1m=0.0, observacao="provisório; conferir"
+        "gpt-5.6-terra": PrecoModelo(
+            entrada_por_1m=2.0,
+            saida_por_1m=12.0,
+            conferido=True,
+            observacao="tabela oficial OpenAI, vigente desde 30/07/2026, conferida em 13/12/2026",
         ),
-        # gpt-5.6-terra e gpt-4o-mini-transcribe (cobrança por minuto) ficam de fora: sem preço
+        # Embeddings e gpt-4o-mini-transcribe (cobrança por minuto) ficam de fora: sem preço
         # conferido, o custo é None em vez de um número inventado.
     }
 )

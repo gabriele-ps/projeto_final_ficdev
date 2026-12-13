@@ -40,7 +40,7 @@ from seplag_ia.ia.llm.tipos import (
 BACKOFF_BASE_S = 0.5
 BACKOFF_MAX_S = 8.0
 
-Tokens = tuple[int, int] | None  # (entrada, saída); None = desconhecido
+Tokens = tuple[int, int, int] | None  # (entrada, saída, entrada em cache); None = desconhecido
 
 
 def _primeira_mensagem(resposta: Any) -> Any:
@@ -88,7 +88,7 @@ class ClienteOpenAI:
         configuracao: modelos, timeout, tentativas e chave (``api_key`` obrigatória se
             ``cliente_sdk`` não for informado).
         registrador: destino dos registros (padrão: log JSON).
-        tabela_precos: tabela de custo (padrão: :data:`TABELA_PADRAO`, provisória).
+        tabela_precos: tabela de custo (padrão: :data:`TABELA_PADRAO`, conferida em 13/12/2026).
         cliente_sdk: instância de ``openai.OpenAI`` (injetável em testes).
         dormir / relogio: injetáveis para testar backoff e latência sem esperar.
 
@@ -260,7 +260,7 @@ class ClienteOpenAI:
             modelo,
             None,
             inicio,
-            None if erro_tipo is not None or tokens_entrada is None else (tokens_entrada, 0),
+            None if erro_tipo is not None or tokens_entrada is None else (tokens_entrada, 0, 0),
             max(tentativas_total, 1),
             erro_tipo,
             None,
@@ -287,7 +287,10 @@ class ClienteOpenAI:
 
     @staticmethod
     def _tokens(uso: Any) -> Tokens:
-        """``(entrada, saída)`` do ``usage``, ou ``None`` se a resposta não o trouxe (desconhecido)."""
+        """``(entrada, saída, entrada em cache)`` do ``usage``, ou ``None`` se não veio (desconhecido).
+
+        A entrada em cache (``prompt_tokens_details.cached_tokens``) é um subconjunto da entrada.
+        """
         if uso is None:
             return None
         entrada = getattr(uso, "prompt_tokens", None)
@@ -298,7 +301,9 @@ class ClienteOpenAI:
             saida = getattr(uso, "output_tokens", None)
         if entrada is None and saida is None:
             return None
-        return int(entrada or 0), int(saida or 0)
+        detalhes = getattr(uso, "prompt_tokens_details", None) or getattr(uso, "input_tokens_details", None)
+        cache = getattr(detalhes, "cached_tokens", None) if detalhes is not None else None
+        return int(entrada or 0), int(saida or 0), int(cache or 0)
 
     def _com_retentativas[R](self, chamada: Callable[[], R]) -> tuple[R, int]:
         """Executa ``chamada`` com backoff em falhas transitórias.
@@ -364,6 +369,7 @@ class ClienteOpenAI:
             prompt_versao=versao,
             tokens_entrada=None if tokens is None else tokens[0],
             tokens_saida=None if tokens is None else tokens[1],
+            tokens_entrada_cache=None if tokens is None else tokens[2],
             custo_usd=custo,
             tabela_precos_versao=self._precos.versao if custo is not None else None,
             custo_conferido=bool(preco and custo is not None and preco.conferido),

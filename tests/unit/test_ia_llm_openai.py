@@ -412,10 +412,43 @@ def test_calculo_de_custo_com_decimal():
     assert tabela.custo_usd("desconhecido", 1, 1) is None
 
 
-def test_tabela_padrao_e_provisoria_e_nao_cobre_terra():
-    assert TABELA_PADRAO.versao.endswith("provisoria")
-    assert all(not p.conferido for p in TABELA_PADRAO.modelos.values())
-    assert TABELA_PADRAO.custo_usd("gpt-5.6-terra", 10, 10) is None
+def test_tabela_padrao_conferida_em_13_12_2026():
+    luna = TABELA_PADRAO.modelos["gpt-5.6-luna"]
+    terra = TABELA_PADRAO.modelos["gpt-5.6-terra"]
+    assert (luna.entrada_por_1m, luna.saida_por_1m, luna.entrada_cache_por_1m) == (0.20, 1.20, 0.02)
+    assert (terra.entrada_por_1m, terra.saida_por_1m) == (2.0, 12.0)
+    assert all(p.conferido for p in TABELA_PADRAO.modelos.values())
+    assert "2026-12-13" in TABELA_PADRAO.versao and "2026-07-30" in TABELA_PADRAO.versao
+    assert TABELA_PADRAO.custo_usd("gpt-5.6-luna", 1_000_000, 1_000_000) == 1.40
+    assert TABELA_PADRAO.custo_usd("gpt-5.6-terra", 1_000_000, 1_000_000) == 14.0
+
+
+def test_embedding_e_transcricao_continuam_sem_preco():
+    assert TABELA_PADRAO.custo_usd("text-embedding-3-small", 10, 0) is None
+    assert TABELA_PADRAO.custo_usd("gpt-4o-mini-transcribe", 10, 10) is None
+
+
+def test_entrada_em_cache_cobrada_ao_preco_de_cache():
+    # 1M de entrada, dos quais 400k do cache: 600k x 0,20 + 400k x 0,02 = 0,128
+    assert TABELA_PADRAO.custo_usd("gpt-5.6-luna", 1_000_000, 0, 400_000) == 0.128
+    # cache maior que a entrada é limitado à entrada; negativo vira 0
+    assert TABELA_PADRAO.custo_usd("gpt-5.6-luna", 100, 0, 1_000) == 0.000002
+    assert TABELA_PADRAO.custo_usd("gpt-5.6-luna", 100, 0, -5) == 0.00002
+
+
+def test_sem_preco_de_cache_cobra_preco_de_entrada():
+    assert TABELA_PADRAO.custo_usd("gpt-5.6-terra", 1_000_000, 0, 500_000) == 2.0
+
+
+def test_cliente_le_tokens_em_cache_do_usage():
+    uso = SimpleNamespace(
+        prompt_tokens=1_000_000,
+        completion_tokens=0,
+        prompt_tokens_details=SimpleNamespace(cached_tokens=400_000),
+    )
+    cliente, _, _ = _cliente([_resposta(usage=uso)], precos=TABELA_PADRAO)
+    r = cliente.completar(MSGS, modelo="gpt-5.6-luna").registro
+    assert (r.tokens_entrada, r.tokens_entrada_cache, r.custo_usd) == (1_000_000, 400_000, 0.128)
 
 
 def test_configuracao_le_ambiente_sem_expor_a_chave():
@@ -517,11 +550,12 @@ def test_custo_registra_versao_da_tabela_e_se_foi_conferido():
     assert (r.tabela_precos_versao, r.custo_conferido) == ("2027-01-01", True)
 
 
-def test_tabela_padrao_nao_esta_conferida_e_o_custo_provisorio_e_calculado():
+def test_tabela_padrao_marca_o_custo_como_conferido():
     cliente, _, _ = _cliente([_resposta()], precos=TABELA_PADRAO)
     r = cliente.completar(MSGS, modelo="gpt-5.6-luna").registro
     assert r.custo_usd is not None and r.custo_usd > 0
-    assert r.custo_conferido is False and r.tabela_precos_versao == TABELA_PADRAO.versao
+    assert r.custo_conferido is True and r.tabela_precos_versao == TABELA_PADRAO.versao
+    assert r.tokens_entrada_cache == 0
 
 
 def test_chamada_id_e_execucao_id_sao_distintos():
