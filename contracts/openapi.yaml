@@ -56,9 +56,10 @@ info:
     | `admin:gerenciar` | admin | "Gerenciar usuários, papéis e configurações" |
     | `cron` | Vercel Cron (CRON_SECRET) | RNF-SEG-10 |
 
-    A atribuição papel → permissão fica em `app.papel_permissao` (seed dos 7 perfis), não no código.
+    A atribuição papel → permissão fica em `app.papel_permissao` (seed dos 7 perfis) em produção; o código
+    mantém uma cópia verificada por teste contra a seed.
 
-    Toda operação com `x-permissao` diferente de `publico` e `cron` responde 401 (sem token ou sessão
+    Toda operação com `x-permissao` diferente de `publico` e `cron`, exceto as de `auth`, responde 401 (sem token ou sessão
     inválida), 403 (`.../sem-permissao` com a extensão `permissao`, ou aceite pendente) e 503
     (`.../servico-indisponivel`: autenticação sem persistência no ambiente). A permissão confere só o
     papel; nas permissões de posse (`conta:propria`, `chat:usar`, `solicitacao:propria`) o recurso de

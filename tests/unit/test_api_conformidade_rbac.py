@@ -21,7 +21,7 @@ from fastapi import APIRouter, Depends, FastAPI
 from fastapi.dependencies.models import Dependant
 from fastapi.routing import RouteContext, iter_route_contexts
 
-from seplag_ia.api.auth import UsuarioAtual, UsuarioAutenticado
+from seplag_ia.api.auth import UsuarioAtual, UsuarioAutenticado, usuario_atual
 from seplag_ia.api.main import PREFIXO_V1, criar_app
 from seplag_ia.api.permissoes import Exigencia, exige, exigencia_de
 from seplag_ia.core.config import carregar_configuracao
@@ -43,35 +43,59 @@ def _exigencias(dependant: Dependant) -> list[Exigencia]:
     return encontradas
 
 
-def rotas_v1(app: FastAPI) -> list[RouteContext]:
-    """Rotas de API sob ``/v1/`` já com o prefixo e as dependências dos routers incluídos.
+def _chamadas(dependant: Dependant) -> list[Any]:
+    """Todas as funções da árvore de dependências (recursiva)."""
+    chamadas: list[Any] = []
+    for sub in dependant.dependencies:
+        chamadas.append(sub.call)
+        chamadas += _chamadas(sub)
+    return chamadas
 
-    Desde o FastAPI 0.16x, ``app.routes`` guarda routers incluídos como um nó só; o
-    ``iter_route_contexts`` (o mesmo que gera o OpenAPI) devolve a rota efetiva.
+
+def _caminho(contexto: RouteContext) -> str:
+    return contexto.path_format or contexto.path or ""
+
+
+def rotas_v1(app: FastAPI) -> list[RouteContext]:
+    """Todas as rotas sob ``/v1/`` já com o prefixo e as dependências dos routers incluídos.
+
+    No FastAPI 0.168.0 (piso em ``pyproject.toml``), ``app.routes`` guarda cada router incluído
+    como um nó só (``_IncludedRouter``); ``iter_route_contexts``, o mesmo que gera o OpenAPI,
+    devolve a rota efetiva. Inclui ``Mount``/sub-app e WebSocket: quem não puder ser verificado
+    vira problema em :func:`problemas_de_rbac`, nunca é descartado em silêncio.
     """
-    return [
-        c
-        for c in iter_route_contexts(app.routes)
-        if getattr(c, "dependant", None) is not None and (c.path_format or "").startswith(PREFIXO_V1 + "/")
-    ]
+    return [c for c in iter_route_contexts(app.routes) if _caminho(c).startswith(PREFIXO_V1 + "/")]
 
 
 def problemas_de_rbac(app: FastAPI, contrato: dict[str, Any]) -> list[str]:
     """Lista legível de rotas ``/v1/*`` que não seguem as regras do módulo."""
     problemas: list[str] = []
     for rota in rotas_v1(app):
-        caminho = rota.path_format or ""
-        for metodo in sorted(m.lower() for m in (rota.methods or set()) - {"HEAD", "OPTIONS"}):
+        caminho = _caminho(rota)
+        dependant = getattr(rota, "dependant", None)
+        if dependant is None:
+            problemas.append(f"{caminho}: tipo de rota não verificável (Mount/sub-app)")
+            continue
+        metodos = (getattr(rota, "methods", None) or set()) - {"HEAD", "OPTIONS"}
+        if not metodos:
+            problemas.append(f"{caminho}: rota sem método HTTP verificável (WebSocket?)")
+            continue
+        for metodo in sorted(m.lower() for m in metodos):
             nome = f"{metodo.upper()} {caminho}"
             op = contrato["paths"].get(caminho, {}).get(metodo)
             if op is None:
                 problemas.append(f"{nome}: fora do contrato")
                 continue
-            permissao, operation_id = op["x-permissao"], op["operationId"]
-            exigencias = _exigencias(rota.dependant)
+            permissao, operation_id = op.get("x-permissao"), op.get("operationId")
+            if not permissao or not operation_id:
+                problemas.append(f"{nome}: operação sem x-permissao ou operationId no contrato")
+                continue
+            exigencias = _exigencias(dependant)
             if permissao == "publico" or operation_id.startswith(FORA_DO_EXIGE):
                 if exigencias:
                     problemas.append(f"{nome}: {operation_id} não deveria usar exige")
+                elif permissao != "publico" and usuario_atual not in _chamadas(dependant):
+                    problemas.append(f"{nome}: {operation_id} precisa de usuario_atual")
                 continue
             esperada = Exigencia((Permissao(permissao),), "todas", not operation_id.startswith(SEM_ACEITE))
             if exigencias != [esperada]:
@@ -82,6 +106,19 @@ def problemas_de_rbac(app: FastAPI, contrato: dict[str, Any]) -> list[str]:
 def test_rotas_da_api_seguem_o_x_permissao_do_contrato() -> None:
     app = criar_app(carregar_configuracao({"AMBIENTE": "teste"}))
     assert len(rotas_v1(app)) >= 7, "rotas /v1 não encontradas: o teste não estaria conferindo nada"
+    # A iteração precisa ver tudo o que o FastAPI publica no OpenAPI.
+    publicadas = {
+        (caminho, metodo)
+        for caminho, item in app.openapi()["paths"].items()
+        if caminho.startswith(PREFIXO_V1 + "/")
+        for metodo in item
+    }
+    vistas = {
+        (_caminho(c), m.lower())
+        for c in rotas_v1(app)
+        for m in (getattr(c, "methods", None) or set()) - {"HEAD"}
+    }
+    assert publicadas and publicadas <= vistas, publicadas - vistas
     assert problemas_de_rbac(app, CONTRATO) == []
 
 
@@ -201,3 +238,42 @@ def test_verificador_aponta_cada_metodo_da_rota() -> None:
     problemas = problemas_de_rbac(app, contrato)
     assert len(problemas) == 1
     assert problemas[0].startswith("POST /v1/x")
+
+
+def test_verificador_aponta_rotas_nao_verificaveis_auth_sem_usuario_e_contrato_incompleto() -> None:
+    contrato = {
+        "paths": {
+            "/v1/auth/logout": {"post": {"operationId": "auth_logout", "x-permissao": "conta:propria"}},
+            "/v1/auth/eu": {"get": {"operationId": "auth_eu", "x-permissao": "conta:propria"}},
+            "/v1/incompleta": {"get": {"operationId": "fila_incompleta"}},
+            "/v1/sem-id": {"get": {"x-permissao": "fila:ver"}},
+        }
+    }
+    app = FastAPI()
+
+    @app.post("/v1/auth/logout")
+    def logout() -> None: ...  # sem usuario_atual: deve ser apontada
+
+    @app.get("/v1/auth/eu")
+    def eu(usuario: UsuarioAtual) -> None: ...  # correta
+
+    @app.get("/v1/incompleta", dependencies=[exige("fila:ver")])
+    def incompleta() -> None: ...
+
+    @app.get("/v1/sem-id", dependencies=[exige("fila:ver")])
+    def sem_id() -> None: ...
+
+    @app.websocket("/v1/ws")
+    async def ws(websocket: Any) -> None: ...
+
+    app.mount("/v1/sub", FastAPI())
+
+    problemas = problemas_de_rbac(app, contrato)
+    esperados = (
+        "POST /v1/auth/logout: auth_logout precisa de usuario_atual",
+        "GET /v1/incompleta: operação sem x-permissao ou operationId no contrato",
+        "GET /v1/sem-id: operação sem x-permissao ou operationId no contrato",
+        "/v1/ws: rota sem método HTTP verificável (WebSocket?)",
+        "/v1/sub/{path}: tipo de rota não verificável (Mount/sub-app)",
+    )
+    assert sorted(problemas) == sorted(esperados), problemas

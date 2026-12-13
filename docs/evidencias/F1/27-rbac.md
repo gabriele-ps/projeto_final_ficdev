@@ -17,7 +17,7 @@ Escopo: o código. As tabelas `app.papel` e `app.papel_permissao` e a seed dos 7
 | Posse | `exige` confere só o papel. Em `conta:propria`, `chat:usar` e `solicitacao:propria`, a posse é verificada no domínio, com 404 para quem não é dono (como na #29) | RNF-SEG-09 |
 | Aceites | `exigir_aceites=False` só em `titular_*` e `catalogo_*` (o usuário precisa conseguir aceitar termos novos) | `info` do contrato ("Aceite pendente") |
 | `auth_*` fora do `exige` | `auth_logout` e `auth_eu` usam `usuario_atual` direto. Não dependem de papel nem de aceite | #26; contrato |
-| Conformidade | O teste percorre as rotas efetivas com `fastapi.routing.iter_route_contexts`, o mesmo iterador que gera o OpenAPI. No FastAPI 0.168, `app.routes` guarda os routers incluídos como um nó só | FastAPI 0.168.0 |
+| Conformidade | O teste percorre as rotas efetivas com `fastapi.routing.iter_route_contexts`, o mesmo iterador que gera o OpenAPI. No FastAPI 0.168, `app.routes` guarda os routers incluídos como um nó só (piso `fastapi>=0.168` no `pyproject.toml`). Mount, sub-app e WebSocket sob `/v1` viram problema, nunca são descartados; `auth_*` não público precisa de `usuario_atual` na árvore | FastAPI 0.168.0; revisão do nucleo-revisor |
 | Contrato 1.2.0 | 503 `ServicoIndisponivel` em 63 operações protegidas e 403 `Proibido` em `titular_aceitar_termos`. Ficaram de fora `publico`, `cron` (usa `CRON_SECRET`) e `auth_*` (que já documentavam o 503) | revisão da #26 |
 
 ## Matriz critério → teste → resultado
@@ -27,7 +27,7 @@ Escopo: o código. As tabelas `app.papel` e `app.papel_permissao` e a seed dos 7
 | Catálogo = §5 (lido do Markdown) | `test_dominio_permissoes.py::test_catalogo_igual_a_matriz_do_paragrafo_5` | Passou |
 | Catálogo = contrato: toda permissão usada existe no enum e todo valor do enum é usado ou justificado | `test_x_permissao_do_contrato_existe_no_enum_e_todo_valor_e_usado_ou_justificado` (`acervo:gerenciar` justificada: as rotas entram na #78) | Passou |
 | Catálogo = seed de `app.papel_permissao` | `test_catalogo_igual_a_seed_do_banco`: lê a migração `V*__dados_papeis_permissoes.sql` e é pulado até o merge do PR #86 (`TODO(#27)`). O parser foi rodado sobre a migração do PR #86 (via `gh pr diff 86`): 46 pares, iguais ao catálogo | Pulado na develop; conferido à mão: igual |
-| `exige('perm')` em todas as rotas | `test_api_conformidade_rbac.py::test_rotas_da_api_seguem_o_x_permissao_do_contrato` (app real) e `test_verificador_aponta_cada_tipo_de_falha` (rota sem `exige`, permissão errada, `exige` em rota pública, aceite errado em `titular_*`, rota fora do contrato; `exige` herdado do router conta) | Passou |
+| `exige('perm')` em todas as rotas | `test_api_conformidade_rbac.py::test_rotas_da_api_seguem_o_x_permissao_do_contrato` (app real) e `test_verificador_aponta_cada_tipo_de_falha` (rota sem `exige`, permissão errada, `exige` em rota pública, aceite errado em `titular_*`, rota fora do contrato; `exige` herdado do router conta) e `test_verificador_aponta_rotas_nao_verificaveis_auth_sem_usuario_e_contrato_incompleto` (Mount/sub-app, WebSocket, `auth_*` sem `usuario_atual`, operação sem `x-permissao`/`operationId`). O teste da app real cruza as rotas vistas com as operações `/v1` de `app.openapi()` | Passou |
 | 401 sem token, 503 com auth desligada, 403 aceite pendente | `test_sem_token_ou_token_invalido_401`, `test_autenticacao_desligada_503`, `test_aceite_pendente_403_antes_da_permissao` | Passou |
 | Papel retirado vale na hora; usuário desativado → 401 | `test_papel_retirado_vale_na_hora_mesmo_com_token_antigo`, `test_usuario_desativado_401` | Passou |
 | Modos `todas`/`alguma` e montagem inválida | `test_modos_todas_e_alguma`, `test_exige_recusa_*`, `test_faltante_*` | Passou |
@@ -45,7 +45,7 @@ contratos ok
 $ pytest -q --cov
 src/seplag_ia/dominio/permissoes.py           60      0   100%
 TOTAL                                       1306      5    99%
-1016 passed, 17 skipped
+1017 passed, 17 skipped
 ```
 
 ## Pendências

@@ -262,6 +262,7 @@ class UsuarioAutenticado(BaseModel):
     id: str
     sid: str
     papeis: tuple[str, ...]
+    """Informativo (vem do token); para autorizar, use ``exige`` (lê os papéis atuais)."""
 
 
 def usuario_atual(
