@@ -13,5 +13,6 @@ router (CLAUDE.md, regra 5). Módulos:
 - :mod:`~seplag_ia.dominio.auditoria`: eventos de ``audit.evento`` com cadeia de hash
   SHA-256 e ``verificar_cadeia()``.
 - :mod:`~seplag_ia.dominio.repositorios`: portas (``Protocol``) de persistência e a
-  implementação em memória usada nos testes e na demo; a de Postgres usa as tabelas do PR #86 (TODO(#29)).
+  implementação em memória usada nos testes e na demo; a de Postgres usará as tabelas
+  propostas no PR #86, em revisão (TODO(#29)).
 """

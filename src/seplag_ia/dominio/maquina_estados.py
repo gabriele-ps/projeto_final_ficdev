@@ -139,11 +139,17 @@ class ResultadoTransicao:
     registros: tuple[RegistroHistorico, ...]
 
 
-class _NaoInformado(Enum):
+EditorDaVersao = UUID | None
+"""Último editor da versão atual da minuta: UUID do usuário, ou ``None`` se só a IA gerou."""
+
+
+class NaoInformado(Enum):
+    """Tipo do sentinela :data:`NAO_INFORMADO` (o chamador não disse quem editou)."""
+
     NAO_INFORMADO = auto()
 
 
-NAO_INFORMADO: Final = _NaoInformado.NAO_INFORMADO
+NAO_INFORMADO: Final = NaoInformado.NAO_INFORMADO
 """Padrão de ``ultimo_editor_id``: o chamador não disse quem editou (erro ao aprovar).
 
 Diferente de ``None``, que significa "versão gerada só pela IA, sem editor humano"
@@ -224,7 +230,7 @@ class MaquinaEstados:
         correlation_id: str | None = None,
         *,
         versao_linha_esperada: int | None = None,
-        ultimo_editor_id: UUID | _NaoInformado | None = NAO_INFORMADO,
+        ultimo_editor_id: EditorDaVersao | NaoInformado = NAO_INFORMADO,
     ) -> ResultadoTransicao:
         """Muda a situação de ``de`` para ``para`` e dispara as automáticas encadeadas.
 
@@ -274,6 +280,12 @@ class MaquinaEstados:
             ``ErroDominio`` (400): motivo obrigatório ausente.
             Qualquer exceção do ``publicar`` ou da gravação é propagada.
         """
+        if (
+            ultimo_editor_id is not None
+            and ultimo_editor_id is not NAO_INFORMADO
+            and not isinstance(ultimo_editor_id, UUID)
+        ):
+            raise TypeError("ultimo_editor_id precisa ser UUID ou None")
         if para is SituacaoSolicitacao.APROVADA and ultimo_editor_id is NAO_INFORMADO:
             raise ValueError("ultimo_editor_id é obrigatório para aprovar (RN10)")
         correlation_id = _validar_correlation_id(correlation_id)

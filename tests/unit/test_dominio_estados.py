@@ -138,6 +138,7 @@ def test_tabelas_sao_imutaveis() -> None:
 
 def test_papeis_de_ator_iguais_ao_check_do_historico() -> None:
     """CHECK de ``app.historico_situacao.ator_papel`` no PR #86: sistema + os 7 papéis do contrato."""
+    # TODO(#29): ler o CHECK da migração do #86 após o merge
     assert {
         "sistema",
         "solicitante",

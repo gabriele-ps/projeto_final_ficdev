@@ -817,3 +817,21 @@ def test_ator_papel_gravado_esta_sempre_no_check_do_banco() -> None:
     )
     papeis = {r.ator_papel for r in arm.historico} | {e.ator_papel for e in arm.eventos}
     assert papeis == {"gestor", "sistema"} and papeis <= PAPEIS_DE_ATOR
+
+
+@pytest.mark.parametrize("para", [S.APROVADA, S.REPROVADA])
+def test_ultimo_editor_que_nao_e_uuid_e_type_error_e_nada_e_gravado(para: SituacaoSolicitacao) -> None:
+    """Id em texto não pode cair em "sem editor" e burlar a RN10."""
+    arm, maquina, sid, pub = montar(S.AGUARDANDO_REVISAO)
+    revisor = ator_para(Permissao.MINUTA_APROVAR)
+    with pytest.raises(TypeError, match="UUID ou None"):
+        maquina.transicionar(
+            sid,
+            S.AGUARDANDO_REVISAO,
+            para,
+            revisor,
+            "motivo",
+            ultimo_editor_id=str(revisor.id),  # type: ignore[arg-type]
+        )
+    assert arm.solicitacoes[sid].versao == 1 and arm.historico == [] and arm.eventos == []
+    assert pub.chamadas == []

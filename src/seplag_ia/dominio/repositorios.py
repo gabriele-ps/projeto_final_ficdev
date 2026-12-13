@@ -8,7 +8,7 @@ A implementação **em memória** serve aos testes unitários e à demonstraçã
 Postgres fará: verificação otimista por ``versao`` (``UPDATE ... WHERE versao = :esperada``) e
 cadeia de auditoria sem bifurcação (no Postgres, *advisory lock* ao anexar em ``audit.evento``).
 
-A implementação Postgres usa as tabelas criadas no PR #86 (Squad Dados)
+A implementação Postgres usará as tabelas propostas no PR #86 (Squad Dados, em revisão)
 (``app.solicitacao.versao``, ``app.historico_situacao``, ``app.transicao_permitida`` e
 ``audit.evento``).
 """
