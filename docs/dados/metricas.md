@@ -47,7 +47,7 @@ Nulo ou lista vazia quer dizer "todos". O padrão de 30 dias do contrato é apli
 | G3 | Contagem de protocolos | Combinação sem solicitação não aparece |
 | G4 | Mediana e percentil 90 (com interpolação) das horas corridas entre o recebimento e a primeira ida a `respondida` | Não respondida fica fora. Período recente tende a mostrar tempos menores, porque as demoradas ainda não terminaram |
 | G5 | Aprovadas / (aprovadas + reprovadas) | Pedido de correção não entra. Cada decisão conta, mesmo que a solicitação tenha várias. Semana sem decisão: contagens zero e taxa nula |
-| G6 | Interações com `teve_evidencia = false` | Pergunta ainda sem resposta fica fora. Mensagens seguidas do usuário são uma pergunta |
+| G6 | Interações com `teve_evidencia = false` | Pergunta sem resposta, ou com resposta bloqueada por guardrail, fica fora. Mensagens seguidas do usuário são uma pergunta |
 
 ## Tabelas
 
@@ -82,7 +82,7 @@ Nulo ou lista vazia quer dizer "todos". O padrão de 30 dias do contrato é apli
 | `pendencias_abertas` | Contagem | recebimento | |
 | `tempo_mediano_resposta` | Mediana, em horas | recebimento | Só respondidas |
 | `taxa_aprovacao` | Aprovadas / (aprovadas + reprovadas) | decisão | Correção não entra |
-| `cumprimento_sla` | Decisões até o dia do prazo, inclusive / decisões com prazo | decisão | Toda decisão conta: aprovar, reprovar e corrigir. Decisão sem prazo fica fora |
+| `cumprimento_sla` | Decisões até o dia do prazo, inclusive / decisões com prazo | decisão | Toda decisão conta: aprovar, reprovar e corrigir. Decisão sem prazo fica fora. Prazo estendido antes da carga pode favorecer o número ([`gold.md`](gold.md)) |
 | `taxa_complementacao` | Solicitações que passaram por `aguardando_complementacao` / recebidas | recebimento | Conta uma vez, mesmo com vários pedidos |
 | `resolucao_sem_escalonamento` | Conversas encerradas, sem solicitação e sem avaliação negativa / total de conversas | última mensagem da conversa | Sem avaliação conta como não negativa. Conversa ainda ativa está só no denominador |
 | `satisfacao` | Avaliações positivas / avaliações | resposta | Sem avaliação fica fora |

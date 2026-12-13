@@ -138,7 +138,12 @@ def _criar_cenario(conn: psycopg.Connection) -> None:
                 continue  # sem resposta
             evidencia = sorteio.random() < 0.6
             resposta = base._mensagem(
-                conn, conversa, "assistente", teve_evidencia=evidencia, criado_em=momento
+                conn,
+                conversa,
+                "assistente",
+                teve_evidencia=evidencia,
+                criado_em=momento,
+                bloqueada_por_guardrail=not evidencia and sorteio.random() < 0.3,
             )
             for indice in range(1, sorteio.randint(1, 3) + 1 if evidencia else 1):
                 base._citacao(conn, resposta, indice, f"SEP07-DOC-{sorteio.randint(1, 5):03d}")
@@ -266,6 +271,7 @@ def _recalcular(c: psycopg.Connection, filtro: dict) -> dict[str, list[tuple]]:
     msg = _ler(
         c,
         "SELECT m.id, m.conversa_id, m.papel, m.ordem, m.tags, v.tags AS tags_conversa, m.teve_evidencia,"
+        " m.bloqueada_por_guardrail AS bloqueada,"
         " m.criado_em, f.avaliacao, (SELECT coalesce(sum(l.custo_usd), 0)::float FROM audit.chamada_llm l"
         "  JOIN audit.execucao_agente e ON e.id = l.execucao_id WHERE e.alvo_id = m.id) AS custo,"
         " (SELECT array_agg(documento_id) FROM app.citacao c WHERE c.mensagem_id = m.id) AS docs"
@@ -290,7 +296,7 @@ def _recalcular(c: psycopg.Connection, filtro: dict) -> dict[str, list[tuple]]:
                 SimpleNamespace(
                     dia=_dia(pd.Series([final.criado_em]))[0],
                     servicos=tags,
-                    sem_evidencia=respondida_ and not final.teve_evidencia,
+                    sem_evidencia=respondida_ and not final.bloqueada and not final.teve_evidencia,
                     avaliacao=final.avaliacao if respondida_ else None,
                     docs=final.docs or [],
                 )
