@@ -65,7 +65,7 @@ Nulo ou lista vazia quer dizer "todos". O padrão de 30 dias do contrato é apli
 | T1 | Solicitações em situação aberta. Dias em aberto = dia da última carga − recebimento. Prazo: o do solicitante em `aguardando_complementacao`, o da revisão nas demais | Sem prazo ou sem responsável: nulo |
 | T2 | Aprovadas e reprovadas são solicitações com **ao menos uma** decisão desse tipo, em qualquer data. Pendentes: ainda abertas | A mesma solicitação pode estar em aprovadas, reprovadas e pendentes: não some as três. Serviço sem resposta: mediana nula |
 | T3 | Solicitações em `aguardando_revisao` ou `em_correcao`. Vencendo: prazo de hoje até 2 dias úteis à frente (RN04). Vencidas: prazo anterior a hoje | Revisor nulo: ninguém assumiu. Sem prazo, conta só em `em_analise`. Feriado conta como dia útil |
-| T4 | Mesma população da G6 | Falta o texto da pergunta: espera a decisão do Núcleo. "Baixa confiança" não existe na origem |
+| T4 | Mesma população da G6 | Falta o texto da pergunta: entra com a #105, porque as mensagens ficam cifradas e a carga não tem a chave. "Baixa confiança" não existe na origem |
 | T6 | Contagem de citações | Duas citações do mesmo documento na mesma resposta contam duas vezes. `FORA_DO_ACERVO` reúne as citações de documento que não está no catálogo |
 
 **Atenção em T1 e T3:** o período filtra pelo recebimento. Com os 30 dias padrão da API, uma pendência de dois meses atrás não aparece. A tela deve deixar isso claro ou pedir um período maior.
