@@ -62,5 +62,15 @@ Testes em `tests/unit/test_seguranca_*.py`, `test_dominio_autenticacao.py` e `te
 | Bloqueio progressivo com teto de 60 min | `test_bloqueio_progressivo`, `test_bloqueio_tem_teto_de_60_minutos` | Passou | 2026-12-12 |
 | Respostas iguais ao contrato (`DesafioCodigo`, `LoginResposta`, `Tokens`, `UsuarioSessao`, `Problema`) | `test_api_auth.py` (schemas lidos de `contracts/openapi.yaml`) | Passou | 2026-12-12 |
 | Sem PII/segredos em log e em erro (todos os atributos do `LogRecord`, inclusive `extra`) | `test_respostas_de_erro_e_logs_completos_sem_pii`, `test_fluxo_*_nao_registra_pii_nem_segredos` | Passou | 2026-12-12 |
-| DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 512 testes; `core` + `dominio` 99% | Passou | 2026-12-12 |
+| Atomicidade: 20 palpites paralelos → 5 comparações; desafio consumido nunca reabre; 10 falhas paralelas → `falhas_login=10` e bloqueio; refresh simultâneo revoga a sessão | `test_corrida_*` (com `threading.Barrier`); sonda do revisor | Passou | 2026-12-12 |
+| scrypt com `maxmem` calculado (n=2¹⁶, r=8), parâmetros fora do limite, `ValueError` do OpenSSL e hash `None` → `False` | `test_scrypt_*`, `test_hash_ausente_ou_de_tipo_errado_nao_verifica` | Passou | 2026-12-12 |
+| Convidado sem senha (`senha_hash`/`cpf` nulos): o mesmo 401 com scrypt fictício | `test_convidado_sem_senha_recebe_o_mesmo_401_e_roda_scrypt` | Passou | 2026-12-12 |
+| Recadastro de conta pendente: a senha nova só vale depois da confirmação | `test_recadastro_pendente_*` | Passou | 2026-12-12 |
+| Janela de reenvio igual para desafio real e falso; janelas expiram e têm teto; contador de login inexistente sem PII | `test_janela_*`, `test_janelas_expiradas_sao_removidas_e_ha_teto`, `test_login_inexistente_grava_contador_sem_pii` | Passou | 2026-12-12 |
+| Versão do termo/política diferente da vigente → 422 `aceite_termos.*` | `test_cadastro_com_versao_dos_termos_diferente_da_vigente*` | Passou | 2026-12-12 |
+| JWT: `exp`/`iat` booleanos ou de outro tipo e `iat` no futuro recusados | `test_claims_com_valor_ou_tipo_invalido` | Passou | 2026-12-12 |
+| `autenticar` recusa usuário não ativo; revogar todas as sessões do usuário | `test_autenticar_recusa_usuario_nao_ativo_com_sessao_valida`, `test_revogar_todas_as_sessoes_do_usuario` | Passou | 2026-12-12 |
+| `preview`/`producao` não sobem com repositório em memória | `test_app_publicado_com_repositorio_em_memoria_nao_sobe` | Passou | 2026-12-12 |
+| `refresh_token` ≤ 128 caracteres na API e no contrato 1.1.0 | `test_contrato_limita_refresh_token_a_128`, `test_refresh_acima_de_128_caracteres_422` | Passou | 2026-12-12 |
+| DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 555 testes; `core/seguranca` 100%, `dominio/autenticacao.py` 99% | Passou | 2026-12-12 |
 | Repositório Postgres, 2FA, SMTP, rate limit por tabela | Dependem da #11 / #36 / RF21 | Pendente | 2026-12-12 |

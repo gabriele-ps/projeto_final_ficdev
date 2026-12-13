@@ -53,14 +53,47 @@ python scripts/verificar_segredos.py --todos  -> ok: 141 arquivo(s) sem segredos
 ruff check .                                  -> All checks passed!
 ruff format --check .                         -> 120 files already formatted
 python scripts/validar_contratos.py           -> contratos ok
-pytest -q --cov                               -> 512 passed, 16 skipped (integração sem DATABASE_URL)
+pytest -q --cov                               -> 555 passed, 16 skipped (integração sem DATABASE_URL)
   core/seguranca/{codigos,cpf,senhas,tokens}.py 100% · dominio/autenticacao.py 99% · TOTAL 99%
 ```
 
 ## Revisão da QA (lacunas fechadas, sem bugs novos)
 Acrescentados 14 casos em `test_api_auth.py`: Bearer forjado (`alg=none`, chave errada, outro algoritmo, sem `exp`, `tipo` errado, sessão inexistente) com 401 e `WWW-Authenticate`; refresh opaco como Bearer e vice-versa; refresh após logout com erro igual ao desconhecido; código de outro desafio; cadastro duplicado indistinguível em status, cabeçalhos e tamanho; CPF com dígitos Unicode (fullwidth e árabe-índico); varredura de PII em todos os atributos do `LogRecord` e nas respostas de erro.
 
+## Correções da revisão do nucleo-revisor (atomicidade e endurecimento)
+| Achado | Correção | Prova |
+|---|---|---|
+| TOCTOU nas tentativas do código (lê cópia → checa → grava) | `reservar_tentativa(desafio_id, finalidade, agora) -> Desafio \| None` incrementa **antes** de comparar, só se o desafio estiver aberto | `test_corrida_20_palpites_paralelos_so_5_comparacoes`; sonda: 5 comparações, 5 tentativas |
+| `salvar_desafio` do reenvio reabria desafio consumido | `rotacionar_codigo(...) -> bool` atômico (`usado_em IS NULL`, `reenvios < 5`, janela de 60 s); `salvar_desafio`, `ultimo_envio` e `marcar_envio` removidos | `test_corrida_desafio_consumido_nunca_reabre`, `test_corrida_confirmacao_e_reenvio_*`; sonda: `rotacionar_codigo` → False, sem reabrir |
+| Lost update em `falhas_login` | `registrar_falha_login`, `registrar_login_ok` (zera e grava `ultimo_login_em`) e `ativar_usuario` (`WHERE status='pendente'`); `salvar_usuario` removido | `test_corrida_10_falhas_paralelas_contam_todas_e_bloqueiam`; sonda: `falhas_login=10`, bloqueio de 32 min |
+| scrypt com `maxmem` fixo levantava `ValueError` | `maxmem = 128·r·(n+p+2) + 1 MiB`; limites de leitura n ≤ 2¹⁶, r ≤ 8, p ≤ 2; `try/except ValueError` → False | `test_scrypt_*`; sonda: as 3 combinações devolvem False sem levantar |
+| `senha_hash`/`cpf` nulos (convidado, PR #86) | tipos `str \| None`; o login verifica contra o hash fictício e devolve o mesmo 401 | `test_convidado_sem_senha_*`; sonda: `verificar_senha(x, None)` → False |
+| Throttle do reenvio só para desafio real; memória sem limite | `reservar_janela(chave, agora, intervalo)` com `reenvio:<sha256(id)>` para real e falso; as janelas expiram e há teto de 10 000 | `test_janela_de_reenvio_igual_*`, `test_janelas_expiradas_*`; sonda: 1000 → 1 janela depois de 61 s |
+| Versão dos termos diferente da vigente | 422 com `campo: aceite_termos.<tipo>_versao` | `test_cadastro_com_versao_dos_termos_diferente_da_vigente*` |
+| `exp=True` aceito; `iat` não conferido | `type(x) is int` para `exp`/`iat`; `iat <= agora` | `test_claims_com_valor_ou_tipo_invalido`; sonda: `exp=True` recusado |
+| `autenticar` ignorava o status do usuário | consulta a sessão **e** o usuário; `revogar_sessoes_do_usuario` no Protocol | `test_autenticar_recusa_*`, `test_revogar_todas_as_sessoes_do_usuario` |
+| Escritas desiguais no login de conta inexistente | `incrementar_contador("login:<sha256>")`, uma escrita como em "senha errada" | `test_login_inexistente_grava_contador_sem_pii` |
+| Recadastro de conta pendente | o hash da senha nova fica no desafio e só é aplicado na confirmação | `test_recadastro_pendente_*` |
+| `refresh_token` sem limite | `max_length=128` na API e `maxLength: 128` no contrato (1.1.0). O logout não tem corpo no contrato (usa o `sid` do access) | `test_contrato_limita_refresh_token_a_128`, `test_refresh_acima_de_128_caracteres_422` |
+| `preview`/`producao` com repositório em memória | `ConfiguracaoInsegura` na inicialização | `test_app_publicado_com_repositorio_em_memoria_nao_sobe` |
+| Nomes diferentes do PR #86 | `criado_em`/`revogado_em` nas entidades, com `criado_em` vindo do relógio injetado | `test_login_ok_grava_ultimo_login_e_datas_vem_do_relogio` |
+
+Sonda do revisor executada de novo. Partes 1 a 3 sem mudança; partes 4 a 7 adaptadas à API nova em `sonda_v2.py`. Na original, a parte 4 chama `salvar_desafio`, que não existe mais.
+```
+scrypt 131072 16 1 False
+scrypt 131072 8 1 False
+scrypt 65536 8 1 False
+False
+exp=True recusado TokenInvalido
+rotacionar_codigo em desafio consumido: False | reaberto: False
+palpites comparados com o HMAC: 5 tentativas registradas: 5 (limite 5)
+10 falhas paralelas -> falhas_login=10, bloqueado_ate=2026-12-12 00:32:00+00:00
+janelas apos 1000 ids aleatorios no mesmo minuto: 1000
+janelas 61 s depois (expiradas removidas): 1 | teto: 10000
+```
+
 ## Pendências
-- Repositório Postgres (`TODO(#26)` em `dominio/autenticacao.py`), que depende das migrações da #11: CPF e e-mail cifrados com `*_hmac`, `UPDATE ... WHERE usado_em IS NULL` para os consumos e incremento atômico de `falhas_login`.
+- Repositório Postgres (`TODO(#26): repositório Postgres (tabelas do PR #86)`): implementar o Protocol com `UPDATE ... WHERE ... RETURNING` (já especificado na docstring) e `app.limite_requisicao` para as janelas. `app.otp` precisa de uma coluna para o hash da senha pendente do recadastro (`senha_hash_pendente`), ou de uma alternativa; isso vai como handoff para o Squad Dados.
+- Enquanto o repositório Postgres não existir, o deploy de `preview` e `producao` não sobe (`ConfiguracaoInsegura`), por decisão da revisão.
 - Notificador SMTP (RF21), 2FA no login (#36), recuperação de senha (RF15) e rate limit por tabela (RNF-SEG-06).
-- Variável nova para o `.env.example`: `JWT_SEGREDO`.
+- `.env.example`: `JWT_SEGREDO` já incluído (commit `1feb89c`).
