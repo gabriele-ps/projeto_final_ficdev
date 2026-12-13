@@ -49,13 +49,16 @@ Achado na validação ao vivo: o primeiro login de usuário inexistente levou 12
 
 ## Saídas
 ```
-python scripts/verificar_segredos.py --todos  -> ok: 140 arquivo(s) sem segredos
+python scripts/verificar_segredos.py --todos  -> ok: 141 arquivo(s) sem segredos
 ruff check .                                  -> All checks passed!
-ruff format --check .                         -> 119 files already formatted
+ruff format --check .                         -> 120 files already formatted
 python scripts/validar_contratos.py           -> contratos ok
-pytest -q --cov                               -> 498 passed, 16 skipped (integração sem DATABASE_URL)
+pytest -q --cov                               -> 512 passed, 16 skipped (integração sem DATABASE_URL)
   core/seguranca/{codigos,cpf,senhas,tokens}.py 100% · dominio/autenticacao.py 99% · TOTAL 99%
 ```
+
+## Revisão da QA (lacunas fechadas, sem bugs novos)
+Acrescentados 14 casos em `test_api_auth.py`: Bearer forjado (`alg=none`, chave errada, outro algoritmo, sem `exp`, `tipo` errado, sessão inexistente) com 401 e `WWW-Authenticate`; refresh opaco como Bearer e vice-versa; refresh após logout com erro igual ao desconhecido; código de outro desafio; cadastro duplicado indistinguível em status, cabeçalhos e tamanho; CPF com dígitos Unicode (fullwidth e árabe-índico); varredura de PII em todos os atributos do `LogRecord` e nas respostas de erro.
 
 ## Pendências
 - Repositório Postgres (`TODO(#26)` em `dominio/autenticacao.py`), que depende das migrações da #11: CPF e e-mail cifrados com `*_hmac`, `UPDATE ... WHERE usado_em IS NULL` para os consumos e incremento atômico de `falhas_login`.

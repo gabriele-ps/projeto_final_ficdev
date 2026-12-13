@@ -44,3 +44,23 @@ Todos os testes estão em `tests/unit/test_catalogo_servicos.py`.
 | Prazos marcados como simulação até haver fonte | `test_prazos_sem_fonte_sao_simulacao`, `test_schema_rejeita` (prazo legal sem fonte e simulação com fonte) | Passou | 2026-12-12 |
 | JSON Schema do arquivo, validado no CI | `test_schema_rejeita` (11 casos), `test_script_acusa_catalogo_ruim`, `test_script_acusa_schema_ruim`; `python scripts/validar_contratos.py` | Passou | 2026-12-12 |
 | Compatível com `ServicoAdmin` do OpenAPI | `test_compativel_com_a_api`, `test_servico_preenchido_atende_ao_schema_e_a_api` | Passou | 2026-12-12 |
+
+## Issue #26: cadastro e login com CPF, senha forte e JWT (parte sem banco, Fase F1)
+
+Testes em `tests/unit/test_seguranca_*.py`, `test_dominio_autenticacao.py` e `test_api_auth.py`. Evidências: [`docs/evidencias/F1/26-auth.md`](../evidencias/F1/26-auth.md).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| CPF válido/inválido/repetido; dígitos Unicode recusados (cadastro 422, login 401 genérico) | `test_cpf_*`, `test_cpf_com_digitos_unicode_e_recusado_no_cadastro_e_generico_no_login` | Passou | 2026-12-12 |
+| Política de senha e scrypt (RNF-SEG-01/02) | `test_senha_*`, `test_hash_*` | Passou | 2026-12-12 |
+| JWT: `alg=none`, outro algoritmo, chave errada, sem `exp`, `tipo` errado, expirado, adulterado | `test_seguranca_tokens.py`; na API `test_bearer_forjado_ou_invalido_401_com_www_authenticate` (401 com `WWW-Authenticate: Bearer`) | Passou | 2026-12-12 |
+| Refresh opaco não serve como Bearer e access não serve como refresh | `test_refresh_opaco_nao_serve_como_bearer` | Passou | 2026-12-12 |
+| Rotação, reuso revoga a família, refresh após logout (erro igual ao desconhecido) | `test_rotacao_do_refresh`, `test_reuso_*`, `test_refresh_depois_do_logout_401_e_erro_identico_ao_desconhecido` | Passou | 2026-12-12 |
+| Logout revoga o `sid`; access de sessão revogada é recusado | `test_logout_*`, `test_refresh_rotaciona_e_reuso_derruba_a_sessao` | Passou | 2026-12-12 |
+| Código: expirado, 5 tentativas, uso único, de outro desafio/finalidade | `test_codigo_*`, `test_codigo_de_outro_desafio_nao_confirma` | Passou | 2026-12-12 |
+| Sem enumeração: login genérico; cadastro duplicado indistinguível (status, cabeçalhos, tamanho, forma) | `test_login_erro_generico_*`, `test_cadastro_duplicado_indistinguivel_do_novo_em_status_cabecalhos_e_forma` | Passou | 2026-12-12 |
+| Bloqueio progressivo com teto de 60 min | `test_bloqueio_progressivo`, `test_bloqueio_tem_teto_de_60_minutos` | Passou | 2026-12-12 |
+| Respostas iguais ao contrato (`DesafioCodigo`, `LoginResposta`, `Tokens`, `UsuarioSessao`, `Problema`) | `test_api_auth.py` (schemas lidos de `contracts/openapi.yaml`) | Passou | 2026-12-12 |
+| Sem PII/segredos em log e em erro (todos os atributos do `LogRecord`, inclusive `extra`) | `test_respostas_de_erro_e_logs_completos_sem_pii`, `test_fluxo_*_nao_registra_pii_nem_segredos` | Passou | 2026-12-12 |
+| DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 512 testes; `core` + `dominio` 99% | Passou | 2026-12-12 |
+| Repositório Postgres, 2FA, SMTP, rate limit por tabela | Dependem da #11 / #36 / RF21 | Pendente | 2026-12-12 |

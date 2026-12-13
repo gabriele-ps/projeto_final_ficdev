@@ -416,3 +416,146 @@ def test_fluxo_http_nao_registra_pii_nem_segredos(cli, notif, registros_log):
             "Fictícia",
         ):
             assert proibido not in texto, proibido
+
+
+# ------------------------------------------------------------------ lacunas apontadas pela QA
+def _jwt_forjado(claims_extra=None, chave=CHAVE_JWT_TESTE, alg="HS256", remover=()):
+    import jwt as pyjwt
+
+    from seplag_ia.core.seguranca.tokens import EMISSOR
+
+    iat = int(datetime(2026, 12, 12, 12, 0, tzinfo=UTC).timestamp())
+    claims = {
+        "sub": "6f1c1b7e-0000-4000-8000-000000000001",
+        "papeis": ["admin"],
+        "sid": "6f1c1b7e-0000-4000-8000-0000000000aa",
+        "jti": "j",
+        "iat": iat,
+        "exp": iat + 900,
+        "iss": EMISSOR,
+        "tipo": "acesso",
+        **(claims_extra or {}),
+    }
+    for c in remover:
+        claims.pop(c)
+    return pyjwt.encode(claims, None if alg == "none" else chave, algorithm=alg)
+
+
+@pytest.mark.parametrize(
+    "token",
+    [
+        pytest.param(_jwt_forjado(alg="none"), id="alg-none"),
+        pytest.param(_jwt_forjado(chave=b"x" * 40), id="chave-errada"),
+        pytest.param(_jwt_forjado(alg="HS512", chave=CHAVE_JWT_TESTE + b"y" * 32), id="outro-alg"),
+        pytest.param(_jwt_forjado(remover=("exp",)), id="sem-exp"),
+        pytest.param(_jwt_forjado({"tipo": "refresh"}), id="tipo-errado"),
+        pytest.param(_jwt_forjado(), id="assinatura-valida-mas-sessao-inexistente"),
+    ],
+)
+def test_bearer_forjado_ou_invalido_401_com_www_authenticate(cli, token):
+    resp = cli.get(AUTH + "/eu", headers=bearer(token))
+    problema(resp, 401)
+    assert resp.headers["WWW-Authenticate"] == "Bearer"
+
+
+def test_refresh_opaco_nao_serve_como_bearer(cli, notif):
+    cadastrar_e_confirmar(cli, notif)
+    tokens = logar(cli)
+    problema(cli.get(AUTH + "/eu", headers=bearer(tokens["refresh_token"])), 401)
+    problema(cli.post(AUTH + "/refresh", json={"refresh_token": tokens["access_token"]}), 401)
+
+
+def test_refresh_depois_do_logout_401_e_erro_identico_ao_desconhecido(cli, notif):
+    cadastrar_e_confirmar(cli, notif)
+    tokens = logar(cli)
+    cli.post(AUTH + "/logout", headers=bearer(tokens["access_token"]))
+    revogado = problema(cli.post(AUTH + "/refresh", json={"refresh_token": tokens["refresh_token"]}), 401)
+    desconhecido = problema(cli.post(AUTH + "/refresh", json={"refresh_token": "x" * 43}), 401)
+    for c in (revogado, desconhecido):
+        c.pop("correlation_id")
+    assert revogado == desconhecido
+
+
+def test_codigo_de_outro_desafio_nao_confirma(cli, notif):
+    a = cli.post(AUTH + "/cadastro", json=CADASTRO).json()["desafio_id"]
+    outro = {**CADASTRO, "cpf": formatar_cpf(gerar_cpf("111444777")), "email": "joao.ficticio@exemplo.gov.br"}
+    b = cli.post(AUTH + "/cadastro", json=outro).json()["desafio_id"]
+    codigo_b = notif.ultimo_codigo(b)
+    if codigo_b == notif.ultimo_codigo(a):  # colisão improvável de 6 dígitos
+        pytest.skip("códigos iguais por acaso")
+    problema(cli.post(AUTH + "/confirmar-email", json={"desafio_id": a, "codigo": codigo_b}), 401)
+    problema(cli.post(AUTH + "/login", json={"login": CPF_FMT, "senha": SENHA}), 401)  # conta segue pendente
+
+
+def test_cadastro_duplicado_indistinguivel_do_novo_em_status_cabecalhos_e_forma(cli, notif):
+    novo = cli.post(AUTH + "/cadastro", json=CADASTRO)
+    cli.post(
+        AUTH + "/confirmar-email",
+        json={
+            "desafio_id": novo.json()["desafio_id"],
+            "codigo": notif.ultimo_codigo(novo.json()["desafio_id"]),
+        },
+    )
+    dup = cli.post(AUTH + "/cadastro", json=CADASTRO)
+
+    def forma(r):
+        return {k: v for k, v in r.headers.items() if k.lower() not in {"x-correlation-id", "x-request-id"}}
+
+    assert dup.status_code == novo.status_code == 202
+    assert forma(dup).keys() == forma(novo).keys()
+    assert {k: v for k, v in forma(dup).items() if k != "content-length"} == {
+        k: v for k, v in forma(novo).items() if k != "content-length"
+    }
+    assert dup.headers["content-length"] == novo.headers["content-length"]
+    assert dup.json().keys() == novo.json().keys()
+    assert len(dup.json()["desafio_id"]) == len(novo.json()["desafio_id"])
+    # desafio fantasma do duplicado não confirma nada
+    problema(
+        cli.post(
+            AUTH + "/confirmar-email",
+            json={"desafio_id": dup.json()["desafio_id"], "codigo": "000000"},
+        ),
+        401,
+    )
+
+
+@pytest.mark.parametrize("cpf", ["５２９９８２２４７２５", "٥٢٩٩٨٢٢٤٧٢٥", "529.982.247-２５"])
+def test_cpf_com_digitos_unicode_e_recusado_no_cadastro_e_generico_no_login(cli, notif, cpf):
+    problema(cli.post(AUTH + "/cadastro", json={**CADASTRO, "cpf": cpf}), 422)
+    cadastrar_e_confirmar(cli, notif)
+    corpo = problema(cli.post(AUTH + "/login", json={"login": cpf, "senha": SENHA}), 401)
+    assert corpo["detail"] == "CPF/e-mail ou senha inválidos."
+
+
+def test_respostas_de_erro_e_logs_completos_sem_pii(cli, notif, registros_log):
+    """Varre respostas de erro e TODOS os atributos de cada LogRecord (inclui ``extra``)."""
+    cadastrar_e_confirmar(cli, notif)
+    tokens = logar(cli)
+    respostas = [
+        cli.post(AUTH + "/login", json={"login": CPF_FMT, "senha": "Senha-Errada#2026"}),
+        cli.post(AUTH + "/login", json={"login": EMAIL, "senha": "Senha-Errada#2026"}),
+        cli.post(AUTH + "/cadastro", json={**CADASTRO, "cpf": "111.111.111-11"}),
+        cli.post(AUTH + "/cadastro", json={**CADASTRO, "senha": "fraca"}),
+        cli.post(AUTH + "/refresh", json={"refresh_token": "z" * 43}),
+        cli.get(AUTH + "/eu", headers=bearer("lixo.lixo.lixo")),
+    ]
+    proibidos = [
+        CPF,
+        CPF_FMT,
+        EMAIL,
+        SENHA,
+        "Senha-Errada#2026",
+        "fraca",
+        tokens["refresh_token"],
+        "Fictícia",
+    ]
+    for r in respostas:
+        assert r.status_code >= 400
+        for p in proibidos:
+            assert p not in r.text, (p, r.text)
+    padrao = set(vars(__import__("logging").LogRecord("n", 0, "p", 0, "m", (), None)))
+    for reg in registros_log.registros:
+        blob = " ".join(str(v) for k, v in vars(reg).items() if k not in padrao or k in {"msg", "args"})
+        blob += reg.getMessage()
+        for p in [*proibidos, tokens["access_token"]]:
+            assert p not in blob, (p, reg.getMessage())
