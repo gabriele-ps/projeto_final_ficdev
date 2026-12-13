@@ -57,6 +57,7 @@ JOIN silver.documento_versao v ON v.documento_id = d.id AND v.ativa AND v.status
 JOIN bronze.arquivo a ON a.id = v.arquivo_id
 JOIN silver.documento_pagina p ON p.versao_id = v.id
 WHERE d.autorizado
+  AND d.versao_autorizada_id = v.id      -- só a versão que o curador leu
   AND d.servicos && ARRAY['SEP07']      -- filtro opcional por serviço: SEP01 a SEP10 ou GERAL
 ORDER BY d.id, p.numero;
 ```
@@ -78,7 +79,7 @@ SELECT d.id AS documento_id, v.id AS versao_id, v.versao, a.sha256 AS arquivo_sh
 FROM silver.documento d
 JOIN silver.documento_versao v ON v.documento_id = d.id AND v.ativa AND v.status_extracao = 'extraido'
 JOIN bronze.arquivo a ON a.id = v.arquivo_id
-WHERE d.autorizado
+WHERE d.autorizado AND d.versao_autorizada_id = v.id
 ORDER BY d.id;
 ```
 
@@ -106,25 +107,33 @@ O fato fica `verificado = true` só se **semelhança >= 0,8 e `numeros_conferem`
 
 Só pela semelhança, "20 dias" passaria. Com a regra, o fato de valor trocado vai para a quarentena (etapa `verificacao`) e o curador decide. Prazos e valores são exatamente o que o chatbot repete ao cidadão.
 
-**Limite da regra:** o número é procurado na página inteira. Um trecho errado ainda passa se o mesmo número, seguido da mesma palavra, aparecer em outro ponto da página. `verificado` ajuda o curador, não substitui a leitura dele.
+**Limite da regra:** o número é procurado na página inteira. Um trecho errado ainda passa se o mesmo número, seguido da mesma palavra, aparecer em outro ponto da página. Também passam, com semelhança acima de 0,8: uma negação perdida ("é permitido" onde a norma diz "não é permitido"), uma palavra trocada ("vedado" por "permitido") e número por extenso ("vinte dias" por "trinta dias"). `verificado` ajuda o curador, não substitui a leitura dele.
 
 ## Como autorizar um documento?
 
-O pipeline **nunca autoriza**: todo documento entra com `autorizado = false`, e volta para `false` quando ganha versão nova, quando uma versão antiga volta a valer, quando um `aguarda_ocr` passa a ter texto ou quando sai do lote. Só o curador (RF24, #78) muda para `true`, pela tela de curadoria. A constraint `ck_documento_autorizacao` exige `autorizado_por` e `autorizado_em` junto:
+O pipeline **nunca autoriza**: todo documento entra com `autorizado = false`, e volta para `false` quando ganha versão nova, quando uma versão antiga volta a valer, quando um `aguarda_ocr` passa a ter texto, quando muda o que o chatbot cita ou a vigência (título, órgão, tipo, número do ato, links, situação, datas de vigência, atos que alteraram) ou quando sai do lote. Só o curador (RF24, #78) muda para `true`, pela tela de curadoria. A constraint `ck_documento_autorizacao` exige junto `autorizado_por`, `autorizado_em` e `versao_autorizada_id`:
 
 ```sql
 UPDATE silver.documento
    SET autorizado = true,
        autorizado_por = :id_do_curador,   -- app.usuario.id, vindo da sessão, nunca do formulário
-       autorizado_em = now()
- WHERE id = :documento_id AND NOT autorizado;
+       autorizado_em = now(),
+       versao_autorizada_id = :versao_exibida          -- silver.documento_versao.id do texto que ele leu
+ WHERE id = :documento_id
+   AND versao_autorizada_id IS DISTINCT FROM :versao_exibida
+   AND atualizado_em = :atualizado_em_exibido;        -- dos metadados que ele viu
 ```
 
-Para desautorizar, volte os três campos juntos:
+Guarde `versao_exibida` e `atualizado_em_exibido` ao abrir a tela. Se o `UPDATE` não alterar nenhuma linha, o documento mudou enquanto o curador lia: recarregue e peça nova leitura. Se só a versão mudou, o `UPDATE` grava, mas a leitura do Squad IA ignora o documento até o curador autorizar a versão ativa.
+
+Antes de autorizar, veja se há pendência de `download` para o documento: se o link mudou e o novo falhou, o texto guardado ainda é o do link antigo.
+
+Para desautorizar, volte os quatro campos juntos:
 
 ```sql
 UPDATE silver.documento
-   SET autorizado = false, autorizado_por = NULL, autorizado_em = NULL
+   SET autorizado = false, autorizado_por = NULL, autorizado_em = NULL,
+       versao_autorizada_id = NULL
  WHERE id = :documento_id;
 ```
 
@@ -171,7 +180,9 @@ Quando o problema deixa de ocorrer em uma nova execução, o pipeline preenche `
   WHERE v.status_extracao <> 'extraido';
   ```
 
-  Quando o OCR gravar as páginas, use `metodo = 'ocr'` e mude `status_extracao` para `extraido`. Só então a próxima execução confere os fatos e resolve a pendência `sem_texto`.
+  Quando o OCR gravar as páginas, use `metodo = 'ocr'` e mude `status_extracao` para `extraido`. Na mesma transação, retire a autorização (`UPDATE` acima). Só então a próxima execução confere os fatos e resolve a pendência `sem_texto`.
+- **HTML sem texto:** é tratado como página de bloqueio ou manutenção. Vai para a quarentena e a versão anterior continua em uso.
+- **Extrator melhorado:** versão já extraída não é relida quando o extrator muda; só quando o arquivo muda.
 - **PDF digitalizado com carimbo em texto:** se o carimbo tiver 30 letras ou números, o arquivo passa como legível. O curador deve abrir o texto antes de autorizar.
 - **PDF com parte das páginas em imagem:** só entram as páginas com texto, e a numeração pula as outras.
 - **Numeração automática:** "Art. 1º" ou "I -" gerados por lista do Word, do ODT ou do HTML não estão no texto do arquivo e se perdem na extração.

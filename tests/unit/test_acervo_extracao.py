@@ -280,6 +280,20 @@ def test_planilha_grande_demais(monkeypatch, limite):
 # --- Planilhas e dados
 
 
+def test_xlsx_recusa_doctype_em_aba_com_outra_extensao():
+    """O openpyxl segue as relações: uma aba em .bin é lida como XML do mesmo jeito."""
+    partes = {}
+    with zipfile.ZipFile(io.BytesIO(_xlsx(A=[["texto"]]))) as pacote:
+        for nome in pacote.namelist():
+            dados = pacote.read(nome).decode().replace("sheet1.xml", "sheet1.bin")
+            if nome.endswith("sheet1.xml"):
+                nome, dados = nome.replace(".xml", ".bin"), DOCTYPE + dados[dados.index("<worksheet") :]
+            partes[nome] = dados
+    assert _motivo(_zip(partes), MIME_XLSX) == "xml_inseguro"
+    partes["xl/worksheets/sheet1.bin"] = partes["xl/worksheets/sheet1.bin"].removeprefix(DOCTYPE)
+    assert extrair(_zip(partes | {"xl/media/imagem.png": "nao e xml"}), MIME_XLSX).paginas
+
+
 def test_xlsx_uma_pagina_por_aba():
     conteudo = _xlsx(
         Órgãos=[["Sigla", "Nome"], ["SEPLAG", None], [None, 2.5]], Vazia=[], Vagas=[["Ação", 10]]

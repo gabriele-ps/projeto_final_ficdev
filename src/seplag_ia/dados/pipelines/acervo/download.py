@@ -18,6 +18,7 @@ import ssl
 import struct
 import time
 import zipfile
+import zlib
 from collections.abc import Callable
 from contextlib import nullcontext
 from datetime import UTC, datetime
@@ -30,7 +31,7 @@ from seplag_ia.dados.pipelines.acervo.modelos import ArquivoBaixado, ErroAcervo
 
 TAMANHO_MAXIMO = 30 * 1024 * 1024
 MAX_REDIRECIONAMENTOS = 5
-PRAZO_CORPO = 120.0  # segundos por resposta; impede que um servidor lento prenda o pipeline
+PRAZO_CORPO = 120.0  # segundos por corpo de resposta, para um servidor lento não prender o pipeline
 ESPERA_BASE = 1.0
 ESPERA_MAXIMA = 60.0
 TEMPO_LIMITE = httpx.Timeout(30.0, connect=10.0)
@@ -48,11 +49,11 @@ Resolvedor = Callable[[str], list[str]]
 _CABECALHOS = {
     "User-Agent": "coletor-documentos/1.0",
     "Accept": "*/*",
-    "Accept-Encoding": "gzip, deflate",
+    "Accept-Encoding": "gzip",
     # O pool do httpx reaproveita conexões por IP; fechar evita usar o TLS de um site em outro.
     "Connection": "close",
 }
-_CODIFICACOES = {"", "identity", "gzip", "deflate"}
+_CODIFICACOES = {"", "identity", "gzip"}
 _REDIRECIONA = {301, 302, 303, 307, 308}
 _MIMES_CSV = {MIME_CSV, "application/csv", "text/comma-separated-values"}
 _EXTENSOES_DE_ARQUIVO = (".pdf", ".docx", ".xlsx", ".odt", ".csv", ".json")
@@ -98,7 +99,7 @@ def baixar(
     - ``certificado_invalido``: o certificado TLS do site não pôde ser verificado;
     - ``http_<status>``: resposta final diferente de 200 (ex.: ``http_404``, ``http_503``);
     - ``redirecionamento_excessivo``: mais de ``MAX_REDIRECIONAMENTOS`` saltos;
-    - ``codificacao_nao_suportada``: ``Content-Encoding`` fora de gzip/deflate;
+    - ``codificacao_nao_suportada``: ``Content-Encoding`` diferente de gzip;
     - ``muito_grande``: passou de ``TAMANHO_MAXIMO`` (já descompactado);
     - ``vazio``: resposta sem conteúdo;
     - ``html_inesperado``: a URL aponta para um arquivo (ex.: ``.pdf``), mas veio uma página HTML;
@@ -232,16 +233,29 @@ def _retry_after(valor: str | None) -> float | None:
 
 def _ler(resposta: httpx.Response) -> bytes:
     # Recusa codificações encadeadas ("gzip, gzip"), que multiplicam o efeito de bombas de compressão.
-    if resposta.headers.get("content-encoding", "").strip().lower() not in _CODIFICACOES:
+    codificacao = resposta.headers.get("content-encoding", "").strip().lower()
+    if codificacao not in _CODIFICACOES:
         raise _erro("codificacao_nao_suportada", "a resposta usa uma compactação não aceita")
     limite = time.monotonic() + PRAZO_CORPO
+    # Descompacta aqui porque iter_bytes() não devolve nada enquanto o gzip não produz saída, e os
+    # limites abaixo precisam valer também para esses blocos.
+    gzip = zlib.decompressobj(16 + zlib.MAX_WBITS) if codificacao == "gzip" else None
+    recebidos = 0
     conteudo = bytearray()
-    for bloco in resposta.iter_bytes():
-        conteudo += bloco
-        if len(conteudo) > TAMANHO_MAXIMO:
+    for bloco in resposta.iter_raw():
+        recebidos += len(bloco)
+        try:
+            conteudo += gzip.decompress(bloco, TAMANHO_MAXIMO + 1 - len(conteudo)) if gzip else bloco
+        except zlib.error as exc:
+            raise _Transitorio("erro_rede", "a resposta compactada chegou corrompida") from exc
+        if max(recebidos, len(conteudo)) > TAMANHO_MAXIMO:
             raise _erro("muito_grande", f"o arquivo passa de {TAMANHO_MAXIMO // 2**20} MB")
         if time.monotonic() > limite:
             raise _Transitorio("tempo_esgotado", f"o download passou de {PRAZO_CORPO:.0f} s")
+        if gzip and gzip.eof:
+            break
+    if gzip and recebidos and not gzip.eof:
+        raise _Transitorio("erro_rede", "a resposta compactada chegou incompleta")
     return bytes(conteudo)
 
 

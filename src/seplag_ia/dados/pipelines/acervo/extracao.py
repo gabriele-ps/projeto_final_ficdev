@@ -12,6 +12,7 @@ descompactação e de células, e XML com DTD é recusado.
 from __future__ import annotations
 
 import codecs
+import contextlib
 import csv
 import io
 import json
@@ -566,8 +567,10 @@ def _linhas_de_valores(linhas: Iterable[Iterable[Any]], usadas: list[int]) -> st
 
 def _xlsx(conteudo: bytes) -> _Paginas:
     with _abrir_zip(conteudo) as pacote:
+        # O openpyxl lê a parte indicada nas relações, seja qual for a extensão. Confere todas.
         for nome in pacote.namelist():
-            if nome.lower().endswith((".xml", ".rels")):
+            eh_xml = nome.lower().endswith((".xml", ".rels"))
+            with contextlib.nullcontext() if eh_xml else contextlib.suppress(expat.ExpatError):
                 _ler_xml(pacote, nome)
     pasta = openpyxl.load_workbook(io.BytesIO(conteudo), read_only=True, data_only=True, keep_links=False)
     usadas = [0, 0]

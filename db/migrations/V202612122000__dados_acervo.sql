@@ -84,10 +84,12 @@ CREATE TABLE silver.documento (
     autorizado       boolean NOT NULL DEFAULT false,
     autorizado_por   uuid REFERENCES app.usuario,
     autorizado_em    timestamptz,
+    versao_autorizada_id uuid,
     id_execucao      uuid NOT NULL REFERENCES silver.execucao_pipeline,
     criado_em        timestamptz NOT NULL DEFAULT now(),
     atualizado_em    timestamptz NOT NULL DEFAULT now(),
-    CONSTRAINT ck_documento_autorizacao CHECK (autorizado = (autorizado_por IS NOT NULL AND autorizado_em IS NOT NULL))
+    CONSTRAINT ck_documento_autorizacao CHECK (
+        autorizado = (autorizado_por IS NOT NULL AND autorizado_em IS NOT NULL AND versao_autorizada_id IS NOT NULL))
 );
 COMMENT ON TABLE silver.documento IS 'Documentos do acervo, com os metadados de docs/01 §9';
 COMMENT ON COLUMN silver.documento.id IS 'Identificador do catálogo (ex.: SEP07-DOC-001)';
@@ -112,6 +114,7 @@ COMMENT ON COLUMN silver.documento.confiabilidade IS 'Confiabilidade da fonte';
 COMMENT ON COLUMN silver.documento.autorizado IS 'Se a busca pode usar. Só o curador muda para true; versão nova volta para false';
 COMMENT ON COLUMN silver.documento.autorizado_por IS 'Curador que autorizou';
 COMMENT ON COLUMN silver.documento.autorizado_em IS 'Quando autorizou';
+COMMENT ON COLUMN silver.documento.versao_autorizada_id IS 'Versão que o curador leu. A busca só usa o documento se ela ainda for a ativa';
 COMMENT ON COLUMN silver.documento.id_execucao IS 'Última execução que gravou';
 COMMENT ON COLUMN silver.documento.criado_em IS 'Primeira carga';
 COMMENT ON COLUMN silver.documento.atualizado_em IS 'Última alteração';
@@ -126,13 +129,16 @@ CREATE TABLE silver.documento_versao (
     arquivo_id      uuid NOT NULL REFERENCES bronze.arquivo,
     url_final       text NOT NULL,
     ativa           boolean NOT NULL DEFAULT true,
-    status_extracao text NOT NULL CHECK (status_extracao IN ('extraido', 'aguarda_ocr', 'erro')),
+    status_extracao text NOT NULL CHECK (status_extracao IN ('extraido', 'aguarda_ocr')),
     extrator        text,
     id_execucao     uuid NOT NULL REFERENCES silver.execucao_pipeline,
     baixado_em      timestamptz NOT NULL DEFAULT now(),
     UNIQUE (documento_id, versao),
-    UNIQUE (documento_id, arquivo_id)
+    UNIQUE (documento_id, arquivo_id),
+    UNIQUE (documento_id, id)
 );
+ALTER TABLE silver.documento ADD CONSTRAINT fk_documento_versao_autorizada
+    FOREIGN KEY (id, versao_autorizada_id) REFERENCES silver.documento_versao (documento_id, id);
 COMMENT ON TABLE silver.documento_versao IS 'Versões baixadas de cada documento. Muda o conteúdo do arquivo, muda a versão';
 COMMENT ON COLUMN silver.documento_versao.id IS 'Identificador';
 COMMENT ON COLUMN silver.documento_versao.documento_id IS 'Documento';

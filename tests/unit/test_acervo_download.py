@@ -52,7 +52,7 @@ def _motivo(tratador: Tratador, url: str = URL, **opcoes: object) -> str:
 
 def _responder(conteudo: bytes = PDF, status: int = 200, **cabecalhos: str) -> Tratador:
     nomes = {nome.replace("_", "-"): valor for nome, valor in cabecalhos.items()}
-    return lambda _: httpx.Response(status, content=conteudo, headers=nomes)
+    return lambda _: httpx.Response(status, content=iter([conteudo]), headers=nomes)
 
 
 def _nao_chamar(_: httpx.Request) -> httpx.Response:
@@ -80,7 +80,7 @@ def test_baixa_e_conecta_no_ip_conferido() -> None:
 
     def tratador(pedido: httpx.Request) -> httpx.Response:
         pedidos.append(pedido)
-        return httpx.Response(200, content=PDF)
+        return httpx.Response(200, content=iter([PDF]))
 
     arquivo = _baixar(tratador, "https://exemplo.gov.br:8443/doc.pdf?v=1")
 
@@ -96,7 +96,9 @@ def test_baixa_e_conecta_no_ip_conferido() -> None:
 
 @pytest.mark.parametrize("status", [429, 500, 503])
 def test_repete_status_transitorio_com_espera_exponencial(status: int) -> None:
-    respostas = iter([httpx.Response(status), httpx.Response(status), httpx.Response(200, content=PDF)])
+    respostas = iter(
+        [httpx.Response(status), httpx.Response(status), httpx.Response(200, content=iter([PDF]))]
+    )
     esperas: list[float] = []
     assert _baixar(lambda _: next(respostas), esperas=esperas).conteudo == PDF
     assert esperas == [1.0, 2.0]
@@ -243,7 +245,7 @@ def test_segue_redirecionamento_relativo() -> None:
     def tratador(pedido: httpx.Request) -> httpx.Response:
         if pedido.url.path == "/doc.pdf":
             return httpx.Response(302, headers={"location": "/novo/doc.pdf"})
-        return httpx.Response(200, content=PDF)
+        return httpx.Response(200, content=iter([PDF]))
 
     assert _baixar(tratador).url_final == "https://exemplo.gov.br/novo/doc.pdf"
 
@@ -298,6 +300,30 @@ def test_limite_vale_para_o_conteudo_descompactado(monkeypatch: pytest.MonkeyPat
     compactado = gzip.compress(PDF + b"0" * 5000)
     assert len(compactado) < 1000
     assert _motivo(_responder(compactado, content_encoding="gzip")) == "muito_grande"
+
+
+def _gzip_em_blocos(*blocos: bytes) -> Tratador:
+    return lambda _: httpx.Response(200, content=iter(blocos), headers={"content-encoding": "gzip"})
+
+
+def test_descompacta_gzip_e_ignora_o_que_vem_depois() -> None:
+    compactado = gzip.compress(PDF)
+    assert _baixar(_gzip_em_blocos(compactado[:15], compactado[15:], b"sobra")).conteudo == PDF
+
+
+def test_limites_valem_para_gzip_que_nao_produz_saida(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Cabeçalho gzip com um nome de arquivo que nunca termina.
+    blocos = [b"\x1f\x8b\x08\x08" + b"\x00" * 6] + [b"a" * 10] * 10
+    monkeypatch.setattr(download, "TAMANHO_MAXIMO", 50)
+    assert _motivo(_gzip_em_blocos(*blocos)) == "muito_grande"
+    monkeypatch.setattr(download, "TAMANHO_MAXIMO", 5000)
+    monkeypatch.setattr(download, "PRAZO_CORPO", -1.0)
+    assert _motivo(_gzip_em_blocos(*blocos)) == "tempo_esgotado"
+
+
+@pytest.mark.parametrize("corpo", [gzip.compress(PDF)[:-12], b"isto nao e gzip"])
+def test_gzip_incompleto_ou_corrompido(corpo: bytes) -> None:
+    assert _motivo(_gzip_em_blocos(corpo)) == "erro_rede"
 
 
 def test_recusa_compactacao_encadeada() -> None:
@@ -371,7 +397,7 @@ def test_acusa_pdf_que_redireciona_para_pagina() -> None:
     def tratador(pedido: httpx.Request) -> httpx.Response:
         if pedido.url.path == "/doc.pdf":
             return httpx.Response(302, headers={"location": "/inicio"})
-        return httpx.Response(200, content=b"<html>Inicio</html>")
+        return httpx.Response(200, content=iter([b"<html>Inicio</html>"]))
 
     assert _motivo(tratador) == "html_inesperado"
 

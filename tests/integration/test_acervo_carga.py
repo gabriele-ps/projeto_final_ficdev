@@ -7,20 +7,27 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import io
 import json
 import os
+import re
 import sys
+import threading
+import time
 import uuid
+import zipfile
 from collections.abc import Iterator
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
+import openpyxl
 import psycopg
 import pymupdf
 import pytest
 from psycopg import sql
 
-from seplag_ia.dados.pipelines.acervo import carga, extracao
+from seplag_ia.dados.pipelines.acervo import carga, download, extracao
 from seplag_ia.dados.pipelines.acervo.modelos import ArquivoBaixado, ErroAcervo, Pagina, TextoExtraido
 
 pytestmark = pytest.mark.integration
@@ -118,7 +125,7 @@ class Cenario:
         if isinstance(site, Exception) and getattr(site, "etapa", "download") == "download":
             raise site
         conteudo = (repr(site) if isinstance(site, Exception) else "\f".join(site)).encode()
-        return ArquivoBaixado(conteudo, "text/html", hashlib.sha256(conteudo).hexdigest(), url)
+        return ArquivoBaixado(conteudo, "application/pdf", hashlib.sha256(conteudo).hexdigest(), url)
 
     def _extrair(self, conteudo: bytes, mime: str) -> TextoExtraido:
         assert self.conn.info.transaction_status == psycopg.pq.TransactionStatus.IDLE
@@ -132,8 +139,9 @@ class Cenario:
     def autorizar(self) -> None:
         self.conn.execute(
             "WITH u AS (INSERT INTO app.usuario (nome_exibicao) VALUES ('Curador Fictício') RETURNING id)"
-            " UPDATE silver.documento SET autorizado = true, autorizado_por = u.id, autorizado_em = now()"
-            " FROM u"
+            " UPDATE silver.documento d SET autorizado = true, autorizado_por = u.id, autorizado_em = now(),"
+            " versao_autorizada_id = v.id FROM u, silver.documento_versao v"
+            " WHERE v.documento_id = d.id AND v.ativa"
         )
 
     def autorizados(self) -> list[str]:
@@ -458,6 +466,7 @@ def test_html_com_codigo_diferente_e_mesmo_texto_nao_cria_versao(cenario: Cenari
     assert resumo.contagens["versoes_novas"] == 0
     assert cenario.versoes() == [(1, True, "extraido")]
     assert cenario.autorizados() == [DOC, DOC2]
+    assert cenario.ler("SELECT count(*) FROM bronze.arquivo") == [(2,)]  # nem cópia do original
 
 
 def test_numero_da_pagina_vizinha_nao_valida_trecho_divergente(cenario: Cenario) -> None:
@@ -564,3 +573,479 @@ def test_cli(
     monkeypatch.delenv("DATABASE_URL")
     assert ingerir.main([str(invalido)]) == 2
     assert "segredo-ficticio" not in capsys.readouterr().out
+
+
+# --- ponta a ponta: CLI + servidor HTTP simulado + download e extração reais (QA #42) -------
+
+
+class _Servidor:
+    """Servidor HTTP em 127.0.0.1 que serve arquivos fictícios gerados em memória."""
+
+    def __init__(self, arquivos: dict[str, tuple[str, bytes]]) -> None:
+        self.acessos: list[str] = []
+        dono = self
+
+        class Atendente(BaseHTTPRequestHandler):
+            def do_GET(self) -> None:
+                dono.acessos.append(self.path)
+                tipo, corpo = arquivos.get(self.path, ("text/plain", b""))
+                self.send_response(200 if self.path in arquivos else 404)
+                self.send_header("Content-Type", tipo)
+                self.send_header("Content-Length", str(len(corpo)))
+                self.end_headers()
+                self.wfile.write(corpo)
+
+            def log_message(self, *_: object) -> None:
+                pass
+
+        self.http = ThreadingHTTPServer(("127.0.0.1", 0), Atendente)
+        self.porta = self.http.server_address[1]
+        self.fio = threading.Thread(target=self.http.serve_forever, daemon=True)
+
+    def __enter__(self) -> _Servidor:
+        self.fio.start()
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.http.shutdown()
+        self.http.server_close()
+
+
+def _pdf_ficticio(*paginas: str) -> bytes:
+    with pymupdf.open() as doc:
+        for texto in paginas:
+            doc.new_page().insert_textbox((50, 50, 550, 700), texto)
+        return doc.tobytes()
+
+
+def _docx_ficticio(*paragrafos: str) -> bytes:
+    ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    corpo = "".join(f"<w:p><w:r><w:t>{p}</w:t></w:r></w:p>" for p in paragrafos)
+    saida = io.BytesIO()
+    with zipfile.ZipFile(saida, "w", zipfile.ZIP_DEFLATED) as pacote:
+        pacote.writestr(
+            "_rels/.rels",
+            '<Relationships><Relationship Type="x/officeDocument" '
+            'Target="word/document.xml"/></Relationships>',
+        )
+        pacote.writestr(
+            "word/document.xml", f'<w:document xmlns:w="{ns}"><w:body>{corpo}</w:body></w:document>'
+        )
+    return saida.getvalue()
+
+
+def _xlsx_ficticio(**abas: list[list[str]]) -> bytes:
+    pasta = openpyxl.Workbook()
+    pasta.remove(pasta.active)
+    for nome, linhas in abas.items():
+        aba = pasta.create_sheet(nome)
+        for linha in linhas:
+            aba.append(linha)
+    saida = io.BytesIO()
+    pasta.save(saida)
+    return saida.getvalue()
+
+
+def _lote_valido_pelo_schema(servidor: _Servidor, hosts: dict[str, str]) -> dict[str, Any]:
+    def doc(n: int, formato: str, caminho: str, host: str = "acervo") -> dict[str, Any]:
+        base = _documento(
+            f"SEP07-DOC-00{n}", f"http://{host}.ficticio.example:{servidor.porta}{caminho}", None
+        )
+        return base | {"formato": formato}
+
+    def fato(n: int, doc_n: int, trecho: str, pagina: int = 1) -> dict[str, Any]:
+        return _fato(f"SEP07-FATO-00{n}", f"SEP07-DOC-00{doc_n}", trecho) | {
+            "localizacao": {"pagina": pagina}
+        }
+
+    pergunta = {"pergunta": "?", "respondivel": False, "fatos_ids": [], "resposta_esperada": "x"}
+    return {
+        "schema_version": "1.0",
+        "lote": "SEP07",
+        "data_pesquisa": "2026-12-01",
+        "documentos": [
+            doc(1, "PDF", "/a.pdf"),
+            doc(2, "HTML", "/b"),
+            doc(3, "DOCX", "/c.docx"),
+            doc(4, "XLSX", "/d.xlsx"),
+            doc(5, "HTML", "/e", host="interno"),
+            doc(6, "HTML", "/f", host="metadados"),
+        ],
+        "fatos": [
+            fato(1, 1, "o requerente fictício apresenta o formulário verde no balcão de atendimento", 2),
+            fato(2, 2, "a taxa inventada de inscrição custa 45 reais por candidato"),
+            fato(3, 3, "o prazo fictício para recurso é de 15 dias corridos"),
+            fato(4, 4, "a sala imaginária fica aberta das 9 às 17 horas"),
+            fato(5, 2, "a taxa inventada de inscrição custa 54 reais por candidato"),  # número trocado
+            fato(6, 3, "trecho que não existe em lugar nenhum do documento fictício"),
+            fato(7, 5, "qualquer coisa"),
+        ],
+        "perguntas_exemplo": [pergunta, pergunta],
+        "lacunas": [],
+    }
+
+
+def test_ponta_a_ponta_pelo_cli_com_servidor_simulado(
+    cenario: Cenario, url_banco: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Quatro formatos reais, SSRF real, validador real: idempotente, quarentena e nada autorizado."""
+    arquivos = {
+        "/a.pdf": ("application/pdf", _pdf_do_lote()),
+        "/b": (
+            "text/html; charset=utf-8",
+            "<html><body><script>var t='x'</script><p>[FICTÍCIO] A taxa inventada de inscrição custa 45 reais"
+            " por candidato.</p></body></html>".encode(),
+        ),
+        "/c.docx": (
+            "application/octet-stream",
+            _docx_ficticio("Preâmbulo fictício.", "O prazo fictício para recurso é de 15 dias corridos."),
+        ),
+        "/d.xlsx": (
+            "application/octet-stream",
+            _xlsx_ficticio(
+                Capa=[["Planilha fictícia"]], Horarios=[["A sala imaginária fica aberta das 9 às 17 horas"]]
+            ),
+        ),
+    }
+    with _Servidor(arquivos) as servidor:
+        ips = {
+            "acervo.ficticio.example": "127.0.0.1",
+            "interno.ficticio.example": "10.0.0.5",
+            "metadados.ficticio.example": "169.254.169.254",
+        }
+        publico = download._ip_publico
+        monkeypatch.setitem(download.baixar.__kwdefaults__, "resolver", lambda nome: [ips[nome]])
+        monkeypatch.setattr(download, "_ip_publico", lambda ip: ip == "127.0.0.1" or publico(ip))
+        lote = tmp_path / "lotes" / "SEP07.json"
+        lote.parent.mkdir()
+        lote.write_text(
+            json.dumps(_lote_valido_pelo_schema(servidor, ips), ensure_ascii=False), encoding="utf-8"
+        )
+        monkeypatch.setenv("DATABASE_URL", url_banco)
+
+        assert ingerir.main([str(lote)]) == 1  # pendências, não erro
+        primeiro = _retrato(cenario)
+        assert ingerir.main([str(lote)]) == 1
+        assert _retrato(cenario) == primeiro  # idempotente
+        acessos = sorted(set(servidor.acessos))
+
+    assert acessos == ["/a.pdf", "/b", "/c.docx", "/d.xlsx"]  # nada chegou aos hosts bloqueados
+    assert cenario.ler(
+        "SELECT documento_id, status_extracao, extrator IS NOT NULL FROM silver.documento_versao ORDER BY 1"
+    ) == [(f"SEP07-DOC-00{n}", "extraido", True) for n in (1, 2, 3, 4)]
+    assert cenario.ler(
+        "SELECT d.id, v.arquivo_id IS NOT NULL,"
+        " (SELECT count(*) FROM silver.documento_pagina p WHERE p.versao_id = v.id)"
+        " FROM silver.documento d JOIN silver.documento_versao v ON v.documento_id = d.id ORDER BY 1"
+    ) == [
+        ("SEP07-DOC-001", True, 2),
+        ("SEP07-DOC-002", True, 1),
+        ("SEP07-DOC-003", True, 1),
+        ("SEP07-DOC-004", True, 2),
+    ]
+    assert cenario.ler("SELECT id, verificado, pagina_encontrada FROM silver.fato ORDER BY id") == [
+        ("SEP07-FATO-001", True, 2),
+        ("SEP07-FATO-002", True, 1),
+        ("SEP07-FATO-003", True, 1),
+        ("SEP07-FATO-004", True, 2),  # uma página por aba
+        ("SEP07-FATO-005", False, 1),  # achado, mas com número trocado
+        ("SEP07-FATO-006", False, None),
+        ("SEP07-FATO-007", False, None),
+    ]
+    assert cenario.pendentes() == [
+        ("download", "SEP07-DOC-005", "url_nao_permitida", 2),
+        ("download", "SEP07-DOC-006", "url_nao_permitida", 2),
+        ("verificacao", "SEP07-FATO-005", "numero_divergente", 2),
+        ("verificacao", "SEP07-FATO-006", "trecho_nao_encontrado", 2),
+    ]
+    assert cenario.autorizados() == []
+    mimes = {m for (m,) in cenario.ler("SELECT DISTINCT mime FROM bronze.arquivo")}
+    assert mimes == {download.MIME_DOCX, download.MIME_HTML, download.MIME_PDF, download.MIME_XLSX}
+    assert (
+        cenario.ler("SELECT status FROM silver.execucao_pipeline ORDER BY iniciado_em")
+        == [("concluida_com_pendencias",)] * 2
+    )
+
+
+def _pdf_do_lote() -> bytes:
+    return _pdf_ficticio(
+        "[FICTÍCIO] Página um sem relevância.",
+        "[FICTÍCIO] Neste teste, o requerente fictício apresenta o formulário verde"
+        " no balcão de atendimento.",
+    )
+
+
+def _retrato(cenario: Cenario) -> list[list[tuple]]:
+    """Dados gravados; o carimbo da conferência dos fatos pendentes muda a cada execução, por desenho."""
+    tabelas = ("silver.documento", "silver.documento_versao", "silver.documento_pagina", "bronze.arquivo")
+    fatos = "SELECT id, verificado, similaridade, pagina_encontrada, versao_id FROM silver.fato ORDER BY 1"
+    return [cenario.ler(f"SELECT t.*::text FROM {t} t ORDER BY 1") for t in tabelas] + [cenario.ler(fatos)]
+
+
+# --- lacunas de QA (#42): limite de semelhança, consultas da documentação e desempenho ------
+
+TEXTO_LIMITE = (
+    "[DOCUMENTO FICTÍCIO] O servidor imaginário deve entregar o formulário azul no balcão de atendimento"
+    " em até dez dias corridos contados do pedido."
+)
+
+
+@pytest.mark.parametrize(
+    ("trecho", "verificado", "similaridade"),
+    [
+        (
+            "o servidor imaginario deve entregar o formulario vermelho no balcao"
+            " de atendimento em ate dez dias",
+            True,
+            0.852,
+        ),
+        (
+            "o servidor imaginario deve entregar o formulario vermelho no guiche"
+            " de atendimento em ate dez dias",
+            False,
+            0.716,
+        ),
+        (
+            "o servidor imaginario deve receber o formulario vermelho no guiche de cadastro em ate dez dias",
+            False,
+            0.473,
+        ),
+    ],
+)
+def test_limite_de_semelhanca_de_0_8(
+    cenario: Cenario, trecho: str, verificado: bool, similaridade: float
+) -> None:
+    """Acima do limite verifica; abaixo, nada é gravado como achado e o fato vai para a quarentena."""
+    cenario.sites[URL] = [TEXTO_LIMITE]
+    cenario.lote["fatos"][0]["trecho_literal"] = trecho
+    cenario.rodar()
+
+    achado, sim, pagina = cenario.fato()
+    assert (achado, sim) == (verificado, similaridade)
+    assert pagina == (1 if verificado else None)
+    esperado = [] if verificado else [("verificacao", FATO, "trecho_nao_encontrado", 1)]
+    assert cenario.pendentes() == esperado
+
+
+def test_o_banco_recusa_verificado_abaixo_de_0_8(cenario: Cenario) -> None:
+    cenario.rodar()
+    with pytest.raises(psycopg.errors.CheckViolation):
+        cenario.conn.execute(
+            "UPDATE silver.fato SET verificado = true, similaridade = 0.799, verificado_em = now()"
+            " WHERE id = %s",
+            (FATO,),
+        )
+
+
+def _blocos_sql_da_documentacao() -> list[str]:
+    texto = (RAIZ / "docs" / "dados" / "acervo.md").read_text(encoding="utf-8")
+    return re.findall(r"```sql\n(.*?)```", texto, re.DOTALL)
+
+
+def test_consultas_da_documentacao_rodam_sobre_dados_carregados(cenario: Cenario) -> None:
+    """As seis consultas de docs/dados/acervo.md, copiadas do arquivo, devolvem o que a página promete."""
+    leitura, versao_ativa, autorizar, desautorizar, pendencias, ocr = _blocos_sql_da_documentacao()
+    cenario.lote["documentos"][1]["vigencia"] = {"situacao": "revogado"}
+    cenario.lote["documentos"][0]["servicos_relacionados"] = ["SEP07", "GERAL"]
+    cenario.rodar()
+
+    assert cenario.ler(leitura) == []  # nada autorizado, nada a ler
+    assert cenario.ler(versao_ativa) == []
+    curador = cenario.conn.execute(
+        "INSERT INTO app.usuario (nome_exibicao) VALUES ('Curador Fictício') RETURNING id"
+    ).fetchone()[0]
+
+    def exibido(doc: str) -> dict[str, Any]:
+        """O que a tela de curadoria guarda ao abrir o documento."""
+        ((versao, atualizado),) = cenario.ler(
+            "SELECT v.id, d.atualizado_em FROM silver.documento d"
+            " JOIN silver.documento_versao v ON v.documento_id = d.id AND v.ativa WHERE d.id = %s",
+            doc,
+        )
+        return {
+            "id_do_curador": curador,
+            "documento_id": doc,
+            "versao_exibida": versao,
+            "atualizado_em_exibido": atualizado,
+        }
+
+    parametros = exibido(DOC)
+    comando = lambda texto: re.sub(r":(\w+)", r"%(\1)s", texto)  # noqa: E731
+    assert cenario.conn.execute(comando(autorizar), parametros).rowcount == 1
+    assert cenario.conn.execute(comando(autorizar), parametros).rowcount == 0  # já autorizado
+    assert cenario.conn.execute(comando(autorizar), exibido(DOC2)).rowcount == 1
+
+    linhas = cenario.conn.execute(leitura)
+    colunas = [c.name for c in linhas.description]
+    paginas = [dict(zip(colunas, linha, strict=True)) for linha in linhas.fetchall()]
+    assert [(p["documento_id"], p["pagina"], p["exige_aviso_revogado"]) for p in paginas] == [
+        (DOC, 1, False),
+        (DOC2, 1, True),
+    ]
+    assert paginas[0]["texto"] == TEXTO and paginas[0]["servicos"] == ["SEP07", "GERAL"]
+    assert [r[0] for r in cenario.ler(versao_ativa)] == [DOC, DOC2]
+
+    assert cenario.conn.execute(comando(desautorizar), parametros).rowcount == 1
+    assert cenario.autorizados() == [DOC2]
+
+    cenario.sites[URL] = ErroAcervo("download", "http_404", "fora do ar (fictício)")
+    cenario.rodar()
+    pendentes = cenario.conn.execute(pendencias.split("-- Resumo")[0]).fetchall()
+    assert [(p[0], p[1], p[2]) for p in pendentes] == [("download", "http_404", DOC)]
+    resumo = pendencias.split("-- Resumo por etapa e motivo")[1]
+    assert cenario.ler(resumo) == [("download", "http_404", 1)]
+
+    cenario.sites[URL] = ErroAcervo("extracao", "sem_texto", "digitalizado (fictício)")
+    cenario.rodar()
+    assert [tuple(r[1:]) for r in cenario.ler(ocr)] == [("Documento fictício " + DOC, "aguarda_ocr")]
+
+
+def test_conferencia_de_300_paginas_e_30_fatos(cenario: Cenario) -> None:
+    """Documento grande: confere todos os fatos, cada um na página certa, num tempo razoável."""
+    paginas = [
+        " ".join(f"palavra{n}x{j} prazo{(n * 7 + j) % 97} dias" for j in range(80)) for n in range(1, 301)
+    ]
+    cenario.sites[URL] = paginas
+    cenario.lote["fatos"] = [
+        _fato(f"SEP07-FATO-{i + 1:03d}", DOC, " ".join(paginas[i * 10].split()[10:40])) for i in range(30)
+    ] + [_fato("SEP07-FATO-031", DOC2, TRECHO2)]
+    inicio = time.perf_counter()
+    resumo = cenario.rodar()
+    duracao = time.perf_counter() - inicio
+
+    assert resumo.contagens["fatos_verificados"] == 31
+    achadas = cenario.ler(
+        "SELECT pagina_encontrada FROM silver.fato WHERE documento_id = %s ORDER BY id", DOC
+    )
+    assert [p for (p,) in achadas] == [i * 10 + 1 for i in range(30)]
+    assert duracao < 90, f"conferência lenta: {duracao:.1f} s"
+
+
+@pytest.mark.parametrize(
+    ("trecho", "texto", "confere"),
+    [
+        ("prazo de 30 dias uteis", "o prazo de 30 dias uteis para recurso", True),
+        ("prazo de 30 dias uteis", "o prazo de 30 meses uteis para recurso", False),  # unidade trocada
+        ("prazo de 3 dias uteis", "o prazo de 30 dias uteis para recurso", False),  # 3 não é 30
+        ("prazo de 30 dias uteis", "o prazo de 300 dias uteis para recurso", False),
+        ("taxa de 45 reais no balcao", "a taxa de 45 reais no balcao 2 de cadastro", True),
+        ("taxa de 45", "a taxa de 45 reais no balcao de cadastro", True),  # número sem palavra seguinte
+        ("o prazo de 30 dias uteis", "o prazo de 30 dias uteis. Outra regra: 20 dias", True),
+    ],
+)
+def test_numeros_conferem_exige_o_numero_com_a_palavra_seguinte(
+    cenario: Cenario, trecho: str, texto: str, confere: bool
+) -> None:
+    ((_, numeros),) = cenario.ler("SELECT * FROM silver.conferir_trecho(%s, %s)", trecho, texto)
+    assert numeros is confere
+
+
+def test_semelhanca_exatamente_0_8_verifica(cenario: Cenario) -> None:
+    """O limite é inclusivo (>= 0,8): trecho com semelhança 0,800 passa, e o banco aceita."""
+    texto = (
+        "o servidor imaginario deve entregar o formulario azul no balcao de atendimento"
+        " em ate dez dias corridos contados do pedido"
+    )
+    cenario.sites[URL] = [texto]
+    cenario.lote["fatos"][0]["trecho_literal"] = "o sebvidor imaginario deve entregar o formylario azul no"
+    cenario.rodar()
+
+    assert cenario.fato() == (True, 0.8, 1)
+    assert cenario.pendentes() == []
+
+
+# --- autorização e fonte -------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("campo", "valor"),
+    [
+        ("titulo", "Outra norma fictícia"),
+        ("url_arquivo", "https://ficticio.example/novo.pdf"),
+        ("vigencia", {"situacao": "revogado"}),
+    ],
+)
+def test_mudar_citacao_ou_vigencia_retira_a_autorizacao(cenario: Cenario, campo: str, valor: Any) -> None:
+    """Mesmo com o download novo falhando: o texto antigo não pode sair com uma fonte que ninguém viu."""
+    cenario.rodar()
+    cenario.autorizar()
+    cenario.lote["documentos"][0][campo] = valor
+    cenario.sites["https://ficticio.example/novo.pdf"] = ErroAcervo("download", "http_404", "fictício")
+    resumo = cenario.rodar()
+
+    assert cenario.autorizados() == [DOC2]
+    assert resumo.contagens["autorizacoes_retiradas"] == 1
+    assert cenario.versoes() == [(1, True, "extraido")]
+
+
+def test_mudar_so_a_data_de_acesso_mantem_a_autorizacao(cenario: Cenario) -> None:
+    cenario.rodar()
+    cenario.autorizar()
+    cenario.lote["documentos"][0]["data_acesso"] = "2026-12-11"
+    assert cenario.rodar().contagens["documentos_gravados"] == 1
+    assert cenario.autorizados() == [DOC, DOC2]
+
+
+def test_autorizacao_da_versao_antiga_nao_libera_a_nova(cenario: Cenario) -> None:
+    """O curador lê a versão 1, o pipeline ativa a 2 e só então a autorização da 1 é gravada."""
+    cenario.rodar()
+    cenario.autorizar()
+    ((curador, lida),) = cenario.ler(
+        "SELECT autorizado_por, versao_autorizada_id FROM silver.documento WHERE id = %s", DOC
+    )
+    cenario.sites[URL] = [TEXTO.replace("10 dias", "20 dias")]
+    cenario.rodar()
+    cenario.conn.execute(
+        "UPDATE silver.documento SET autorizado = true, autorizado_por = %s, autorizado_em = now(),"
+        " versao_autorizada_id = %s WHERE id = %s",
+        (curador, lida, DOC),
+    )
+
+    leitura = _blocos_sql_da_documentacao()[0]
+    assert {linha[0] for linha in cenario.ler(leitura)} == {DOC2}
+
+
+def test_versao_autorizada_precisa_ser_do_mesmo_documento(cenario: Cenario) -> None:
+    cenario.rodar()
+    cenario.autorizar()
+    with pytest.raises(psycopg.errors.ForeignKeyViolation):
+        cenario.conn.execute(
+            "UPDATE silver.documento SET versao_autorizada_id ="
+            " (SELECT id FROM silver.documento_versao WHERE documento_id = %s) WHERE id = %s",
+            (DOC2, DOC),
+        )
+
+
+def test_html_sem_texto_preserva_a_versao_boa(cenario: Cenario) -> None:
+    """Página de bloqueio ou manutenção com status 200 não vira versão nem tira a autorização."""
+    cenario.rodar()
+    cenario.autorizar()
+    acessos = iter(range(10))
+    original = cenario._baixar
+
+    def baixar(url: str) -> ArquivoBaixado:
+        if url != URL:
+            return original(url)
+        html = f"<html><body><script>desafio={next(acessos)}</script></body></html>".encode()
+        return ArquivoBaixado(html, "text/html", hashlib.sha256(html).hexdigest(), url)
+
+    falso = cenario._extrair
+    cenario._baixar = baixar
+    cenario._extrair = lambda c, m: extracao.extrair(c, m) if m == "text/html" else falso(c, m)
+    cenario.rodar()
+    cenario.rodar()
+
+    assert cenario.versoes() == [(1, True, "extraido")]
+    assert cenario.autorizados() == [DOC, DOC2]
+    assert cenario.fato() == (True, 1.0, 1)
+    assert cenario.pendentes() == [("extracao", DOC, "sem_texto", 2)]
+
+
+def test_trecho_nao_atravessa_pagina_que_falta(cenario: Cenario) -> None:
+    """Com a página 2 em imagem, o fim da 1 e o começo da 3 não são texto contínuo."""
+    inicio, fim = TEXTO.split("formulário ")
+    paginas = (Pagina(1, inicio), Pagina(3, "formulário " + fim))
+    falso = cenario._extrair
+    cenario._extrair = lambda c, m: TextoExtraido(paginas, "falso@1") if c == TEXTO.encode() else falso(c, m)
+    cenario.rodar()
+    assert cenario.fato()[0] is False

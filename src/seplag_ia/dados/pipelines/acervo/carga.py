@@ -3,8 +3,8 @@
 Os lotes são gravados primeiro. Depois, cada documento é baixado fora de transação e gravado numa
 transação só dele, junto com a conferência dos seus fatos. Rodar de novo sem novidade não altera os dados.
 
-O pipeline nunca autoriza um documento: só retira a autorização quando o conteúdo em uso muda ou
-quando o documento sai do lote. Autorizar é decisão do curador.
+O pipeline nunca autoriza um documento: só retira a autorização quando o conteúdo em uso, a
+citação ou a vigência mudam, ou quando o documento sai do lote. Autorizar é decisão do curador.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ import logging
 from collections import Counter
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Literal
 from uuid import UUID
@@ -31,7 +32,7 @@ from seplag_ia.dados.pipelines.acervo.modelos import ArquivoBaixado, ErroAcervo,
 
 PIPELINE = "acervo"
 CHAVE_LOCK = 7_300_000_003  # 7300000001 é de scripts/migrate.py e 7300000002, da auditoria
-SIMILARIDADE_MINIMA = 0.8
+SIMILARIDADE_MINIMA = Decimal("0.8")  # o banco devolve numeric; com float, 0,800 ficaria abaixo
 MAX_DETALHE = 2000
 
 CONTAGENS = (
@@ -278,6 +279,7 @@ def _gravar_lote(
             "confiabilidade": d["confiabilidade"],
             "id_execucao": id_execucao,
         }
+        contagem["autorizacoes_retiradas"] += _desautorizar_se_mudou(conn, linha)
         contagem["documentos_gravados"] += _upsert(conn, "documento", linha)
     for f in dados["fatos"]:
         linha = {
@@ -355,12 +357,39 @@ def _tratar_ausentes(conn: psycopg.Connection, dados: dict[str, Any], id_execuca
     return contagem + _resolver(conn, ["verificacao"], fatos)
 
 
+_SEM_AUTORIZACAO = (
+    "UPDATE silver.documento SET autorizado = false, autorizado_por = NULL, autorizado_em = NULL,"
+    " versao_autorizada_id = NULL, id_execucao = %(id_execucao)s WHERE autorizado"
+)
+# O que o chatbot cita e o que define se a norma vale. Mudou, o curador precisa ver de novo.
+_CITACAO_E_VIGENCIA = (
+    "titulo",
+    "orgao",
+    "tipo",
+    "numero_ato",
+    "url",
+    "url_arquivo",
+    "situacao",
+    "vigencia_inicio",
+    "vigencia_fim",
+    "alterado_por",
+)
+
+
 def _desautorizar(conn: psycopg.Connection, documentos: list[str], id_execucao: UUID) -> int:
     return conn.execute(
-        "UPDATE silver.documento SET autorizado = false, autorizado_por = NULL, autorizado_em = NULL,"
-        " id_execucao = %s WHERE id = ANY(%s::text[]) AND autorizado",
-        (id_execucao, documentos),
+        _SEM_AUTORIZACAO + " AND id = ANY(%(documentos)s::text[])",
+        {"id_execucao": id_execucao, "documentos": documentos},
     ).rowcount
+
+
+def _desautorizar_se_mudou(conn: psycopg.Connection, linha: dict[str, Any]) -> int:
+    """Antes do upsert: sem isto, o texto já autorizado sairia citado com título ou URL que ninguém viu."""
+    condicao = sql.SQL(" AND id = %(id)s AND ({}) IS DISTINCT FROM ({})").format(
+        sql.SQL(", ").join(map(sql.Identifier, _CITACAO_E_VIGENCIA)),
+        sql.SQL(", ").join(map(sql.Placeholder, _CITACAO_E_VIGENCIA)),
+    )
+    return conn.execute(sql.SQL(_SEM_AUTORIZACAO) + condicao, linha).rowcount
 
 
 # --- documentos ----------------------------------------------------------------------------
@@ -384,28 +413,28 @@ def _processar_documento(
 ) -> Counter[str]:
     id_ = documento.id
     falha: ErroAcervo | None = None
-    arquivo_id = texto = None
-    url_final = ""
+    arquivo = arquivo_id = texto = None
     try:
         arquivo = _etapa("download", baixar, documento.url)
-        url_final = arquivo.url_final
-        arquivo_id = _guardar_arquivo(conn, arquivo, id_execucao)
-        # Versão já lida não é extraída de novo; a que aguarda OCR é, porque o extrator pode ter mudado.
-        if not conn.execute(
-            "SELECT 1 FROM silver.documento_versao"
-            " WHERE documento_id = %s AND arquivo_id = %s AND status_extracao = 'extraido'",
-            (id_, arquivo_id),
-        ).fetchone():
+        arquivo_id = _arquivo_ja_extraido(conn, id_, arquivo.sha256)
+        if arquivo_id is None:
             texto = _etapa("extracao", extrair, arquivo.conteudo, arquivo.mime)
             if arquivo.mime == download.MIME_HTML and (em_uso := _versao_com_texto(conn, id_, texto)):
                 arquivo_id, texto = em_uso, None
     except ErroAcervo as erro:
         falha = erro
+    if arquivo and arquivo_id is None:  # o original fica guardado mesmo quando a extração falha
+        arquivo_id = _guardar_arquivo(conn, arquivo, id_execucao)
 
+    # Arquivo sem texto vira versão à espera de OCR. Em HTML, é página de bloqueio ou manutenção: não há
+    # o que o OCR ler, e a versão boa continua em uso.
+    ativar = falha is None or (
+        falha.motivo == "sem_texto" and arquivo is not None and arquivo.mime != download.MIME_HTML
+    )
     contagem: Counter[str] = Counter()
     with conn.transaction():
-        if arquivo_id and (falha is None or falha.motivo == "sem_texto"):
-            contagem += _ativar_versao(conn, id_, arquivo_id, url_final, texto, id_execucao)
+        if arquivo and arquivo_id and ativar:
+            contagem += _ativar_versao(conn, id_, arquivo_id, arquivo.url_final, texto, id_execucao)
         if falha is None or falha.etapa != "download":
             contagem += _resolver(conn, ["download"], [id_])
         if falha is None:
@@ -427,8 +456,18 @@ def _etapa[**P, R](nome: Etapa, funcao: Callable[P, R], *args: P.args, **kwargs:
         raise ErroAcervo(nome, "erro_inesperado", f"falha não prevista: {type(erro).__name__}") from erro
 
 
+def _arquivo_ja_extraido(conn: psycopg.Connection, documento_id: str, sha256: str) -> UUID | None:
+    """Versão já lida não é extraída de novo; a que aguarda OCR é, porque o extrator pode ter mudado."""
+    linha = conn.execute(
+        "SELECT a.id FROM silver.documento_versao v JOIN bronze.arquivo a ON a.id = v.arquivo_id"
+        " WHERE v.documento_id = %s AND a.sha256 = %s AND v.status_extracao = 'extraido'",
+        (documento_id, sha256),
+    ).fetchone()
+    return linha[0] if linha else None
+
+
 def _guardar_arquivo(conn: psycopg.Connection, arquivo: ArquivoBaixado, id_execucao: UUID) -> UUID:
-    """Guarda o original em bronze, antes da extração; conteúdo repetido reaproveita a linha."""
+    """Guarda o original em bronze; conteúdo repetido reaproveita a linha."""
     conn.execute(
         "INSERT INTO bronze.arquivo (sha256, mime, tamanho_bytes, conteudo, origem_dado, id_execucao)"
         " VALUES (%s, %s, %s, %s, 'acervo', %s) ON CONFLICT (sha256) DO NOTHING",
@@ -510,13 +549,16 @@ def _ativar_versao(
 
 # --- conferência ---------------------------------------------------------------------------
 
-# Cada página sozinha e cada quebra entre vizinhas. Da quebra entra só o entorno, e ela só conta se for
-# melhor que as duas páginas: senão, um número solto na página ao lado validaria um trecho divergente.
+# Cada página sozinha e cada quebra entre páginas seguidas (1 e 3 não são, se a 2 for imagem). Da quebra
+# entra só o entorno, e ela só conta se for melhor que as duas páginas: senão, um número solto na página
+# ao lado validaria um trecho divergente.
 _CONFERIR = """
 WITH pagina AS MATERIALIZED (
     SELECT p.numero, c.similaridade, c.numeros_conferem,
-           right(rtrim(p.texto, E' \\n\\r\\t\\f'), 2 * length(%(trecho)s)) || E'\\n'
-               || left(ltrim(lead(p.texto) OVER ordem, E' \\n\\r\\t\\f'), 2 * length(%(trecho)s)) AS quebra,
+           CASE WHEN lead(p.numero) OVER ordem = p.numero + 1 THEN
+               right(rtrim(p.texto, E' \\n\\r\\t\\f'), 2 * length(%(trecho)s)) || E'\\n'
+               || left(ltrim(lead(p.texto) OVER ordem, E' \\n\\r\\t\\f'), 2 * length(%(trecho)s))
+           END AS quebra,
            greatest(c.similaridade, lead(c.similaridade) OVER ordem) AS melhor_sozinha
     FROM silver.documento_pagina p, LATERAL silver.conferir_trecho(%(trecho)s, p.texto) c
     WHERE p.versao_id = %(versao)s
