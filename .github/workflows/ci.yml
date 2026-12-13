@@ -50,3 +50,5 @@ jobs:
         run: if [ -f scripts/migrate.py ]; then python scripts/migrate.py; fi
       - name: Testes
         run: pytest -q --cov
+      - name: Piso de cobertura (80% em dominio, core e ia)
+        run: coverage report --fail-under=80 --skip-empty

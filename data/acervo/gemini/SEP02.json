@@ -1,0 +1,1295 @@
+{
+  "schema_version": "1.0",
+  "lote": "SEP02",
+  "data_pesquisa": "2026-12-12",
+  "pesquisador": "gemini-4-neon",
+  "resumo_cobertura": "Foram localizadas e estruturadas 14 fontes oficiais estaduais (*.mt.gov.br) cobrindo a divisão de competências da perícia médica admissional (atribuída ao MTPREV pelo Decreto nº 550/2023), o rito de posse e ingresso da IN nº 003/2013/SAD (alterada pela IN Conjunta nº 003/2023/SEPLAG/MTPREV), a Pasta Funcional Digital, modelos de declarações no IOMAT, a base legal da LC nº 128/2003, regulamentos de declaração de bens e canais da Coordenadoria de Perícia Médica da SEPLAG-MT. Permaneceram como lacunas o texto integral consolidado da Lei Complementar nº 04/1990 (arts. 13 a 18), a transcrição literal integral dos Anexos I e II da IN nº 003/2013 e dos artigos do Decreto nº 550/2023, o texto completo da IN Conjunta nº 003/2023/SEPLAG/MTPREV, dos Decretos nº 4.487/2002 e nº 2.590/2004 e da Orientação Técnica nº 02/2025 da CGE-MT, além dos canais de agendamento da perícia admissional no portal do MTPREV.",
+  "documentos": [
+    {
+      "id": "SEP02-DOC-001",
+      "titulo": "Decreto nº 550, de 26 de outubro de 2023 — Dispõe sobre as competências para realização de Perícias Médicas no âmbito da Administração Pública direta, autárquica e fundacional do Estado de Mato Grosso, e dá outras providências.",
+      "orgao": "Governo do Estado de Mato Grosso (Casa Civil / SEPLAG)",
+      "tipo": "decreto",
+      "numero_ato": "Decreto nº 550/2023",
+      "formato": "HTML",
+      "url": "http://app1.sefaz.mt.gov.br/sistema/legislacao/legislacaotribut.nsf/2b2e6c5ed54869788425671300480214/ef674ca2df20449b04258a58007660ba?OpenDocument",
+      "url_arquivo": null,
+      "data_publicacao": "2023-10-27",
+      "data_acesso": "2026-12-12",
+      "versao": "Texto original (atualizado no repositório em 27/10/2023)",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": "2023-10-27",
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Revogou expressamente o art. 11 do Decreto nº 1.413/2022, o Decreto nº 5.263/2002 e o Decreto nº 658/2020."
+      },
+      "servicos_relacionados": [
+        "SEP02",
+        "SEP07"
+      ],
+      "finalidade": "Definir a competência normativa das perícias médicas estaduais, atribuindo ao MTPREV a perícia admissional de cargos efetivos e à SEPLAG as perícias funcionais de ativos.",
+      "publico_alvo": [
+        "candidato",
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Assinado em 26/10/2023 e publicado no Diário Oficial do Estado em 27/10/2023, página 9."
+    },
+    {
+      "id": "SEP02-DOC-002",
+      "titulo": "Instrução Normativa nº 003, de 28 de maio de 2013 — Dispõe sobre o ingresso de candidatos nomeados em concurso público para cargo efetivo na Administração Pública Direta e Indireta do Poder Executivo do Estado de Mato Grosso",
+      "orgao": "Secretaria de Estado de Administração (SAD) / Secretaria de Estado de Gestão (SEGES)",
+      "tipo": "instrucao_normativa",
+      "numero_ato": "IN nº 003/2013/SAD",
+      "formato": "PDF",
+      "url": "https://app1.sefaz.mt.gov.br/SISTEMA/LEGISLACAO/LEGISLACAOTRIBUT.NSF/5edf9c5193c58088032567580038916b/3db65d8eeb0869218425822500716605?OpenDocument",
+      "url_arquivo": "http://www.gestao.mt.gov.br/images/files/COMPILADA__INSTRUCAO_NORMATIVA__N__03_DE__28__DE__MAIO__DE__2013__Procedimentos_para_Posse09022018181333.pdf",
+      "data_publicacao": "2013-05-28",
+      "data_acesso": "2026-12-12",
+      "versao": "Compilada com alterações até a IN nº 01/2018 (D.O.E. de 29/01/2018)",
+      "vigencia": {
+        "situacao": "alterado",
+        "inicio": "2013-05-28",
+        "fim": null,
+        "alterado_por": [
+          "Instrução Normativa nº 02, de 01/06/2015",
+          "Instrução Normativa nº 01, de 26/01/2018",
+          "Instrução Normativa Conjunta nº 003/2023/SEPLAG/MTPREV",
+          "Decreto nº 550/2023"
+        ],
+        "observacao": "Norma estruturante dos procedimentos de posse; competência da perícia admissional transferida ao MTPREV pelo Decreto nº 550/2023."
+      },
+      "servicos_relacionados": [
+        "SEP02"
+      ],
+      "finalidade": "Estabelecer os procedimentos, exames admissionais, documentos, prazos de suspensão, negativa de posse e regras de ingresso de candidatos nomeados.",
+      "publico_alvo": [
+        "candidato",
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Também disponibilizada em arquivo compilado com referência em 13/08/2019 (IN_03201313213082019161007.pdf)."
+    },
+    {
+      "id": "SEP02-DOC-003",
+      "titulo": "Instrução Normativa Conjunta nº 003/2023/SEPLAG/MTPREV",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão (SEPLAG) e Mato Grosso Previdência (MTPREV)",
+      "tipo": "instrucao_normativa",
+      "numero_ato": "IN Conjunta nº 003/2023/SEPLAG/MTPREV",
+      "formato": "HTML",
+      "url": "https://app1.sefaz.mt.gov.br/Sistema/legislacao/legislacaotribut.nsf/07fa81bed2760c6b84256710004d3940/3e7d0bd34d4ce3870425897f004d64b4?OpenDocument",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-12",
+      "versao": "Texto original",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Alterou expressamente a Instrução Normativa SAD/MT nº 003/2013."
+      },
+      "servicos_relacionados": [
+        "SEP02"
+      ],
+      "finalidade": "Comprovar a alteração normativa da IN nº 003/2013/SAD e a articulação entre MTPREV e SEPLAG nos procedimentos de posse.",
+      "publico_alvo": [
+        "candidato",
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Data exata de publicação no Diário Oficial não localizada nos registros consultados."
+    },
+    {
+      "id": "SEP02-DOC-004",
+      "titulo": "Perguntas Frequentes – Posse (Todos os Concursos)",
+      "orgao": "Secretaria de Estado de Gestão – SEGES (sucedida pela SEPLAG-MT)",
+      "tipo": "faq",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "http://www.gestao.mt.gov.br/images/files/Perguntas_Frequentes__POSSE__TODOS_OS_CONCURSOS_v105102018150159.pdf",
+      "url_arquivo": "http://www.gestao.mt.gov.br/images/files/Perguntas_Frequentes__POSSE__TODOS_OS_CONCURSOS_v105102018150159.pdf",
+      "data_publicacao": "2018-10-05",
+      "data_acesso": "2026-12-12",
+      "versao": "v1 (05/10/2018)",
+      "vigencia": {
+        "situacao": "alterado",
+        "inicio": "2018-10-05",
+        "fim": null,
+        "alterado_por": [
+          "Decreto nº 550/2023",
+          "Instrução Normativa Conjunta nº 003/2023/SEPLAG/MTPREV"
+        ],
+        "observacao": "Guia orientativo histórico parcialmente superado quanto à competência pericial (agora do MTPREV) e à nomenclatura SEGES/SEPLAG."
+      },
+      "servicos_relacionados": [
+        "SEP02"
+      ],
+      "finalidade": "Orientar candidatos sobre a conferência de originais e cópias simples (sem autenticação em cartório) e preenchimento de certidões criminais.",
+      "publico_alvo": [
+        "candidato"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Reproduz a IN nº 003/2013 atualizada até 2018 a partir da página 16."
+    },
+    {
+      "id": "SEP02-DOC-005",
+      "titulo": "Lei Complementar nº 128, de 11 de julho de 2003 — Dispõe sobre a criação da Coordenadoria Geral de Perícia Médica, no âmbito da Secretaria de Estado de Administração e dá outras providências",
+      "orgao": "Estado de Mato Grosso (Assembleia Legislativa / Poder Executivo)",
+      "tipo": "lei_complementar",
+      "numero_ato": "LC nº 128/2003",
+      "formato": "HTML",
+      "url": "https://app1.sefaz.mt.gov.br/Sistema/legislacao/LeiComplEstadual.nsf/9733a1d3f5bb1ab384256710004d4754/09480c73a3d01cbb04256d67004ba525?OpenDocument",
+      "url_arquivo": null,
+      "data_publicacao": "2003-07-11",
+      "data_acesso": "2026-12-12",
+      "versao": "Compilada com alterações da Lei Complementar nº 247/2006",
+      "vigencia": {
+        "situacao": "alterado",
+        "inicio": "2003-07-11",
+        "fim": null,
+        "alterado_por": [
+          "Lei Complementar nº 247/2006",
+          "Lei Complementar nº 700/2021"
+        ],
+        "observacao": "Vigente com alterações e revogações parciais; dispositivos revogados pela LC nº 700/2021 conforme considerandos do Decreto nº 550/2023."
+      },
+      "servicos_relacionados": [
+        "SEP02",
+        "SEP07"
+      ],
+      "finalidade": "Fornecer a base legal estatutária para a obrigatoriedade de perícia médica prévia na posse, no exercício e em benefícios vinculados à saúde.",
+      "publico_alvo": [
+        "candidato",
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP02-DOC-006",
+      "titulo": "Instrução Normativa nº 001/2023/SEPLAG — Dispõe sobre a criação da Pasta Funcional Digital - PFD dos servidores públicos no âmbito da administração direta, autárquica e fundacional do Poder Executivo do Estado de Mato Grosso e dá outras providências",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão (SEPLAG-MT)",
+      "tipo": "instrucao_normativa",
+      "numero_ato": "IN nº 001/2023/SEPLAG",
+      "formato": "HTML",
+      "url": "https://normativa.mt.gov.br/instrucao-normativa-sad-mt-1-2023-dispoe-sobre-a-criacao-da-pasta-funcional-digital-pfd-dos-servidores-publicos-no-ambito-da-administracao-direta-autarquica-e-fundacional-do-poder-executivo-do-estado-de-mato-grosso-e-da-outras-providencias",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-12",
+      "versao": "Texto original (indexada no portal Normativa como SAD/MT nº 1 de 2023)",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Publicado na Edição Extra do Diário Oficial do Estado em 2023."
+      },
+      "servicos_relacionados": [
+        "SEP02",
+        "SEP07",
+        "SEP09"
+      ],
+      "finalidade": "Orientar sobre a digitalização obrigatória de documentos recepcionados pela Coordenadoria de Perícia Médica e o registro na Pasta Funcional Digital.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "candidato"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP02-DOC-007",
+      "titulo": "Decreto nº 4.487, de 18 de junho de 2002",
+      "orgao": "Governo do Estado de Mato Grosso",
+      "tipo": "decreto",
+      "numero_ato": "Decreto nº 4.487/2002",
+      "formato": "HTML",
+      "url": "http://app1.sefaz.mt.gov.br/04256E62006E5707/07FA81BED2760C6B84256710004D3940/6A5B1A1FC251889804256E980077EFFC",
+      "url_arquivo": null,
+      "data_publicacao": "2002-06-18",
+      "data_acesso": "2026-12-12",
+      "versao": "Consolidado até o Decreto nº 2.590/2004",
+      "vigencia": {
+        "situacao": "alterado",
+        "inicio": "2002-06-18",
+        "fim": null,
+        "alterado_por": [
+          "Decreto nº 2.590/2004"
+        ],
+        "observacao": "Referenciado como base normativa vigente para Declaração de Bens e Valores no Manual de Gestão de Pessoas da JUCEMAT."
+      },
+      "servicos_relacionados": [
+        "SEP02"
+      ],
+      "finalidade": "Identificar o regulamento estadual aplicável à Declaração de Bens e Valores no Poder Executivo de Mato Grosso.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "candidato"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Texto integral dos artigos não extraído nos registros consultados."
+    },
+    {
+      "id": "SEP02-DOC-008",
+      "titulo": "Decreto nº 2.590, de 19 de fevereiro de 2004 — Altera a redação do art. 5º do Decreto 4.487, de 18 de julho de 2002",
+      "orgao": "Governo do Estado de Mato Grosso",
+      "tipo": "decreto",
+      "numero_ato": "Decreto nº 2.590/2004",
+      "formato": "HTML",
+      "url": "http://app1.sefaz.mt.gov.br/Sistema/legislacao/legislacaopessoa.nsf/07fa81bed2760c6b84256710004d3940/3c97390c2fc67a4804256e980077f02a?OpenDocument",
+      "url_arquivo": null,
+      "data_publicacao": "2004-02-19",
+      "data_acesso": "2026-12-12",
+      "versao": "Texto original",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": "2004-02-19",
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Referenciado junto ao Decreto nº 4.487/2002 no Manual de Gestão de Pessoas da JUCEMAT."
+      },
+      "servicos_relacionados": [
+        "SEP02"
+      ],
+      "finalidade": "Registrar a norma alteradora do art. 5º do Decreto nº 4.487/2002 sobre Declaração de Bens e Valores.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "candidato"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "A ementa do ato menciona o Decreto 4.487 com a grafia '18 de julho de 2002'."
+    },
+    {
+      "id": "SEP02-DOC-009",
+      "titulo": "Ato administrativo oficial sobre procedimentos para entrada em efetivo exercício após a posse na SEDUC/MT (Portarias nº 036/SEPLAG/SEDUC/MT e nº 08/2026/SEPLAG/SEDUC)",
+      "orgao": "SEDUC/MT e SEPLAG/MT (Imprensa Oficial – IOMAT)",
+      "tipo": "outro",
+      "numero_ato": "Matéria IOMAT nº 1902208 / Edição 19437",
+      "formato": "HTML",
+      "url": "https://www.iomat.mt.gov.br/apifront/portal/edicoes/imprimir_materia/1902208/19437",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-12",
+      "versao": "Texto oficial publicado em 2026",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Vigente em 2026 para entrada em efetivo exercício pós-posse na SEDUC/MT."
+      },
+      "servicos_relacionados": [
+        "SEP02"
+      ],
+      "finalidade": "Informar os documentos exigidos após a posse para entrada em efetivo exercício e o prazo máximo de 30 dias corridos com base no art. 18, § 2º, da LC nº 04/1990.",
+      "publico_alvo": [
+        "candidato",
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Indica prazo máximo de até 30 dias corridos para efetivo exercício, divergindo dos 15 dias constantes na compilação de 2018 da IN nº 003/2013."
+    },
+    {
+      "id": "SEP02-DOC-010",
+      "titulo": "Diário Oficial do Estado de Mato Grosso — Edição nº 18543 (Modelos de Declaração de Não Acumulação e Declaração de Bens e Valores da Gestão de Pessoas da SEPLAG)",
+      "orgao": "Imprensa Oficial do Estado de Mato Grosso (IOMAT) / SEPLAG-MT",
+      "tipo": "formulario",
+      "numero_ato": "Edição IOMAT nº 18543",
+      "formato": "PDF",
+      "url": "https://www.iomat.mt.gov.br/portal/edicoes/download/18543",
+      "url_arquivo": "https://www.iomat.mt.gov.br/portal/edicoes/download/18543",
+      "data_publicacao": null,
+      "data_acesso": "2026-12-12",
+      "versao": "Publicação oficial de julho de 2025",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Modelos oficiais da Gestão de Pessoas da SEPLAG publicados no Diário Oficial em 2025."
+      },
+      "servicos_relacionados": [
+        "SEP02"
+      ],
+      "finalidade": "Apresentar a estrutura oficial dos modelos de Declaração de Não Acumulação de Cargo e Declaração de Bens e Valores exigidos no ingresso estadual.",
+      "publico_alvo": [
+        "candidato"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "O PDF baixado pela URL 18543 apresenta internamente a numeração de edição Nº 29.023, de 4 de julho de 2025, com os anexos na página 4."
+    },
+    {
+      "id": "SEP02-DOC-011",
+      "titulo": "Infográfico: Acúmulo de Cargos Públicos – Orientação Técnica nº 02/2025",
+      "orgao": "Controladoria-Geral do Estado de Mato Grosso (CGE-MT)",
+      "tipo": "cartilha",
+      "numero_ato": "Orientação Técnica nº 02/2025",
+      "formato": "HTML",
+      "url": "https://conhecimento.cge.mt.gov.br/books/programa-de-integridade-publico/page/infografico-acumulo-de-cargos-publicos-orientacao-tecnica-no-022025",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-12",
+      "versao": "Versão publicada em 2025 na Base de Conhecimento da CGE-MT",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": null
+      },
+      "servicos_relacionados": [
+        "SEP02",
+        "GERAL"
+      ],
+      "finalidade": "Registrar a competência orientativa da CGE-MT sobre prevenção e regras de acumulação de cargos públicos.",
+      "publico_alvo": [
+        "candidato",
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Conteúdo completo do infográfico não capturado nos registros consultados."
+    },
+    {
+      "id": "SEP02-DOC-012",
+      "titulo": "Solicitar Licença para Tratamento da Própria Saúde — Catálogo de Serviços / Carta de Serviços do Estado de Mato Grosso",
+      "orgao": "Governo do Estado de Mato Grosso / Secretaria de Estado de Planejamento e Gestão (SEPLAG-MT)",
+      "tipo": "carta_servicos",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://portal.mt.gov.br/catalog/solicitar-licenca-para-tratamento-da-propria-saude",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-12",
+      "versao": "Versão vigente no catálogo oficial",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Lista como legislação aplicável a LC nº 128/2003, LC nº 04/1990, Decreto nº 550/2023 e Decreto nº 616/2023."
+      },
+      "servicos_relacionados": [
+        "SEP02",
+        "SEP07",
+        "GERAL"
+      ],
+      "finalidade": "Fornecer os canais oficiais vigentes da Coordenadoria de Perícia Médica da SEPLAG-MT (sede, polos regionais e atendimento nas USGPs).",
+      "publico_alvo": [
+        "servidor_ativo",
+        "candidato"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Embora o serviço da ficha trate de licença médica, registra os contatos institucionais oficiais da Coordenadoria de Perícia Médica e das USGPs."
+    },
+    {
+      "id": "SEP02-DOC-013",
+      "titulo": "Manual de Normas e Procedimentos Administrativos – Gestão de Pessoas",
+      "orgao": "Junta Comercial do Estado de Mato Grosso (JUCEMAT)",
+      "tipo": "manual",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "http://ns1.jucemat.mt.gov.br/uploads/administrative_procedure_manual/document/1/manual-de-normas-e-procedimentos-administrativos-gestao-de-pessoas.pdf",
+      "url_arquivo": "http://ns1.jucemat.mt.gov.br/uploads/administrative_procedure_manual/document/1/manual-de-normas-e-procedimentos-administrativos-gestao-de-pessoas.pdf",
+      "data_publicacao": null,
+      "data_acesso": "2026-12-12",
+      "versao": "Versão posterior a julho de 2020",
+      "vigencia": {
+        "situacao": "alterado",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [
+          "Decreto nº 550/2023"
+        ],
+        "observacao": "Manual setorial vigente para rotinas internas, observada a posterior edição do Decreto nº 550/2023 sobre perícia médica admissional."
+      },
+      "servicos_relacionados": [
+        "SEP02",
+        "SEP10"
+      ],
+      "finalidade": "Demonstrar o fluxo de encaminhamento de processos de gestão de pessoas entre a unidade setorial e a SEPLAG.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "candidato"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Cita a IN nº 03/2018/SEGES, a IN nº 11/2020/SEPLAG e os Decretos nº 4.487/2002 e nº 2.590/2004."
+    },
+    {
+      "id": "SEP02-DOC-014",
+      "titulo": "Manual Técnico de Processos e Procedimentos – Atualização 2025",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão (SEPLAG-MT)",
+      "tipo": "manual",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "http://egprocessos.seplag.mt.gov.br/assets/uploads/files/manual_tecnico/6eb7a-manual-atualizacao-2025.pdf",
+      "url_arquivo": "http://egprocessos.seplag.mt.gov.br/assets/uploads/files/manual_tecnico/6eb7a-manual-atualizacao-2025.pdf",
+      "data_publicacao": null,
+      "data_acesso": "2026-12-12",
+      "versao": "Atualização 2025",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": null
+      },
+      "servicos_relacionados": [
+        "SEP02",
+        "GERAL"
+      ],
+      "finalidade": "Indicar o aplicativo MT Cidadão e a Carta de Serviços de Mato Grosso como canais digitais oficiais de acesso aos serviços sob responsabilidade da SEPLAG.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "cidadao",
+        "candidato"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    }
+  ],
+  "fatos": [
+    {
+      "id": "SEP02-FATO-001",
+      "servico": "SEP02",
+      "tipo_fato": "base_legal",
+      "afirmacao": "O Decreto nº 550/2023 disciplina as competências para realização de perícias médicas na Administração Pública direta, autárquica e fundacional do Estado de Mato Grosso.",
+      "trecho_literal": "Dispõe sobre as competências para realização de Perícias Médicas no âmbito da Administração Pública direta, autárquica e fundacional do Estado de Mato Grosso, e dá outras providências.",
+      "documento_id": "SEP02-DOC-001",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Ementa"
+      },
+      "confianca": "alta",
+      "observacao": "Atribui ao MTPREV a competência pela perícia médica admissional para ingresso em cargos efetivos."
+    },
+    {
+      "id": "SEP02-FATO-002",
+      "servico": "SEP02",
+      "tipo_fato": "definicao",
+      "afirmacao": "A Instrução Normativa nº 003/2013 dispõe sobre o ingresso de candidatos nomeados em concurso público para cargo efetivo no Poder Executivo estadual.",
+      "trecho_literal": "Dispõe sobre o ingresso de candidatos nomeados em concurso público para cargo efetivo na Administração Pública Direta e Indireta do Poder Executivo do Estado de Mato Grosso.",
+      "documento_id": "SEP02-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Ementa"
+      },
+      "confianca": "alta",
+      "observacao": "Texto também reproduzido no FAQ oficial (SEP02-DOC-004)."
+    },
+    {
+      "id": "SEP02-FATO-003",
+      "servico": "SEP02",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A Instrução Normativa nº 003/2013 disciplina os procedimentos necessários ao ingresso de candidatos nomeados em concurso público para cargo efetivo na Administração Direta e Indireta do Poder Executivo de Mato Grosso.",
+      "trecho_literal": "Art. 1º Esta instrução normativa disciplina os procedimentos necessários para o ingresso de candidatos nomeados em concurso público para cargo efetivo na Administração Pública Direta e Indireta do Poder Executivo do Estado de Mato Grosso.",
+      "documento_id": "SEP02-DOC-002",
+      "localizacao": {
+        "pagina": 16,
+        "artigo": "Art. 1º",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": "Página 16 refere-se à reprodução do texto no documento Perguntas Frequentes – Posse (SEP02-DOC-004)."
+    },
+    {
+      "id": "SEP02-FATO-004",
+      "servico": "SEP02",
+      "tipo_fato": "documento_exigido",
+      "afirmacao": "Após a publicação do Ato de Nomeação no Diário Oficial do Estado, o candidato nomeado deve se submeter à avaliação médica pericial apresentando documento oficial de identificação com foto e os exames médicos e documentos do Anexo I da IN nº 003/2013.",
+      "trecho_literal": "Art. 3º Publicado o Ato de Nomeação, em Diário Oficial do Estado – DOE, o candidato nomeado ao cargo público deverá se submeter à avaliação médica pericial apresentando: I – Documento oficial de identificação com foto; II – Exames médicos e demais documentos descritos no Anexo I desta Instrução Normativa.",
+      "documento_id": "SEP02-DOC-002",
+      "localizacao": {
+        "pagina": 16,
+        "artigo": "Art. 3º",
+        "paragrafo": null,
+        "inciso": "I e II",
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": "Observar que o Decreto nº 550/2023 atribuiu a competência da perícia médica admissional ao MTPREV."
+    },
+    {
+      "id": "SEP02-FATO-005",
+      "servico": "SEP02",
+      "tipo_fato": "prazo",
+      "afirmacao": "O ato de nomeação do candidato será tornado sem efeito se a posse não ocorrer dentro do prazo legal, conforme o § 6º do art. 16 da Lei Complementar nº 04/1990.",
+      "trecho_literal": "Parágrafo único. Será tornado sem efeito o ato de nomeação do candidato se a posse não ocorrer dentro do prazo legal, conforme o disposto no § 6º do Art. 16 da Lei Complementar n. 04/90.",
+      "documento_id": "SEP02-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 9º",
+        "paragrafo": "Parágrafo único",
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP02-FATO-006",
+      "servico": "SEP02",
+      "tipo_fato": "prazo",
+      "afirmacao": "A Gerência de Recrutamento e Seleção pode reter documento apresentado pelo candidato para análise, suspendendo o prazo de posse sem prejuízo ao candidato e devolvendo o prazo restante a contar da ciência da decisão.",
+      "trecho_literal": "Art. 10 A Gerência de Recrutamento e Seleção poderá reter o documento apresentado pelo candidato para análise, ficando suspenso o prazo de posse, sem prejuízo ao candidato. Parágrafo único. O restante do prazo de posse será devolvido ao candidato a contar da ciência da decisão.",
+      "documento_id": "SEP02-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 10",
+        "paragrafo": "Parágrafo único",
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP02-FATO-007",
+      "servico": "SEP02",
+      "tipo_fato": "procedimento",
+      "afirmacao": "Expedido o Termo de Negativa de Posse, será providenciada a publicação do ato tornando sem efeito a nomeação do candidato.",
+      "trecho_literal": "§ 2º Expedido o Termo de Negativa de Posse será providenciada a publicação do ato tornando sem efeito a nomeação.",
+      "documento_id": "SEP02-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 13",
+        "paragrafo": "§ 2º",
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP02-FATO-008",
+      "servico": "SEP02",
+      "tipo_fato": "criterio",
+      "afirmacao": "Os casos omissos relativos aos procedimentos de ingresso previstos na IN nº 003/2013 são analisados e dirimidos pela Secretaria de Estado de Administração (sucedida pela SEPLAG-MT).",
+      "trecho_literal": "Art. 14 Os casos omissos serão analisados e dirimidos pela Secretaria de Estado de Administração.",
+      "documento_id": "SEP02-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 14",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP02-FATO-009",
+      "servico": "SEP02",
+      "tipo_fato": "documento_exigido",
+      "afirmacao": "Todas as cópias de documentos pessoais e certificados exigidos para a posse devem ser acompanhadas dos originais, não precisam ser autenticadas e não podem estar rasuradas; quem comparecer sem quaisquer documentos exigidos fica impedido de tomar posse.",
+      "trecho_literal": "TODAS AS CÓPIAS DOS DOCUMENTOS PESSOAIS exigidos para a posse devem ser acompanhados dos ORIGINAIS. TODAS AS CÓPIAS DOS CERTIFICADOS exigidos para a posse devem ser acompanhados dos ORIGINAIS. Documentos rasurados não serão aceitos. As cópias NÃO precisam ser autenticadas. O nomeado que comparecer sem quaisquer documentos exigidos FICARÁ IMPEDIDO de tomar posse.",
+      "documento_id": "SEP02-DOC-004",
+      "localizacao": {
+        "pagina": 5,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Documentações"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP02-FATO-010",
+      "servico": "SEP02",
+      "tipo_fato": "procedimento",
+      "afirmacao": "Para solicitar a Certidão de 2º Grau Criminal para a posse, é necessário informar o nome completo, o CPF, especificar que é Certidão de 2º Grau Criminal e indicar como finalidade Concurso Público.",
+      "trecho_literal": "Dados necessários: Nome Completo, CPF, Informar que é Certidão de 2º Grau Criminal, Finalidade: Concurso Público.",
+      "documento_id": "SEP02-DOC-004",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Documentações / Certidão de 2º Grau Criminal"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP02-FATO-011",
+      "servico": "SEP02",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A SEPLAG e o MTPREV editaram conjuntamente a Instrução Normativa Conjunta nº 003/2023/SEPLAG/MTPREV.",
+      "trecho_literal": "INSTRUÇÃO NORMATIVA CONJUNTA Nº 003/2023/SEPLAG/MTPREV",
+      "documento_id": "SEP02-DOC-003",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Epígrafe"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP02-FATO-012",
+      "servico": "SEP02",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A Instrução Normativa Conjunta nº 003/2023/SEPLAG/MTPREV alterou a Instrução Normativa SAD/MT nº 003/2013.",
+      "trecho_literal": "Alterou a Instrução Normativa - SAD/MT 3/2013.",
+      "documento_id": "SEP02-DOC-003",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Relacionamento normativo"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP02-FATO-013",
+      "servico": "SEP02",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A Lei Complementar nº 128/2003 instituiu a Coordenadoria Geral de Perícia Médica no âmbito da Secretaria de Estado de Administração.",
+      "trecho_literal": "Dispõe sobre a criação da Coordenadoria Geral de Perícia Médica, no âmbito da Secretaria de Estado de Administração e dá outras providências.",
+      "documento_id": "SEP02-DOC-005",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Ementa"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP02-FATO-014",
+      "servico": "SEP02",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A perícia médica para fins de posse e exercício em cargo, emprego ou função pública da administração direta, autárquica e fundacional do Estado de Mato Grosso está prevista no art. 2º, inciso II, alínea 'a', da LC nº 128/2003.",
+      "trecho_literal": "a) perícia médica para fins de posse e exercício em cargo, emprego ou função pública da administração direta, autárquica e fundacional do Estado de Mato Grosso;",
+      "documento_id": "SEP02-DOC-005",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 2º",
+        "paragrafo": null,
+        "inciso": "II, alínea 'a'",
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP02-FATO-015",
+      "servico": "SEP02",
+      "tipo_fato": "requisito",
+      "afirmacao": "Os benefícios e demais atos previstos na LC nº 128/2003 que pressuponham a avaliação da saúde do servidor ou dependente somente podem ser concedidos se precedidos de perícia médica.",
+      "trecho_literal": "Art. 3º Os benefícios previstos no artigo anterior, bem como qualquer outro que venha a ser criado e que pressuponha a avaliação da saúde do servidor ou de seu dependente, somente poderão ser concedidos se forem precedidos de perícia médica.",
+      "documento_id": "SEP02-DOC-005",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 3º",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": "Redação dada pela Lei Complementar nº 247/2006."
+    },
+    {
+      "id": "SEP02-FATO-016",
+      "servico": "SEP02",
+      "tipo_fato": "procedimento",
+      "afirmacao": "Os documentos recepcionados pela Coordenadoria de Perícia Médica da SEPLAG devem ser digitalizados e inseridos no módulo específico da Perícia Médica da Pasta Funcional Digital.",
+      "trecho_literal": "Art. 14 Os documentos recepcionados pela Coordenadoria de Perícia Médica da SEPLAG deverão ser digitalizados e inseridos no módulo específico da Perícia Médica",
+      "documento_id": "SEP02-DOC-006",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 14",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP02-FATO-017",
+      "servico": "SEP02",
+      "tipo_fato": "base_legal",
+      "afirmacao": "O Decreto Estadual nº 4.487, de 18 de junho de 2002, regulamenta a Declaração de Bens e Valores no âmbito do Poder Executivo de Mato Grosso.",
+      "trecho_literal": "DECRETO Nº 4.487, DE 18 DE JUNHO DE 2002.",
+      "documento_id": "SEP02-DOC-007",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Epígrafe"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP02-FATO-018",
+      "servico": "SEP02",
+      "tipo_fato": "base_legal",
+      "afirmacao": "O Decreto Estadual nº 2.590, de 19 de fevereiro de 2004, alterou a redação do art. 5º do Decreto nº 4.487/2002.",
+      "trecho_literal": "DECRETO 2.590, DE 19 DE FEVEREIRO DE 2004. Altera a redação do art. 5º do Decreto 4.487, de 18 de julho de 2002.",
+      "documento_id": "SEP02-DOC-008",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Epígrafe e Ementa"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP02-FATO-019",
+      "servico": "SEP02",
+      "tipo_fato": "documento_exigido",
+      "afirmacao": "Para o efetivo exercício após a posse na SEDUC/MT, conforme as Portarias nº 036/SEPLAG/SEDUC/MT e nº 08/2026/SEPLAG/SEDUC, exigem-se as vias originais do Encaminhamento de Empossado e do Termo de Posse, além de documento oficial de identificação com foto.",
+      "trecho_literal": "I - Vias originais do Encaminhamento de Empossado e do Termo de Posse, expedidos pela Comissão Especial de Posse, conforme as Portarias nº 036/SEPLAG/SEDUC/MT e nº 08/2026/SEPLAG/SEDUC; II - Documento oficial de identificação com foto.",
+      "documento_id": "SEP02-DOC-009",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": "I e II",
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP02-FATO-020",
+      "servico": "SEP02",
+      "tipo_fato": "prazo",
+      "afirmacao": "O servidor empossado que não entrar em efetivo exercício no prazo máximo de até 30 dias corridos contados da data da posse será exonerado do cargo público, conforme o § 2º do art. 18 da Lei Complementar nº 04/1990.",
+      "trecho_literal": "Art. 7º O(A) servidor(a) empossado(a) que não entrar em Efetivo Exercício no prazo máximo de até 30 (trinta) dias corridos, contados da data da posse, será exonerado do cargo público, conforme dispõe o §2º do Art. 18 da Lei Complementar nº 04, de 15 de outubro de 1990.",
+      "documento_id": "SEP02-DOC-009",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 7º",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": "Há divergência documental com a compilação de 2018 da IN nº 003/2013, que registrava prazo máximo de 15 dias para o exercício."
+    },
+    {
+      "id": "SEP02-FATO-021",
+      "servico": "SEP02",
+      "tipo_fato": "documento_exigido",
+      "afirmacao": "No ingresso estadual junto à Gestão de Pessoas da SEPLAG, exige-se a Declaração de que não acumula cargo, emprego ou função pública, salvo as hipóteses previstas na Constituição.",
+      "trecho_literal": "DECLARAÇÃO DE QUE NÃO ACUMULA CARGO, EMPREGO OU FUNÇÃO PÚBLICA, SALVO AS HIPÓTESES PREVISTAS NA CONSTITUIÇÃO",
+      "documento_id": "SEP02-DOC-010",
+      "localizacao": {
+        "pagina": 4,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Anexo III"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP02-FATO-022",
+      "servico": "SEP02",
+      "tipo_fato": "documento_exigido",
+      "afirmacao": "O formulário de Declaração de Bens e Valores publicado no Diário Oficial exige a discriminação com identificação e valor atual de imóveis urbanos, imóveis rurais e veículos e máquinas.",
+      "trecho_literal": "1) Imóveis Urbanos (identificação/valor atual) 2) Imóveis Rurais (identificação / valor atual) 3) Veículo e Máquinas (identificação/valor atual)",
+      "documento_id": "SEP02-DOC-010",
+      "localizacao": {
+        "pagina": 4,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Declaração de Bens e Valores"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP02-FATO-023",
+      "servico": "SEP02",
+      "tipo_fato": "criterio",
+      "afirmacao": "Os modelos oficiais de declaração para ingresso contêm cláusula pela qual o declarante atesta ciência de que a não veracidade das informações pode gerar responsabilização civil, penal e administrativa.",
+      "trecho_literal": "Declaro ainda ter ciência de que a não veracidade das informações prestadas poderá acarretar responsabilização civil, penal e administrativa, gerando as consequências prevista na legislação vigente.",
+      "documento_id": "SEP02-DOC-010",
+      "localizacao": {
+        "pagina": 4,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Cláusula de responsabilidade dos modelos de declaração"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP02-FATO-024",
+      "servico": "SEP02",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "A Controladoria-Geral do Estado de Mato Grosso (CGE-MT) expediu a Orientação Técnica nº 02/2025 dispondo sobre a acumulação de cargos públicos.",
+      "trecho_literal": "A Orientação Técnica n.º 02/2025 dispõe sobre a acumulação de cargos",
+      "documento_id": "SEP02-DOC-011",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Texto introdutório"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP02-FATO-025",
+      "servico": "SEP02",
+      "tipo_fato": "canal_atendimento",
+      "afirmacao": "A Coordenadoria de Perícia Médica da SEPLAG fica na Rua C, Bloco III, Centro Político Administrativo, CEP 78049-005, Cuiabá-MT, atende das 8h às 17h e disponibiliza o telefone (65) 3613-3760 e e-mails institucionais específicos.",
+      "trecho_literal": "Secretaria de Estado de Planejamento e Gestão. Coordenadoria de Perícia Médica. Rua C, Bloco III, Centro Político Administrativo, CEP: 78049-005, Cuiabá-MT. Horário de atendimento: 8h às 17h. Telefones: (65) 3613-3760. E-mails:publicacaolicenca@seplag.mt.gov.br, laudopericial@seplag.mt.gov.br, periciacuiaba@seplag.mt.gov.br e periciamedicamt@seplag.mt.gov.br. Site: https://www.seplag.mt.gov.br.",
+      "documento_id": "SEP02-DOC-012",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Canais de Comunicação"
+      },
+      "confianca": "alta",
+      "observacao": "Para ingresso em cargo efetivo, observar a competência da Perícia Médica Previdenciária do MTPREV definida no Decreto nº 550/2023."
+    },
+    {
+      "id": "SEP02-FATO-026",
+      "servico": "SEP02",
+      "tipo_fato": "canal_atendimento",
+      "afirmacao": "O atendimento relativo à perícia médica também é prestado nas Unidades de Gestão de Pessoas do órgão ou entidade de lotação do servidor.",
+      "trecho_literal": "Serviço atendido também nas Unidade de Gestão de Pessoas do órgão ou entidade de lotação do servidor.",
+      "documento_id": "SEP02-DOC-012",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Canais de Comunicação"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP02-FATO-027",
+      "servico": "SEP02",
+      "tipo_fato": "canal_atendimento",
+      "afirmacao": "Os serviços sob responsabilidade da SEPLAG estão disponíveis no aplicativo MT Cidadão e na Carta de Serviços de Mato Grosso.",
+      "trecho_literal": "Está disponível no aplicativo MT Cidadão e na Carta de Serviços de Mato Grosso.",
+      "documento_id": "SEP02-DOC-014",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP02-FATO-028",
+      "servico": "SEP02",
+      "tipo_fato": "procedimento",
+      "afirmacao": "Nos trâmites de gestão de pessoas analisados no manual da JUCEMAT, após o protocolo inicial, a unidade de Gestão de Pessoas emite manifestação sobre o pedido e encaminha o processo à SEPLAG para análise.",
+      "trecho_literal": "Após, a unidade de Gestão de Pessoas fará Manifestação referente ao pedido e encaminhará o processo à Seplag para análise.",
+      "documento_id": "SEP02-DOC-013",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Posse / Procedimentos de Gestão de Pessoas"
+      },
+      "confianca": "media",
+      "observacao": null
+    }
+  ],
+  "regras_negocio_candidatas": [
+    {
+      "id": "SEP02-RN-001",
+      "servico": "SEP02",
+      "descricao": "SE o candidato nomeado não tomar posse dentro do prazo legal, ENTÃO o ato de nomeação será tornado sem efeito nos termos do § 6º do art. 16 da Lei Complementar nº 04/1990.",
+      "condicao": "Ausência de posse do candidato nomeado dentro do prazo legal.",
+      "consequencia": "Tornar sem efeito o ato de nomeação.",
+      "documento_id": "SEP02-DOC-002",
+      "trecho_literal": "Parágrafo único. Será tornado sem efeito o ato de nomeação do candidato se a posse não ocorrer dentro do prazo legal, conforme o disposto no § 6º do Art. 16 da Lei Complementar n. 04/90."
+    },
+    {
+      "id": "SEP02-RN-002",
+      "servico": "SEP02",
+      "descricao": "SE a Gerência de Recrutamento e Seleção retiver documento apresentado pelo candidato para análise, ENTÃO o prazo de posse ficará suspenso e o saldo restante será devolvido a partir da ciência da decisão.",
+      "condicao": "Retenção de documento pela Gerência de Recrutamento e Seleção para análise.",
+      "consequencia": "Suspender a contagem do prazo de posse e restituir o prazo remanescente após a ciência da decisão.",
+      "documento_id": "SEP02-DOC-002",
+      "trecho_literal": "Art. 10 A Gerência de Recrutamento e Seleção poderá reter o documento apresentado pelo candidato para análise, ficando suspenso o prazo de posse, sem prejuízo ao candidato. Parágrafo único. O restante do prazo de posse será devolvido ao candidato a contar da ciência da decisão."
+    },
+    {
+      "id": "SEP02-RN-003",
+      "servico": "SEP02",
+      "descricao": "SE houver expedição de Termo de Negativa de Posse, ENTÃO deverá ser providenciada a publicação oficial do ato tornando sem efeito a nomeação.",
+      "condicao": "Expedição do Termo de Negativa de Posse.",
+      "consequencia": "Publicar o ato tornando sem efeito a nomeação do candidato.",
+      "documento_id": "SEP02-DOC-002",
+      "trecho_literal": "§ 2º Expedido o Termo de Negativa de Posse será providenciada a publicação do ato tornando sem efeito a nomeação."
+    },
+    {
+      "id": "SEP02-RN-004",
+      "servico": "SEP02",
+      "descricao": "SE o candidato comparecer à posse sem quaisquer documentos exigidos, com documentos rasurados ou sem os originais para conferência das cópias simples, ENTÃO o candidato ficará impedido de tomar posse.",
+      "condicao": "Falta de documento exigido, ausência de original para conferência ou rasura documental.",
+      "consequencia": "Impedir a posse do candidato nomeado (dispensada a autenticação de cópias em cartório).",
+      "documento_id": "SEP02-DOC-004",
+      "trecho_literal": "TODAS AS CÓPIAS DOS DOCUMENTOS PESSOAIS exigidos para a posse devem ser acompanhados dos ORIGINAIS. TODAS AS CÓPIAS DOS CERTIFICADOS exigidos para a posse devem ser acompanhados dos ORIGINAIS. Documentos rasurados não serão aceitos. As cópias NÃO precisam ser autenticadas. O nomeado que comparecer sem quaisquer documentos exigidos FICARÁ IMPEDIDO de tomar posse."
+    },
+    {
+      "id": "SEP02-RN-005",
+      "servico": "SEP02",
+      "descricao": "SE o servidor empossado não entrar em efetivo exercício no prazo máximo de até 30 dias corridos contados da data da posse, ENTÃO será exonerado do cargo público nos termos do § 2º do art. 18 da LC nº 04/1990.",
+      "condicao": "Não entrada em efetivo exercício em até 30 dias corridos após a posse.",
+      "consequencia": "Exoneração do servidor empossado do cargo público.",
+      "documento_id": "SEP02-DOC-009",
+      "trecho_literal": "Art. 7º O(A) servidor(a) empossado(a) que não entrar em Efetivo Exercício no prazo máximo de até 30 (trinta) dias corridos, contados da data da posse, será exonerado do cargo público, conforme dispõe o §2º do Art. 18 da Lei Complementar nº 04, de 15 de outubro de 1990."
+    },
+    {
+      "id": "SEP02-RN-006",
+      "servico": "SEP02",
+      "descricao": "SE o ato de ingresso ou benefício envolver avaliação da saúde do servidor ou dependente nos termos da LC nº 128/2003, ENTÃO sua concessão somente poderá ocorrer se precedida de perícia médica.",
+      "condicao": "Solicitação de ingresso ou benefício que pressuponha avaliação de saúde.",
+      "consequencia": "Exigir realização prévia de perícia médica oficial.",
+      "documento_id": "SEP02-DOC-005",
+      "trecho_literal": "Art. 3º Os benefícios previstos no artigo anterior, bem como qualquer outro que venha a ser criado e que pressuponha a avaliação da saúde do servidor ou de seu dependente, somente poderão ser concedidos se forem precedidos de perícia médica."
+    },
+    {
+      "id": "SEP02-RN-007",
+      "servico": "SEP02",
+      "descricao": "SE o candidato declarar informações não verídicas nos formulários de ingresso, ENTÃO poderá ser responsabilizado civil, penal e administrativamente conforme a legislação vigente.",
+      "condicao": "Não veracidade das informações prestadas nas declarações de ingresso.",
+      "consequencia": "Sujeição à responsabilização civil, penal e administrativa.",
+      "documento_id": "SEP02-DOC-010",
+      "trecho_literal": "Declaro ainda ter ciência de que a não veracidade das informações prestadas poderá acarretar responsabilização civil, penal e administrativa, gerando as consequências prevista na legislação vigente."
+    }
+  ],
+  "campos_solicitacao_sugeridos": [
+    {
+      "servico": "SEP02",
+      "campo": "documento_identificacao_foto",
+      "obrigatorio": true,
+      "descricao": "Documento oficial de identificação com foto exigido na avaliação médica pericial admissional e no encaminhamento para efetivo exercício.",
+      "documento_id": "SEP02-DOC-002"
+    },
+    {
+      "servico": "SEP02",
+      "campo": "exames_medicos_anexo_i",
+      "obrigatorio": true,
+      "descricao": "Conjunto de exames médicos admissionais e documentos descritos no Anexo I da IN nº 003/2013/SAD.",
+      "documento_id": "SEP02-DOC-002"
+    },
+    {
+      "servico": "SEP02",
+      "campo": "copias_e_originais_documentos_certificados",
+      "obrigatorio": true,
+      "descricao": "Cópias simples sem rasuras de todos os documentos pessoais e certificados exigidos para a posse, acompanhadas dos respectivos originais.",
+      "documento_id": "SEP02-DOC-004"
+    },
+    {
+      "servico": "SEP02",
+      "campo": "certidao_2_grau_criminal",
+      "obrigatorio": true,
+      "descricao": "Certidão de 2º Grau Criminal emitida com nome completo, CPF e finalidade 'Concurso Público'.",
+      "documento_id": "SEP02-DOC-004"
+    },
+    {
+      "servico": "SEP02",
+      "campo": "declaracao_nao_acumulo_cargos",
+      "obrigatorio": true,
+      "descricao": "Declaração de que não acumula cargo, emprego ou função pública, salvo as hipóteses constitucionais (modelo Anexo III).",
+      "documento_id": "SEP02-DOC-010"
+    },
+    {
+      "servico": "SEP02",
+      "campo": "declaracao_bens_e_valores",
+      "obrigatorio": true,
+      "descricao": "Declaração patrimonial discriminando imóveis urbanos, imóveis rurais, veículos e máquinas com identificação e valor atual.",
+      "documento_id": "SEP02-DOC-010"
+    },
+    {
+      "servico": "SEP02",
+      "campo": "vias_originais_encaminhamento_e_termo_posse",
+      "obrigatorio": true,
+      "descricao": "Vias originais do Encaminhamento de Empossado e do Termo de Posse expedidos pela Comissão Especial de Posse para entrada em efetivo exercício.",
+      "documento_id": "SEP02-DOC-009"
+    }
+  ],
+  "faq": [
+    {
+      "pergunta": "As cópias dos documentos para a posse precisam ser autenticadas em cartório?",
+      "resposta_curta": "Não. As cópias não precisam ser autenticadas, mas todas as cópias dos documentos pessoais e dos certificados exigidos devem ser apresentadas acompanhadas dos originais. Documentos rasurados não são aceitos e a falta de qualquer documento impede a posse.",
+      "fatos_ids": [
+        "SEP02-FATO-009"
+      ]
+    },
+    {
+      "pergunta": "O que acontece se o candidato nomeado não tomar posse no prazo legal?",
+      "resposta_curta": "Caso a posse não ocorra dentro do prazo legal, o ato de nomeação do candidato será tornado sem efeito, nos termos do § 6º do art. 16 da Lei Complementar nº 04/1990.",
+      "fatos_ids": [
+        "SEP02-FATO-005"
+      ]
+    },
+    {
+      "pergunta": "O prazo de posse continua correndo se algum documento for retido para análise?",
+      "resposta_curta": "Não. Se a Gerência de Recrutamento e Seleção reter documento para análise, o prazo de posse fica suspenso sem prejuízo ao candidato, sendo devolvido o prazo restante a partir da ciência da decisão.",
+      "fatos_ids": [
+        "SEP02-FATO-006"
+      ]
+    },
+    {
+      "pergunta": "Qual é o prazo para entrar em efetivo exercício após a posse?",
+      "resposta_curta": "Conforme o art. 7º da publicação oficial conjunta SEDUC/SEPLAG de 2026 com base no § 2º do art. 18 da LC nº 04/1990, o servidor empossado tem o prazo máximo de até 30 dias corridos contados da data da posse para entrar em efetivo exercício, sob pena de exoneração.",
+      "fatos_ids": [
+        "SEP02-FATO-020"
+      ]
+    },
+    {
+      "pergunta": "Como preencher o pedido da Certidão de 2º Grau Criminal para o concurso?",
+      "resposta_curta": "Ao solicitar a Certidão de 2º Grau Criminal, devem ser informados o nome completo, o CPF, a indicação de que se trata de Certidão de 2º Grau Criminal e a finalidade 'Concurso Público'.",
+      "fatos_ids": [
+        "SEP02-FATO-010"
+      ]
+    },
+    {
+      "pergunta": "Quais bens precisam ser informados na Declaração de Bens e Valores da SEPLAG?",
+      "resposta_curta": "O modelo oficial inclui a indicação, com identificação e valor atual, de imóveis urbanos, imóveis rurais e veículos e máquinas. Informações inverídicas podem gerar responsabilização civil, penal e administrativa.",
+      "fatos_ids": [
+        "SEP02-FATO-022",
+        "SEP02-FATO-023"
+      ]
+    }
+  ],
+  "perguntas_exemplo": [
+    {
+      "pergunta": "Passei no concurso do Estado, preciso gastar dinheiro autenticando meus documentos em cartório pra posse?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP02-FATO-009"
+      ],
+      "resposta_esperada": "Não é necessário autenticar em cartório, mas todas as cópias dos documentos pessoais e certificados devem ser entregues acompanhadas dos originais e sem rasuras."
+    },
+    {
+      "pergunta": "Se eu comparecer no dia da posse faltando um certificado, posso entregar depois?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP02-FATO-009"
+      ],
+      "resposta_esperada": "Não, o nomeado que comparecer sem quaisquer documentos exigidos ficará impedido de tomar posse."
+    },
+    {
+      "pergunta": "Se o setor de recrutamento segurar um documento meu pra conferir, eu perco dias do meu prazo de posse?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP02-FATO-006"
+      ],
+      "resposta_esperada": "Não, a retenção de documento para análise suspende o prazo de posse sem prejuízo ao candidato, e o prazo restante é devolvido a partir da ciência da decisão."
+    },
+    {
+      "pergunta": "O que acontece se eu perder o prazo legal para tomar posse depois de nomeado?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP02-FATO-005"
+      ],
+      "resposta_esperada": "O ato de nomeação será tornado sem efeito, conforme o § 6º do art. 16 da Lei Complementar nº 04/1990."
+    },
+    {
+      "pergunta": "Assinei a posse, quantos dias eu tenho pra entrar em efetivo exercício antes de ser exonerado?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP02-FATO-020"
+      ],
+      "resposta_esperada": "De acordo com a publicação oficial de 2026 baseada no § 2º do art. 18 da LC nº 04/1990, o prazo máximo é de até 30 dias corridos a contar da data da posse, sob pena de exoneração (observando-se que a compilação de 2018 da IN nº 003/2013 registrava 15 dias)."
+    },
+    {
+      "pergunta": "O que preciso levar no órgão depois da posse na SEDUC pra começar a trabalhar?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP02-FATO-019"
+      ],
+      "resposta_esperada": "As vias originais do Encaminhamento de Empossado e do Termo de Posse expedidos pela Comissão Especial de Posse e um documento oficial de identificação com foto."
+    },
+    {
+      "pergunta": "Na hora de pedir a certidão criminal de 2º grau, o que eu coloco na finalidade?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP02-FATO-010"
+      ],
+      "resposta_esperada": "Informar nome completo, CPF, que se trata de Certidão de 2º Grau Criminal e a finalidade 'Concurso Público'."
+    },
+    {
+      "pergunta": "Posso tomar posse sem fazer perícia médica antes?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP02-FATO-004",
+        "SEP02-FATO-014",
+        "SEP02-FATO-015"
+      ],
+      "resposta_esperada": "Não, o candidato nomeado deve se submeter à avaliação médica pericial prevista na LC nº 128/2003 e na IN nº 003/2013 antes da posse e exercício, apresentando documento com foto e os exames do Anexo I."
+    },
+    {
+      "pergunta": "O que entra naquela declaração de bens e valores da SEPLAG e o que dá se errar de propósito?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP02-FATO-022",
+        "SEP02-FATO-023"
+      ],
+      "resposta_esperada": "O formulário pede identificação e valor atual de imóveis urbanos, imóveis rurais e veículos e máquinas; informações inverídicas podem gerar responsabilização civil, penal e administrativa."
+    },
+    {
+      "pergunta": "Onde fica a Perícia Médica da SEPLAG em Cuiabá e qual o telefone e horário de lá?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP02-FATO-025",
+        "SEP02-FATO-026"
+      ],
+      "resposta_esperada": "Rua C, Bloco III, Centro Político Administrativo, CEP 78049-005, Cuiabá-MT, atendimento das 8h às 17h, telefone (65) 3613-3760 e atendimento também nas Unidades de Gestão de Pessoas de lotação."
+    },
+    {
+      "pergunta": "Para onde vão os documentos que eu entrego na Perícia Médica da SEPLAG?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP02-FATO-016"
+      ],
+      "resposta_esperada": "São digitalizados e inseridos no módulo específico da Perícia Médica da Pasta Funcional Digital."
+    },
+    {
+      "pergunta": "Qual o telefone, endereço ou sistema pra agendar minha perícia admissional no MTPREV agora que mudou pelo Decreto 550/2023?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "O assistente deve informar que não encontrou nos documentos oficiais levantados os canais específicos de agendamento da Perícia Médica Previdenciária do MTPREV e orientar o usuário a consultar o portal oficial do MTPREV, a Unidade de Gestão de Pessoas do órgão de lotação ou a Coordenadoria de Perícia Médica da SEPLAG pelo telefone (65) 3613-3760."
+    },
+    {
+      "pergunta": "Quais são exatamente todas as exceções e regras de carga horária para acúmulo de cargos na Orientação Técnica nº 02/2025 da CGE-MT?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "O assistente deve informar que apenas a identificação introdutória da Orientação Técnica nº 02/2025 foi localizada nas fontes, sem o conteúdo integral do infográfico, orientando a consulta direta à Base de Conhecimento da CGE-MT ou à Unidade de Gestão de Pessoas."
+    },
+    {
+      "pergunta": "O que diz literalmente o artigo 16 da Lei Complementar nº 04/1990 sobre o prazo geral de posse e sua prorrogação para cargos fora da educação?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "O assistente deve informar que o texto integral consolidado da Lei Complementar nº 04/1990 não foi extraído neste levantamento documental e orientar a consulta direta ao portal da Assembleia Legislativa de Mato Grosso (al.mt.gov.br) ou ao edital do concurso."
+    }
+  ],
+  "canais_atendimento": [
+    {
+      "nome": "Coordenadoria de Perícia Médica – SEPLAG-MT (Sede Cuiabá)",
+      "tipo": "presencial",
+      "endereco_ou_url": "Rua C, Bloco III, Centro Político Administrativo, CEP: 78049-005, Cuiabá-MT",
+      "horario": "8h às 17h",
+      "documento_id": "SEP02-DOC-012"
+    },
+    {
+      "nome": "Coordenadoria de Perícia Médica – SEPLAG-MT (Telefone)",
+      "tipo": "telefone",
+      "endereco_ou_url": "(65) 3613-3760",
+      "horario": "8h às 17h",
+      "documento_id": "SEP02-DOC-012"
+    },
+    {
+      "nome": "Coordenadoria de Perícia Médica – SEPLAG-MT (E-mails institucionais)",
+      "tipo": "email",
+      "endereco_ou_url": "periciacuiaba@seplag.mt.gov.br / periciamedicamt@seplag.mt.gov.br / laudopericial@seplag.mt.gov.br / publicacaolicenca@seplag.mt.gov.br",
+      "horario": null,
+      "documento_id": "SEP02-DOC-012"
+    },
+    {
+      "nome": "Unidades de Gestão de Pessoas do órgão ou entidade de lotação",
+      "tipo": "presencial",
+      "endereco_ou_url": "Unidade de Gestão de Pessoas do respectivo órgão ou entidade estadual de lotação",
+      "horario": null,
+      "documento_id": "SEP02-DOC-012"
+    },
+    {
+      "nome": "Catálogo de Serviços do Estado de Mato Grosso (Carta de Serviços)",
+      "tipo": "portal",
+      "endereco_ou_url": "https://portal.mt.gov.br/catalog/solicitar-licenca-para-tratamento-da-propria-saude",
+      "horario": null,
+      "documento_id": "SEP02-DOC-012"
+    },
+    {
+      "nome": "Diário Oficial do Estado de Mato Grosso (IOMAT)",
+      "tipo": "portal",
+      "endereco_ou_url": "https://www.iomat.mt.gov.br/apifront/portal/edicoes/imprimir_materia/1902208/19437",
+      "horario": null,
+      "documento_id": "SEP02-DOC-009"
+    },
+    {
+      "nome": "Portal Normativa-MT (Atos Normativos Estaduais)",
+      "tipo": "portal",
+      "endereco_ou_url": "https://normativa.mt.gov.br/instrucao-normativa-sad-mt-1-2023-dispoe-sobre-a-criacao-da-pasta-funcional-digital-pfd-dos-servidores-publicos-no-ambito-da-administracao-direta-autarquica-e-fundacional-do-poder-executivo-do-estado-de-mato-grosso-e-da-outras-providencias",
+      "horario": null,
+      "documento_id": "SEP02-DOC-006"
+    },
+    {
+      "nome": "Base de Conhecimento da CGE-MT (Programa de Integridade Pública)",
+      "tipo": "portal",
+      "endereco_ou_url": "https://conhecimento.cge.mt.gov.br/books/programa-de-integridade-publico/page/infografico-acumulo-de-cargos-publicos-orientacao-tecnica-no-022025",
+      "horario": null,
+      "documento_id": "SEP02-DOC-011"
+    }
+  ],
+  "lacunas": [
+    {
+      "descricao": "Texto integral consolidado da Lei Complementar nº 04/1990 (arts. 13 a 18 e dispositivos sobre acumulação de cargos), impedindo a verificação literal direta do prazo estatutário geral de posse e a resolução da divergência entre os 15 dias da IN nº 003/2013 (compilada até 2018) e os 30 dias corridos citados na publicação do IOMAT de 2026 para entrada em exercício.",
+      "motivo": "nao_localizado",
+      "sugestao": "Consultar o texto consolidado oficial da Lei Complementar nº 04/1990 diretamente no portal legislativo da Assembleia Legislativa de Mato Grosso (al.mt.gov.br) ou no repositório da SEFAZ-MT."
+    },
+    {
+      "descricao": "Transcrição literal integral dos artigos do Decreto nº 550/2023 e dos Anexos I (exames admissionais) e II (23 documentos gerais e requisitos específicos) da IN nº 003/2013/SAD.",
+      "motivo": "nao_localizado",
+      "sugestao": "Extrair os trechos literais diretamente da página do Decreto nº 550/2023 na SEFAZ-MT e do PDF compilado da IN nº 003/2013/SAD."
+    },
+    {
+      "descricao": "Texto integral da Instrução Normativa Conjunta nº 003/2023/SEPLAG/MTPREV, da Instrução Normativa nº 03/2018/SEGES e da Instrução Normativa nº 11/2020/SEPLAG.",
+      "motivo": "nao_localizado",
+      "sugestao": "Consultar o repositório de legislação da SEFAZ-MT, o portal Normativa-MT e as edições do IOMAT."
+    },
+    {
+      "descricao": "Texto integral dos Decretos nº 4.487/2002 e nº 2.590/2004 e eventuais normas recentes sobre entrega eletrônica da Declaração de Bens e Valores.",
+      "motivo": "nao_localizado",
+      "sugestao": "Acessar integralmente as fichas legislativas na base da SEFAZ-MT e pesquisar normas recentes no portal Normativa-MT e na CGE-MT."
+    },
+    {
+      "descricao": "Conteúdo integral e infográfico da Orientação Técnica nº 02/2025 da CGE-MT sobre acúmulo de cargos públicos.",
+      "motivo": "nao_localizado",
+      "sugestao": "Extrair o texto completo e eventuais arquivos anexos diretamente da página da Base de Conhecimento da CGE-MT."
+    },
+    {
+      "descricao": "Carta de Serviços dedicada a posse e nomeação na SEPLAG-MT e canais oficiais de atendimento e agendamento da Perícia Médica Previdenciária do MTPREV após o Decreto nº 550/2023.",
+      "motivo": "nao_localizado",
+      "sugestao": "Pesquisar especificamente no portal mtprev.mt.gov.br, no domínio seplag.mt.gov.br e no catálogo portal.mt.gov.br/catalog."
+    }
+  ]
+}

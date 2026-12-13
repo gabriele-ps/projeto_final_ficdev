@@ -93,6 +93,42 @@ class ServicoIndisponivel(ErroDominio):
     titulo = "Serviço indisponível"
 
 
+class RequisicaoInvalida(ErroDominio):
+    """Requisição malformada que só a rota percebe (ex.: corpo multipart sem *boundary*) → 400."""
+
+    status = 400
+    tipo = "requisicao-invalida"
+    titulo = "Requisição inválida"
+
+
+class DadosInvalidos(ErroDominio):
+    """Regra de negócio de validação → 422 ``validacao``.
+
+    Use a extensão ``erros=[{"campo": ..., "mensagem": ...}]`` com mensagens fixas, que nunca
+    interpolam o valor recebido (mesma regra de :class:`ErroValidacaoPublica`).
+    """
+
+    status = 422
+    tipo = "validacao"
+    titulo = "Dados inválidos"
+
+
+class TipoArquivoNaoPermitido(ErroDominio):
+    """Arquivo fora da lista permitida (RF02) ou com conteúdo que não bate com a extensão → 422."""
+
+    status = 422
+    tipo = "tipo-arquivo-nao-permitido"
+    titulo = "Tipo de arquivo não permitido"
+
+
+class ArquivoGrandeDemais(ErroDominio):
+    """Arquivo acima do limite de 4 MB (RF02, ADR-002) → 413."""
+
+    status = 413
+    tipo = "muito-grande"
+    titulo = "Arquivo grande demais"
+
+
 class SegregacaoDeFuncoes(PermissaoNegada):
     """Quem editou a última versão da minuta não pode aprová-la (RN10, §5)."""
 
