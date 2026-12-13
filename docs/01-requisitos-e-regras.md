@@ -304,7 +304,7 @@ aguardando_revisao → aguardando_revisao (edição pelo gestor; nova versão)
 
 ## 11. Contrato do dicionário de resposta (PDF §9 / RF10)
 
-Arquivo: `contracts/schemas/dicionario_resposta.v1.json`, gerado do modelo Pydantic `seplag_ia.dominio.contratos.DicionarioResposta`. Campos:
+Arquivo: `contracts/schemas/dicionario_resposta.v1.json`, gerado do modelo Pydantic `seplag_ia.dominio.contratos.DicionarioResposta` (guia e decisões: `docs/ia/contrato-dicionario-resposta.md`). Campos:
 
 ```json
 {
