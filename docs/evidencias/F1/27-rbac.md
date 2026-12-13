@@ -36,19 +36,33 @@ Escopo: o código. As tabelas `app.papel` e `app.papel_permissao` e a seed dos 7
 ## Comandos e saídas
 ```
 $ python scripts/verificar_segredos.py --todos
-ok: 151 arquivo(s) sem segredos
+ok: 156 arquivo(s) sem segredos
 $ ruff check . && ruff format --check .
 All checks passed!
-134 files already formatted
+135 files already formatted
 $ python scripts/validar_contratos.py
 contratos ok
 $ pytest -q --cov
 src/seplag_ia/dominio/permissoes.py           60      0   100%
 TOTAL                                       1306      5    99%
-1002 passed, 17 skipped
+1016 passed, 17 skipped
 ```
 
 ## Pendências
 - Seed e tabelas: PR #86 (Squad Dados). Quando ele for mergeado, `test_catalogo_igual_a_seed_do_banco` passa a rodar sozinho.
 - O repositório Postgres de autenticação deve implementar `permissoes_dos_papeis` com `SELECT permissao FROM app.papel_permissao WHERE papel = ANY(...)` (depois da #11).
 - Nenhuma rota de negócio existe ainda: cada router novo (conversas, solicitações, revisão...) entra com `exige` e é conferido pelo teste de conformidade.
+
+## Revisão de QA (lacunas procuradas e testes de regressão)
+Nenhum bug de produção encontrado. Foram acrescentados 14 testes (comandos acima, rodados de novo no fim):
+
+| Lacuna investigada | Teste | Resultado |
+|---|---|---|
+| Claim `papeis` adulterado, com assinatura válida, ganhando permissão | `test_claim_papeis_adulterado_com_assinatura_valida_nao_da_permissao` (token diz admin+revisor, repositório diz solicitante: 403) | Passou |
+| Papel concedido (e não só retirado) vale na hora | `test_papel_concedido_vale_na_hora_mesmo_com_token_antigo` | Passou |
+| Usuário sem papéis ou com papel desconhecido (`sistema`) | `test_usuario_sem_papeis_so_recebe_403`, `test_papel_desconhecido_no_repositorio_nao_concede_nada` | Passou |
+| Sessão revogada; desativado em rota `exigir_aceites=False` | `test_sessao_revogada_401_*`, `test_usuario_desativado_perde_acesso_a_rota_sem_aceite` | Passou |
+| Ordem 503 → 401 → 403 aceite → 403 permissão | `test_503_vem_antes_do_401_mesmo_sem_token`, `test_401_vem_antes_do_403_de_permissao`, `test_aceite_pendente_vem_antes_de_sem_permissao`, `test_rota_sem_exigir_aceites_ainda_confere_permissao` | Passou |
+| 403 vazando papéis, id do usuário ou token | `test_403_nao_vaza_papeis_nem_id_do_usuario` | Passou |
+| Conformidade burlada: `exige` duplicado, parâmetro + `dependencies=`, modo `alguma`, `exige` a mais, `exigir_aceites` errado, `exige` aninhado em outra dependência, método extra de uma rota | `test_verificador_nao_deixa_burlar_*`, `test_verificador_aponta_cada_metodo_da_rota` | Passou (todos apontados) |
+| Parser do §5 quebrando em silêncio | `test_parser_do_paragrafo_5_le_cabecalho_e_nao_fica_vazio` (cabeçalho = 7 papéis, >= 40 pares; mudança de formato quebra o `split`, o `zip(strict=True)` ou a comparação) | Passou |

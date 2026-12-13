@@ -177,3 +177,15 @@ def test_parser_da_seed_entende_as_duas_formas() -> None:
 @pytest.mark.skipif(not _SEED, reason="seed de app.papel_permissao ainda não está na develop (PR #86)")
 def test_catalogo_igual_a_seed_do_banco() -> None:
     assert pares_da_seed(_SEED[-1].read_text(encoding="utf-8")) == pares_do_catalogo()
+
+
+def test_parser_do_paragrafo_5_le_cabecalho_e_nao_fica_vazio() -> None:
+    """Se a tabela do §5 mudar de formato, o teste da matriz quebra alto em vez de comparar vazio."""
+    pares = matriz_do_paragrafo_5()
+    assert len(pares) >= 40
+    assert {papel for papel, _ in pares} == {str(p) for p in Papel}
+    texto = (RAIZ / "docs" / "01-requisitos-e-regras.md").read_text(encoding="utf-8")
+    cabecalho = next(
+        linha for linha in texto.split("## 5. Perfis")[1].splitlines() if linha.startswith("| Permissão")
+    )
+    assert [c.strip() for c in cabecalho.strip("|").split("|")][1:] == [str(p) for p in Papel]

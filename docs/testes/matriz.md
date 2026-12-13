@@ -100,4 +100,4 @@ Evidências completas: [`docs/evidencias/F1/27-rbac.md`](../evidencias/F1/27-rba
 | Tabelas papel/permissão com seed dos 7 perfis | Seed no PR #86 (Squad Dados, em revisão); `test_catalogo_igual_a_seed_do_banco` pulado até o merge, conferido à mão com o diff do #86 (46 pares iguais) | Pendente do PR #86 | 2026-12-12 |
 | `exige('perm')` em todas as rotas | `test_api_conformidade_rbac.py` (percorre as rotas `/v1/*` e compara com `x-permissao`) | Passou | 2026-12-12 |
 | 401/403/503 documentados no contrato (1.2.0) | `test_contrato_openapi.py::test_operacoes_protegidas_documentam_401_403_e_503`; `scripts/validar_contratos.py` | Passou | 2026-12-12 |
-| DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 1002 testes; total 99%, `dominio/permissoes.py` 100% | Passou | 2026-12-12 |
+| DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 1016 testes; total 99%, `dominio/permissoes.py` 100% | Passou | 2026-12-12 |

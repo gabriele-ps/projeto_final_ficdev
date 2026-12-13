@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Annotated, Any
 
 import yaml
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, Depends, FastAPI
 from fastapi.dependencies.models import Dependant
 from fastapi.routing import RouteContext, iter_route_contexts
 
@@ -135,3 +135,69 @@ def test_verificador_aponta_cada_tipo_de_falha() -> None:
     assert len(problemas) == 5, problemas
     for trecho in ("/v1/sem-exige", "/v1/errada", "/v1/publica", "/v1/titular", "/v1/nova: fora do contrato"):
         assert any(trecho in p for p in problemas), trecho
+
+
+def test_verificador_nao_deixa_burlar_com_exige_duplicado_modo_alguma_ou_aninhado() -> None:
+    contrato = {
+        "paths": {
+            f"/v1/{n}": {"get": {"operationId": f"fila_{n}", "x-permissao": "fila:ver"}}
+            for n in ("duplo", "param-e-deps", "alguma", "outra-extra", "aninhado", "aceite", "correto")
+        }
+    }
+    app = FastAPI()
+
+    @app.get("/v1/duplo", dependencies=[exige("fila:ver"), exige("fila:ver")])
+    def duplo() -> None: ...
+
+    @app.get("/v1/param-e-deps", dependencies=[exige("fila:ver")])
+    def param_e_deps(usuario: Annotated[UsuarioAutenticado, exige("fila:ver")]) -> None: ...
+
+    @app.get("/v1/alguma", dependencies=[exige("fila:ver", "dashboard:ver", modo="alguma")])
+    def alguma() -> None: ...
+
+    @app.get("/v1/outra-extra", dependencies=[exige("fila:ver"), exige("dashboard:ver")])
+    def outra_extra() -> None: ...
+
+    @app.get("/v1/aceite", dependencies=[exige("fila:ver", exigir_aceites=False)])
+    def aceite() -> None: ...
+
+    def _intermediaria(usuario: Annotated[UsuarioAutenticado, exige("dashboard:ver")]) -> None: ...
+
+    @app.get("/v1/aninhado", dependencies=[exige("fila:ver"), Depends(_intermediaria)])
+    def aninhado() -> None: ...
+
+    @app.get("/v1/correto", dependencies=[exige("fila:ver")])
+    def correto() -> None: ...
+
+    problemas = problemas_de_rbac(app, contrato)
+    com_problema = {p.split(":")[0].split()[1] for p in problemas}
+    assert com_problema == {
+        "/v1/duplo",
+        "/v1/param-e-deps",
+        "/v1/alguma",
+        "/v1/outra-extra",
+        "/v1/aceite",
+        "/v1/aninhado",
+    }, problemas
+
+
+def test_verificador_aponta_cada_metodo_da_rota() -> None:
+    contrato = {
+        "paths": {
+            "/v1/x": {
+                "get": {"operationId": "fila_ler", "x-permissao": "fila:ver"},
+                "post": {"operationId": "minuta_criar", "x-permissao": "minuta:editar"},
+            }
+        }
+    }
+    app = FastAPI()
+
+    @app.get("/v1/x", dependencies=[exige("fila:ver")])
+    def ler() -> None: ...
+
+    @app.post("/v1/x")
+    def criar() -> None: ...
+
+    problemas = problemas_de_rbac(app, contrato)
+    assert len(problemas) == 1
+    assert problemas[0].startswith("POST /v1/x")

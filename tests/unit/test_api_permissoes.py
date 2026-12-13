@@ -201,3 +201,98 @@ def test_permissoes_do_usuario_le_papeis_atuais_e_recusa_inexistente(svc) -> Non
     assert svc.permissoes_do_usuario(usuario_id) == PERMISSOES_POR_PAPEL[Papel.AUDITOR]
     with pytest.raises(NaoAutenticado):
         svc.permissoes_do_usuario("nao-existe")
+
+
+# ------------------------------------------------------------------ regressões de QA (#27)
+def test_claim_papeis_adulterado_com_assinatura_valida_nao_da_permissao(svc, cliente) -> None:
+    """O token diz admin, mas o repositório diz solicitante: vale o repositório."""
+    from datetime import UTC, datetime
+
+    usuario_id, _ = entrar_como(svc, ["solicitante"])
+    sid = next(s.id for s in svc.repo._sessoes.values() if s.usuario_id == usuario_id)
+    forjado = svc.emissor.emitir_acesso(usuario_id, ["admin", "revisor"], sid, datetime.now(UTC))
+    for permissao in (Permissao.ADMIN_GERENCIAR, Permissao.MINUTA_APROVAR, Permissao.AUDITORIA_VER):
+        resp = cliente.get(caminho(permissao), headers=bearer(forjado))
+        assert resp.status_code == 403, permissao
+        assert resp.json()["permissao"] == permissao
+    assert cliente.get(caminho(Permissao.CHAT_USAR), headers=bearer(forjado)).status_code == 200
+
+
+def test_papel_concedido_vale_na_hora_mesmo_com_token_antigo(svc, cliente) -> None:
+    usuario_id, token = entrar_como(svc, ["solicitante"])
+    assert cliente.get(caminho(Permissao.FILA_VER), headers=bearer(token)).status_code == 403
+    with svc.repo._trava:
+        svc.repo._usuarios[usuario_id].papeis = ["atendente"]
+    assert cliente.get(caminho(Permissao.FILA_VER), headers=bearer(token)).status_code == 200
+
+
+def test_usuario_sem_papeis_so_recebe_403(svc, cliente) -> None:
+    _, token = entrar_como(svc, [])
+    for permissao in PERMISSOES_DE_PAPEL:
+        assert cliente.get(caminho(permissao), headers=bearer(token)).status_code == 403, permissao
+
+
+def test_papel_desconhecido_no_repositorio_nao_concede_nada(svc, cliente) -> None:
+    _, token = entrar_como(svc, ["sistema", "superusuario"])
+    assert cliente.get(caminho(Permissao.CHAT_USAR), headers=bearer(token)).status_code == 403
+
+
+def test_sessao_revogada_401_mesmo_com_permissao(svc, cliente) -> None:
+    from datetime import UTC, datetime
+
+    usuario_id, token = entrar_como(svc, ["admin"])
+    assert cliente.get(caminho(Permissao.ADMIN_GERENCIAR), headers=bearer(token)).status_code == 200
+    svc.repo.revogar_sessoes_do_usuario(usuario_id, datetime.now(UTC))
+    assert cliente.get(caminho(Permissao.ADMIN_GERENCIAR), headers=bearer(token)).status_code == 401
+
+
+def test_usuario_desativado_perde_acesso_a_rota_sem_aceite(svc, cliente) -> None:
+    usuario_id, token = entrar_como(svc, ["solicitante"])
+    with svc.repo._trava:
+        svc.repo._usuarios[usuario_id].status = "desativado"
+    assert cliente.get("/sem-aceite", headers=bearer(token)).status_code == 401
+
+
+def test_503_vem_antes_do_401_mesmo_sem_token(svc) -> None:
+    app = montar_app(svc)
+    app.state.autenticacao = None
+    for headers in ({}, bearer("lixo")):
+        resp = TestClient(app).get(caminho(Permissao.FILA_VER), headers=headers)
+        assert resp.status_code == 503
+
+
+def test_401_vem_antes_do_403_de_permissao(cliente) -> None:
+    resp = cliente.get(caminho(Permissao.ADMIN_GERENCIAR))
+    assert resp.status_code == 401
+    assert "permissao" not in resp.json()
+
+
+def test_aceite_pendente_vem_antes_de_sem_permissao(svc, cliente) -> None:
+    """Sem aceite e sem permissão: responde aceite-pendente (ordem do contrato)."""
+    _, token = entrar_como(svc, ["solicitante"], aceites_em_dia=False)
+    resp = cliente.get(caminho(Permissao.ADMIN_GERENCIAR), headers=bearer(token))
+    assert resp.status_code == 403
+    assert resp.json()["type"].endswith("/aceite-pendente")
+    assert "permissao" not in resp.json()
+
+
+def test_rota_sem_exigir_aceites_ainda_confere_permissao(svc) -> None:
+    app = montar_app(svc)
+
+    @app.get("/sem-aceite-admin", dependencies=[exige(Permissao.ADMIN_GERENCIAR, exigir_aceites=False)])
+    def _rota() -> dict[str, bool]:
+        return {"ok": True}
+
+    _, token = entrar_como(svc, ["solicitante"], aceites_em_dia=False)
+    resp = TestClient(app).get("/sem-aceite-admin", headers=bearer(token))
+    assert resp.status_code == 403
+    assert resp.json()["type"].endswith("/sem-permissao")
+
+
+def test_403_nao_vaza_papeis_nem_id_do_usuario(svc, cliente) -> None:
+    usuario_id, token = entrar_como(svc, ["auditor"])
+    resp = cliente.get(caminho(Permissao.ADMIN_GERENCIAR), headers=bearer(token))
+    assert resp.status_code == 403
+    assert usuario_id not in resp.text
+    assert "auditor" not in resp.text
+    assert token not in resp.text
