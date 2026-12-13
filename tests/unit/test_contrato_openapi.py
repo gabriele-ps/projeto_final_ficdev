@@ -657,7 +657,7 @@ def test_versao_desatualizada_tem_type_proprio(doc: dict[str, Any], schemas: dic
 
 
 def test_relato_de_acessibilidade_publico_e_anonimo(
-    por_id: dict[str, Operacao], schemas: dict[str, Any]
+    doc: dict[str, Any], por_id: dict[str, Operacao], schemas: dict[str, Any]
 ) -> None:
     """L19: rota pública, corpo fechado, texto mascarado e sem identificar quem enviou."""
     _, metodo, op = por_id["acessibilidade_registrar_relato"]
@@ -666,7 +666,11 @@ def test_relato_de_acessibilidade_publico_e_anonimo(
     assert "Anônima por padrão" in op["description"] and "mascarar()" in op["description"]
     assert "ignora `Authorization`" in op["description"] and "não usa nem grava IP" in op["description"]
     pagina = schemas["RelatoAcessibilidadeEntrada"]["properties"]["pagina"]
-    assert pagina["pattern"] == "^[A-Za-z0-9 _-]{1,60}$"
+    assert pagina["pattern"] == "^[SE][0-9]{2}$"
+    relato = _validador(doc, "RelatoAcessibilidadeEntrada")
+    base = {"texto": "O botão Enviar não recebe foco pelo teclado."}
+    assert relato.is_valid({**base, "pagina": "S08"}) and relato.is_valid({**base, "pagina": "E04"})
+    assert not relato.is_valid({**base, "pagina": "Início"})
     assert "codigo_suporte" not in schemas["RelatoAcessibilidadeEntrada"]["required"]
     entrada = schemas["RelatoAcessibilidadeEntrada"]
     assert entrada["additionalProperties"] is False
@@ -804,6 +808,12 @@ def test_troca_de_email_exige_senha_e_nao_revela_conta(por_id: dict[str, Operaca
     corrigir = por_id["titular_corrigir"][2]
     corpo = corrigir["requestBody"]["content"]["application/json"]["schema"]
     assert "senha_atual" in corpo["properties"]
+    assert corpo["dependentRequired"] == {"email": ["senha_atual"]}
+    assert "Nunca vai para log nem para auditoria" in corpo["properties"]["senha_atual"]["description"]
+    validador = jsonschema.Draft202012Validator(corpo)
+    assert validador.is_valid({"nome": "Maria Fictícia"})
+    assert validador.is_valid({"email": "maria.ficticia@exemplo.gov.br", "senha_atual": "x"})
+    assert not validador.is_valid({"email": "maria.ficticia@exemplo.gov.br"})
     assert "mesmo 202" in corrigir["description"] and "nunca 401" in corrigir["description"]
     confirmar = por_id["titular_confirmar_email"][2]
     assert "409" not in confirmar["responses"]
@@ -817,13 +827,14 @@ def test_perguntas_sem_evidencia_mascaradas_antes_do_gold(
     props = schemas["PerguntaSemEvidencia"]["properties"]
     assert props["pergunta_mascarada"]["maxLength"] == 300
     assert props["frequencia"]["minimum"] == 2
+    assert "pessoas distintas" in props["frequencia"]["description"]
     assert (
         "antes de entrar na camada gold" in por_id["acervo_listar_perguntas_sem_evidencia"][2]["description"]
     )
 
 
 def test_unidade_fixa_por_prazo_e_edicao_de_um_jeito_so(doc: dict[str, Any]) -> None:
-    """Sugestões: complementação em dias corridos, SLA em dias úteis; `prazos` xor `fonte_prazo`."""
+    """Complementação em dias corridos, SLA em dias úteis; `prazos` não se mistura com os campos antigos."""
     prazos = _validador(doc, "PrazosServico")
     ok = {"dias": 10, "prazo_interno_simulacao": True, "fonte": None}
     assert prazos.is_valid(
@@ -833,6 +844,14 @@ def test_unidade_fixa_por_prazo_e_edicao_de_um_jeito_so(doc: dict[str, Any]) -> 
     edicao = _validador(doc, "ServicoAdminEdicao")
     assert edicao.is_valid({"ativo": True})
     assert not edicao.is_valid({"prazos": {}, "fonte_prazo": None})
+    for antigo in (
+        {"prazo_interno_simulacao": True},
+        {"prazo_complementacao_dias": 10},
+        {"sla_revisao_dias_uteis": 5},
+    ):
+        assert not edicao.is_valid({"prazos": {}, **antigo}), antigo
+        assert edicao.is_valid(antigo), antigo
+    assert not prazos.is_valid({"sla_revisao": {**ok, "unidade": "dias_corridos"}})
 
 
 def test_codigo_pendencia_tolerado_e_erro_de_execucao_so_codigo(schemas: dict[str, Any]) -> None:
