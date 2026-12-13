@@ -2,22 +2,30 @@
 
 O serviço depende de duas portas:
 
-* :class:`RepositorioAutenticacao` (usuários, sessões, refresh tokens, desafios de código);
+* :class:`RepositorioAutenticacao` (usuários, sessões, refresh tokens, desafios de código e
+  janelas de limite);
 * :class:`Notificador` (envio do código e de avisos por e-mail).
 
 Há implementações **em memória** para testes e demo (:class:`RepositorioMemoria`,
 :class:`NotificadorConsole`, :class:`NotificadorMemoria`). Nada é persistido.
 
+**Atomicidade.** O domínio nunca faz "lê cópia, checa, grava" em estado disputado. Toda
+mudança concorrente é uma operação atômica do repositório (no Postgres, um ``UPDATE ...
+WHERE <condição> RETURNING``): reservar tentativa de código, consumir código, rotacionar
+código, consumir refresh, registrar falha/sucesso de login, ativar usuário e reservar janela.
+
 Regras de segurança aplicadas aqui:
 
-* Login com erro genérico (``"CPF/e-mail ou senha inválidos."``); quando o usuário não existe,
-  o scrypt roda contra um hash fictício (tempo aproximadamente igual).
+* Login com erro genérico (``"CPF/e-mail ou senha inválidos."``). Quando o usuário não existe
+  ou não tem senha (convidado), o scrypt roda contra um hash fictício e há uma escrita
+  equivalente (contador de tentativa), para o tempo não distinguir os casos.
 * Bloqueio progressivo (RF14): a partir da 5ª falha seguida, bloqueia por 1, 2, 4... min
   (máximo 60 min). Durante o bloqueio, a resposta é o mesmo 401 genérico.
 * Cadastro sem enumeração (contrato ``auth_cadastrar``): CPF ou e-mail já cadastrado devolve
   um desafio idêntico ao de sucesso; o titular da conta existente recebe um aviso por e-mail.
-* Código de 6 dígitos: 10 min, 5 tentativas, uso único, guardado só como HMAC; reenvio após 60 s
-  (no máximo 5 reenvios por desafio).
+* Código de 6 dígitos: 10 min, 5 tentativas (contadas **antes** de comparar), uso único,
+  guardado só como HMAC; reenvio após 60 s (até 5 reenvios), com a mesma janela
+  ``reenvio:<sha256(desafio_id)>`` para desafios reais e falsos.
 * Refresh opaco de 7 dias com rotação a cada uso; reuso de refresh já usado revoga a sessão
   inteira (detecção de roubo). Logout revoga a sessão (``sid``) e com ela o refresh.
 * Logs nunca levam CPF, e-mail, senha, código ou token (só ids opacos e motivos).
@@ -25,6 +33,7 @@ Regras de segurança aplicadas aqui:
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import math
 import threading
@@ -65,6 +74,7 @@ MAX_TENTATIVAS_CODIGO = 5
 MAX_REENVIOS = 5
 FALHAS_ANTES_DO_BLOQUEIO = 5
 BLOQUEIO_MAXIMO = timedelta(minutes=60)
+JANELA_CONTADOR_LOGIN = timedelta(minutes=15)
 
 # Versões vigentes dos documentos LGPD (o texto sai com o Squad Dados; ver docs/01 §6.2).
 VERSOES_VIGENTES: dict[str, str] = {"termo_uso": "1.0", "politica_privacidade": "1.0"}
@@ -74,6 +84,7 @@ MSG_CODIGO_INVALIDO = "Código inválido ou expirado. Peça um novo código."
 MSG_SESSAO_INVALIDA = "Sessão expirada. Entre novamente."
 MSG_CONFIRMAR_EMAIL = "Confirme seu e-mail com o código enviado antes de entrar."
 MSG_REENVIO_CEDO = "Aguarde um minuto para pedir outro código."
+MSG_VERSAO_TERMO = "Aceite a versão atual do documento para continuar."
 
 
 def agora_utc() -> datetime:
@@ -81,8 +92,26 @@ def agora_utc() -> datetime:
     return datetime.now(UTC)
 
 
+def duracao_bloqueio(falhas: int) -> timedelta | None:
+    """Bloqueio progressivo (RF14): nada até 4 falhas; depois 1, 2, 4... min, teto de 60 min."""
+    excedente = falhas - FALHAS_ANTES_DO_BLOQUEIO
+    if excedente < 0:
+        return None
+    return min(timedelta(minutes=2 ** min(excedente, 6)), BLOQUEIO_MAXIMO)
+
+
+def chave_reenvio(desafio_id: str) -> str:
+    """Chave da janela de reenvio (igual para desafio real e falso; sem o id em claro)."""
+    return "reenvio:" + hashlib.sha256(desafio_id.encode()).hexdigest()
+
+
+def chave_login(identificador: str) -> str:
+    """Chave do contador de tentativas de login (sem CPF/e-mail em claro)."""
+    return "login:" + hashlib.sha256(identificador.strip().lower().encode()).hexdigest()
+
+
 class DadosInvalidos(ErroDominio):
-    """Regra de negócio de validação (CPF, política de senha) → 422 com ``erros``."""
+    """Regra de negócio de validação (CPF, política de senha, versão dos termos) → 422."""
 
     status = 422
     tipo = "validacao"
@@ -104,57 +133,71 @@ class UsuarioDuplicado(Exception):
 # --------------------------------------------------------------------------- entidades
 @dataclass
 class Usuario:
-    """Conta (``app.usuario``). Em memória o CPF e o e-mail ficam em claro; no Postgres, cifrados."""
+    """Conta (``app.usuario``). Em memória o CPF e o e-mail ficam em claro; no Postgres, cifrados.
+
+    ``cpf`` e ``senha_hash`` podem ser ``None`` (usuário interno convidado, PR #86).
+    """
 
     id: str
     nome: str
-    cpf: str
+    cpf: str | None
     email: str
-    senha_hash: str
+    senha_hash: str | None
+    criado_em: datetime
     status: StatusUsuario = "pendente"
     papeis: list[str] = field(default_factory=lambda: ["solicitante"])
     falhas_login: int = 0
     bloqueado_ate: datetime | None = None
+    ultimo_login_em: datetime | None = None
     aceites: dict[str, str] = field(default_factory=dict)
 
     @property
     def nome_exibicao(self) -> str:
         """Primeiro nome (o nome completo não sai na sessão)."""
-        return self.nome.split()[0] if self.nome.split() else ""
+        partes = self.nome.split()
+        return partes[0] if partes else ""
 
 
 @dataclass
 class Sessao:
-    """Sessão aberta no login; o ``id`` vai no claim ``sid`` do access token."""
+    """Sessão aberta no login (``app.sessao``); o ``id`` vai no claim ``sid``."""
 
     id: str
     usuario_id: str
-    criada_em: datetime
-    revogada_em: datetime | None = None
+    criado_em: datetime
+    revogado_em: datetime | None = None
 
 
 @dataclass
 class RegistroRefresh:
-    """Refresh token guardado só pelo SHA-256. ``usado_em`` marca a rotação."""
+    """Refresh token guardado só pelo SHA-256 (``app.refresh_token``)."""
 
     hash: str
     sessao_id: str
+    criado_em: datetime
     expira_em: datetime
     usado_em: datetime | None = None
 
 
 @dataclass
 class Desafio:
-    """Desafio de código por e-mail (confirmação de e-mail, 2FA, recuperação de senha)."""
+    """Desafio de código por e-mail (``app.otp``).
+
+    ``senha_hash_pendente``: hash da senha informada num recadastro de conta pendente; só é
+    aplicado à conta quando o código for confirmado.
+    """
 
     id: str
     usuario_id: str
     finalidade: Finalidade
     codigo_hmac: str
+    criado_em: datetime
+    enviado_em: datetime
     expira_em: datetime
     tentativas: int = 0
     reenvios: int = 0
     usado_em: datetime | None = None
+    senha_hash_pendente: str | None = None
 
 
 @dataclass(frozen=True)
@@ -190,33 +233,51 @@ class PerfilSessao:
 
 # --------------------------------------------------------------------------- portas
 class RepositorioAutenticacao(Protocol):
-    """Persistência da autenticação. Toda operação é atômica por chamada.
+    """Persistência da autenticação. **Toda operação é atômica por chamada.**
 
-    ``consumir_refresh`` e ``consumir_desafio`` são *compare-and-set*: devolvem ``False``
-    se o registro já tinha sido usado (no Postgres: ``UPDATE ... WHERE usado_em IS NULL``).
-    ``registrar_tentativa`` incrementa no próprio banco (``tentativas = tentativas + 1``) e
-    devolve o novo total, sem perder incremento em requisições simultâneas.
+    Operações de estado disputado (no Postgres, um ``UPDATE ... WHERE ... RETURNING``):
+
+    * ``reservar_tentativa``: incrementa ``tentativas`` se o desafio é da ``finalidade``, não foi
+      usado, não expirou e tem menos de 5 tentativas; devolve o desafio já incrementado ou ``None``.
+    * ``consumir_desafio`` / ``consumir_refresh``: marcam ``usado_em`` só se ainda estava nulo.
+    * ``rotacionar_codigo``: troca o HMAC do código se não foi usado, ``reenvios < 5`` e o último
+      envio foi há pelo menos ``intervalo``; zera as tentativas.
+    * ``registrar_falha_login``: ``falhas_login = falhas_login + 1`` e ``bloqueado_ate`` pela
+      ``politica``; devolve ``(falhas, bloqueado_ate)``.
+    * ``registrar_login_ok``: zera falhas e bloqueio, grava ``ultimo_login_em`` e, se vier, o novo hash.
+    * ``ativar_usuario``: ``status='ativo' WHERE status='pendente'`` (aplica a senha pendente, se houver).
+    * ``reservar_janela``: ``None`` se reservou; senão, quando a janela libera (``app.limite_requisicao``).
+    * ``incrementar_contador``: soma 1 na janela da chave e devolve o total.
     """
 
     def inserir_usuario(self, usuario: Usuario) -> None: ...
-    def salvar_usuario(self, usuario: Usuario) -> None: ...
     def usuario_por_id(self, usuario_id: str) -> Usuario | None: ...
     def usuario_por_cpf(self, cpf: str) -> Usuario | None: ...
     def usuario_por_email(self, email: str) -> Usuario | None: ...
+    def ativar_usuario(self, usuario_id: str, senha_hash: str | None = None) -> bool: ...
+    def registrar_falha_login(
+        self, usuario_id: str, agora: datetime, politica: Callable[[int], timedelta | None]
+    ) -> tuple[int, datetime | None]: ...
+    def registrar_login_ok(self, usuario_id: str, agora: datetime, novo_hash: str | None) -> None: ...
     def permissoes_dos_papeis(self, papeis: list[str]) -> list[str]: ...
     def criar_sessao(self, sessao: Sessao) -> None: ...
     def obter_sessao(self, sessao_id: str) -> Sessao | None: ...
     def revogar_sessao(self, sessao_id: str, agora: datetime) -> None: ...
+    def revogar_sessoes_do_usuario(self, usuario_id: str, agora: datetime) -> int: ...
     def inserir_refresh(self, registro: RegistroRefresh) -> None: ...
     def obter_refresh(self, hash_token: str) -> RegistroRefresh | None: ...
     def consumir_refresh(self, hash_token: str, agora: datetime) -> bool: ...
     def inserir_desafio(self, desafio: Desafio) -> None: ...
     def obter_desafio(self, desafio_id: str) -> Desafio | None: ...
-    def salvar_desafio(self, desafio: Desafio) -> None: ...
+    def reservar_tentativa(
+        self, desafio_id: str, finalidade: Finalidade, agora: datetime
+    ) -> Desafio | None: ...
     def consumir_desafio(self, desafio_id: str, agora: datetime) -> bool: ...
-    def registrar_tentativa(self, desafio_id: str) -> int: ...
-    def ultimo_envio(self, desafio_id: str) -> datetime | None: ...
-    def marcar_envio(self, desafio_id: str, agora: datetime) -> None: ...
+    def rotacionar_codigo(
+        self, desafio_id: str, novo_hmac: str, expira_em: datetime, agora: datetime, intervalo: timedelta
+    ) -> bool: ...
+    def reservar_janela(self, chave: str, agora: datetime, intervalo: timedelta) -> datetime | None: ...
+    def incrementar_contador(self, chave: str, agora: datetime, janela: timedelta) -> int: ...
 
 
 class Notificador(Protocol):
@@ -254,11 +315,24 @@ _PERMISSOES_POR_PAPEL: dict[str, list[str]] = {
     "admin": ["fila:ver", "dashboard:ver", "acervo:gerenciar", "auditoria:ver", "admin:gerenciar"],
 }
 
+MAX_JANELAS_MEMORIA = 10_000
 
-# TODO(#26): repositório Postgres após migrações da #11 (app.usuario com cpf/email cifrados e
-# *_hmac, app.sessao, app.refresh_token, app.otp e a tabela de rate limit).
+
+@dataclass
+class _Janela:
+    inicio: datetime
+    fim: datetime
+    contagem: int = 1
+
+
+# TODO(#26): repositório Postgres (tabelas do PR #86)
 class RepositorioMemoria:
-    """Implementação em memória, thread-safe, para testes e demo. Não persiste nada."""
+    """Implementação em memória para testes e demo. Um único lock torna cada operação atômica.
+
+    Não persiste nada. Devolve sempre cópias (quem chama não altera o estado por referência).
+    As janelas expiradas são removidas a cada reserva e o total é limitado a
+    :data:`MAX_JANELAS_MEMORIA` (as mais antigas saem primeiro).
+    """
 
     def __init__(self) -> None:
         self._trava = threading.Lock()
@@ -266,22 +340,20 @@ class RepositorioMemoria:
         self._sessoes: dict[str, Sessao] = {}
         self._refresh: dict[str, RegistroRefresh] = {}
         self._desafios: dict[str, Desafio] = {}
-        self._envios: dict[str, datetime] = {}
+        self._janelas: dict[str, _Janela] = {}
 
     # usuários
     def inserir_usuario(self, usuario: Usuario) -> None:
         with self._trava:
             for u in self._usuarios.values():
-                if u.cpf == usuario.cpf or u.email == usuario.email:
+                if (usuario.cpf is not None and u.cpf == usuario.cpf) or u.email == usuario.email:
                     raise UsuarioDuplicado
             self._usuarios[usuario.id] = replace(usuario)
 
-    def salvar_usuario(self, usuario: Usuario) -> None:
-        with self._trava:
-            self._usuarios[usuario.id] = replace(usuario)
-
     def _copia(self, usuario: Usuario | None) -> Usuario | None:
-        return replace(usuario) if usuario else None
+        return (
+            replace(usuario, papeis=list(usuario.papeis), aceites=dict(usuario.aceites)) if usuario else None
+        )
 
     def usuario_por_id(self, usuario_id: str) -> Usuario | None:
         with self._trava:
@@ -294,6 +366,36 @@ class RepositorioMemoria:
     def usuario_por_email(self, email: str) -> Usuario | None:
         with self._trava:
             return self._copia(next((u for u in self._usuarios.values() if u.email == email), None))
+
+    def ativar_usuario(self, usuario_id: str, senha_hash: str | None = None) -> bool:
+        with self._trava:
+            usuario = self._usuarios.get(usuario_id)
+            if usuario is None or usuario.status != "pendente":
+                return False
+            usuario.status = "ativo"
+            if senha_hash is not None:
+                usuario.senha_hash = senha_hash
+            return True
+
+    def registrar_falha_login(
+        self, usuario_id: str, agora: datetime, politica: Callable[[int], timedelta | None]
+    ) -> tuple[int, datetime | None]:
+        with self._trava:
+            usuario = self._usuarios[usuario_id]
+            usuario.falhas_login += 1
+            duracao = politica(usuario.falhas_login)
+            if duracao is not None:
+                usuario.bloqueado_ate = agora + duracao
+            return usuario.falhas_login, usuario.bloqueado_ate
+
+    def registrar_login_ok(self, usuario_id: str, agora: datetime, novo_hash: str | None) -> None:
+        with self._trava:
+            usuario = self._usuarios[usuario_id]
+            usuario.falhas_login = 0
+            usuario.bloqueado_ate = None
+            usuario.ultimo_login_em = agora
+            if novo_hash is not None:
+                usuario.senha_hash = novo_hash
 
     def permissoes_dos_papeis(self, papeis: list[str]) -> list[str]:
         permissoes = list(_PERMISSOES_BASE) if papeis else []
@@ -314,8 +416,17 @@ class RepositorioMemoria:
     def revogar_sessao(self, sessao_id: str, agora: datetime) -> None:
         with self._trava:
             sessao = self._sessoes.get(sessao_id)
-            if sessao and sessao.revogada_em is None:
-                sessao.revogada_em = agora
+            if sessao and sessao.revogado_em is None:
+                sessao.revogado_em = agora
+
+    def revogar_sessoes_do_usuario(self, usuario_id: str, agora: datetime) -> int:
+        with self._trava:
+            total = 0
+            for sessao in self._sessoes.values():
+                if sessao.usuario_id == usuario_id and sessao.revogado_em is None:
+                    sessao.revogado_em = agora
+                    total += 1
+            return total
 
     def inserir_refresh(self, registro: RegistroRefresh) -> None:
         with self._trava:
@@ -344,9 +455,21 @@ class RepositorioMemoria:
             desafio = self._desafios.get(desafio_id)
             return replace(desafio) if desafio else None
 
-    def salvar_desafio(self, desafio: Desafio) -> None:
+    @staticmethod
+    def _aberto(desafio: Desafio, agora: datetime) -> bool:
+        return (
+            desafio.usado_em is None
+            and agora < desafio.expira_em
+            and desafio.tentativas < MAX_TENTATIVAS_CODIGO
+        )
+
+    def reservar_tentativa(self, desafio_id: str, finalidade: Finalidade, agora: datetime) -> Desafio | None:
         with self._trava:
-            self._desafios[desafio.id] = replace(desafio)
+            desafio = self._desafios.get(desafio_id)
+            if desafio is None or desafio.finalidade != finalidade or not self._aberto(desafio, agora):
+                return None
+            desafio.tentativas += 1
+            return replace(desafio)
 
     def consumir_desafio(self, desafio_id: str, agora: datetime) -> bool:
         with self._trava:
@@ -356,21 +479,53 @@ class RepositorioMemoria:
             desafio.usado_em = agora
             return True
 
-    def registrar_tentativa(self, desafio_id: str) -> int:
+    def rotacionar_codigo(
+        self, desafio_id: str, novo_hmac: str, expira_em: datetime, agora: datetime, intervalo: timedelta
+    ) -> bool:
         with self._trava:
             desafio = self._desafios.get(desafio_id)
-            if desafio is None:
-                return 0
-            desafio.tentativas += 1
-            return desafio.tentativas
+            if (
+                desafio is None
+                or desafio.usado_em is not None
+                or agora >= desafio.expira_em
+                or desafio.reenvios >= MAX_REENVIOS
+                or agora < desafio.enviado_em + intervalo
+            ):
+                return False
+            desafio.codigo_hmac = novo_hmac
+            desafio.expira_em = expira_em
+            desafio.enviado_em = agora
+            desafio.tentativas = 0
+            desafio.reenvios += 1
+            return True
 
-    def ultimo_envio(self, desafio_id: str) -> datetime | None:
-        with self._trava:
-            return self._envios.get(desafio_id)
+    # janelas (app.limite_requisicao)
+    def _limpar_janelas(self, agora: datetime) -> None:
+        for chave in [c for c, j in self._janelas.items() if j.fim <= agora]:
+            del self._janelas[chave]
+        while len(self._janelas) >= MAX_JANELAS_MEMORIA:
+            del self._janelas[next(iter(self._janelas))]
 
-    def marcar_envio(self, desafio_id: str, agora: datetime) -> None:
+    def reservar_janela(self, chave: str, agora: datetime, intervalo: timedelta) -> datetime | None:
         with self._trava:
-            self._envios[desafio_id] = agora
+            janela = self._janelas.get(chave)
+            if janela is not None and agora < janela.fim:
+                return janela.fim
+            self._janelas.pop(chave, None)
+            self._limpar_janelas(agora)
+            self._janelas[chave] = _Janela(inicio=agora, fim=agora + intervalo)
+            return None
+
+    def incrementar_contador(self, chave: str, agora: datetime, janela: timedelta) -> int:
+        with self._trava:
+            atual = self._janelas.get(chave)
+            if atual is not None and agora < atual.fim:
+                atual.contagem += 1
+                return atual.contagem
+            self._janelas.pop(chave, None)
+            self._limpar_janelas(agora)
+            self._janelas[chave] = _Janela(inicio=agora, fim=agora + janela)
+            return 1
 
 
 class NotificadorConsole:
@@ -447,23 +602,30 @@ class ServicoAutenticacao:
         """Cria a conta ``pendente`` e envia o código de confirmação (RF13).
 
         CPF ou e-mail já cadastrado: devolve um desafio com a mesma forma (sem enumeração) e
-        avisa o titular da conta existente por e-mail.
+        avisa o titular da conta existente por e-mail. Recadastro de conta ainda pendente com o
+        mesmo e-mail: novo código; a senha nova só vale depois da confirmação.
 
         Raises:
-            DadosInvalidos: CPF inválido ou senha fora da RNF-SEG-01.
+            DadosInvalidos: CPF inválido, senha fora da RNF-SEG-01 ou versão dos termos diferente
+                da vigente.
         """
+        erros: list[dict[str, str]] = []
         if not cpf_valido(cpf):
-            raise DadosInvalidos(
-                "Confira os campos destacados.", erros=[{"campo": "cpf", "mensagem": "CPF inválido."}]
-            )
-        problemas = problemas_senha(senha, nome=nome, cpf=cpf, email=email)
-        if problemas:
-            raise DadosInvalidos(
-                "Confira os campos destacados.",
-                erros=[{"campo": "senha", "mensagem": m} for m in problemas],
-            )
+            erros.append({"campo": "cpf", "mensagem": "CPF inválido."})
+        for tipo, versao in (
+            ("termo_uso", termo_uso_versao),
+            ("politica_privacidade", politica_privacidade_versao),
+        ):
+            if versao != VERSOES_VIGENTES[tipo]:
+                erros.append({"campo": f"aceite_termos.{tipo}_versao", "mensagem": MSG_VERSAO_TERMO})
+        erros += [
+            {"campo": "senha", "mensagem": m} for m in problemas_senha(senha, nome=nome, cpf=cpf, email=email)
+        ]
+        if erros:
+            raise DadosInvalidos("Confira os campos destacados.", erros=erros)
         # O scrypt roda sempre, antes da busca: o tempo não revela se a conta existe.
         senha_hash = gerar_hash(senha)
+        agora = self._relogio()
         cpf_n, email_n = normalizar_cpf(cpf), email.strip().lower()
         existente = self.repo.usuario_por_cpf(cpf_n) or self.repo.usuario_por_email(email_n)
         if existente is None:
@@ -473,6 +635,7 @@ class ServicoAutenticacao:
                 cpf=cpf_n,
                 email=email_n,
                 senha_hash=senha_hash,
+                criado_em=agora,
                 aceites={
                     "termo_uso": termo_uso_versao,
                     "politica_privacidade": politica_privacidade_versao,
@@ -485,18 +648,21 @@ class ServicoAutenticacao:
             else:
                 _evento("cadastro_recebido", usuario_id=usuario.id)
                 return self._emitir_desafio(usuario, "confirmar_email")
-        return self._cadastro_existente(existente, email_n)
+        return self._cadastro_existente(existente, email_n, senha_hash)
 
-    def _cadastro_existente(self, existente: Usuario | None, email_informado: str) -> DesafioEmitido:
+    def _cadastro_existente(
+        self, existente: Usuario | None, email_informado: str, senha_hash: str
+    ) -> DesafioEmitido:
         if existente is not None and existente.status == "pendente" and existente.email == email_informado:
             # Mesma pessoa tentando de novo antes de confirmar: novo código para o mesmo e-mail.
-            return self._emitir_desafio(existente, "confirmar_email")
+            # A senha nova fica no desafio e só é aplicada se o código for confirmado.
+            return self._emitir_desafio(existente, "confirmar_email", senha_hash_pendente=senha_hash)
         if existente is not None:
             self.notificador.avisar_cadastro_existente(existente.email)
         _evento("cadastro_recebido_conta_existente")
         agora = self._relogio()
         desafio_id = str(uuid.uuid4())
-        self.repo.marcar_envio(desafio_id, agora)
+        self.repo.reservar_janela(chave_reenvio(desafio_id), agora, INTERVALO_REENVIO)
         return DesafioEmitido(desafio_id, agora + VALIDADE_CODIGO, agora + INTERVALO_REENVIO)
 
     def confirmar_email(self, desafio_id: str, codigo: str) -> None:
@@ -506,36 +672,33 @@ class ServicoAutenticacao:
             NaoAutenticado: código errado, expirado, esgotado ou já usado (mensagem genérica).
         """
         desafio = self._validar_codigo(desafio_id, codigo, "confirmar_email")
-        usuario = self.repo.usuario_por_id(desafio.usuario_id)
-        if usuario is None:
+        ativou = self.repo.ativar_usuario(desafio.usuario_id, desafio.senha_hash_pendente)
+        if not ativou and self.repo.usuario_por_id(desafio.usuario_id) is None:
             raise NaoAutenticado(MSG_CODIGO_INVALIDO)
-        if usuario.status == "pendente":
-            usuario.status = "ativo"
-            self.repo.salvar_usuario(usuario)
-        _evento("email_confirmado", usuario_id=usuario.id)
+        _evento("email_confirmado", usuario_id=desafio.usuario_id)
 
     def reenviar_codigo(self, desafio_id: str) -> DesafioEmitido:
         """Reenvia o código se o desafio existir e estiver válido; a resposta é sempre igual.
+
+        A janela de 60 s usa a mesma chave para desafios reais e falsos.
 
         Raises:
             MuitasRequisicoes: menos de 60 s desde o último envio para este ``desafio_id``.
         """
         agora = self._relogio()
-        ultimo = self.repo.ultimo_envio(desafio_id)
-        if ultimo is not None and agora < ultimo + INTERVALO_REENVIO:
-            espera = math.ceil((ultimo + INTERVALO_REENVIO - agora).total_seconds())
+        libera_em = self.repo.reservar_janela(chave_reenvio(desafio_id), agora, INTERVALO_REENVIO)
+        if libera_em is not None:
+            espera = math.ceil((libera_em - agora).total_seconds())
             raise MuitasRequisicoes(MSG_REENVIO_CEDO, retry_after=espera)
-        self.repo.marcar_envio(desafio_id, agora)
-        desafio = self.repo.obter_desafio(desafio_id)
-        usuario = self.repo.usuario_por_id(desafio.usuario_id) if desafio else None
-        if desafio and usuario and self._desafio_aberto(desafio, agora) and desafio.reenvios < MAX_REENVIOS:
-            codigo = gerar_codigo()
-            desafio.codigo_hmac = hmac_codigo(self._chave_codigos, desafio.id, codigo)
-            desafio.expira_em = agora + VALIDADE_CODIGO
-            desafio.tentativas = 0
-            desafio.reenvios += 1
-            self.repo.salvar_desafio(desafio)
-            self.notificador.enviar_codigo(usuario.email, codigo, desafio.finalidade, desafio.id)
+        codigo = gerar_codigo()
+        novo_hmac = hmac_codigo(self._chave_codigos, desafio_id, codigo)
+        if self.repo.rotacionar_codigo(
+            desafio_id, novo_hmac, agora + VALIDADE_CODIGO, agora, INTERVALO_REENVIO
+        ):
+            desafio = self.repo.obter_desafio(desafio_id)
+            usuario = self.repo.usuario_por_id(desafio.usuario_id) if desafio else None
+            if desafio is not None and usuario is not None:
+                self.notificador.enviar_codigo(usuario.email, codigo, desafio.finalidade, desafio_id)
         return DesafioEmitido(desafio_id, agora + VALIDADE_CODIGO, agora + INTERVALO_REENVIO)
 
     # ----------------------------------------------------------------- login e sessão
@@ -550,33 +713,38 @@ class ServicoAutenticacao:
         usuario = self._buscar_por_identificador(identificador)
         if usuario is None:
             verificar_senha(senha, hash_ficticio())
+            # Escrita equivalente à do caminho "senha errada" (contador por identificador).
+            self.repo.incrementar_contador(chave_login(identificador), agora, JANELA_CONTADOR_LOGIN)
             _evento("login_falhou", motivo="credenciais")
             raise NaoAutenticado(MSG_LOGIN_INVALIDO)
-        senha_ok = verificar_senha(senha, usuario.senha_hash)
+        # Convidado sem senha: scrypt contra o hash fictício e o mesmo 401.
+        senha_ok = (
+            verificar_senha(senha, usuario.senha_hash or hash_ficticio()) and usuario.senha_hash is not None
+        )
         if usuario.bloqueado_ate is not None and agora < usuario.bloqueado_ate:
             _evento("login_falhou", motivo="bloqueio_temporario", usuario_id=usuario.id)
             raise NaoAutenticado(MSG_LOGIN_INVALIDO)
         if not senha_ok:
-            self._registrar_falha(usuario, agora)
+            falhas, _ = self.repo.registrar_falha_login(usuario.id, agora, duracao_bloqueio)
+            _evento("login_falhou", motivo="senha", usuario_id=usuario.id, falhas=falhas)
             raise NaoAutenticado(MSG_LOGIN_INVALIDO)
-        usuario.falhas_login = 0
-        usuario.bloqueado_ate = None
-        if precisa_rehash(usuario.senha_hash):
-            usuario.senha_hash = gerar_hash(senha)
-        self.repo.salvar_usuario(usuario)
         if usuario.status == "pendente":
             # Só chega aqui quem acertou a senha: não revela nada a terceiros.
             raise NaoAutenticado(MSG_CONFIRMAR_EMAIL)
         if usuario.status != "ativo":
             _evento("login_falhou", motivo="conta_inativa", usuario_id=usuario.id)
             raise NaoAutenticado(MSG_LOGIN_INVALIDO)
+        assert usuario.senha_hash is not None  # garantido por senha_ok
+        novo_hash = gerar_hash(senha) if precisa_rehash(usuario.senha_hash) else None
+        self.repo.registrar_login_ok(usuario.id, agora, novo_hash)
         _evento("login_ok", usuario_id=usuario.id)
         return self._abrir_sessao(usuario, agora)
 
     def renovar(self, refresh_token: str) -> TokensEmitidos:
         """Rotação do refresh: o usado é invalidado e um novo par é emitido na mesma sessão.
 
-        Reuso de um refresh já usado revoga a sessão inteira (detecção de roubo).
+        Reuso de um refresh já usado revoga a sessão inteira (detecção de roubo). Dois refreshes
+        simultâneos com o mesmo token também contam como reuso: o cliente deve serializar.
 
         Raises:
             NaoAutenticado: refresh desconhecido, expirado, reutilizado ou de sessão revogada.
@@ -586,9 +754,9 @@ class ServicoAutenticacao:
         if registro is None:
             raise NaoAutenticado(MSG_SESSAO_INVALIDA)
         sessao = self.repo.obter_sessao(registro.sessao_id)
-        if sessao is None or sessao.revogada_em is not None:
+        if sessao is None or sessao.revogado_em is not None:
             raise NaoAutenticado(MSG_SESSAO_INVALIDA)
-        if registro.usado_em is not None or not self.repo.consumir_refresh(registro.hash, agora):
+        if not self.repo.consumir_refresh(registro.hash, agora):
             self.repo.revogar_sessao(sessao.id, agora)
             log.warning("refresh_reutilizado_sessao_revogada", extra={"dados": {"sid": sessao.id}})
             raise NaoAutenticado(MSG_SESSAO_INVALIDA)
@@ -596,7 +764,7 @@ class ServicoAutenticacao:
             raise NaoAutenticado(MSG_SESSAO_INVALIDA)
         usuario = self.repo.usuario_por_id(sessao.usuario_id)
         if usuario is None or usuario.status != "ativo":
-            self.repo.revogar_sessao(sessao.id, agora)
+            self.repo.revogar_sessoes_do_usuario(sessao.usuario_id, agora)
             raise NaoAutenticado(MSG_SESSAO_INVALIDA)
         return self._emitir_tokens(usuario, sessao.id, agora)
 
@@ -605,18 +773,28 @@ class ServicoAutenticacao:
         self.repo.revogar_sessao(sessao_id, self._relogio())
         _evento("logout", sid=sessao_id)
 
+    def revogar_todas_as_sessoes(self, usuario_id: str) -> int:
+        """Revoga todas as sessões do usuário (troca de senha, desativação, RF15)."""
+        total = self.repo.revogar_sessoes_do_usuario(usuario_id, self._relogio())
+        _evento("sessoes_revogadas", usuario_id=usuario_id, total=total)
+        return total
+
     def autenticar(self, access_token: str) -> ClaimsAcesso:
-        """Valida o access token e confere se a sessão (``sid``) continua ativa.
+        """Valida o access token, a sessão (``sid``) e o status do usuário.
 
         Raises:
-            NaoAutenticado: token inválido/expirado ou sessão revogada.
+            NaoAutenticado: token inválido/expirado, sessão revogada ou usuário não ativo.
         """
+        agora = self._relogio()
         try:
-            claims = self.emissor.validar_acesso(access_token, self._relogio())
+            claims = self.emissor.validar_acesso(access_token, agora)
         except TokenInvalido as exc:
             raise NaoAutenticado(MSG_SESSAO_INVALIDA) from exc
         sessao = self.repo.obter_sessao(claims.sid)
-        if sessao is None or sessao.revogada_em is not None or sessao.usuario_id != claims.usuario_id:
+        if sessao is None or sessao.revogado_em is not None or sessao.usuario_id != claims.usuario_id:
+            raise NaoAutenticado(MSG_SESSAO_INVALIDA)
+        usuario = self.repo.usuario_por_id(claims.usuario_id)
+        if usuario is None or usuario.status != "ativo":
             raise NaoAutenticado(MSG_SESSAO_INVALIDA)
         return claims
 
@@ -659,17 +837,8 @@ class ServicoAutenticacao:
             return self.repo.usuario_por_cpf(normalizar_cpf(valor))
         return None
 
-    def _registrar_falha(self, usuario: Usuario, agora: datetime) -> None:
-        usuario.falhas_login += 1
-        excedente = usuario.falhas_login - FALHAS_ANTES_DO_BLOQUEIO
-        if excedente >= 0:
-            duracao = min(timedelta(minutes=2 ** min(excedente, 6)), BLOQUEIO_MAXIMO)
-            usuario.bloqueado_ate = agora + duracao
-        self.repo.salvar_usuario(usuario)
-        _evento("login_falhou", motivo="senha", usuario_id=usuario.id, falhas=usuario.falhas_login)
-
     def _abrir_sessao(self, usuario: Usuario, agora: datetime) -> TokensEmitidos:
-        sessao = Sessao(id=str(uuid.uuid4()), usuario_id=usuario.id, criada_em=agora)
+        sessao = Sessao(id=str(uuid.uuid4()), usuario_id=usuario.id, criado_em=agora)
         self.repo.criar_sessao(sessao)
         return self._emitir_tokens(usuario, sessao.id, agora)
 
@@ -679,13 +848,16 @@ class ServicoAutenticacao:
             RegistroRefresh(
                 hash=refresh_hash,
                 sessao_id=sessao_id,
+                criado_em=agora,
                 expira_em=agora + timedelta(seconds=self.ttl_refresh),
             )
         )
         acesso = self.emissor.emitir_acesso(usuario.id, usuario.papeis, sessao_id, agora)
         return TokensEmitidos(acesso, self.emissor.ttl_acesso, refresh, self.ttl_refresh)
 
-    def _emitir_desafio(self, usuario: Usuario, finalidade: Finalidade) -> DesafioEmitido:
+    def _emitir_desafio(
+        self, usuario: Usuario, finalidade: Finalidade, senha_hash_pendente: str | None = None
+    ) -> DesafioEmitido:
         agora = self._relogio()
         desafio_id = str(uuid.uuid4())
         codigo = gerar_codigo()
@@ -695,29 +867,24 @@ class ServicoAutenticacao:
                 usuario_id=usuario.id,
                 finalidade=finalidade,
                 codigo_hmac=hmac_codigo(self._chave_codigos, desafio_id, codigo),
+                criado_em=agora,
+                enviado_em=agora,
                 expira_em=agora + VALIDADE_CODIGO,
+                senha_hash_pendente=senha_hash_pendente,
             )
         )
-        self.repo.marcar_envio(desafio_id, agora)
+        self.repo.reservar_janela(chave_reenvio(desafio_id), agora, INTERVALO_REENVIO)
         self.notificador.enviar_codigo(usuario.email, codigo, finalidade, desafio_id)
         return DesafioEmitido(desafio_id, agora + VALIDADE_CODIGO, agora + INTERVALO_REENVIO)
 
-    @staticmethod
-    def _desafio_aberto(desafio: Desafio, agora: datetime) -> bool:
-        return (
-            desafio.usado_em is None
-            and agora < desafio.expira_em
-            and desafio.tentativas < MAX_TENTATIVAS_CODIGO
-        )
-
     def _validar_codigo(self, desafio_id: str, codigo: str, finalidade: Finalidade) -> Desafio:
         agora = self._relogio()
-        desafio = self.repo.obter_desafio(desafio_id)
-        if desafio is None or desafio.finalidade != finalidade or not self._desafio_aberto(desafio, agora):
+        # A tentativa é reservada (contada) ANTES da comparação, de forma atômica.
+        desafio = self.repo.reservar_tentativa(desafio_id, finalidade, agora)
+        if desafio is None:
             raise NaoAutenticado(MSG_CODIGO_INVALIDO)
         if not codigo_confere(self._chave_codigos, desafio.id, codigo, desafio.codigo_hmac):
-            tentativas = self.repo.registrar_tentativa(desafio.id)
-            _evento("codigo_incorreto", desafio_id=desafio.id, tentativas=tentativas)
+            _evento("codigo_incorreto", desafio_id=desafio.id, tentativas=desafio.tentativas)
             raise NaoAutenticado(MSG_CODIGO_INVALIDO)
         if not self.repo.consumir_desafio(desafio.id, agora):
             raise NaoAutenticado(MSG_CODIGO_INVALIDO)

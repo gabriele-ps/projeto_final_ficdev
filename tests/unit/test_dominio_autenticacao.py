@@ -3,13 +3,29 @@
 Relógio injetado (sem sleep), sem rede, sem banco. Dados fictícios.
 """
 
+import contextlib
+import threading
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from apoio_auth import CHAVE_CODIGOS_TESTE, CHAVE_JWT_TESTE, SENHA_FORTE, formatar_cpf, gerar_cpf
+from apoio_auth import (
+    CHAVE_CODIGOS_TESTE,
+    CHAVE_JWT_TESTE,
+    SENHA_FORTE,
+    alterar_desafio,
+    alterar_usuario,
+    formatar_cpf,
+    gerar_cpf,
+)
 
 from seplag_ia.core.erros import MuitasRequisicoes, NaoAutenticado
-from seplag_ia.core.seguranca.senhas import ParametrosScrypt, gerar_hash, precisa_rehash
+from seplag_ia.core.seguranca.senhas import (
+    ParametrosScrypt,
+    gerar_hash,
+    hash_ficticio,
+    precisa_rehash,
+    verificar_senha,
+)
 from seplag_ia.core.seguranca.tokens import EmissorTokens
 from seplag_ia.dominio import autenticacao as aut
 from seplag_ia.dominio.autenticacao import (
@@ -189,9 +205,7 @@ def test_codigo_cinco_tentativas_e_depois_nem_o_certo_vale(svc, notif):
 
 def test_codigo_de_outra_finalidade_nao_serve(svc, notif, repo):
     desafio = cadastrar(svc)
-    guardado = repo.obter_desafio(desafio.desafio_id)
-    guardado.finalidade = "2fa"
-    repo.salvar_desafio(guardado)
+    alterar_desafio(repo, desafio.desafio_id, finalidade="2fa")
     with pytest.raises(NaoAutenticado):
         svc.confirmar_email(desafio.desafio_id, notif.ultimo_codigo(desafio.desafio_id))
 
@@ -302,9 +316,7 @@ def test_login_de_conta_pendente_so_avisa_quem_acertou_a_senha(svc):
 @pytest.mark.parametrize("status", ["bloqueado", "desativado"])
 def test_login_de_conta_inativa_e_generico(svc, notif, repo, status):
     conta_ativa(svc, notif)
-    usuario = repo.usuario_por_cpf(CPF)
-    usuario.status = status
-    repo.salvar_usuario(usuario)
+    alterar_usuario(repo, repo.usuario_por_cpf(CPF).id, status=status)
     with pytest.raises(NaoAutenticado) as exc:
         svc.login(CPF, SENHA)
     assert exc.value.detalhe == MSG_LOGIN_INVALIDO
@@ -341,9 +353,9 @@ def test_bloqueio_tem_teto_de_60_minutos(svc, notif, repo, relogio):
 
 def test_login_refaz_hash_com_parametros_antigos(svc, notif, repo):
     conta_ativa(svc, notif)
-    usuario = repo.usuario_por_cpf(CPF)
-    usuario.senha_hash = gerar_hash(SENHA, ParametrosScrypt(n=2**12))
-    repo.salvar_usuario(usuario)
+    alterar_usuario(
+        repo, repo.usuario_por_cpf(CPF).id, senha_hash=gerar_hash(SENHA, ParametrosScrypt(n=2**12))
+    )
     svc.login(CPF, SENHA)
     assert not precisa_rehash(repo.usuario_por_cpf(CPF).senha_hash)
 
@@ -425,9 +437,7 @@ def test_refresh_desconhecido(svc):
 def test_refresh_de_conta_desativada_revoga(svc, notif, repo):
     conta_ativa(svc, notif)
     t1 = svc.login(CPF, SENHA)
-    usuario = repo.usuario_por_cpf(CPF)
-    usuario.status = "desativado"
-    repo.salvar_usuario(usuario)
+    alterar_usuario(repo, repo.usuario_por_cpf(CPF).id, status="desativado")
     with pytest.raises(NaoAutenticado):
         svc.renovar(t1.refresh_token)
     with pytest.raises(NaoAutenticado):
@@ -472,10 +482,19 @@ def test_eu_de_usuario_inexistente(svc):
         svc.eu("nao-existe")
 
 
-def test_aceite_de_versao_antiga_fica_pendente(svc, notif, repo):
-    conta_ativa(svc, notif, termo_uso_versao="0.9")
+def test_cadastro_com_versao_dos_termos_diferente_da_vigente(svc):
+    with pytest.raises(DadosInvalidos) as exc:
+        cadastrar(svc, termo_uso_versao="0.9")
+    assert exc.value.extensoes["erros"] == [
+        {"campo": "aceite_termos.termo_uso_versao", "mensagem": aut.MSG_VERSAO_TERMO}
+    ]
+
+
+def test_aceite_de_versao_antiga_fica_pendente(svc, notif, repo, monkeypatch):
+    conta_ativa(svc, notif)
+    monkeypatch.setitem(aut.VERSOES_VIGENTES, "termo_uso", "1.1")  # versão nova publicada
     usuario = repo.usuario_por_cpf(CPF)
-    assert svc.eu(usuario.id).aceites_pendentes == [{"tipo": "termo_uso", "versao_vigente": "1.0"}]
+    assert svc.eu(usuario.id).aceites_pendentes == [{"tipo": "termo_uso", "versao_vigente": "1.1"}]
     with pytest.raises(AceitePendente) as exc:
         svc.exigir_aceites_em_dia(usuario.id)
     assert exc.value.status == 403 and exc.value.tipo == "aceite-pendente"
@@ -534,3 +553,288 @@ def test_hash_ficticio_e_gerado_na_criacao_do_servico(monkeypatch, repo, notif, 
     monkeypatch.setattr(mod_senhas, "_hash_ficticio", None)
     ServicoAutenticacao(repo, notif, EmissorTokens(CHAVE_JWT_TESTE), CHAVE_CODIGOS_TESTE, relogio)
     assert mod_senhas._hash_ficticio is not None
+
+
+# ------------------------------------------------------------------ atomicidade (corridas)
+def _em_paralelo(n, alvo):
+    """Roda ``alvo(i)`` em ``n`` threads que largam juntas (Barrier)."""
+    barreira = threading.Barrier(n)
+
+    def rodar(i):
+        barreira.wait()
+        alvo(i)
+
+    threads = [threading.Thread(target=rodar, args=(i,)) for i in range(n)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+
+def test_corrida_20_palpites_paralelos_so_5_comparacoes(svc, notif, repo, monkeypatch):
+    desafio = cadastrar(svc)
+    certo = notif.ultimo_codigo(desafio.desafio_id)
+    comparacoes = []
+    original = aut.codigo_confere
+
+    def contar(*args):
+        comparacoes.append(1)
+        return original(*args)
+
+    monkeypatch.setattr(aut, "codigo_confere", contar)
+
+    def palpite(i):
+        with contextlib.suppress(NaoAutenticado):
+            svc.confirmar_email(desafio.desafio_id, f"{(int(certo) + i + 1) % 10**6:06d}")
+
+    _em_paralelo(20, palpite)
+    assert len(comparacoes) == 5
+    assert repo.obter_desafio(desafio.desafio_id).tentativas == 5
+    with pytest.raises(NaoAutenticado):
+        svc.confirmar_email(desafio.desafio_id, certo)
+
+
+def test_corrida_desafio_consumido_nunca_reabre(svc, notif, repo, relogio):
+    desafio = conta_ativa(svc, notif)  # consumido
+    enviados = len(notif.codigos)
+    relogio.avancar(seconds=61)
+
+    def reenviar(i):
+        with contextlib.suppress(MuitasRequisicoes):
+            svc.reenviar_codigo(desafio.desafio_id)
+
+    _em_paralelo(10, reenviar)
+    guardado = repo.obter_desafio(desafio.desafio_id)
+    assert guardado.usado_em is not None and guardado.reenvios == 0
+    assert len(notif.codigos) == enviados
+    assert not repo.rotacionar_codigo(
+        desafio.desafio_id, "x", relogio.agora + timedelta(minutes=10), relogio.agora, aut.INTERVALO_REENVIO
+    )
+
+
+def test_corrida_confirmacao_e_reenvio_nunca_deixam_desafio_reaberto(svc, notif, repo, relogio):
+    desafio = cadastrar(svc)
+    relogio.avancar(seconds=61)
+    codigo = notif.ultimo_codigo(desafio.desafio_id)
+
+    def acao(i):
+        if i == 0:
+            with contextlib.suppress(NaoAutenticado):
+                svc.confirmar_email(desafio.desafio_id, codigo)
+        else:
+            with contextlib.suppress(MuitasRequisicoes):
+                svc.reenviar_codigo(desafio.desafio_id)
+
+    _em_paralelo(4, acao)
+    guardado = repo.obter_desafio(desafio.desafio_id)
+    # Ou a confirmação ganhou (consumido e sem reenvio depois), ou o reenvio ganhou
+    # (código trocado, ainda aberto e conta pendente). Nunca "consumido e reaberto".
+    if guardado.usado_em is not None:
+        assert repo.usuario_por_cpf(CPF).status == "ativo"
+    else:
+        assert guardado.reenvios == 1 and repo.usuario_por_cpf(CPF).status == "pendente"
+
+
+def test_reenvio_nao_reabre_desafio_consumido(svc, notif, repo, relogio):
+    desafio = conta_ativa(svc, notif)
+    relogio.avancar(seconds=61)
+    enviados = len(notif.codigos)
+    svc.reenviar_codigo(desafio.desafio_id)
+    assert repo.obter_desafio(desafio.desafio_id).usado_em is not None
+    assert len(notif.codigos) == enviados
+
+
+def test_corrida_10_falhas_paralelas_contam_todas_e_bloqueiam(svc, notif, repo, relogio):
+    conta_ativa(svc, notif)
+
+    def errado(i):
+        with contextlib.suppress(NaoAutenticado):
+            svc.login(CPF, "Senha-Errada#2026")
+
+    _em_paralelo(10, errado)
+    usuario = repo.usuario_por_cpf(CPF)
+    assert usuario.falhas_login == 10
+    assert usuario.bloqueado_ate == relogio.agora + timedelta(minutes=32)
+
+
+def test_corrida_refresh_simultaneo_revoga_a_sessao(svc, notif):
+    """Dois refreshes com o mesmo token ao mesmo tempo = reuso (a web deve serializar)."""
+    conta_ativa(svc, notif)
+    tokens = svc.login(CPF, SENHA)
+    resultados = []
+
+    def renovar(i):
+        try:
+            resultados.append(svc.renovar(tokens.refresh_token))
+        except NaoAutenticado:
+            resultados.append(None)
+
+    _em_paralelo(2, renovar)
+    assert resultados.count(None) >= 1
+    for novo in [r for r in resultados if r is not None]:
+        with pytest.raises(NaoAutenticado):
+            svc.renovar(novo.refresh_token)
+
+
+# ------------------------------------------------------------------ convidado, recadastro, janelas
+def test_convidado_sem_senha_recebe_o_mesmo_401_e_roda_scrypt(svc, repo, relogio, monkeypatch):
+    repo.inserir_usuario(
+        aut.Usuario(
+            id="00000000-0000-4000-8000-0000000000c1",
+            nome="Servidor Convidado",
+            cpf=None,
+            email="convidado@exemplo.gov.br",
+            senha_hash=None,
+            criado_em=relogio.agora,
+            status="ativo",
+            papeis=["atendente"],
+        )
+    )
+    verificados = []
+    original = aut.verificar_senha
+    monkeypatch.setattr(aut, "verificar_senha", lambda s, h: verificados.append(h) or original(s, h))
+    with pytest.raises(NaoAutenticado) as exc:
+        svc.login("convidado@exemplo.gov.br", SENHA)
+    assert exc.value.detalhe == MSG_LOGIN_INVALIDO
+    assert verificados == [hash_ficticio()]
+    assert repo.usuario_por_email("convidado@exemplo.gov.br").falhas_login == 1
+
+
+def test_recadastro_pendente_aplica_a_senha_nova_so_na_confirmacao(svc, notif, repo):
+    primeiro = cadastrar(svc)
+    nova = "Pequi-Dourado#2026x"
+    segundo = cadastrar(svc, senha=nova)
+    # Antes da confirmação, a senha guardada continua a original.
+    assert verificar_senha(SENHA, repo.usuario_por_cpf(CPF).senha_hash)
+    assert repo.obter_desafio(segundo.desafio_id).senha_hash_pendente is not None
+    assert repo.obter_desafio(primeiro.desafio_id).senha_hash_pendente is None
+    svc.confirmar_email(segundo.desafio_id, notif.ultimo_codigo(segundo.desafio_id))
+    svc.login(CPF, nova)
+    with pytest.raises(NaoAutenticado):
+        svc.login(CPF, SENHA)
+
+
+def test_recadastro_pendente_confirmado_pelo_primeiro_codigo_mantem_a_senha_original(svc, notif):
+    primeiro = cadastrar(svc)
+    cadastrar(svc, senha="Pequi-Dourado#2026x")
+    svc.confirmar_email(primeiro.desafio_id, notif.ultimo_codigo(primeiro.desafio_id))
+    svc.login(CPF, SENHA)
+
+
+def test_janela_de_reenvio_igual_para_desafio_real_e_falso(svc, notif, relogio):
+    conta_ativa(svc, notif)
+    falso = cadastrar(svc, email="outra@exemplo.gov.br")  # duplicado: desafio falso
+    real = cadastrar(svc, cpf=CPF2, email="joao.ficticio@exemplo.gov.br")
+    relogio.avancar(seconds=20)
+    esperas = []
+    for desafio in (falso, real):
+        with pytest.raises(MuitasRequisicoes) as exc:
+            svc.reenviar_codigo(desafio.desafio_id)
+        esperas.append(exc.value.cabecalhos["Retry-After"])
+    assert esperas == ["40", "40"]
+    relogio.avancar(seconds=40)
+    assert svc.reenviar_codigo(falso.desafio_id).desafio_id == falso.desafio_id
+    assert svc.reenviar_codigo(real.desafio_id).desafio_id == real.desafio_id
+
+
+def test_chaves_de_janela_nao_levam_id_nem_pii():
+    assert aut.chave_reenvio("abc").startswith("reenvio:") and "abc" not in aut.chave_reenvio("abc")
+    assert EMAIL not in aut.chave_login(EMAIL) and aut.chave_login(EMAIL) == aut.chave_login(
+        f" {EMAIL.upper()} "
+    )
+
+
+def test_janelas_expiradas_sao_removidas_e_ha_teto(relogio, monkeypatch):
+    repo = RepositorioMemoria()
+    for i in range(50):
+        assert repo.reservar_janela(f"k{i}", relogio.agora, timedelta(seconds=60)) is None
+    assert repo.reservar_janela("k0", relogio.agora, timedelta(seconds=60)) == relogio.agora + timedelta(
+        seconds=60
+    )
+    relogio.avancar(seconds=61)
+    repo.reservar_janela("nova", relogio.agora, timedelta(seconds=60))
+    assert set(repo._janelas) == {"nova"}
+    monkeypatch.setattr(aut, "MAX_JANELAS_MEMORIA", 10)
+    for i in range(30):
+        repo.reservar_janela(f"t{i}", relogio.agora, timedelta(seconds=60))
+    assert len(repo._janelas) <= 10
+
+
+def test_contador_de_janela(relogio):
+    repo = RepositorioMemoria()
+    assert [repo.incrementar_contador("c", relogio.agora, timedelta(minutes=1)) for _ in range(3)] == [
+        1,
+        2,
+        3,
+    ]
+    relogio.avancar(minutes=1)
+    assert repo.incrementar_contador("c", relogio.agora, timedelta(minutes=1)) == 1
+
+
+def test_login_inexistente_grava_contador_sem_pii(svc, repo):
+    for _ in range(2):
+        with pytest.raises(NaoAutenticado):
+            svc.login("ninguem@exemplo.gov.br", SENHA)
+    chave = aut.chave_login("ninguem@exemplo.gov.br")
+    assert repo._janelas[chave].contagem == 2
+    assert all("ninguem" not in c for c in repo._janelas)
+
+
+# ------------------------------------------------------------------ sessões e status
+def test_revogar_todas_as_sessoes_do_usuario(svc, notif, repo):
+    conta_ativa(svc, notif)
+    a, b = svc.login(CPF, SENHA), svc.login(CPF, SENHA)
+    assert svc.revogar_todas_as_sessoes(repo.usuario_por_cpf(CPF).id) == 2
+    for tokens in (a, b):
+        with pytest.raises(NaoAutenticado):
+            svc.autenticar(tokens.access_token)
+        with pytest.raises(NaoAutenticado):
+            svc.renovar(tokens.refresh_token)
+
+
+@pytest.mark.parametrize("status", ["bloqueado", "desativado", "pendente"])
+def test_autenticar_recusa_usuario_nao_ativo_com_sessao_valida(svc, notif, repo, status):
+    conta_ativa(svc, notif)
+    tokens = svc.login(CPF, SENHA)
+    alterar_usuario(repo, repo.usuario_por_cpf(CPF).id, status=status)
+    with pytest.raises(NaoAutenticado):
+        svc.autenticar(tokens.access_token)
+
+
+def test_refresh_de_usuario_desativado_revoga_todas_as_sessoes(svc, notif, repo):
+    conta_ativa(svc, notif)
+    a, b = svc.login(CPF, SENHA), svc.login(CPF, SENHA)
+    usuario_id = repo.usuario_por_cpf(CPF).id
+    alterar_usuario(repo, usuario_id, status="desativado")
+    with pytest.raises(NaoAutenticado):
+        svc.renovar(a.refresh_token)
+    assert repo.obter_sessao(svc.emissor.validar_acesso(b.access_token, svc._relogio()).sid).revogado_em
+
+
+def test_login_ok_grava_ultimo_login_e_datas_vem_do_relogio(svc, notif, repo, relogio):
+    desafio = conta_ativa(svc, notif)
+    relogio.avancar(minutes=3)
+    tokens = svc.login(CPF, SENHA)
+    usuario = repo.usuario_por_cpf(CPF)
+    assert usuario.ultimo_login_em == relogio.agora
+    assert usuario.criado_em == relogio.agora - timedelta(minutes=3)
+    assert repo.obter_desafio(desafio.desafio_id).criado_em == usuario.criado_em
+    sid = svc.autenticar(tokens.access_token).sid
+    assert repo.obter_sessao(sid).criado_em == relogio.agora
+    assert repo.obter_refresh(aut.hash_refresh(tokens.refresh_token)).criado_em == relogio.agora
+
+
+def test_ativar_usuario_so_se_pendente(svc, notif, repo):
+    conta_ativa(svc, notif)
+    usuario_id = repo.usuario_por_cpf(CPF).id
+    assert not repo.ativar_usuario(usuario_id)
+    alterar_usuario(repo, usuario_id, status="desativado")
+    assert not repo.ativar_usuario(usuario_id)
+    assert repo.usuario_por_cpf(CPF).status == "desativado"
+    assert not repo.ativar_usuario("nao-existe")
+
+
+def test_duracao_bloqueio():
+    assert [aut.duracao_bloqueio(f) for f in (1, 4)] == [None, None]
+    assert aut.duracao_bloqueio(5) == timedelta(minutes=1)
+    assert aut.duracao_bloqueio(30) == timedelta(minutes=60)
