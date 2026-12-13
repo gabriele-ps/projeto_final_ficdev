@@ -24,3 +24,17 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · Versiona
 - Camada gold (`gold.carregar()`): dimensões e fatos para o dashboard e o relatório, carga que pode ser repetida e disparada pela API, revisor só por pseudônimo e nenhum dado pessoal. Guia em `docs/dados/gold.md` (#45).
 - Indicadores do dashboard e do relatório: gráficos G1 a G6, tabelas T1 a T4 e T6 e 12 indicadores, com filtros de período, serviço e situação, e `gold.snapshot_indicadores(filtros)`, que reúne tudo num JSON com `versao_dados`. A T5 entra com a #47. Definições em `docs/dados/metricas.md` (#46).
 - `scripts/validar_acervo.py`: valida os lotes de `data/acervo/gemini/` contra o schema e confere IDs, referências, datas e nome do arquivo, com mensagens em português; roda no CI (#13).
+- Contrato da API 1.3.0 (label `contrato`, #84): resolve as lacunas L01–L21 dos wireframes e os 3 pontos do PR #83. **O solicitante passa a ver só a situação pública** (`SituacaoPublica`, ADR-006): estados internos como `reprovada` e `em_correcao` aparecem como `em_processamento`, inclusive na linha do tempo, que junta os eventos repetidos. O prazo das pendências é calculado pelo domínio e vem com fonte ou com o aviso "prazo interno da simulação" (`CodigoPendencia`, ADR-007), e cada prazo do serviço pode ter fonte própria. O solicitante passa a ver a mensagem do pedido de complementação. Campos novos: `descricao` e `perguntas_exemplo` do serviço, fonte dos canais oficiais, `protocolo_origem` na reabertura, `relatorio_id` na notificação, anexos da mensagem e o 409 `versao-desatualizada`. Rotas novas (as de F2 e F3 ficam só no contrato): termos vigentes, relato de acessibilidade, responsáveis da fila, convites, retenção, execuções do agente, confirmação do e-mail novo, preferências de acessibilidade, marcar todas as notificações como lidas e perguntas sem evidência para o curador. Decisões em `docs/evidencias/F1/84-lacunas-contrato.md`.
+- Contrato 1.3.0, ajustes da revisão de arquitetura e de segurança (#84):
+  - **Pendências:** o solicitante vê só as pendências do último pedido de complementação feito pela equipe. A pendência interna `FUNDAMENTACAO_INSUFICIENTE` nunca chega a ele e é recusada no pedido.
+  - **409:** nas rotas do solicitante, o 409 também não cita o estado interno no `detail`.
+  - **Relato de acessibilidade:** anônimo por padrão, sem IP, com teto global de envios e aviso sobre dado de saúde.
+  - **Perguntas sem evidência:** são mascaradas antes da camada gold e só entram as repetidas.
+  - **Convite:** validade de 72 h e risco residual documentado.
+  - **Operações renomeadas:** as de auditoria das execuções passam a se chamar `admin_listar_execucoes` e `admin_obter_execucao`.
+  - **Troca de e-mail:** agora exige `senha_atual`. É uma restrição na entrada de uma rota ainda não implementada (#39), aceita na 1.x pelo mesmo motivo do ADR-007: não há cliente afetado. Um e-mail já usado por outra conta recebe a mesma resposta 202, sem revelar a conta, e a confirmação encerra as outras sessões.
+- Contrato 1.3.0, segunda rodada da revisão (#84). As decisões de arquitetura ADR-006 (situação pública) e ADR-007 (prazo da pendência) foram aceitas.
+  - **Perguntas sem evidência:** a lista conta **pessoas distintas**, não repetições da mesma pessoa.
+  - **Troca de e-mail:** a senha atual é obrigatória e nunca vai para log nem para auditoria.
+  - **Edição de prazos:** não aceita misturar `prazos` com os campos antigos de prazo.
+  - **Relato de acessibilidade:** identifica a tela pelo código dos wireframes (ex.: `S08`).
