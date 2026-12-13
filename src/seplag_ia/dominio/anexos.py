@@ -105,7 +105,7 @@ def _json_valido(conteudo: bytes) -> bool:
         return False
     try:
         json.loads(texto)
-    except ValueError:
+    except (ValueError, RecursionError):  # aninhamento absurdo estoura a pilha: não é anexo válido
         return False
     return True
 
