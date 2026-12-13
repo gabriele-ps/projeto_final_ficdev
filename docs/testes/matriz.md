@@ -86,6 +86,19 @@ Testes em `tests/unit/test_acervo_download.py`, `tests/unit/test_acervo_extracao
 
 Mutação (cópia fora do repositório, 20 mutantes): 14 mortos pela suíte existente; 6 sobreviveram. Três (M01 limite 0,5, M05 `ck_fato_verificado` 0,5, M07 número sem a palavra seguinte) foram mortos pelos testes novos desta seção. Mutantes equivalentes: M12 (HTML tem uma página só) e M15 (Python 3.13 já trata IPv4 mapeado em `is_global`). M03 (`>=` vira `>`) é coberto por `test_semelhanca_exatamente_0_8_verifica`. A mutação foi feita antes das correções da revisão.
 
+## Issue #45: camada gold (Fase F2)
+
+Todos os testes estão em `tests/integration/test_gold.py` e rodam num banco descartável.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Estrela do `docs/02` §12 | `test_gold_so_tem_as_colunas_previstas`, `test_dimensoes_iguais_ao_catalogo_e_aos_estados`, `test_calendario_sem_buracos` | Passou | 2026-12-13 |
+| Carga idempotente, inclusive simultânea | `test_carga_repetida_nao_muda_nada_e_registra_a_execucao`, `test_cargas_simultaneas_esperam_a_vez` | Passou | 2026-12-13 |
+| Pseudonimização do revisor e nenhum dado pessoal | `test_revisor_tem_pseudonimo_estavel`, `test_gold_nao_tem_valor_pessoal`, `test_aplicacao_le_e_carrega_mas_nao_grava`, `test_funcao_da_carga_e_segura` | Passou | 2026-12-13 |
+| Contagem origem × destino | `test_contagem_da_origem_igual_a_do_destino`, `test_custo_da_origem_igual_ao_do_destino` | Passou | 2026-12-13 |
+| Conteúdo dos fatos e indicadores do §8.3 só com a gold | `test_solicitacao_no_fuso_de_cuiaba_com_tempo_prazo_e_canal`, `test_interacoes_do_chat`, `test_metricas_saem_so_da_gold`, `test_documento_com_versao_nova_deixa_de_contar_como_autorizado` | Passou | 2026-12-13 |
+| Mudança e exclusão na origem | `test_mudanca_de_situacao_atualiza_a_linha_e_preserva_o_prazo_da_decisao`, `test_conversa_apagada_sai_da_gold_e_a_solicitacao_fica` | Passou | 2026-12-13 |
+
 ## Issue #12: catálogo de serviços v1 (Fase F0)
 
 Todos os testes estão em `tests/unit/test_catalogo_servicos.py`.

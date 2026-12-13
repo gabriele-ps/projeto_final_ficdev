@@ -14,7 +14,7 @@ Guia para quem vai ler ou gravar nas tabelas dos schemas `app` e `audit` (e em `
 | `..1805__dados_papeis_permissoes` | papéis e permissões de `docs/01` §5 |
 | `..1806__dados_papel_aplicacao` | papel `seplag_app` e os direitos dele |
 
-As tabelas de `rag`, `silver`, `gold`, `quarentena` e `qualidade` virão com as issues de cada camada.
+Outras camadas: acervo em [`acervo.md`](acervo.md) e gold em [`gold.md`](gold.md). As tabelas de `rag` e `qualidade` virão com as issues de cada camada.
 
 ## O que o banco faz sozinho
 
