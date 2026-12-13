@@ -20,8 +20,10 @@ from seplag_ia.ia.llm import (
     PrecoModelo,
     RegistradorLog,
     RegistradorMemoria,
+    RegistroExecucao,
     TabelaPrecos,
     carregar_configuracao_llm,
+    consolidar_execucao,
 )
 from seplag_ia.ia.llm.precos import TABELA_PADRAO
 
@@ -129,8 +131,9 @@ def test_completar_registra_modelo_prompt_tokens_custo_e_latencia():
     assert chamada["model"] == "m-teste" and chamada["temperature"] == 0.2
     assert chamada["max_completion_tokens"] == 50
     assert chamada["messages"][1] == {"role": "user", "content": "Oi, tudo bem?"}
-    assert r.como_execucao() == {
-        "execucao_id": r.execucao_id,
+    assert r.tabela_precos_versao == PRECOS.versao and r.custo_conferido is False
+    assert r.como_execucao("exec-1") == {
+        "execucao_id": "exec-1",
         "modelo": "m-teste",
         "prompt_versao": "persona_assistente@0.1.0",
         "tokens_entrada": 1000,
@@ -155,8 +158,8 @@ def test_modelo_fora_da_tabela_nao_inventa_custo():
 
 def test_como_execucao_exige_prompt_versionado():
     cliente, *_ = _cliente([_resposta()])
-    with pytest.raises(ValueError, match="prompt versionado"):
-        cliente.completar(MSGS).registro.como_execucao()
+    with pytest.raises(ValueError, match="prompt_versao"):
+        cliente.completar(MSGS).registro.como_execucao("exec-1")
 
 
 def test_prompt_versao_mal_formado_e_erro_de_programacao():
@@ -377,6 +380,8 @@ def test_log_json_tem_so_metadados_sem_conteudo_nem_pii():
         "0.1.0",
     )
     assert (dados["tokens_entrada"], dados["tokens_saida"], dados["sucesso"]) == (7, 3, True)
+    assert dados["tabela_precos_versao"] == PRECOS.versao and dados["custo_conferido"] is False
+    assert "chamada_id" in dados and "execucao_id" not in dados
     for proibido in ("123.456.789-09", "ana@exemplo.com", "99999", "Resposta com", "Meu CPF"):
         assert proibido not in linha
 
@@ -440,43 +445,171 @@ def test_cliente_real_exige_chave_e_configura_sdk_sem_retentativa_propria():
 # ---------------------------------------------------------------- lacunas encontradas pelo QA (#16)
 
 
-def test_resposta_sem_usage_nao_quebra_e_registra_zero_tokens():
-    """Sem ``usage`` o registro sai com 0 tokens e não derruba a chamada.
-
-    Risco documentado: o custo sai 0.0 (e não ``None``), o que é indistinguível de 'grátis'.
-    """
+def test_resposta_sem_usage_registra_tokens_e_custo_desconhecidos():
+    """Sem ``usage`` os tokens e o custo são ``None`` (nunca 0, que pareceria 'grátis')."""
     resposta = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="ok", refusal=None))])
     cliente, _, _ = _cliente([resposta])
     r = cliente.completar(MSGS, prompt_versao="p@1.0.0").registro
-    assert r.sucesso and (r.tokens_entrada, r.tokens_saida) == (0, 0)
-    assert r.custo_usd == 0.0
+    assert r.sucesso and (r.tokens_entrada, r.tokens_saida, r.custo_usd) == (None, None, None)
+    assert r.tabela_precos_versao is None and r.custo_conferido is False
+    assert r.como_execucao("e")["custo_usd"] is None
 
 
 def test_resposta_sem_usage_com_modelo_sem_preco_tem_custo_none():
     resposta = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="ok", refusal=None))])
     cliente, _, _ = _cliente([resposta], precos=TabelaPrecos(modelos={}))
     r = cliente.completar(MSGS).registro
-    assert r.custo_usd is None and r.tokens_entrada == 0
+    assert r.custo_usd is None and r.tokens_entrada is None
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="BUG: resposta sem 'choices' vaza IndexError cru (nao vira ErroLLM) e nao registra falha",
-)
 def test_resposta_sem_choices_vira_erro_llm():
     registrador = RegistradorMemoria()
     resposta = SimpleNamespace(choices=[], usage=_usage())
     cliente, _, _ = _cliente([resposta], registrador=registrador)
-    with pytest.raises(ErroLLM):
+    with pytest.raises(ErroLLM) as exc:
         cliente.completar(MSGS)
+    assert exc.value.tipo == "SaidaInvalida"
+    r = registrador.registros[0]
+    assert (r.sucesso, r.erro_tipo) == (False, "SaidaInvalida")
+    assert (r.tokens_entrada, r.tokens_saida) == (10, 5)  # tokens gastos continuam contados
 
 
-def test_streaming_sem_chunk_de_usage_fecha_com_zero_tokens():
+@pytest.mark.parametrize(
+    "mensagem",
+    [
+        SimpleNamespace(content=None, refusal=None),
+        SimpleNamespace(content="", refusal=None),
+        SimpleNamespace(content="texto", refusal="recusei"),
+    ],
+)
+def test_completar_sem_conteudo_ou_com_recusa_vira_saida_invalida(mensagem):
+    registrador = RegistradorMemoria()
+    resposta = SimpleNamespace(choices=[SimpleNamespace(message=mensagem)], usage=_usage())
+    cliente, sdk, _ = _cliente([resposta], registrador=registrador)
+    with pytest.raises(ErroLLM) as exc:
+        cliente.completar(MSGS)
+    assert exc.value.tipo == "SaidaInvalida" and len(sdk.chamadas) == 1
+    assert registrador.registros[0].sucesso is False
+
+
+def test_estruturado_sem_choices_vira_saida_invalida():
+    cliente, _, _ = _cliente([SimpleNamespace(choices=[], usage=_usage())])
+    with pytest.raises(ErroLLM) as exc:
+        cliente.completar_estruturado(MSGS, Saida)
+    assert exc.value.tipo == "SaidaInvalida"
+
+
+def test_erro_sem_resposta_deixa_tokens_e_custo_desconhecidos():
+    cliente, _, _ = _cliente([_erro_400()])
+    with pytest.raises(ErroLLM) as exc:
+        cliente.completar(MSGS)
+    r = exc.value.registro
+    assert (r.tokens_entrada, r.tokens_saida, r.custo_usd) == (None, None, None)
+
+
+def test_custo_registra_versao_da_tabela_e_se_foi_conferido():
+    tabela = TabelaPrecos(
+        versao="2027-01-01",
+        modelos={"m-teste": PrecoModelo(entrada_por_1m=1.0, saida_por_1m=2.0, conferido=True)},
+    )
+    cliente, _, _ = _cliente([_resposta()], precos=tabela)
+    r = cliente.completar(MSGS).registro
+    assert (r.tabela_precos_versao, r.custo_conferido) == ("2027-01-01", True)
+
+
+def test_tabela_padrao_nao_esta_conferida_e_o_custo_provisorio_e_calculado():
+    cliente, _, _ = _cliente([_resposta()], precos=TABELA_PADRAO)
+    r = cliente.completar(MSGS, modelo="gpt-5.6-luna").registro
+    assert r.custo_usd is not None and r.custo_usd > 0
+    assert r.custo_conferido is False and r.tabela_precos_versao == TABELA_PADRAO.versao
+
+
+def test_chamada_id_e_execucao_id_sao_distintos():
+    cliente, _, _ = _cliente([_resposta()])
+    r = cliente.completar(MSGS, prompt_versao="p@1.0.0").registro
+    assert "execucao_id" not in RegistroExecucao.model_fields and r.chamada_id
+    assert r.como_execucao("exec-9")["execucao_id"] == "exec-9"
+
+
+def test_consolidar_execucao_soma_e_propaga_desconhecido():
+    cliente, _, _ = _cliente([_resposta(usage=_usage(1000, 0)), _resposta(usage=_usage(0, 1000))])
+    a = cliente.completar(MSGS, prompt_versao="p@1.0.0").registro
+    b = cliente.completar(MSGS, prompt_versao="p@1.0.0").registro
+    total = consolidar_execucao("e1", [a, b])
+    assert (total["tokens_entrada"], total["tokens_saida"], total["modelo"]) == (1000, 1000, "m-teste")
+    assert total["custo_usd"] == pytest.approx(0.003) and total["prompt_versao"] == "p@1.0.0"
+    desconhecido = a.model_copy(update={"tokens_entrada": None, "custo_usd": None})
+    parcial = consolidar_execucao("e1", [desconhecido, b])
+    assert parcial["tokens_entrada"] is None and parcial["custo_usd"] is None
+    with pytest.raises(ValueError):
+        consolidar_execucao("e1", [])
+    outro = b.model_copy(update={"prompt_nome": "q"})
+    with pytest.raises(ValueError, match="prompt_versao"):
+        consolidar_execucao("e1", [a, outro])
+    assert consolidar_execucao("e1", [a, outro], prompt_versao="p@1.0.0")["prompt_versao"] == "p@1.0.0"
+
+
+def test_streaming_sem_chunk_de_usage_deixa_tokens_e_custo_desconhecidos():
     registrador = RegistradorMemoria()
     cliente, _, _ = _cliente([iter([_pedaco("a"), _pedaco("b")])], registrador=registrador)
     fluxo = cliente.transmitir(MSGS)
     assert list(fluxo) == ["a", "b"]
-    assert (fluxo.registro.tokens_entrada, fluxo.registro.tokens_saida) == (0, 0) and fluxo.registro.sucesso
+    r = fluxo.registro
+    assert r.sucesso and (r.tokens_entrada, r.tokens_saida, r.custo_usd) == (None, None, None)
+
+
+class FluxoSdkFalso:
+    """Stream do SDK que registra se ``close()`` foi chamado."""
+
+    def __init__(self, pedacos, erro_no_fim=None):
+        self._iter = iter(pedacos)
+        self.fechado = 0
+        self._erro = erro_no_fim
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        try:
+            return next(self._iter)
+        except StopIteration:
+            if self._erro:
+                raise self._erro from None
+            raise
+
+    def close(self):
+        self.fechado += 1
+
+
+def test_stream_do_sdk_e_fechado_ao_terminar_ao_errar_e_ao_interromper():
+    ok = FluxoSdkFalso([_pedaco("a"), _pedaco(usage=_usage())])
+    cliente, _, _ = _cliente([ok])
+    assert list(cliente.transmitir(MSGS)) == ["a"] and ok.fechado == 1
+
+    quebra = FluxoSdkFalso([_pedaco("a")], erro_no_fim=openai.APIConnectionError(request=PEDIDO))
+    cliente, _, _ = _cliente([quebra])
+    with pytest.raises(ErroLLM):
+        list(cliente.transmitir(MSGS))
+    assert quebra.fechado == 1
+
+    longo = FluxoSdkFalso([_pedaco("a"), _pedaco("b"), _pedaco(usage=_usage())])
+    cliente, _, _ = _cliente([longo])
+    fluxo = cliente.transmitir(MSGS)
+    iterador = iter(fluxo)
+    next(iterador)
+    iterador.close()
+    assert longo.fechado == 1
+    r = fluxo.registro
+    assert r.erro_tipo == "StreamInterrompido" and (r.tokens_entrada, r.custo_usd) == (None, None)
+
+
+def test_falha_ao_fechar_o_stream_nao_mascara_o_resultado():
+    class FechaMal(FluxoSdkFalso):
+        def close(self):
+            raise RuntimeError("boom")
+
+    cliente, _, _ = _cliente([FechaMal([_pedaco("a"), _pedaco(usage=_usage())])])
+    assert list(cliente.transmitir(MSGS)) == ["a"]
 
 
 def test_streaming_interrompido_apos_primeiro_pedaco_nao_retenta():

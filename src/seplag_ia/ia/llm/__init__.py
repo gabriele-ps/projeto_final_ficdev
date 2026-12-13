@@ -11,7 +11,7 @@ Uso pelo resto da IA (injete o cliente; nos testes, use ``ClienteFalso``)::
         [Mensagem(papel="system", conteudo=prompt.renderizar()), Mensagem(papel="user", conteudo=pergunta)],
         prompt_versao=prompt.prompt_versao,
     )
-    resp.registro.como_execucao()  # execucao_id, modelo, prompt_versao, tokens, custo_usd, latencia_ms
+    resp.registro.como_execucao(execucao_id)  # modelo, prompt_versao, tokens, custo_usd, latencia_ms
 
 Veja ``docs/ia/cliente-llm.md``.
 """
@@ -25,6 +25,7 @@ from seplag_ia.ia.llm.registro import (
     RegistradorLog,
     RegistradorMemoria,
     RegistroExecucao,
+    consolidar_execucao,
 )
 from seplag_ia.ia.llm.tipos import (
     ClienteLLM,
@@ -56,4 +57,5 @@ __all__ = [
     "RespostaTexto",
     "TabelaPrecos",
     "carregar_configuracao_llm",
+    "consolidar_execucao",
 ]

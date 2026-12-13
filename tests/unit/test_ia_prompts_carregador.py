@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from seplag_ia.ia.prompts import ErroPrompt, carregar_prompt, listar_versoes
-from seplag_ia.ia.prompts.carregador import analisar_cabecalho
+from seplag_ia.ia.prompts.carregador import DIRETORIO_PADRAO, analisar_cabecalho, carregar_arquivo
 
 
 def _escrever(
@@ -205,10 +205,7 @@ def test_chave_duplicada_e_rejeitada_com_a_linha(tmp_path):
     [
         ("a: b: c", "a: b: c"),
         ('"a: b"', "a: b"),
-        ("'it''s'", "it''s"),  # YAML escaparia; subconjunto não: literal
         ("http://x.gov.br/p?q=1", "http://x.gov.br/p?q=1"),
-        ('"sem fechar', '"sem fechar'),
-        ("texto # nao e comentario inline", "texto # nao e comentario inline"),
     ],
 )
 def test_valores_com_dois_pontos_e_aspas(tmp_path, bruto, esperado):
@@ -228,10 +225,60 @@ def test_traco_triplo_no_corpo_nao_reabre_cabecalho(tmp_path):
     assert carregar_prompt("p", "1.0.0", diretorio=tmp_path).renderizar().count("---") == 2
 
 
-def test_arquivo_grande_carrega_sem_erro(tmp_path):
-    corpo = "linha de texto repetida\n" * 60_000  # ~1,4 MB
+def test_arquivo_grande_demais_vira_erro_prompt(tmp_path):
+    corpo = "linha de texto repetida\n" * 60_000  # ~1,4 MB, acima do limite de 256 KB
     _bruto(tmp_path, "---\n" + CAB.format(desc="x") + "---\n" + corpo)
-    assert len(carregar_prompt("p", "1.0.0", diretorio=tmp_path).renderizar()) > 1_000_000
+    with pytest.raises(ErroPrompt, match="maior que 256 KB"):
+        carregar_prompt("p", "1.0.0", diretorio=tmp_path)
+
+
+def test_arquivo_perto_do_limite_carrega(tmp_path):
+    corpo = "x" * (200 * 1024)
+    _bruto(tmp_path, "---\n" + CAB.format(desc="x") + "---\n" + corpo)
+    assert len(carregar_prompt("p", "1.0.0", diretorio=tmp_path).renderizar()) == 200 * 1024
+
+
+@pytest.mark.parametrize(
+    "linha",
+    [
+        "descricao: texto # comentário inline",
+        'descricao: "sem fechar',
+        "descricao: sem abrir'",
+        "descricao: 'it''s'",
+        'descricao: "ok" sobra',
+        'variaveis: ["a, b"]',
+        "variaveis: [a, 'b]",
+        "variaveis: [a, b] # comentário",
+        'changelog:\n  - "aspa solta',
+    ],
+)
+def test_parser_recusa_o_que_nao_entende(linha):
+    with pytest.raises(ErroPrompt):
+        analisar_cabecalho("nome: p\n" + linha)
+
+
+def test_exemplo_do_docs_ia_prompts_carrega(tmp_path):
+    """O primeiro bloco ```markdown de docs/ia/prompts.md é um prompt válido."""
+    doc = (Path(__file__).resolve().parents[2] / "docs" / "ia" / "prompts.md").read_text(encoding="utf-8")
+    exemplo = doc.split("```markdown\n", 1)[1].split("\n```", 1)[0]
+    (tmp_path / "persona_assistente@0.1.0.md").write_text(exemplo, encoding="utf-8")
+    prompt = carregar_prompt("persona_assistente", diretorio=tmp_path)
+    assert prompt.cabecalho.variaveis == ["pergunta", "trechos"]
+    assert prompt.renderizar(pergunta="P", trechos="T") == "Corpo do prompt com P e T."
+
+
+def test_persona_real_pede_citacao_completa_e_nomeia_o_delimitador():
+    texto = carregar_prompt("persona_assistente").renderizar()
+    assert "data de acesso" in texto
+    assert "<documento_nao_confiavel>" in texto and "</documento_nao_confiavel>" in texto
+    assert "sem inventar" in texto
+
+
+def test_todos_os_prompts_do_pacote_sao_validos():
+    arquivos = sorted(DIRETORIO_PADRAO.glob("*@*.md"))
+    assert arquivos
+    for arquivo in arquivos:
+        carregar_arquivo(arquivo)
 
 
 @pytest.mark.parametrize(
@@ -324,20 +371,12 @@ def test_modelo_do_prompt_e_imutavel(tmp_path):
         prompt.corpo = "outro"  # type: ignore[misc]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="BUG: bytes nao UTF-8 vazam UnicodeDecodeError em vez de ErroPrompt (a docstring promete)",
-)
 def test_arquivo_binario_ou_latin1_vira_erro_prompt(tmp_path):
     _bruto(tmp_path, b"---\nnome: p\ndescricao: descri\xe7\xe3o\n---\ncorpo")
     with pytest.raises(ErroPrompt):
         carregar_prompt("p", "1.0.0", diretorio=tmp_path)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="BUG: diretorio chamado p@1.0.0.md casa o glob e vaza IsADirectoryError em vez de ErroPrompt",
-)
 def test_diretorio_com_nome_de_prompt_vira_erro_prompt(tmp_path):
     (tmp_path / "p@1.0.0.md").mkdir()
     with pytest.raises(ErroPrompt):

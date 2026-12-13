@@ -8,7 +8,8 @@ Respostas roteirizadas por **fila** (consumida na ordem das chamadas) ou por **f
 * ``Exception``: a chamada falha com :class:`ErroLLM` (``tipo`` = nome da classe).
 
 Tokens são simulados (~1 por 4 caracteres) e o custo é 0, ou calculado se houver tabela de preços.
-Todas as chamadas ficam em ``chamadas`` para asserção.
+Em ``embeddings``, o roteiro só é consumido por uma ``Exception`` (falha simulada); sem ela, os vetores
+são derivados do texto. Todas as chamadas ficam em ``chamadas`` para asserção.
 
 Exemplo::
 
@@ -172,11 +173,15 @@ class ClienteFalso:
         """Vetores determinísticos derivados do SHA-256 do texto (dimensão 8, valores em [0, 1])."""
         chamada = ChamadaFalsa("embeddings", textos=tuple(textos), modelo=modelo or self._modelo)
         self.chamadas.append(chamada)
+        entrada = sum(_tokens(t) for t in textos)
+        item = self._proximo_erro_embeddings(chamada)
+        if isinstance(item, Exception):
+            tipo = type(item).__name__
+            raise ErroLLM(tipo, self._registrar(chamada, entrada, 0, tipo))
         vetores = [
             [b / 255 for b in hashlib.sha256(t.encode("utf-8")).digest()[:DIMENSAO_EMBEDDING_FALSO]]
             for t in textos
         ]
-        entrada = sum(_tokens(t) for t in textos)
         return RespostaEmbeddings(vetores=vetores, registro=self._registrar(chamada, entrada, 0))
 
     # ------------------------------------------------------------------ internos
@@ -208,6 +213,16 @@ class ClienteFalso:
         if self._padrao is not None:
             return self._padrao
         raise AssertionError(f"roteiro do ClienteFalso esgotado na chamada {len(self.chamadas)}")
+
+    def _proximo_erro_embeddings(self, chamada: ChamadaFalsa) -> Any:
+        """Embeddings só consomem do roteiro uma ``Exception`` (o resto é determinístico)."""
+        if self._funcao is not None:
+            item = self._funcao(chamada)
+        elif self._fila and isinstance(self._fila[0], Exception):
+            item = self._fila.popleft()
+        else:
+            return None
+        return item if isinstance(item, Exception) else None
 
     def _falhar_se_erro(self, item: Any, chamada: ChamadaFalsa, entrada: int) -> None:
         if isinstance(item, Exception):

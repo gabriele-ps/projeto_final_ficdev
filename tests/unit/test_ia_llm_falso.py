@@ -193,3 +193,21 @@ def test_embeddings_vazio_e_registrador():
     falso = ClienteFalso(registrador=registrador)
     resp = falso.embeddings([])
     assert resp.vetores == [] and registrador.registros == [resp.registro]
+
+
+def test_embeddings_aceitam_excecao_no_roteiro_sem_consumir_texto():
+    registrador = RegistradorMemoria()
+    falso = ClienteFalso([TimeoutError(), "texto"], registrador=registrador)
+    with pytest.raises(ErroLLM) as exc:
+        falso.embeddings(["x"])
+    assert exc.value.tipo == "TimeoutError" and not registrador.registros[0].sucesso
+    # a exceção foi consumida; o texto do roteiro continua para o completar
+    assert falso.embeddings(["x"]).vetores
+    assert falso.completar(MSGS).texto == "texto"
+
+
+def test_embeddings_com_roteiro_por_funcao_pode_falhar():
+    falso = ClienteFalso(lambda c: RuntimeError() if c.operacao == "embeddings" else "ok")
+    with pytest.raises(ErroLLM):
+        falso.embeddings(["x"])
+    assert falso.completar(MSGS).texto == "ok"

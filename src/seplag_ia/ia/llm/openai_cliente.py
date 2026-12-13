@@ -40,6 +40,27 @@ from seplag_ia.ia.llm.tipos import (
 BACKOFF_BASE_S = 0.5
 BACKOFF_MAX_S = 8.0
 
+Tokens = tuple[int, int] | None  # (entrada, saída); None = desconhecido
+
+
+def _primeira_mensagem(resposta: Any) -> Any:
+    """Primeira mensagem da resposta; sem ``choices`` é saída inválida (não ``IndexError``)."""
+    escolhas = getattr(resposta, "choices", None)
+    if not escolhas:
+        raise SaidaInvalida(resposta)
+    return escolhas[0].message
+
+
+def _fechar(fluxo_sdk: Any) -> None:
+    """Fecha o stream do SDK (se houver), ignorando falhas de fechamento."""
+    fechar = getattr(fluxo_sdk, "close", None)
+    if callable(fechar):
+        try:
+            fechar()
+        except Exception as erro:
+            LOGGER.warning("falha_fechar_stream", extra={"dados": {"erro_tipo": type(erro).__name__}})
+
+
 _ERROS_DE_SAIDA = (openai.LengthFinishReasonError, openai.ContentFilterFinishReasonError)
 _TRANSITORIOS = (openai.APIConnectionError, openai.RateLimitError, openai.InternalServerError)
 
@@ -116,10 +137,15 @@ class ClienteOpenAI:
         modelo = modelo or self._cfg.modelo
         parametros = self._parametros_chat(mensagens, modelo, temperatura, max_tokens_saida)
 
-        resposta, registro = self._chamar(
-            "completar", modelo, prompt_versao, lambda: self._sdk.chat.completions.create(**parametros)
-        )
-        return RespostaTexto(texto=resposta.choices[0].message.content or "", registro=registro)
+        def chamada() -> Any:
+            resposta = self._sdk.chat.completions.create(**parametros)
+            mensagem = _primeira_mensagem(resposta)
+            if getattr(mensagem, "refusal", None) or not getattr(mensagem, "content", None):
+                raise SaidaInvalida(resposta)
+            return resposta
+
+        resposta, registro = self._chamar("completar", modelo, prompt_versao, chamada)
+        return RespostaTexto(texto=resposta.choices[0].message.content, registro=registro)
 
     def completar_estruturado[T: BaseModel](
         self,
@@ -137,9 +163,9 @@ class ClienteOpenAI:
 
         def chamada() -> Any:
             resposta = self._sdk.chat.completions.parse(response_format=formato, **parametros)
-            mensagem = resposta.choices[0].message
+            mensagem = _primeira_mensagem(resposta)
             if getattr(mensagem, "refusal", None) or not isinstance(mensagem.parsed, formato):
-                raise SaidaInvalida
+                raise SaidaInvalida(resposta)
             return resposta
 
         resposta, registro = self._chamar("completar_estruturado", modelo, prompt_versao, chamada)
@@ -163,9 +189,10 @@ class ClienteOpenAI:
         def produtor(fluxo: FluxoTexto) -> Iterator[str]:
             inicio = self._relogio()
             primeiro_token: int | None = None
-            tokens = (0, 0)
+            tokens: Tokens = None  # desconhecido até o chunk final de usage
             tentativas = 1
             erro_tipo: str | None = None
+            fluxo_sdk: Any = None
             try:
                 fluxo_sdk, tentativas = self._com_retentativas(
                     lambda: self._sdk.chat.completions.create(**parametros)
@@ -188,6 +215,7 @@ class ClienteOpenAI:
             except Exception as erro:
                 erro_tipo = _nome_do_erro(erro)
             finally:
+                _fechar(fluxo_sdk)  # libera a conexão mesmo se o consumidor parar no meio
                 fluxo.registro = self._finalizar(
                     "transmitir", modelo, prompt_versao, inicio, tokens, tentativas, erro_tipo, primeiro_token
                 )
@@ -199,7 +227,9 @@ class ClienteOpenAI:
     def embeddings(self, textos: Sequence[str], *, modelo: str | None = None) -> RespostaEmbeddings:
         modelo = modelo or self._cfg.modelo_embedding
         if not textos:
-            registro = RegistroExecucao(operacao="embeddings", modelo=modelo, latencia_ms=0)
+            registro = RegistroExecucao(
+                operacao="embeddings", modelo=modelo, tokens_entrada=0, tokens_saida=0, custo_usd=0.0
+            )
             self._registrar(registro)
             return RespostaEmbeddings(vetores=[], registro=registro)
 
@@ -207,7 +237,7 @@ class ClienteOpenAI:
         lotes = [list(textos[i : i + lote]) for i in range(0, len(textos), lote)]
         vetores: list[list[float]] = []
         inicio = self._relogio()
-        tokens_entrada = 0
+        tokens_entrada: int | None = 0
         tentativas_total = 0
         erro_tipo: str | None = None
         try:
@@ -218,7 +248,8 @@ class ClienteOpenAI:
                 tentativas_total += tentativas
                 dados = sorted(resposta.data, key=lambda item: item.index)
                 vetores.extend([list(item.embedding) for item in dados])
-                tokens_entrada += self._tokens(getattr(resposta, "usage", None))[0]
+                uso = self._tokens(getattr(resposta, "usage", None))
+                tokens_entrada = None if uso is None or tokens_entrada is None else tokens_entrada + uso[0]
         except _FalhaTentativas as falha:
             erro_tipo = falha.tipo
             tentativas_total += falha.tentativas
@@ -229,7 +260,7 @@ class ClienteOpenAI:
             modelo,
             None,
             inicio,
-            (tokens_entrada, 0),
+            None if erro_tipo is not None or tokens_entrada is None else (tokens_entrada, 0),
             max(tentativas_total, 1),
             erro_tipo,
             None,
@@ -255,12 +286,19 @@ class ClienteOpenAI:
         return parametros
 
     @staticmethod
-    def _tokens(uso: Any) -> tuple[int, int]:
+    def _tokens(uso: Any) -> Tokens:
+        """``(entrada, saída)`` do ``usage``, ou ``None`` se a resposta não o trouxe (desconhecido)."""
         if uso is None:
-            return 0, 0
-        entrada = getattr(uso, "prompt_tokens", None) or getattr(uso, "input_tokens", None) or 0
-        saida = getattr(uso, "completion_tokens", None) or getattr(uso, "output_tokens", None) or 0
-        return int(entrada), int(saida)
+            return None
+        entrada = getattr(uso, "prompt_tokens", None)
+        if entrada is None:
+            entrada = getattr(uso, "input_tokens", None)
+        saida = getattr(uso, "completion_tokens", None)
+        if saida is None:
+            saida = getattr(uso, "output_tokens", None)
+        if entrada is None and saida is None:
+            return None
+        return int(entrada or 0), int(saida or 0)
 
     def _com_retentativas[R](self, chamada: Callable[[], R]) -> tuple[R, int]:
         """Executa ``chamada`` com backoff em falhas transitórias.
@@ -282,7 +320,8 @@ class ClienteOpenAI:
                     )
                     self._dormir(min(BACKOFF_BASE_S * 2 ** (tentativa - 1), BACKOFF_MAX_S))
                     continue
-                raise _FalhaTentativas(_nome_do_erro(erro), tentativa) from None
+                uso = self._tokens(getattr(getattr(erro, "resposta", None), "usage", None))
+                raise _FalhaTentativas(_nome_do_erro(erro), tentativa, uso) from None
 
     def _chamar(
         self, operacao: Operacao, modelo: str, prompt_versao: str | None, chamada: Callable[[], Any]
@@ -291,11 +330,12 @@ class ClienteOpenAI:
         tentativas = 1
         erro_tipo: str | None = None
         resposta: Any = None
+        tokens: Tokens = None
         try:
             resposta, tentativas = self._com_retentativas(chamada)
+            tokens = self._tokens(getattr(resposta, "usage", None))
         except _FalhaTentativas as falha:
-            erro_tipo, tentativas = falha.tipo, falha.tentativas
-        tokens = self._tokens(getattr(resposta, "usage", None)) if resposta is not None else (0, 0)
+            erro_tipo, tentativas, tokens = falha.tipo, falha.tentativas, falha.tokens
         registro = self._finalizar(
             operacao, modelo, prompt_versao, inicio, tokens, tentativas, erro_tipo, None
         )
@@ -309,20 +349,24 @@ class ClienteOpenAI:
         modelo: str,
         prompt_versao: str | None,
         inicio: float,
-        tokens: tuple[int, int],
+        tokens: Tokens,
         tentativas: int,
         erro_tipo: str | None,
         primeiro_token_ms: int | None,
     ) -> RegistroExecucao:
         nome, versao = separar_prompt_versao(prompt_versao)
+        preco = self._precos.modelos.get(modelo)
+        custo = self._precos.custo_usd(modelo, *tokens) if tokens is not None else None
         registro = RegistroExecucao(
             operacao=operacao,
             modelo=modelo,
             prompt_nome=nome,
             prompt_versao=versao,
-            tokens_entrada=tokens[0],
-            tokens_saida=tokens[1],
-            custo_usd=self._precos.custo_usd(modelo, *tokens),
+            tokens_entrada=None if tokens is None else tokens[0],
+            tokens_saida=None if tokens is None else tokens[1],
+            custo_usd=custo,
+            tabela_precos_versao=self._precos.versao if custo is not None else None,
+            custo_conferido=bool(preco and custo is not None and preco.conferido),
             latencia_ms=_ms(inicio, self._relogio()),
             primeiro_token_ms=primeiro_token_ms,
             tentativas=tentativas,
@@ -343,11 +387,19 @@ class ClienteOpenAI:
 class _FalhaTentativas(Exception):
     """Erro interno: falha definitiva após as tentativas (carrega só o tipo)."""
 
-    def __init__(self, tipo: str, tentativas: int) -> None:
+    def __init__(self, tipo: str, tentativas: int, tokens: Tokens = None) -> None:
         super().__init__(tipo)
         self.tipo = tipo
         self.tentativas = tentativas
+        self.tokens = tokens
 
 
 class SaidaInvalida(Exception):
-    """Recusa do modelo ou saída fora do esquema; vira ``ErroLLM(tipo="SaidaInvalida")``."""
+    """Recusa, resposta vazia/sem ``choices`` ou saída fora do esquema; vira ``ErroLLM("SaidaInvalida")``.
+
+    Guarda a ``resposta`` só para aproveitar o ``usage`` (os tokens foram gastos); o conteúdo não é logado.
+    """
+
+    def __init__(self, resposta: Any = None) -> None:
+        super().__init__("SaidaInvalida")
+        self.resposta = resposta

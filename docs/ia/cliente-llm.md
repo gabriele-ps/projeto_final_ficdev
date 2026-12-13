@@ -9,7 +9,7 @@ Issue #16 · RF12 · RNF-QUA-04. Todo acesso da IA ao LLM passa por este módulo
 | `tipos.py` | Protocolo `ClienteLLM` (`completar`, `completar_estruturado`, `transmitir`, `embeddings`), `Mensagem`, respostas, `FluxoTexto`, `ErroLLM` |
 | `openai_cliente.py` | `ClienteOpenAI`: timeout (30 s), até 2 retentativas com backoff exponencial (0,5 s, 1 s), latência, tempo até o primeiro token, `usage` e custo |
 | `falso.py` | `ClienteFalso`: determinístico, sem rede, para testes unitários |
-| `registro.py` | `RegistroExecucao` (só metadados) e registradores (`RegistradorMemoria`, `RegistradorLog`) |
+| `registro.py` | `RegistroExecucao` (só metadados; `chamada_id` identifica a chamada, `execucao_id` é o da execução do agente/Workflow e entra em `como_execucao(execucao_id)`) e registradores (`RegistradorMemoria`, `RegistradorLog`) |
 | `precos.py` | `TabelaPrecos` e `TABELA_PADRAO` (**provisória**) |
 | `config.py` | `ConfiguracaoLLM` e `carregar_configuracao_llm()` (variáveis de ambiente) |
 
@@ -19,15 +19,18 @@ Issue #16 · RF12 · RNF-QUA-04. Todo acesso da IA ao LLM passa por este módulo
 from seplag_ia.ia.llm import ClienteOpenAI, Mensagem, carregar_configuracao_llm
 from seplag_ia.ia.prompts import carregar_prompt
 
-prompt = carregar_prompt("persona_assistente")            # versão mais recente
-cliente = ClienteOpenAI(carregar_configuracao_llm())      # injete como ClienteLLM
+prompt = carregar_prompt("persona_assistente")  # versão mais recente
+cliente = ClienteOpenAI(carregar_configuracao_llm())  # injete como ClienteLLM
 resp = cliente.completar(
-    [Mensagem(papel="system", conteudo=prompt.renderizar()),
-     Mensagem(papel="user", conteudo=pergunta_mascarada)],
-    prompt_versao=prompt.prompt_versao,                   # "persona_assistente@0.1.0"
+    [
+        Mensagem(papel="system", conteudo=prompt.renderizar()),
+        Mensagem(papel="user", conteudo=pergunta_mascarada),
+    ],
+    prompt_versao=prompt.prompt_versao,  # "persona_assistente@0.1.0"
 )
 resp.texto
-resp.registro.como_execucao()   # campos do Execucao do DicionarioResposta
+resp.registro.como_execucao(execucao_id)  # campos do Execucao do DicionarioResposta
+# várias chamadas na mesma execução: consolidar_execucao(execucao_id, [reg1, reg2])  (soma; None se algum for desconhecido)
 ```
 
 Streaming: `fluxo = cliente.transmitir(...)`; itere `fluxo`; ao final `fluxo.registro` tem tokens, custo e `primeiro_token_ms`.
@@ -37,13 +40,19 @@ Testes: `ClienteFalso(["resposta 1", MeuModelo(...), ErroQualquer()])` (fila) ou
 ## Regras
 
 - **Sem conteúdo no registro.** `RegistroExecucao` não tem campo para texto de prompt/resposta. O log JSON (`mensagem="chamada_llm"`) traz só metadados. `prompt_nome` e `prompt_versao` (semver) vão separados no log porque `nome@1.2.3` seria mascarado como e-mail por `core.privacidade.mascarar`.
-- **Erros.** Falha definitiva vira `ErroLLM(tipo=<nome da classe>)`, sem a mensagem original do SDK (pode conter trecho do prompt). Saída fora do esquema ou recusa: `tipo="SaidaInvalida"`. Retentativa só para conexão/timeout, 429 e 5xx; em streaming só antes do primeiro pedaço.
+- **Erros.** Falha definitiva vira `ErroLLM(tipo=<nome da classe>)`, sem a mensagem original do SDK (pode conter trecho do prompt). Saída fora do esquema, recusa, conteúdo vazio ou resposta sem `choices`: `tipo="SaidaInvalida"` (com `sucesso=False` e, se houver `usage`, os tokens gastos). Retentativa só para conexão/timeout, 429 e 5xx; em streaming só antes do primeiro pedaço.
 - **O chamador mascara PII antes** de montar as mensagens (CLAUDE.md, regra 3). O cliente não faz essa limpeza.
 - **Variáveis de ambiente:** `OPENAI_API_KEY` (só no cliente real), `LLM_MODELO` (padrão `gpt-5.6-luna`), `LLM_MODELO_EMBEDDING` (padrão `text-embedding-3-small`), `LLM_TIMEOUT_S` (30), `LLM_TENTATIVAS_EXTRAS` (2). A chave é `SecretStr` e nunca aparece em `repr`.
 - **Custo.** `custo_usd` = tokens × preço por 1 M (tabela versionada em `precos.py`, `Decimal`, 8 casas). Modelo fora da tabela: `custo_usd=None` (nunca inventado). **Os preços atuais são provisórios e não foram conferidos**; confira na tabela oficial da OpenAI, marque `conferido=True` e atualize `VERSAO_TABELA` antes de usar números no relatório técnico. `gpt-5.6-terra` e a transcrição (cobrada por minuto) ainda não têm preço na tabela.
+- **Tokens/custo desconhecidos.** Sem `usage` (resposta sem o campo, stream interrompido ou sem o chunk final, chamada que falhou antes de responder), `tokens_*` e `custo_usd` são `None`, nunca 0. Somas (`consolidar_execucao`, painel de custo) devem tratar `None` como "desconhecido", não como gratuito.
+- **Qualidade do custo.** Todo registro com custo traz `tabela_precos_versao` e `custo_conferido` (hoje sempre `False`: a tabela é provisória). O custo provisório é calculado mesmo assim, para a medição do RNF-QUA-04 não zerar; relatórios devem sinalizar quando `custo_conferido=False`. Os dois campos também vão no log JSON.
+- **Streaming.** O stream do SDK é fechado ao terminar, errar ou quando o consumidor para de iterar.
+- **SDK.** `openai>=1.92`: primeira versão com `client.chat.completions.parse` fora do `beta` (changelog do `openai-python`, 1.92.0, "move stream and parse out of beta").
+- **Agno não passa por aqui.** O `Agent` do Agno (#54) chama o modelo por conta própria, sem o `ClienteLLM`. Suas chamadas serão registradas por um adaptador "métricas do Agno → `RegistroExecucao`", a decidir no spike #17. O `ClienteLLM` cobre RAG (embeddings), extração, classificação, minutas e resumos.
 - **Metas (RNF-QUA-04, RNF-UX-07):** US$ 0,005 por pergunta de chat; primeiro token ≤ 3 s. `primeiro_token_ms` e `custo_usd` do registro permitem medir.
 
 ## Pendências
 
-- Persistência em `audit.chamada_llm`: depende das tabelas de auditoria (PR #86). Ver `# TODO(#57)` em `registro.py`; ao existir a tabela, basta um novo `RegistradorExecucao`.
+- Persistência em `audit.chamada_llm`: issue #100 (`RegistradorPostgres`), depende das tabelas de auditoria (PR #86). Ver `# TODO(#100)` junto do `RegistradorLog` em `registro.py`; basta um novo `RegistradorExecucao`.
+- `prazo_total_s` (orçamento de tempo somando as retentativas): adiado para a #54.
 - Operações assíncronas e transcrição/TTS não estão cobertas (issue própria quando o chat precisar).

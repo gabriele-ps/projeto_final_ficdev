@@ -1,6 +1,6 @@
 # Prompts versionados (`seplag_ia.ia.prompts`)
 
-Cada prompt é um arquivo `src/seplag_ia/ia/prompts/<nome>@<MAJOR.MINOR.PATCH>.md`. Uma mudança de texto cria **outro arquivo** com a versão nova (SemVer) e uma linha no `changelog`; versões antigas ficam para comparação e auditoria. Antes do PR, rode a avaliação (`tests/eval`) com a versão nova.
+Cada prompt é um arquivo `src/seplag_ia/ia/prompts/<nome>@<MAJOR.MINOR.PATCH>.md`. Uma mudança de texto cria **outro arquivo** com a versão nova (SemVer) e uma linha no `changelog`; versões antigas ficam para comparação e auditoria. Antes do PR, rode a avaliação (`tests/eval`) com a versão nova. Texto ainda não avaliado (como a `0.1.0` da persona) pode ser editado sem subir a versão; depois da primeira avaliação, mudou o texto, sobe a versão.
 
 ```markdown
 ---
@@ -8,7 +8,7 @@ nome: persona_assistente
 versao: 0.1.0
 descricao: Persona base do assistente virtual.
 modelo_sugerido: gpt-5.6-luna
-variaveis: [pergunta, trechos]      # ou lista em bloco ("- item"); [] se não houver
+variaveis: [pergunta, trechos]
 changelog:
   - "0.1.0: versão inicial."
 ---
@@ -19,7 +19,7 @@ Corpo do prompt com {{pergunta}} e {{trechos}}.
 
 Campos obrigatórios: `nome` (`snake_case`, igual ao do arquivo), `versao` (SemVer, igual ao do arquivo), `descricao`, `modelo_sugerido`. Opcionais: `variaveis` (padrão vazio), `changelog`. Qualquer outra chave é recusada.
 
-O cabeçalho é um **subconjunto mínimo de YAML**, lido por parser próprio: `chave: valor`, `chave: [a, b]`, ou `chave:` seguida de linhas `  - item`; comentários `#` de linha inteira; aspas simples ou duplas opcionais. `pyyaml` está só no grupo `dev` (ADR-005); promovê-lo à produção exigiria um ADR.
+O cabeçalho é um **subconjunto mínimo de YAML**, lido por parser próprio: `chave: valor`, `chave: [a, b]` (ou `[]`), ou `chave:` seguida de linhas `  - item`; comentários `#` só em linha inteira; aspas simples ou duplas opcionais. O parser **recusa com `ErroPrompt`** o que não entende: comentário na mesma linha do valor, aspa sem par e vírgula dentro de aspas em lista inline (use a lista em bloco). Arquivo que não é UTF-8, maior que 256 KB ou que é diretório também vira `ErroPrompt`. `pyyaml` está só no grupo `dev`; promovê-lo à produção depende do ADR #101 (pendente). Se for aprovado, o parser próprio é trocado sem mudar o formato dos arquivos.
 
 ## Placeholders e renderização
 
@@ -30,9 +30,9 @@ O cabeçalho é um **subconjunto mínimo de YAML**, lido por parser próprio: `c
 ## Uso e auditoria
 
 ```python
-prompt = carregar_prompt("persona_assistente")            # mais recente
-prompt = carregar_prompt("persona_assistente", "0.1.0")   # versão fixa
-prompt.prompt_versao                                      # "persona_assistente@0.1.0" -> audit.chamada_llm
+prompt = carregar_prompt("persona_assistente")  # mais recente
+prompt = carregar_prompt("persona_assistente", "0.1.0")  # versão fixa
+prompt.prompt_versao  # "persona_assistente@0.1.0" -> audit.chamada_llm
 ```
 
 Prompts não contêm segredo nem dado pessoal real. Prompts atuais:

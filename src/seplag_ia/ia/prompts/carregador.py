@@ -8,7 +8,9 @@ Formato e convenções: ``docs/ia/prompts.md``. Resumo:
 * corpo com placeholders ``{{variavel}}``.
 
 O cabeçalho usa um **subconjunto mínimo de YAML** (``chave: valor``, listas ``[a, b]`` ou
-``- item``), analisado aqui mesmo: ``pyyaml`` está só no grupo ``dev`` e promovê-lo exigiria um ADR.
+``- item``), analisado aqui mesmo: ``pyyaml`` está só no grupo ``dev``; a promoção depende do ADR #101.
+O parser **recusa** (``ErroPrompt``) o que não entende: comentário na mesma linha, aspa sem par e
+vírgula dentro de aspas em lista inline.
 
 Renderização segura: a substituição é de passada única e literal. O conteúdo das variáveis nunca é
 reinterpretado (um valor com ``{{outra}}`` ou ``{x}`` sai como texto). Variável faltando ou sobrando
@@ -41,16 +43,33 @@ class ErroPrompt(Exception):
 # ---------------------------------------------------------------------------- cabeçalho
 
 
-def _valor_escalar(bruto: str) -> str:
+TAMANHO_MAXIMO_BYTES = 256 * 1024  # prompts são texto curto; mais que isso é erro (ou arquivo errado)
+BOM = chr(0xFEFF)
+ASPAS = "\"'"
+
+
+def _valor_escalar(bruto: str, contexto: str = "cabeçalho") -> str:
+    """Valor simples: entre aspas (sem a mesma aspa dentro) ou sem aspas e sem `` #`` de comentário.
+
+    Raises:
+        ErroPrompt: aspa sem par, texto depois da aspa de fechamento ou comentário inline.
+    """
     valor = bruto.strip()
-    if len(valor) >= 2 and valor[0] == valor[-1] and valor[0] in "\"'":
+    if valor and valor[0] in ASPAS:
+        if len(valor) < 2 or valor[-1] != valor[0] or valor[0] in valor[1:-1]:
+            raise ErroPrompt(f"{contexto}: aspas sem par ou texto fora das aspas")
         return valor[1:-1]
+    if valor and valor[-1] in ASPAS:
+        raise ErroPrompt(f"{contexto}: aspas sem par")
+    if valor.startswith("#") or " #" in valor:
+        raise ErroPrompt(f"{contexto}: comentário na mesma linha não é suportado (use linha própria)")
     return valor
 
 
-def _lista_inline(bruto: str) -> list[str]:
+def _lista_inline(bruto: str, contexto: str) -> list[str]:
+    """Lista ``[a, b]``; vírgula dentro de aspas não é suportada (vira erro de aspas sem par)."""
     miolo = bruto.strip()[1:-1].strip()
-    return [_valor_escalar(p) for p in miolo.split(",")] if miolo else []
+    return [_valor_escalar(p, contexto) for p in miolo.split(",")] if miolo else []
 
 
 def analisar_cabecalho(texto: str) -> dict[str, str | list[str]]:
@@ -72,7 +91,7 @@ def analisar_cabecalho(texto: str) -> dict[str, str | list[str]]:
                 raise ErroPrompt(f"cabeçalho, linha {numero}: item de lista sem chave")
             lista = resultado[chave_lista]
             assert isinstance(lista, list)
-            lista.append(_valor_escalar(linha.lstrip()[1:]))
+            lista.append(_valor_escalar(linha.lstrip()[1:], f"cabeçalho, linha {numero}"))
             continue
         if linha[0].isspace() or ":" not in linha:
             raise ErroPrompt(f"cabeçalho, linha {numero}: formato não suportado")
@@ -90,9 +109,9 @@ def analisar_cabecalho(texto: str) -> dict[str, str | list[str]]:
         elif valor.startswith("["):
             if not valor.endswith("]"):
                 raise ErroPrompt(f"cabeçalho, linha {numero}: lista inline sem ']'")
-            resultado[chave] = _lista_inline(valor)
+            resultado[chave] = _lista_inline(valor, f"cabeçalho, linha {numero}")
         else:
-            resultado[chave] = _valor_escalar(valor)
+            resultado[chave] = _valor_escalar(valor, f"cabeçalho, linha {numero}")
     return resultado
 
 
@@ -171,7 +190,7 @@ class PromptCarregado(BaseModel):
 
 
 def _separar(texto: str, origem: str) -> tuple[str, str]:
-    texto = texto.replace("\r\n", "\n").lstrip("﻿")
+    texto = texto.replace("\r\n", "\n").replace("\r", "\n").removeprefix(BOM)
     linhas = texto.split("\n")
     if not linhas or linhas[0].strip() != "---":
         raise ErroPrompt(f"{origem}: cabeçalho '---' ausente")
@@ -189,7 +208,15 @@ def carregar_arquivo(caminho: Path) -> PromptCarregado:
             placeholders do corpo diferentes de ``variaveis``.
     """
     origem = caminho.name
-    texto_cab, corpo = _separar(caminho.read_text(encoding="utf-8"), origem)
+    try:
+        if caminho.stat().st_size > TAMANHO_MAXIMO_BYTES:
+            raise ErroPrompt(f"{origem}: arquivo maior que {TAMANHO_MAXIMO_BYTES // 1024} KB")
+        texto = caminho.read_bytes().decode("utf-8")
+    except UnicodeDecodeError:
+        raise ErroPrompt(f"{origem}: o arquivo não está em UTF-8") from None
+    except OSError:
+        raise ErroPrompt(f"{origem}: não foi possível ler o arquivo") from None
+    texto_cab, corpo = _separar(texto, origem)
     try:
         cabecalho = CabecalhoPrompt.model_validate(analisar_cabecalho(texto_cab))
     except ValidationError as erro:
@@ -220,7 +247,7 @@ def listar_versoes(nome: str, diretorio: Path | None = None) -> list[str]:
     versoes = [
         arquivo.stem.partition("@")[2]
         for arquivo in pasta.glob(f"{nome}@*.md")
-        if _SEMVER.fullmatch(arquivo.stem.partition("@")[2])
+        if arquivo.is_file() and _SEMVER.fullmatch(arquivo.stem.partition("@")[2])
     ]
     return sorted(versoes, key=_tupla_semver)
 

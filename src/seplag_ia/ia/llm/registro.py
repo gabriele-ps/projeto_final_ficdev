@@ -11,6 +11,7 @@ from __future__ import annotations
 import logging
 import re
 import uuid
+from collections.abc import Sequence
 from typing import Any, Literal, Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -47,14 +48,20 @@ class RegistroExecucao(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    execucao_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    chamada_id: str = Field(default_factory=lambda: str(uuid.uuid4()), description="id desta chamada ao LLM")
     operacao: Operacao
     modelo: str
     prompt_nome: str | None = None
     prompt_versao: str | None = Field(default=None, description="só o semver; nome em prompt_nome")
-    tokens_entrada: int = Field(default=0, ge=0)
-    tokens_saida: int = Field(default=0, ge=0)
-    custo_usd: float | None = Field(default=None, ge=0)
+    tokens_entrada: int | None = Field(default=None, ge=0, description="None = desconhecido (sem usage)")
+    tokens_saida: int | None = Field(default=None, ge=0, description="None = desconhecido (sem usage)")
+    custo_usd: float | None = Field(
+        default=None, ge=0, description="None = desconhecido, nunca 0 por falta de dado"
+    )
+    tabela_precos_versao: str | None = Field(default=None, description="versão da tabela usada no custo")
+    custo_conferido: bool = Field(
+        default=False, description="True só se o preço foi conferido na tabela oficial"
+    )
     latencia_ms: int = Field(default=0, ge=0)
     primeiro_token_ms: int | None = Field(default=None, ge=0)
     tentativas: int = Field(default=1, ge=1)
@@ -77,27 +84,60 @@ class RegistroExecucao(BaseModel):
             return None
         return f"{self.prompt_nome}@{self.prompt_versao}"
 
-    def como_execucao(self) -> dict[str, Any]:
+    def como_execucao(self, execucao_id: str) -> dict[str, Any]:
         """Campos do ``Execucao`` do DicionarioResposta (``dominio.contratos``).
+
+        Args:
+            execucao_id: id da execução do agente/Workflow (``audit.execucao_agente``); o
+                ``chamada_id`` identifica só esta chamada ao LLM.
 
         Raises:
             ValueError: a chamada não usou prompt versionado (o contrato exige ``prompt_versao``).
         """
-        if self.prompt_nome is None:
-            raise ValueError("chamada sem prompt versionado não preenche Execucao")
-        return {
-            "execucao_id": self.execucao_id,
-            "modelo": self.modelo,
-            "prompt_versao": self.prompt_versao_completa,
-            "tokens_entrada": self.tokens_entrada,
-            "tokens_saida": self.tokens_saida,
-            "custo_usd": self.custo_usd,
-            "latencia_ms": self.latencia_ms,
-        }
+        return consolidar_execucao(execucao_id, [self])
 
     def metadados_log(self) -> dict[str, Any]:
         """Dicionário só com metadados, seguro para log JSON (sem ``nome@semver`` colado)."""
         return self.model_dump(exclude_none=True)
+
+
+def consolidar_execucao(
+    execucao_id: str, registros: Sequence[RegistroExecucao], *, prompt_versao: str | None = None
+) -> dict[str, Any]:
+    """Soma várias chamadas de uma mesma execução nos campos do ``Execucao`` do DicionarioResposta.
+
+    Tokens, custo e latência somam; se algum registro tiver valor desconhecido (``None``), o total
+    também é ``None`` (nunca um número parcial). ``modelo`` junta os modelos distintos com ``+``.
+
+    Args:
+        execucao_id: id da execução do agente/Workflow.
+        registros: chamadas ao LLM da execução (pelo menos uma).
+        prompt_versao: ``nome@semver`` a informar; padrão: o único prompt dos registros.
+
+    Raises:
+        ValueError: lista vazia, ou prompt ausente/ambíguo sem ``prompt_versao``.
+    """
+    if not registros:
+        raise ValueError("consolidar_execucao exige ao menos um registro")
+    if prompt_versao is None:
+        prompts = {r.prompt_versao_completa for r in registros}
+        if len(prompts) != 1 or None in prompts:
+            raise ValueError("informe prompt_versao: registros sem prompt ou com prompts diferentes")
+        prompt_versao = prompts.pop()
+
+    def somar(valores: list[Any]) -> Any:
+        return None if any(v is None for v in valores) else sum(valores)
+
+    custo = somar([r.custo_usd for r in registros])
+    return {
+        "execucao_id": execucao_id,
+        "modelo": "+".join(sorted({r.modelo for r in registros})),
+        "prompt_versao": prompt_versao,
+        "tokens_entrada": somar([r.tokens_entrada for r in registros]),
+        "tokens_saida": somar([r.tokens_saida for r in registros]),
+        "custo_usd": None if custo is None else round(custo, 8),
+        "latencia_ms": sum(r.latencia_ms for r in registros),
+    }
 
 
 @runtime_checkable
@@ -121,9 +161,10 @@ class RegistradorMemoria:
     @property
     def custo_total_usd(self) -> float:
         """Soma dos custos conhecidos (ignora ``None``)."""
-        return round(sum(r.custo_usd or 0.0 for r in self.registros), 6)
+        return round(sum(r.custo_usd or 0.0 for r in self.registros), 8)
 
 
+# TODO(#100): persistir em audit.chamada_llm (RegistradorPostgres) quando as tabelas de auditoria existirem.
 class RegistradorLog:
     """Emite um log JSON por chamada (``mensagem="chamada_llm"``), só com metadados.
 
@@ -137,6 +178,3 @@ class RegistradorLog:
     def registrar(self, registro: RegistroExecucao) -> None:
         nivel = logging.INFO if registro.sucesso else logging.WARNING
         self._logger.log(nivel, "chamada_llm", extra={"dados": registro.metadados_log()})
-
-
-# TODO(#57): persistir em audit.chamada_llm quando as tabelas de auditoria existirem (PR #86 do Squad Dados).
