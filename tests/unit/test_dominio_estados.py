@@ -18,7 +18,7 @@ from seplag_ia.dominio.estados import (
     transicao_relatorio,
     transicao_solicitacao,
 )
-from seplag_ia.dominio.permissoes import Permissao
+from seplag_ia.dominio.permissoes import PAPEIS_DE_ATOR, Papel, Permissao
 
 CONTRATO = Path(__file__).resolve().parents[2] / "contracts" / "openapi.yaml"
 S = SituacaoSolicitacao
@@ -67,6 +67,7 @@ def schemas() -> dict:
         ("SituacaoSolicitacao", SituacaoSolicitacao),
         ("SituacaoRelatorio", SituacaoRelatorio),
         ("Permissao", Permissao),
+        ("Papel", Papel),
     ],
 )
 def test_enum_igual_ao_contrato(schemas: dict, nome: str, enum: type) -> None:
@@ -133,3 +134,17 @@ def test_tabelas_sao_imutaveis() -> None:
         t.para = S.RESPONDIDA  # type: ignore[misc]
     assert isinstance(TRANSICOES_SOLICITACAO, tuple)
     assert isinstance(t.autorizados, frozenset)
+
+
+def test_papeis_de_ator_iguais_ao_check_do_historico() -> None:
+    """CHECK de ``app.historico_situacao.ator_papel`` no PR #86: sistema + os 7 papéis do contrato."""
+    assert {
+        "sistema",
+        "solicitante",
+        "atendente",
+        "revisor",
+        "gestor",
+        "curador_acervo",
+        "auditor",
+        "admin",
+    } == PAPEIS_DE_ATOR

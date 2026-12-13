@@ -8,12 +8,12 @@ A implementação **em memória** serve aos testes unitários e à demonstraçã
 Postgres fará: verificação otimista por ``versao`` (``UPDATE ... WHERE versao = :esperada``) e
 cadeia de auditoria sem bifurcação (no Postgres, *advisory lock* ao anexar em ``audit.evento``).
 
-A implementação Postgres entra quando as tabelas pedidas no handoff #81 (Squad Dados) existirem
+A implementação Postgres usa as tabelas criadas no PR #86 (Squad Dados)
 (``app.solicitacao.versao``, ``app.historico_situacao``, ``app.transicao_permitida`` e
 ``audit.evento``).
 """
 
-# TODO(#81): implementação Postgres após as tabelas do handoff da #29 (Squad Dados)
+# TODO(#29): repositórios Postgres (tabelas do #86)
 
 from __future__ import annotations
 

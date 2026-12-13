@@ -4,7 +4,7 @@ Este módulo é **só dado imutável**: os enums com os valores exatos do contra
 (``SituacaoSolicitacao`` e ``SituacaoRelatorio`` em ``contracts/openapi.yaml``) e as tabelas
 de transições, cada uma com quem pode dispará-la e se é automática. Quem aplica a regra é
 :mod:`seplag_ia.dominio.maquina_estados`. O banco repete a validação por *trigger*
-(``app.transicao_permitida``, handoff #81); as duas listas precisam continuar iguais.
+(``app.transicao_permitida``, PR #86); as duas listas precisam continuar iguais.
 
 Regra 5 do CLAUDE.md: o LLM/agente **nunca** muda estado sozinho. O ator ``sistema`` é o
 código de domínio (Workflow, job diário), e ele não pode aprovar nem reprovar.
