@@ -16,7 +16,7 @@ Evidências completas: [`docs/evidencias/F0/06-ci-e-qualidade.md`](../evidencias
 | Estrutura `src/seplag_ia` com os subpacotes da arquitetura | `tests/unit/test_estrutura_pacotes.py` | Passou | 2026-12-12 |
 | pre-commit com ruff e verificador de segredos | `pre-commit run --all-files` (3 hooks) | Passou | 2026-12-12 |
 | DoD: `pytest -q`, `ruff check` limpos, sem segredos | Ver evidências | Passou (32 testes) | 2026-12-12 |
-| Cobertura mínima de 80% em `dominio/`, `core/`, `ia/` | Cobertura configurada sem `fail_under`; piso fica para a issue #22 | Adiado (#22) | 2026-12-12 |
+| Cobertura mínima de 80% em `dominio/`, `core/`, `ia/` | `fail_under = 80` + passo `coverage report` no CI; 99.62% ([evidência](../evidencias/F1/22-cobertura.md)) | Passou | 2026-12-12 |
 
 ## Issue #9: esqueleto da API (Fase F0)
 

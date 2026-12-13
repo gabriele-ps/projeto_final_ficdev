@@ -56,6 +56,7 @@ def test_ci_executa_verificacoes_na_ordem_esperada():
         "ruff format --check",
         "validar_contratos.py",
         "pytest",
+        "coverage report",
     ]
     pos = texto.index("steps:")
     posicoes = []
@@ -72,3 +73,26 @@ def test_ci_executa_verificacoes_na_ordem_esperada():
 def test_readme_tem_badge_do_ci():
     readme = (RAIZ / "README.md").read_text(encoding="utf-8")
     assert "actions/workflows/ci.yml/badge.svg" in readme
+
+
+def test_ci_tem_passo_do_piso_de_cobertura_de_80():
+    m = re.search(r"^\s+run: coverage report --fail-under=(\d+) --skip-empty\s*$", _texto(), re.M)
+    assert m, "passo do piso de cobertura (coverage report --fail-under) ausente"
+    assert m.group(1) == "80"
+    assert "continue-on-error" not in _texto()
+
+
+def test_pyproject_impoe_piso_de_80_so_nos_pacotes_do_claude_md():
+    texto = (RAIZ / "pyproject.toml").read_text(encoding="utf-8")
+    assert re.search(r"^fail_under = 80\s*$", texto, re.M)
+    assert 'source = ["seplag_ia.dominio", "seplag_ia.core", "seplag_ia.ia"]' in texto
+    assert "TODO(#22)" not in texto
+    assert "disable_warnings" not in texto
+    assert 'omit = ["*/ia/prompts/*"]' in texto
+    secao = texto.split("[tool.coverage.report]", 1)[1].split("\n[", 1)[0]
+    assert re.search(r"^fail_under = 80\s*$", secao, re.M)
+
+
+def test_pyproject_exige_streamlit_168_no_extra_web():
+    texto = (RAIZ / "pyproject.toml").read_text(encoding="utf-8")
+    assert re.search(r'^web = \["streamlit>=1\.68", "altair>=5"\]\s*$', texto, re.M)
