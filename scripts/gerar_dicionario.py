@@ -52,6 +52,9 @@ caminho de cada dado até o painel.
 
 Chaves: **PK** identifica a linha, **FK** aponta para outra tabela e **UK** não se repete (sozinha ou junto \
 com outras colunas). "Pode faltar" indica as colunas que aceitam nulo.
+
+Ficam de fora a tabela de controle das migrações (`public.schema_migracoes`) e a unicidade criada só por \
+índice. Numa chave de várias colunas, cada coluna mostra a tabela de destino da chave inteira.
 """
 
 # Nas consultas, o NOT EXISTS em pg_depend deixa de fora os objetos que pertencem a extensões.
@@ -68,8 +71,9 @@ ORDER BY c.relname COLLATE "C"
 SQL_COLUNAS = """
 SELECT a.attname, format_type(a.atttypid, a.atttypmod), NOT a.attnotnull,
        ARRAY(
-           SELECT DISTINCT CASE k.contype
-               WHEN 'p' THEN 'PK' WHEN 'u' THEN 'UK' ELSE 'FK → ' || k.confrelid::regclass::text END
+           SELECT DISTINCT (CASE k.contype
+               WHEN 'p' THEN 'PK' WHEN 'u' THEN 'UK'
+               ELSE 'FK → ' || k.confrelid::regclass::text END) COLLATE "C"
            FROM pg_constraint k
            WHERE k.conrelid = a.attrelid AND a.attnum = ANY (k.conkey) AND k.contype IN ('p', 'u', 'f')
            ORDER BY 1
@@ -88,7 +92,7 @@ SELECT p.proname, pg_get_function_identity_arguments(p.oid), pg_get_function_res
 FROM pg_proc p
 WHERE p.pronamespace = %s::regnamespace
   AND NOT EXISTS (SELECT 1 FROM pg_depend x WHERE x.objid = p.oid AND x.deptype = 'e')
-ORDER BY p.proname COLLATE "C", 2
+ORDER BY p.proname COLLATE "C", pg_get_function_identity_arguments(p.oid) COLLATE "C"
 """
 
 SQL_TIPOS = """
@@ -195,6 +199,16 @@ def banco_migrado(url: str) -> Iterator[psycopg.Connection]:
             admin.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(nome)))
 
 
+def _servidor_local(url: str) -> bool:
+    """Se a conexão vai mesmo para esta máquina.
+
+    `hostaddr`, na URL ou em `PGHOSTADDR`, tem precedência sobre `host` na hora de conectar.
+    """
+    dados = conninfo_to_dict(migrate.normalizar_url(url))
+    destinos = {dados.get("host"), dados.get("hostaddr") or os.environ.get("PGHOSTADDR") or dados.get("host")}
+    return destinos <= HOSTS_LOCAIS
+
+
 def main(argumentos: list[str] | None = None) -> int:
     """Gera ou confere o dicionário; devolve o código de saída."""
     analisador = argparse.ArgumentParser(description="Gera docs/dados/dicionario.md a partir das migrações.")
@@ -206,7 +220,7 @@ def main(argumentos: list[str] | None = None) -> int:
     if not url or migrate.url_malformada(url):
         print("ERRO: defina DATABASE_URL com o endereço do banco local.", file=sys.stderr)
         return 2
-    if conninfo_to_dict(migrate.normalizar_url(url)).get("host") not in HOSTS_LOCAIS:
+    if not _servidor_local(url):
         print("ERRO: este script cria um banco temporário e só roda em servidor local.", file=sys.stderr)
         return 2
     try:

@@ -59,9 +59,11 @@ flowchart LR
 | Autorização de documentos | Tela de curadoria (#78) | Ainda não existe |
 | `app`, `audit` e `silver` → `gold` | `gold.carregar()` | Uma vez por dia. **Depende do Núcleo:** hoje nada chama |
 | Regras de qualidade | `qualidade.avaliar()` | Uma vez por dia. **Depende do Núcleo:** hoje nada chama |
-| Painel e relatório | API do Núcleo, com `gold.kpi_*`, `gold.tab_*`, `qualidade.vw_t5` e `gold.snapshot_indicadores()` | A cada consulta |
+| Uso do sistema → `app`, `audit` e anexos em `bronze` | API do Núcleo e agente do Squad IA | A cada ação. **Em construção:** a API ainda não grava no banco |
+| Painel | API, com `gold.kpi_*`, `gold.tab_*` e `qualidade.vw_t5` | A cada consulta. **Ainda não existe** |
+| Relatório | API, com `gold.snapshot_indicadores()` | Ao gerar a minuta. O snapshot usado fica guardado em `app.relatorio_versao`. **Ainda não existe** |
 
-Cada execução da carga e do pipeline do acervo fica em `silver.execucao_pipeline`; as de qualidade, em `qualidade.execucao`.
+Cada carga concluída da gold e cada execução do pipeline do acervo ficam em `silver.execucao_pipeline`; as de qualidade, em `qualidade.execucao`.
 
 ## Acervo: da pesquisa ao documento citável
 
@@ -76,7 +78,7 @@ flowchart LR
     P -- confere o trecho --> FT
     R & B & P -. falhas .-> Q["quarentena.registro"]
     V --> A{"Curador autoriza<br/>esta versão?"}
-    A -- sim --> OK["Pode embasar resposta"]
+    A -- sim --> OK["Pode ser usado na busca<br/>(revogado, só com aviso)"]
 ```
 
 Para conferir um fato citado, siga o caminho inverso: `silver.fato` → `silver.documento` → `silver.documento_versao` → `bronze.arquivo`, que guarda o original e o seu SHA-256.
@@ -113,6 +115,8 @@ Para conferir um fato citado, siga o caminho inverso: `silver.fato` → `silver.
 | T6 Fontes mais citadas | `gold.tab_t6` | `gold.fato_citacao`, `gold.fato_interacao_chat` | `gold.dim_documento` |
 | Indicadores do topo | `gold.indicadores` | `gold.fato_interacao_chat`, `gold.fato_revisao`, `gold.fato_solicitacao`, `gold.fato_transicao` | `gold.dim_documento`, `gold.dim_servico`, `gold.dim_situacao` |
 
+A data de referência e o indicador `chamadas_sem_custo` vêm do registro da última carga, em `silver.execucao_pipeline`.
+
 A **T5 não passa pela gold:** `qualidade.avaliar()` lê `app`, `audit`, `silver` e `quarentena`, aplica `qualidade.regra` com os limites de `qualidade.parametro` e grava em `qualidade.resultado`. A view `qualidade.vw_t5` mostra a última execução.
 
 Fórmulas e filtros: [`metricas.md`](metricas.md). Regras DQ: [`qualidade.md`](qualidade.md).
@@ -122,7 +126,7 @@ Fórmulas e filtros: [`metricas.md`](metricas.md). Regras DQ: [`qualidade.md`](q
 A G2 mostra 12 solicitações de licença. Para chegar até elas:
 
 1. Rode `gold.kpi_g2` com os mesmos filtros da tela.
-2. Liste os protocolos em `gold.fato_solicitacao` com `servico_codigo = 'SEP07'` e o mesmo período em `data_recebimento`.
+2. Liste os protocolos em `gold.fato_solicitacao` com `servico_codigo = 'SEP07'` o mesmo período em `data_recebimento` e a mesma situação, se houver esse filtro.
 3. Compare com `app.solicitacao` pelo protocolo. Diferença costuma ser solicitação criada depois da última carga: veja `gold.data_referencia()`.
 
 ## O que difere do plano em `docs/02` §12
@@ -130,7 +134,7 @@ A G2 mostra 12 solicitações de licença. Para chegar até elas:
 | Plano | Hoje | Motivo |
 |---|---|---|
 | Eventos copiados por trigger para `bronze` | A gold lê `app` e `audit` direto | Está tudo no mesmo banco; a cópia repetiria dado pessoal ([`gold.md`](gold.md)) |
-| `solicitacao_normalizada` e `interacao_chat` em `silver` | Não existem | Mesmo motivo |
+| `solicitacao_normalizada`, `dado_extraido` e `interacao_chat` em `silver` | Não existem | Mesmo motivo |
 | Views materializadas `vw_kpi_*` | Funções com filtros | Mediana e percentuais precisam ser calculados com o filtro aplicado ([`metricas.md`](metricas.md)) |
 | `rag.chunk` alimenta a citação | A citação vem de `app.citacao` | O schema `rag` ainda está vazio (#52) |
 | Regras DQ também sobre a gold | Só sobre a origem | A gold é conferida por testes que comparam com a origem |

@@ -6,7 +6,7 @@ Termos usados no projeto, no sentido em que aparecem no código, no banco e nas 
 
 | Termo | Significado | Onde está |
 |---|---|---|
-| Solicitante | Quem pede atendimento: cidadão, candidato, servidor como interessado, aposentado, pensionista ou representante | `app.usuario`, papel `solicitante` |
+| Solicitante | Quem pede atendimento: cidadão, candidato, servidor como interessado, aposentado, pensionista, estudante ou responsável legal | `app.usuario`, papel `solicitante` |
 | Equipe | Quem atende: atendente, revisor, gestor, curador do acervo, auditor e admin. Entra por convite | `app.usuario_papel` |
 | Serviço | Assunto de atendimento, de SEP01 a SEP10, mais GERAL | `config/dominio/servicos.json` |
 | Conversa | Sequência de mensagens no chat. Pode virar solicitação ou não | `app.conversa` |
@@ -38,7 +38,7 @@ Termos usados no projeto, no sentido em que aparecem no código, no banco e nas 
 | Acervo | Documentos públicos em que o assistente pode se basear | [`acervo.md`](acervo.md) |
 | Lote | Arquivo JSON com a pesquisa do Gemini sobre um serviço | `data/acervo/gemini/` |
 | Fato | Afirmação tirada de um documento, com o trecho que a sustenta | `silver.fato` |
-| Fato verificado | Fato cujo trecho foi encontrado no texto do documento baixado | `silver.fato` |
+| Fato verificado | Fato cujo trecho foi reconhecido no texto baixado: semelhança de 0,8 ou mais e números iguais. Não substitui a leitura do curador | `silver.fato` |
 | Curadoria | Leitura humana que decide se um documento pode ser usado | RF24 |
 | Autorizado | Documento liberado pelo curador. A liberação vale só para a versão que ele leu | `silver.documento` |
 | Vigência | Período em que a norma vale. Data em branco quer dizer "desconhecida", e não "vigente" | `silver.documento` |
@@ -66,7 +66,7 @@ Termos usados no projeto, no sentido em que aparecem no código, no banco e nas 
 | Termo | Significado | Onde está |
 |---|---|---|
 | Dado pessoal | Informação que identifica uma pessoa ou permite identificá-la, como CPF, e-mail e telefone. No projeto, só há dados fictícios | [`docs/01`](../01-requisitos-e-regras.md) §6.2 |
-| Mascarar | Trocar o dado pessoal por uma versão parcial antes de exibir, registrar em log ou enviar à IA | `core.privacidade.mascarar()` |
+| Mascarar | Trocar CPF, e-mail e telefone por um marcador antes de registrar em log ou enviar à IA | `core.privacidade.mascarar()` |
 | Cifrado | Guardado de forma que só quem tem a chave lê. As colunas terminam em `_cifrado` | `app.mensagem`, `app.solicitacao`, `app.usuario` |
 | Pseudônimo | Código no lugar do nome, como `Revisor 01`. Não é anonimato: quem tem acesso à origem consegue ligar à pessoa | `silver.revisor_pseudonimo` |
 | Anonimizar | Apagar os dados pessoais de uma conta, sem apagar as solicitações | [`modelo-operacional.md`](modelo-operacional.md) |

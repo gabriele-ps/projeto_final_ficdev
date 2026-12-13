@@ -12,6 +12,8 @@ Veja também o [glossário](glossario.md), com os termos do negócio, e a [linha
 
 Chaves: **PK** identifica a linha, **FK** aponta para outra tabela e **UK** não se repete (sozinha ou junto com outras colunas). "Pode faltar" indica as colunas que aceitam nulo.
 
+Ficam de fora a tabela de controle das migrações (`public.schema_migracoes`) e a unicidade criada só por índice. Numa chave de várias colunas, cada coluna mostra a tabela de destino da chave inteira.
+
 ## `app`
 
 Dados operacionais da aplicação

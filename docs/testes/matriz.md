@@ -122,7 +122,7 @@ Testes em `tests/integration/test_governanca.py` e `tests/unit/test_gerar_dicion
 | `dicionario.md` gerado do catálogo | `test_dicionario_do_repositorio_esta_atualizado`, `test_dicionario_traz_todas_as_tabelas_e_colunas`, `test_tudo_tem_descricao`, `test_dicionario_mostra_chaves_nulos_e_valores`, `test_comando_confere_e_acusa_arquivo_antigo` | Passou | 2026-12-13 |
 | Glossário | `test_documentos_so_citam_o_que_existe`, `test_links_dos_documentos_existem` | Passou | 2026-12-13 |
 | Linhagem em Mermaid, da fonte ao dashboard | `test_linhagem_do_painel_igual_ao_sql`, `test_linhagem_cita_todas_as_tabelas_de_dados` | Passou | 2026-12-13 |
-| O gerador só roda em servidor local e não mostra a senha | `test_recusa_servidor_que_nao_e_local` | Passou | 2026-12-13 |
+| O gerador só roda em servidor local e não mostra a senha | `test_recusa_servidor_que_nao_e_local`, `test_recusa_endereco_remoto_vindo_do_ambiente`, `test_erro_de_conexao_nao_mostra_a_senha` | Passou | 2026-12-13 |
 
 ## Issue #12: catálogo de serviços v1 (Fase F0)
 

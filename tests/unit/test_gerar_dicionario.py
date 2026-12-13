@@ -44,6 +44,8 @@ def test_valores_da_lista(script: ModuleType, restricao: str | None, valores: li
         None,
         "postgresql://usuario:senha@banco.exemplo.com/seplag",
         "postgresql://u:a@b@localhost/x",
+        "postgresql://u@localhost/x?hostaddr=203.0.113.9",
+        "postgresql://u@localhost/x?host=banco.exemplo.com",
     ],
 )
 def test_recusa_servidor_que_nao_e_local(
@@ -57,3 +59,25 @@ def test_recusa_servidor_que_nao_e_local(
     erro = capsys.readouterr().err
     assert erro.startswith("ERRO")
     assert "senha@" not in erro
+
+
+def test_recusa_endereco_remoto_vindo_do_ambiente(
+    script: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    url = "postgresql://u@localhost/x"
+    monkeypatch.delenv("PGHOSTADDR", raising=False)
+    assert script._servidor_local(url)
+    monkeypatch.setenv("PGHOSTADDR", "203.0.113.9")
+    assert not script._servidor_local(url)
+
+
+def test_erro_de_conexao_nao_mostra_a_senha(
+    script: ModuleType, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
+) -> None:
+    def falhar(url: str) -> None:
+        raise script.psycopg.OperationalError(f"falha ao conectar em {url}")
+
+    monkeypatch.setattr(script, "banco_migrado", falhar)
+    monkeypatch.setenv("DATABASE_URL", "postgresql://u:SenhaFicticia9@localhost/x")
+    assert script.main([]) == 2
+    assert "SenhaFicticia9" not in capsys.readouterr().err

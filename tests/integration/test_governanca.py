@@ -93,7 +93,7 @@ def test_documentos_so_citam_o_que_existe(conn: psycopg.Connection, documento: s
 
 
 def test_linhagem_cita_todas_as_tabelas_de_dados(conn: psycopg.Connection) -> None:
-    texto = _ler("linhagem.md")
+    texto = set(re.findall(r"\w+\.\w+", _ler("linhagem.md")))
     tabelas = [
         r[0]
         for r in conn.execute(
