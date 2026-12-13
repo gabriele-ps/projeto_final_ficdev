@@ -1,6 +1,6 @@
 # ADR-006 — Situação pública da solicitação para o solicitante
 
-**Status:** proposto (13/12/2026), aprovação no PR da #84 · **Proponente:** Squad Núcleo (arquiteta), issue #84 (lacuna L11) · **Decisora:** Gabriele
+**Status:** aceito (13/12/2026) · **Decisor:** Gabriele (seguiu a recomendação técnica) · **Proponente:** Squad Núcleo (arquiteta), issue #84 (lacuna L11)
 
 ## Contexto
 O contrato até a 1.2.0 usava `SituacaoSolicitacao` (os 11 estados internos do docs/01 §10) também nas rotas do solicitante: `SolicitacaoResumo.situacao`, a linha do tempo de `SolicitacaoDetalhe` e o `situacao_atual` dos 409. Com isso, o cidadão poderia receber `reprovada` ou `em_correcao`, que são decisões internas ainda não aprovadas. O RF06 e o RF19 proíbem comunicar decisão não aprovada. O Squad Experiência apontou o risco na #84 (L11): a web teria de lembrar de agrupar os estados, e um esquecimento vazaria a decisão.

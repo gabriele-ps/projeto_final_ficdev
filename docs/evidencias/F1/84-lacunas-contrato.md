@@ -44,11 +44,21 @@ Legenda: (a) entra no contrato agora · (b) fica fora da v1 · (c) já está ate
 | E | `senha_atual` obrigatória com `email` (422 genérico); e-mail de outra conta → mesmo 202 e aviso; 409 do `PATCH` = exclusão em andamento; a confirmação revoga as outras sessões e perdeu o 409 | `titular_corrigir`, `titular_confirmar_email`, CHANGELOG |
 | F | O cliente tolera `CodigoPendencia` desconhecido | `CodigoPendencia`, ADR-007 |
 | G | `atualizada_em` do solicitante = último evento público | `SolicitacaoResumo`, docs/01 §10.2 |
-| Baixas | Convite (72 h, reenvio invalida o anterior, SHA-256, sem token em log ou resposta, 409 explicado, risco residual); `ExecucaoAgente.erro` com pattern; preferências de acessibilidade fora das rotas da equipe e do log; reenvio cita a troca de e-mail; `400` em marcar todas como lidas; `admin_listar_execucoes`/`admin_obter_execucao`; unidade fixa por prazo e `prazos` xor `fonte_prazo` na edição; datas dos ADRs; testes de opcionalidade ampliados; retenção e inventário dos relatos e preferências comentados na #105 (para a #49) | contrato, ADRs, testes |
+| Baixas | Convite (72 h, reenvio invalida o anterior, SHA-256, sem token em log ou resposta, 409 explicado, risco residual); `ExecucaoAgente.erro` com pattern; preferências de acessibilidade fora das rotas da equipe e do log; reenvio cita a troca de e-mail; `400` em marcar todas como lidas; `admin_listar_execucoes`/`admin_obter_execucao`; unidade fixa por prazo e, na edição, `prazos` não se mistura com nenhum campo de prazo antigo (`fonte_prazo`, `prazo_interno_simulacao`, `prazo_complementacao_dias`, `sla_revisao_dias_uteis`); datas dos ADRs; testes de opcionalidade ampliados; retenção e inventário dos relatos e preferências comentados na #105 (para a #49) | contrato, ADRs, testes |
+
+### Segunda rodada (segurança e revisor, 13/12/2026)
+| Item | Correção | Onde |
+|---|---|---|
+| N1 (segurança) | `frequencia` = número de **pessoas distintas** (contagem por pseudônimo HMAC do usuário na silver); só entram perguntas feitas por 2 pessoas ou mais (#46/#105) | `PerguntaSemEvidencia` |
+| N2 (segurança) | `dependentRequired: {email: [senha_atual]}`; `senha_atual` nunca vai para log nem para auditoria | `PATCH /v1/meus-dados`, teste `test_troca_de_email_exige_senha_e_nao_revela_conta` |
+| R-N1 (revisor) | `prazos` não se mistura com `fonte_prazo`, `prazo_interno_simulacao`, `prazo_complementacao_dias` nem `sla_revisao_dias_uteis` (`not.anyOf`); SLA só em dias úteis | `ServicoAdminEdicao`, `admin_atualizar_servico`, teste dos prazos |
+| R-N2 (revisor) | `pagina` = código da tela dos wireframes (`^[SE][0-9]{2}$`): "Início" daria 422 com o pattern anterior | `RelatoAcessibilidadeEntrada` |
+| Sugestões | regra do aceite pendente cita a isenção do relato; `CampoPublico` diz que `pendencias` publica só `PendenciaPublica` | `info`, `CampoPublico` |
+| ADRs | ADR-006 e ADR-007 aceitos (decisora: Gabriele) | `docs/adr/` |
 
 ## ADRs
-- `docs/adr/ADR-006-situacao-publica.md`: situação pública da solicitação (L11).
-- `docs/adr/ADR-007-prazo-da-pendencia.md`: prazo da pendência calculado pelo domínio, com fonte por prazo (L17 e PR #83, ponto 3).
+- `docs/adr/ADR-006-situacao-publica.md` (aceito em 13/12/2026): situação pública da solicitação (L11).
+- `docs/adr/ADR-007-prazo-da-pendencia.md` (aceito em 13/12/2026): prazo da pendência calculado pelo domínio, com fonte por prazo (L17 e PR #83, ponto 3).
 
 ## Handoffs abertos
 - #105 Núcleo → Dados: `perguntas_exemplo`, perguntas sem evidência mascaradas, `prazos` com fonte e retenção em `config/dominio/`.
@@ -77,4 +87,4 @@ $ pytest -q --cov
 ## Pendências
 - Revisão da `nucleo-seguranca` sobre o link do convite (L03) e o relato público (L19) no PR.
 - Implementação, no domínio, do mapeamento da situação pública (#28) e do erro `versao-desatualizada` em `core/erros` (#31).
-- ADR-006 e ADR-007 aguardam aprovação da Gabriele.
+- Resolvido: ADR-006 e ADR-007 aceitos pela Gabriele em 13/12/2026.

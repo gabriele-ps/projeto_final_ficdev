@@ -26,3 +26,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · Versiona
   - **Convite:** validade de 72 h e risco residual documentado.
   - **Operações renomeadas:** as de auditoria das execuções passam a se chamar `admin_listar_execucoes` e `admin_obter_execucao`.
   - **Troca de e-mail:** agora exige `senha_atual`. É uma restrição na entrada de uma rota ainda não implementada (#39), aceita na 1.x pelo mesmo motivo do ADR-007: não há cliente afetado. Um e-mail já usado por outra conta recebe a mesma resposta 202, sem revelar a conta, e a confirmação encerra as outras sessões.
+- Contrato 1.3.0, segunda rodada da revisão (#84). As decisões de arquitetura ADR-006 (situação pública) e ADR-007 (prazo da pendência) foram aceitas.
+  - **Perguntas sem evidência:** a lista conta **pessoas distintas**, não repetições da mesma pessoa.
+  - **Troca de e-mail:** a senha atual é obrigatória e nunca vai para log nem para auditoria.
+  - **Edição de prazos:** não aceita misturar `prazos` com os campos antigos de prazo.
+  - **Relato de acessibilidade:** identifica a tela pelo código dos wireframes (ex.: `S08`).
