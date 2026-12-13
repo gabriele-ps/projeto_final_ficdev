@@ -829,6 +829,7 @@ def test_colunas_que_a_aplicacao_pode_alterar(conn: psycopg.Connection) -> None:
         "app.revisao": "justificativa",
         "app.solicitacao": "campos campos_cifrado conversa_id descricao_cifrado pendencias prazo prazo_sla"
         " responsavel_id situacao versao",
+        "audit.chamada_ferramenta": "entrada saida",  # só para apagar (tg_so_apaga_texto)
         "audit.execucao_agente": "concluido_em custo_usd erro passos status",
     }
 
