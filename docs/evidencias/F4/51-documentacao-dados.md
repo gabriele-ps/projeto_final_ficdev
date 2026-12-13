@@ -2,7 +2,7 @@
 
 Data: 2026-12-13 · Branch: `docs/dados/51-documentacao-final` (a partir de `feat/dados/50-desempenho`, `09de46d`) · Windows 11, Python 3.13.1, PostgreSQL 16 no Docker.
 
-Todos os dados são fictícios. O banco foi criado só para esta medição e apagado depois.
+Pessoas, conversas e solicitações são fictícias. Os documentos do acervo são públicos e reais. Cada medição usou um banco criado só para ela e apagado depois.
 
 ## Matriz critério → evidência
 
@@ -10,7 +10,7 @@ Todos os dados são fictícios. O banco foi criado só para esta medição e apa
 |---|---|---|
 | `docs/dados/acervo.md` com instruções de indexação | [Como indexar o acervo](../../dados/acervo.md#como-indexar-o-acervo) | Passos 1 a 6 documentados. O passo 7 (trechos e vetores) depende da #52 e **não foi documentado nem testado** |
 | Exemplos de KPIs | [`exemplos-kpis.md`](../../dados/exemplos-kpis.md) e a conferência abaixo | Feito |
-| Evidências de qualidade | Medição sem falhas plantadas e com falhas plantadas, abaixo | Feito para as 5 regras que têm dados; as outras 9 têm só os testes automáticos |
+| Evidências de qualidade | Lote fictício, com e sem falhas plantadas, e acervo real, abaixo | Feito para 13 das 14 regras, 5 delas numa simulação de autorização. A DQ10 tem só os testes automáticos |
 
 ## Como repetir
 
@@ -64,7 +64,7 @@ SLA, resolução sem escalonamento e custo não entraram nesta conferência. Ele
 | DQ03, DQ04, DQ05, DQ06, DQ07, DQ09, DQ10, DQ12 e DQ14 | | 0 | 0 | sem dados |
 
 - **A falha da DQ11 é esperada.** A solicitação `SEPLAG-2026-000391` tinha prazo em 11/12 e a medição foi em 13/12. Quem repetir depois verá mais falhas nesta regra, porque outros prazos terão vencido. Ela também aparece como vencida na T3.
-- **"Sem dados" não é 100%.** Oito dessas regras avaliam o acervo e a quarentena, que estão vazios (#14). A DQ10 avalia `audit.evento`, que o gerador não preenche.
+- **"Sem dados" não é 100%.** Oito dessas regras avaliam o acervo e a quarentena, que este lote não preenche; elas foram medidas com o [acervo real](#acervo-real). A DQ10 avalia `audit.evento`, que o gerador não preenche.
 
 ### Lote com quatro falhas plantadas
 
@@ -100,11 +100,61 @@ SELECT regra_codigo, amostra FROM qualidade.resultado
 
 As quatro falhas foram encontradas, cada uma na regra certa e com o registro certo na amostra. A DQ01 avalia 372, e não 373, porque a solicitação 000002 deixou de estar respondida.
 
+## Acervo real
+
+Os 11 lotes do Gemini (#130) foram ingeridos em 13/12/2026, em cerca de 4 minutos:
+
+```bash
+python scripts/validar_acervo.py    # acervo ok: 11 lote(s), 0 erro(s), 1 aviso(s)
+python scripts/ingerir_acervo.py    # saída 1: concluida_com_pendencias
+```
+
+O resultado depende dos sites no momento do acesso.
+
+| Documentos | Quantidade |
+|---|---|
+| Nos lotes | 154 |
+| Com texto extraído | 114 |
+| Destes, com menos de 300 caracteres (menu, formulário, capa ou "em construção") | 20 |
+| **Com conteúdo aproveitável** | **94** |
+| Sem texto (2 digitalizados, 4 páginas vazias) | 6 |
+| Não baixados | 34 |
+
+| Motivo de não baixar | Documentos | Sites |
+|---|---|---|
+| Conexão encerrada pelo site | 20 | `planalto.gov.br` (19), `app1.sefaz.mt.gov.br` (1) |
+| Certificado que não pôde ser conferido | 10 | `normativa.mt.gov.br` (6), `www.sema.mt.gov.br` (3), `ns1.jucemat.mt.gov.br` (1) |
+| Erro 502 do site | 4 | `diariooficial.al.mt.gov.br` |
+
+**Trechos citados pelo Gemini.** Dos 340 fatos, 275 puderam ser conferidos e 192 foram confirmados (69,81%). Os 65 restantes são de documentos sem texto. Dos 83 não confirmados, 66 vêm das 20 páginas quase vazias. Nos documentos com conteúdo, foram confirmados 190 de 207 (91,8%), e sobram 17 para o curador ler.
+
+**Regras de qualidade.** Nenhum documento está autorizado, porque isso cabe ao curador. Sem autorização, só três regras têm o que medir. Para ver as outras, os 114 documentos com texto foram autorizados numa transação desfeita em seguida. **É uma simulação, não uma curadoria.**
+
+| Regra | Avaliados | Falhas | Conformidade | Como foi medida |
+|---|---|---|---|---|
+| DQ04 Fatos repetidos | 192 | 0 | 100,00% | Real |
+| DQ06 Fato do acervo não verificado | 275 | 83 | 69,81% | Real |
+| DQ14 Item da quarentena sem tratamento | 123 | 0 | 100,00% | Real; os itens são do mesmo dia |
+| DQ03 Mesmo arquivo em documentos diferentes | 114 | 38 | 66,66% | Simulação |
+| DQ05 Documento vigente com vigência encerrada | 72 | 0 | 100,00% | Simulação |
+| DQ07 Datas do documento impossíveis | 114 | 0 | 100,00% | Simulação |
+| DQ09 Autorizado com versão diferente da ativa | 114 | 0 | 100,00% | Simulação |
+| DQ12 Documento com data de acesso antiga | 114 | 0 | 100,00% | Simulação |
+
+- **DQ03:** 10 arquivos se repetem em mais de um documento. Parte é a mesma lei em vários lotes, o que é aceitável; parte é a página quase vazia do portal, igual em todos.
+- **Nenhuma regra acusa página quase vazia.** Ela só aparece de forma indireta, na DQ06 e na DQ03.
+
+**Cobertura por serviço** (documentos com 300 caracteres ou mais / documentos que citam o serviço):
+
+| GERAL | SEP01 | SEP02 | SEP03 | SEP04 | SEP05 | SEP06 | SEP07 | SEP08 | SEP09 | SEP10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 24/52 | 12/14 | 19/22 | 15/20 | 13/25 | 10/16 | 9/17 | 13/20 | 10/16 | 9/21 | 7/18 |
+
+Todos os serviços passam do mínimo de 3 documentos. O indicador `cobertura_acervo` deu 100% (10/10) na simulação, mas conta também as páginas quase vazias. Ele segue em 0% até a curadoria.
+
 ## Testes
 
 ```
-$ python scripts/validar_acervo.py
-acervo ok: nenhum lote em data/acervo/gemini, nada a validar
 $ python -m pytest -q tests/integration/test_qualidade.py tests/integration/test_kpis.py tests/integration/test_acervo_carga.py
 136 passed in 348.39s
 ```
@@ -116,6 +166,8 @@ São 56 testes de qualidade, 30 de indicadores e 50 do acervo. Os do acervo roda
 | Pendência | Depende de |
 |---|---|
 | Documentar e testar a geração de trechos e vetores (passo 7) | #52, Squad IA |
-| Medir a qualidade e a cobertura com o acervo real | #14 (lotes do Gemini) e curadoria (#78) |
+| Autorizar documentos e medir a cobertura sem simulação | Curadoria (#14, #78) |
+| Tratar como falha a página quase vazia | Squad Dados, no pipeline (#42) |
+| Fontes do Planalto e dos sites com certificado recusado | Curadoria (#14): baixar à mão ou trocar a fonte |
 | Medir a busca do assistente (#50) | #52 |
 | Rodar no Neon | Núcleo |

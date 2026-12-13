@@ -32,7 +32,7 @@ Como ler:
 
 - **O tempo mediano de 30 dias parece melhor do que é.** As 30 solicitações ainda abertas não entram na conta, e as mais demoradas tendem a estar entre elas. Compare períodos já encerrados.
 - **Aprovação e SLA têm denominadores diferentes.** A aprovação ignora os pedidos de correção (373 + 48 = 421). O SLA conta as três decisões (373 + 48 + 61 = 482).
-- **A cobertura é zero porque não há acervo carregado** (#14). Não é erro de cálculo.
+- **A cobertura é zero porque o lote fictício não traz documentos.** Não é erro de cálculo. O resultado com o acervo real está nas [evidências da #51](../evidencias/F4/51-documentacao-dados.md#acervo-real).
 
 ## Gráficos
 

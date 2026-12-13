@@ -265,4 +265,4 @@ Evidências: [`docs/evidencias/F4/51-documentacao-dados.md`](../evidencias/F4/51
 | Instruções de indexação, da pesquisa à autorização | `docs/dados/acervo.md`; `test_consultas_da_documentacao_rodam_sobre_dados_carregados` | Passou | 2026-12-13 |
 | Instruções de indexação, trechos e vetores | Depende da #52 | Pendente | |
 | Exemplos de KPIs | `docs/dados/exemplos-kpis.md`, conferido com recálculo em pandas a partir dos arquivos do gerador | Passou | 2026-12-13 |
-| Evidências de qualidade | Medição do lote fictício com e sem falhas plantadas (4 de 4 encontradas) | Passou | 2026-12-13 |
+| Evidências de qualidade | Medição do lote fictício, com e sem falhas plantadas (4 de 4 encontradas), e do acervo real (154 documentos) | Passou | 2026-12-13 |

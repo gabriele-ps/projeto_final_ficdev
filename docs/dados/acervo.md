@@ -10,7 +10,7 @@ Indexar é deixar um documento pronto para o assistente pesquisar e citar. São 
 
 | Passo | Quem faz | Como | Situação em 13/12/2026 |
 |---|---|---|---|
-| 1. Pesquisar as fontes e salvar o lote | Pessoa, com o Gemini | Item 1 abaixo | Nenhum lote entregue ainda (#14) |
+| 1. Pesquisar as fontes e salvar o lote | Pessoa, com o Gemini | Item 1 abaixo | 11 lotes entregues (#130); a curadoria continua na #14 |
 | 2. Validar o lote | `validar_acervo.py` | Item 2 | Pronto |
 | 3. Preparar o banco | `migrate.py` | Item 3 | Pronto |
 | 4. Baixar, extrair o texto e conferir os trechos | `ingerir_acervo.py` | Item 4 | Pronto |
@@ -189,6 +189,7 @@ Quando o problema deixa de ocorrer em uma nova execução, o pipeline preenche `
 
 ## Limitações
 
+- **Página que só carrega com JavaScript:** o pipeline lê o HTML sem executar scripts. Na primeira ingestão real, 16 páginas de `portal.mt.gov.br` renderam só o texto "Pular para o conteúdo principal", e mesmo assim ficaram como `extraido`. Antes de autorizar, o curador deve abrir o texto guardado. Veja os números nas [evidências da #51](../evidencias/F4/51-documentacao-dados.md#acervo-real).
 - **PDF digitalizado (sem texto):** a versão fica com `status_extracao = 'aguarda_ocr'` e não tem páginas. Ela não entra na leitura do Squad IA nem na verificação dos fatos, até existir o OCR do Squad IA (#56). Para listar:
 
   ```sql
