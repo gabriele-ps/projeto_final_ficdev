@@ -14,7 +14,7 @@ Etapas, em ordem: validação, download, extração, carga, verificação dos tr
    python scripts/validar_acervo.py data/acervo/gemini/SEP03.json   # só um
    ```
 
-3. Suba o banco, aplique as migrações e defina `DATABASE_URL` (nunca copie a URL para logs ou issues):
+3. Suba o banco, defina `DATABASE_URL` e aplique as migrações. Nunca copie a URL para logs ou issues. O `ingerir_acervo.py` só lê a variável do ambiente, não do `.env`. No Neon, use a URL direta (sem `-pooler`), porque a trava contra execuções simultâneas é de sessão.
 
    ```bash
    docker compose -f infra/docker-compose.yml up -d db
@@ -30,11 +30,13 @@ Etapas, em ordem: validação, download, extração, carga, verificação dos tr
 
 Rodar de novo é seguro: lote com o mesmo SHA-256 não é gravado outra vez, e arquivo com o mesmo conteúdo reaproveita a linha de `bronze.arquivo`.
 
+**Cuidado com lote incompleto:** o arquivo `<LOTE>.json` vale como a lista completa daquele lote. O documento que sair dele continua no banco, mas perde a autorização; o fato que sair volta a "não verificado". Se o documento voltar ao lote, o curador precisa autorizar de novo. Depois de trocar um lote, confira `documentos_ausentes` e `fatos_ausentes` no `resumo`. Apagar o arquivo inteiro não muda nada no banco.
+
 | Saída | Significado |
 |---|---|
 | `0` | Execução concluída, sem pendências |
-| `1` | Concluída com pendências na quarentena, ou erro durante a execução |
-| `2` | Uso incorreto (argumentos) ou ambiente (ex.: `DATABASE_URL` ausente) |
+| `1` | Concluída com pendências na quarentena, erro durante a execução, ou outra execução em andamento |
+| `2` | Uso incorreto (argumentos) ou ambiente (`DATABASE_URL` ausente, arquivo inexistente, banco inacessível ou migração não aplicada) |
 
 O resultado fica em `silver.execucao_pipeline` (`status`: `concluida`, `concluida_com_pendencias` ou `erro`; contagens em `resumo`). O `id` da execução aparece como `id_execucao` nas demais tabelas.
 
@@ -55,7 +57,7 @@ JOIN silver.documento_versao v ON v.documento_id = d.id AND v.ativa AND v.status
 JOIN bronze.arquivo a ON a.id = v.arquivo_id
 JOIN silver.documento_pagina p ON p.versao_id = v.id
 WHERE d.autorizado
-  AND d.servicos && ARRAY['ferias']      -- filtro opcional por serviço (ajuste o código)
+  AND d.servicos && ARRAY['SEP07']      -- filtro opcional por serviço: SEP01 a SEP10 ou GERAL
 ORDER BY d.id, p.numero;
 ```
 
@@ -69,7 +71,7 @@ Pontos de atenção:
 
 ### Como detectar versão nova para reindexar?
 
-Muda o conteúdo do arquivo, muda a versão: a versão anterior fica com `ativa = false` e só uma é ativa por documento. Guarde no `rag.chunk` o `versao_id` (ou `arquivo_sha256`) usado no chunking e compare com a consulta abaixo. Diferença significa reindexar; o chunk da versão anterior fica inativo (docs/02 §13).
+Muda o conteúdo do arquivo, muda a versão (página HTML só ganha versão se o texto extraído mudar, porque portais trocam o código a cada acesso): a versão anterior fica com `ativa = false` e só uma é ativa por documento. Guarde no `rag.chunk` o `versao_id` (ou `arquivo_sha256`) usado no chunking e compare com a consulta abaixo. Diferença significa reindexar; o chunk da versão anterior fica inativo (docs/02 §13).
 
 ```sql
 SELECT d.id AS documento_id, v.id AS versao_id, v.versao, a.sha256 AS arquivo_sha256
@@ -91,6 +93,8 @@ Cada fato traz um `trecho_literal`. A função `silver.conferir_trecho(trecho, t
 - `similaridade`, de 0 a 1 (`pg_trgm`, melhor ponto do texto);
 - `numeros_conferem`, que diz se cada número do trecho aparece no texto com a palavra seguinte.
 
+Cada página é conferida sozinha e também junto com a vizinha, para achar trechos que atravessam a quebra de página.
+
 O fato fica `verificado = true` só se **semelhança >= 0,8 e `numeros_conferem`**. O banco recusa `verificado` com semelhança menor (`ck_fato_verificado`).
 
 **Por que a regra dos números?** Trocar um número quase não muda a semelhança. Exemplo fictício, no texto "O prazo para recurso e de 30 dias corridos, contados da ciencia.":
@@ -102,9 +106,11 @@ O fato fica `verificado = true` só se **semelhança >= 0,8 e `numeros_conferem`
 
 Só pela semelhança, "20 dias" passaria. Com a regra, o fato de valor trocado vai para a quarentena (etapa `verificacao`) e o curador decide. Prazos e valores são exatamente o que o chatbot repete ao cidadão.
 
+**Limite da regra:** o número é procurado na página inteira. Um trecho errado ainda passa se o mesmo número, seguido da mesma palavra, aparecer em outro ponto da página. `verificado` ajuda o curador, não substitui a leitura dele.
+
 ## Como autorizar um documento?
 
-O pipeline **nunca autoriza**: todo documento entra com `autorizado = false`, e documento com versão nova volta para `false`. Só o curador (RF24, #78) muda para `true`, pela tela de curadoria. A constraint `ck_documento_autorizacao` exige `autorizado_por` e `autorizado_em` junto:
+O pipeline **nunca autoriza**: todo documento entra com `autorizado = false`, e volta para `false` quando ganha versão nova, quando uma versão antiga volta a valer, quando um `aguarda_ocr` passa a ter texto ou quando sai do lote. Só o curador (RF24, #78) muda para `true`, pela tela de curadoria. A constraint `ck_documento_autorizacao` exige `autorizado_por` e `autorizado_em` junto:
 
 ```sql
 UPDATE silver.documento
@@ -126,7 +132,7 @@ Registre as duas ações na auditoria (`audit.evento`, ver [`modelo-operacional.
 
 ## O que fazer com a quarentena?
 
-`quarentena.registro` guarda o que o pipeline não aproveitou. A mesma falha repetida soma em `ocorrencias` (chave: etapa, referência e motivo) e `resolvido_em` fica nulo enquanto ela existir.
+`quarentena.registro` guarda o que o pipeline não aproveitou. A mesma falha soma no máximo uma vez por execução em `ocorrencias` (chave: etapa, referência e motivo), o problema que volta reabre o mesmo registro, e `resolvido_em` fica nulo enquanto ela existir.
 
 ```sql
 -- Pendências
@@ -146,11 +152,11 @@ ORDER BY etapa, motivo;
 | Etapa | `referencia` | O que fazer |
 |---|---|---|
 | `validacao` | nome do arquivo do lote | Rode `scripts/validar_acervo.py` no arquivo, corrija o JSON e ingira de novo. |
-| `download` | id do documento | Confira `url` e `url_arquivo` no navegador. Se mudou, corrija o JSON (versão nova do lote) e reingira. Se a fonte saiu do ar, o documento fica sem texto: avise o Núcleo. |
+| `download` | id do documento | Confira `url` e `url_arquivo` no navegador. Se mudou, corrija o JSON (versão nova do lote) e reingira. Se já havia versão ativa, ela continua em uso. Se a fonte saiu do ar antes do primeiro download, o documento fica sem texto: avise o Núcleo. |
 | `extracao` | id do documento | Abra o arquivo original (`bronze.arquivo`) e veja se tem texto. Imagem sem texto vira `aguarda_ocr` (ver Limitações). Arquivo corrompido: troque a fonte. |
 | `verificacao` | id do fato | Compare `trecho_literal` com o texto da página (`documento_pagina`). Se o trecho está errado, corrija no JSON; se o documento mudou, o curador decide. O fato continua `verificado = false`. |
 
-Os códigos de `motivo` são estáveis e ficam no código, não aqui. Consulte as docstrings de `src/seplag_ia/dados/pipelines/acervo/download.py` e `extracao.py`; o formato geral está em `ErroAcervo` (`modelos.py`). A coluna `detalhe` explica cada caso e nunca traz dado pessoal.
+Os códigos de `motivo` são estáveis e ficam no código, não aqui. Consulte as docstrings de `src/seplag_ia/dados/pipelines/acervo/download.py` e `extracao.py`. A carga acrescenta `lote_invalido`, `erro_gravacao`, `erro_inesperado`, `trecho_nao_encontrado` e `numero_divergente`. O formato geral está em `ErroAcervo` (`modelos.py`). A coluna `detalhe` explica cada caso e nunca traz dado pessoal.
 
 Quando o problema deixa de ocorrer em uma nova execução, o pipeline preenche `resolvido_em`. Não apague registros à mão.
 
@@ -165,6 +171,9 @@ Quando o problema deixa de ocorrer em uma nova execução, o pipeline preenche `
   WHERE v.status_extracao <> 'extraido';
   ```
 
-  Quando o OCR gravar as páginas, elas terão `metodo = 'ocr'`.
+  Quando o OCR gravar as páginas, use `metodo = 'ocr'` e mude `status_extracao` para `extraido`. Só então a próxima execução confere os fatos e resolve a pendência `sem_texto`.
+- **PDF digitalizado com carimbo em texto:** se o carimbo tiver 30 letras ou números, o arquivo passa como legível. O curador deve abrir o texto antes de autorizar.
+- **PDF com parte das páginas em imagem:** só entram as páginas com texto, e a numeração pula as outras.
+- **Numeração automática:** "Art. 1º" ou "I -" gerados por lista do Word, do ODT ou do HTML não estão no texto do arquivo e se perdem na extração.
 - **Autorização é manual:** nada do que o pipeline faz libera documento para a busca.
 - **Download depende da fonte:** o pipeline não contorna bloqueio, login ou captcha; esses casos vão para a quarentena.

@@ -4,7 +4,7 @@ Interfaces das etapas::
 
     download.baixar(url) -> ArquivoBaixado          # ErroAcervo com etapa "download"
     extracao.extrair(conteudo, mime) -> TextoExtraido  # ErroAcervo com etapa "extracao"
-    carga.executar(conn, pasta, ...) -> Resumo      # grava em bronze, silver e quarentena
+    carga.executar(conn, lotes, ...) -> Resumo      # grava em bronze, silver e quarentena
 """
 
 from __future__ import annotations
