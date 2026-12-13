@@ -6,6 +6,7 @@ intencionado (ou só mal escrito) poderia mandar.
 
 import asyncio
 import io
+import time
 import zipfile
 from uuid import uuid4
 
@@ -14,7 +15,14 @@ from apoio_auth import entrar_como, servico_teste
 from fastapi.testclient import TestClient
 
 from seplag_ia.api.main import PREFIXO_V1, criar_app
-from seplag_ia.api.multipart import FOLGA_MULTIPART, TETO_CORPO, extrair_arquivo, ler_corpo_limitado
+from seplag_ia.api.multipart import (
+    FOLGA_MULTIPART,
+    MAXIMO_CABECALHO_PARTE,
+    MAXIMO_PARTES,
+    TETO_CORPO,
+    extrair_arquivo,
+    ler_corpo_limitado,
+)
 from seplag_ia.core.config import carregar_configuracao
 from seplag_ia.core.erros import ArquivoGrandeDemais, DadosInvalidos, RequisicaoInvalida
 from seplag_ia.core.seguranca.cifragem import CifradorDeTeste
@@ -140,8 +148,6 @@ def test_parte_boa_depois_de_parte_sem_disposicao_tambem_e_400():
         b"--b\r\n",
         b'--b\r\nContent-Disposition: form-data; name="arquivo"\r\n\r\nsem fecho',
         b'--b\r\nContent-Disposition: form-data; name="arquivo"\r\n\r\nx\r\n--b',  # sem o "--" final
-        # espaço após o boundary (LWSP)
-        b'--b  \r\nContent-Disposition: form-data; name="arquivo"\r\n\r\nx\r\n--b--\r\n',
         b"\r\n\r\n\r\n",
     ],
 )
@@ -192,7 +198,7 @@ def test_parte_vazia_chega_vazia_e_a_validacao_decide():
         "a\u202egpj.pdf",  # inversão de texto (RLO)
         "ｆｕｌｌ.pdf",
         "😀.pdf",
-        "a" * 5000 + ".pdf",
+        "a" * 3500 + ".pdf",
         "." * 300,
         ".pdf",
         "...",
@@ -249,10 +255,10 @@ def test_filename_ausente_e_nome_vazio():
     assert extrair_arquivo(corpo(parte("arquivo", None, PDF)), CT) == ("", PDF)
 
 
-def test_cabecalho_da_parte_gigante_nao_quebra():
+def test_cabecalho_da_parte_gigante_e_400_sem_parsear():
     extra = b"X-Lixo: " + b"a" * 60_000 + b"\r\n"
-    nome, conteudo = extrair_arquivo(corpo(parte("arquivo", "a.pdf", PDF, extra)), CT)
-    assert (nome, conteudo) == ("a.pdf", PDF)
+    with pytest.raises(RequisicaoInvalida):
+        extrair_arquivo(corpo(parte("arquivo", "a.pdf", PDF, extra)), CT)
 
 
 # ------------------------------------------------------------------ leitura em fluxo e teto
@@ -361,3 +367,121 @@ def test_zip_bomb_dentro_do_envio_nao_e_descompactada(cli, monkeypatch):
     resp = cli.post(ANX, headers={"Content-Type": CT}, content=corpo(parte("arquivo", "bomba.docx", bomba)))
     assert resp.status_code == 201, resp.text
     assert resp.json()["tipo"].endswith("wordprocessingml.document")
+
+
+# ------------------------------------------------------------------ correções da revisão (#28)
+def _rapido(funcao, *args) -> float:
+    inicio = time.perf_counter()
+    with pytest.raises(RequisicaoInvalida):
+        funcao(*args)
+    return time.perf_counter() - inicio
+
+
+def test_cabecalho_da_parte_com_20_mil_parametros_e_400_rapido():
+    params = b"".join(b"; p%d=v" % i for i in range(20_000))
+    cru = b'--b\r\nContent-Disposition: form-data; name="arquivo"' + params + b"\r\n\r\n" + PDF
+    assert _rapido(extrair_arquivo, cru + b"\r\n--b--\r\n", CT) < 0.5
+
+
+def test_content_type_com_20_mil_parametros_e_400_rapido():
+    ct = CT + "".join(f"; p{i}=v" for i in range(20_000))
+    assert _rapido(extrair_arquivo, corpo(parte("arquivo", "a.pdf", PDF)), ct) < 0.5
+
+
+def test_corpo_com_mil_partes_e_400_rapido():
+    cru = corpo(*(parte(f"c{i}", None, b"x") for i in range(1000)))
+    assert _rapido(extrair_arquivo, cru, CT) < 0.5
+
+
+def test_limite_de_partes_e_de_cabecalhos():
+    no_limite = corpo(
+        *(parte(f"c{i}", None, b"x") for i in range(MAXIMO_PARTES - 1)), parte("arquivo", "a.pdf", PDF)
+    )
+    assert extrair_arquivo(no_limite, CT) == ("a.pdf", PDF)
+    with pytest.raises(RequisicaoInvalida):
+        extrair_arquivo(
+            corpo(
+                *(parte(f"c{i}", None, b"x") for i in range(MAXIMO_PARTES)), parte("arquivo", "a.pdf", PDF)
+            ),
+            CT,
+        )
+    base = len(b'Content-Disposition: form-data; name="arquivo"; filename="a.pdf"\r\n')
+    cabe = b"X-A: " + b"a" * (MAXIMO_CABECALHO_PARTE - base - 7) + b"\r\n"
+    assert extrair_arquivo(corpo(parte("arquivo", "a.pdf", PDF, cabe)), CT)[1] == PDF
+    with pytest.raises(RequisicaoInvalida):
+        extrair_arquivo(corpo(parte("arquivo", "a.pdf", PDF, cabe + b"X: 1\r\n")), CT)
+    medio = b"X-A: " + b"a" * 3500 + b"\r\n"
+    with pytest.raises(RequisicaoInvalida):  # 5 partes de ~3,5 KiB passam de 16 KiB no total
+        extrair_arquivo(
+            corpo(
+                *(parte(f"c{i}", None, b"x", medio) for i in range(4)), parte("arquivo", "a.pdf", PDF, medio)
+            ),
+            CT,
+        )
+
+
+def test_padding_depois_do_boundary_e_aceito():
+    cru = b'--b \t\r\nContent-Disposition: form-data; name="arquivo"; filename="a.pdf"\r\n\r\n' + PDF
+    assert extrair_arquivo(cru + b"\r\n--b-- \r\n", CT) == ("a.pdf", PDF)
+
+
+@pytest.mark.parametrize("linha", [b"--bXYZ", b"--b-x", b"--b_fim", b"--b\x00"])
+def test_linha_do_conteudo_que_comeca_com_o_boundary_nao_corta_o_arquivo(linha):
+    conteudo = b"inicio do arquivo\r\n" + linha + b" continua\r\nfim"
+    _, extraido = extrair_arquivo(corpo(parte("arquivo", "a.csv", conteudo)), CT)
+    assert extraido == conteudo
+
+
+def test_upload_via_api_com_linha_parecida_com_o_boundary(cli):
+    conteudo = "nome;cidade\r\n--limiteXYZ;Cuiabá\r\n".encode()
+    cru = (
+        b'--limite\r\nContent-Disposition: form-data; name="arquivo"; filename="a.csv"\r\n\r\n'
+        + conteudo
+        + b"\r\n--limite--\r\n"
+    )
+    resp = cli.post(
+        f"{PREFIXO_V1}/anexos", content=cru, headers={"Content-Type": "multipart/form-data; boundary=limite"}
+    )
+    assert resp.status_code == 201, resp.text
+    baixado = cli.get(f"{PREFIXO_V1}/anexos/{resp.json()['id']}/conteudo")
+    assert baixado.content == conteudo
+
+
+def test_csv_latin1_via_api_tem_mensagem_propria(cli):
+    resp = cli.post(
+        f"{PREFIXO_V1}/anexos",
+        files={"arquivo": ("planilha.csv", "nome;cidade\nJoão;Cuiabá\n".encode("latin-1"), "text/csv")},
+    )
+    assert resp.status_code == 422
+    assert resp.json()["type"].endswith("tipo-arquivo-nao-permitido")
+    assert resp.json()["detail"] == "Salve o CSV como UTF-8 e envie de novo."
+
+
+def test_upload_roda_parsing_e_validacao_no_threadpool(cli, monkeypatch):
+    """Fora do event loop: no threadpool não há loop rodando na thread."""
+    from seplag_ia.api import solicitacoes as rotas
+
+    em_loop = {}
+    original_extrair = rotas.extrair_arquivo
+    original_enviar = ServicoSolicitacoes.enviar_anexo
+
+    def _no_loop() -> bool:
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            return False
+        return True
+
+    def extrair(*args):
+        em_loop["extrair"] = _no_loop()
+        return original_extrair(*args)
+
+    def enviar(self, *args):
+        em_loop["enviar"] = _no_loop()
+        return original_enviar(self, *args)
+
+    monkeypatch.setattr(rotas, "extrair_arquivo", extrair)
+    monkeypatch.setattr(ServicoSolicitacoes, "enviar_anexo", enviar)
+    resp = cli.post(f"{PREFIXO_V1}/anexos", files={"arquivo": ("a.pdf", PDF, "application/pdf")})
+    assert resp.status_code == 201
+    assert em_loop == {"extrair": False, "enviar": False}

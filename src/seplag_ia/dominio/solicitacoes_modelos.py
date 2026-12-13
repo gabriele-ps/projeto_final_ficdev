@@ -24,6 +24,17 @@ OPERACAO_CRIAR: Final = "solicitacoes_criar"
 MAX_SEQUENCIA_ANO: Final = 999_999
 FORMATO_PROTOCOLO: Final = "SEPLAG-{ano:04d}-{numero:06d}"
 
+DESCRICAO_MINIMA_CARACTERES: Final = 20
+"""Mesmo critério do ``minLength`` de ``SolicitacaoEntrada.descricao`` (conta todos os caracteres)."""
+# TODO(#44): ler de config/dominio/regras.json (descricao_minima_caracteres) quando o PR #99 entrar.
+MSG_DESCRICAO_CURTA: Final = f"Descreva o pedido com pelo menos {DESCRICAO_MINIMA_CARACTERES} caracteres."
+
+MAX_CAMPOS: Final = 50
+MAX_CHAVE_CAMPO: Final = 64
+MAX_TEXTO_CAMPO: Final = 1000
+"""Limites de ``campos`` na borda (quantidade, tamanho da chave e do texto de cada valor)."""
+# TODO(#110): espelhar no contrato (maxProperties, propertyNames.maxLength, maxLength do valor).
+
 MSG_NAO_ENCONTRADA: Final = "Solicitação não encontrada."
 MSG_ANEXO_NAO_ENCONTRADO: Final = "Anexo não encontrado."
 MSG_CHAVE_REUSADA: Final = (

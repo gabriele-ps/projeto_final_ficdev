@@ -13,8 +13,8 @@ Aqui só há tradução HTTP ↔ domínio. As respostas seguem os schemas ``Soli
 ``SolicitacaoResumo``, ``EventoLinhaTempoPublico``, ``PendenciaPublica``, ``RespostaPublicada`` e
 ``Anexo``: nunca trazem o estado interno.
 
-Em ``preview``/``producao``, persistência em memória ou cifrador de teste deixam estas rotas em
-503 ``servico-indisponivel`` (mesmo padrão da autenticação, #26).
+Em ``preview``/``producao``, persistência em memória ou cifrador sem ``seguro_para_producao``
+deixam estas rotas em 503 ``servico-indisponivel`` (mesmo padrão da autenticação, #26).
 """
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Query, Request, Response, status
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, field_validator
 
 from seplag_ia.api.auth import AMBIENTES_PUBLICADOS, UsuarioAutenticado
@@ -38,6 +39,11 @@ from seplag_ia.dominio.estados import SituacaoSolicitacao
 from seplag_ia.dominio.permissoes import Permissao
 from seplag_ia.dominio.situacao_publica import EventoPublico, situacoes_publicas_do_filtro
 from seplag_ia.dominio.solicitacoes import (
+    DESCRICAO_MINIMA_CARACTERES,
+    MAX_CAMPOS,
+    MAX_CHAVE_CAMPO,
+    MAX_TEXTO_CAMPO,
+    MSG_DESCRICAO_CURTA,
     DetalhePublico,
     EntradaSolicitacao,
     PendenciaPublica,
@@ -59,9 +65,9 @@ CodigoServico = Literal[
 
 # --------------------------------------------------------------------------- serviço
 def _inseguro_em_ambiente_publicado(servico: ServicoSolicitacoes) -> bool:
-    return isinstance(servico.repositorio, PersistenciaSolicitacoesEmMemoria) or isinstance(
-        servico.cifrador, CifradorDeTeste
-    )
+    """Memória ou cifrador sem ``seguro_para_producao`` verdadeiro (ausente conta como falso)."""
+    cifrador_seguro = getattr(servico.cifrador, "seguro_para_producao", False) is True
+    return isinstance(servico.repositorio, PersistenciaSolicitacoesEmMemoria) or not cifrador_seguro
 
 
 def preparar_solicitacoes(
@@ -122,8 +128,21 @@ class SolicitacaoEntrada(BaseModel):
     @field_validator("descricao")
     @classmethod
     def _descricao(cls, valor: str) -> str:
-        if len(valor.strip()) < 20:
-            raise ErroValidacaoPublica("Descreva o pedido com pelo menos 20 caracteres.")
+        # Mesmo critério do minLength do contrato (sem strip); só espaços é regra à parte.
+        if len(valor) < DESCRICAO_MINIMA_CARACTERES or not valor.strip():
+            raise ErroValidacaoPublica(MSG_DESCRICAO_CURTA)
+        return valor
+
+    @field_validator("campos")
+    @classmethod
+    def _campos(cls, valor: dict[str, ValorCampo]) -> dict[str, ValorCampo]:
+        # TODO(#110): espelhar estes limites no contrato.
+        if len(valor) > MAX_CAMPOS:
+            raise ErroValidacaoPublica(f"Envie no máximo {MAX_CAMPOS} campos.")
+        if any(not 1 <= len(chave) <= MAX_CHAVE_CAMPO for chave in valor):
+            raise ErroValidacaoPublica(f"O nome de cada campo deve ter de 1 a {MAX_CHAVE_CAMPO} caracteres.")
+        if any(isinstance(v, str) and len(v) > MAX_TEXTO_CAMPO for v in valor.values()):
+            raise ErroValidacaoPublica(f"Cada campo aceita até {MAX_TEXTO_CAMPO} caracteres.")
         return valor
 
     @field_validator("anexo_ids")
@@ -352,8 +371,10 @@ async def anexos_enviar(usuario: Usuario, svc: Servico, request: Request) -> Ane
     """``multipart/form-data`` com o campo ``arquivo``. > 4 MB → 413; tipo fora da lista → 422."""
     # TODO(#38): limite de 10 uploads/h por usuário (RNF-SEG-06, tabela de rate limit no Postgres).
     corpo = await ler_corpo_limitado(request.stream(), request.headers.get("content-length"))
-    nome, conteudo = extrair_arquivo(corpo, request.headers.get("content-type"))
-    return AnexoSaida.de(svc.enviar_anexo(_usuario_id(usuario), nome, conteudo))
+    # Parsing e validação gastam CPU: rodam no threadpool para não travar o event loop.
+    nome, conteudo = await run_in_threadpool(extrair_arquivo, corpo, request.headers.get("content-type"))
+    anexo = await run_in_threadpool(svc.enviar_anexo, _usuario_id(usuario), nome, conteudo)
+    return AnexoSaida.de(anexo)
 
 
 @router_anexos.get(

@@ -194,7 +194,13 @@ def test_idempotency_key_obrigatoria_e_com_tamanho(cli, h, chave):
     ("corpo", "campo"),
     [
         ({**CORPO, "descricao": "curta demais"}, "descricao"),
-        ({**CORPO, "descricao": " " * 30 + "curta"}, "descricao"),
+        ({**CORPO, "descricao": " " * 30}, "descricao"),  # só espaços: regra à parte
+        ({**CORPO, "descricao": "a" * 19}, "descricao"),
+        ({**CORPO, "campos": {f"c{i}": i for i in range(51)}}, "campos"),
+        ({**CORPO, "campos": {"c" * 65: 1}}, "campos"),
+        ({**CORPO, "campos": {"": 1}}, "campos"),
+        ({**CORPO, "campos": {"a": "x" * 1001}}, "campos"),
+        ({**CORPO, "campos": {"a": ["lista"]}}, "campos.a"),
         ({**CORPO, "descricao": "x" * 5001}, "descricao"),
         ({**CORPO, "servico": "SEP99"}, "servico"),
         ({**CORPO, "servico": "SEP02"}, "servico"),  # não aceita solicitação formal
@@ -411,6 +417,8 @@ def test_preparar_recusa_memoria_e_cifrador_de_teste_em_ambiente_publicado(svc, 
         pass
 
     class CifradorFalso:
+        seguro_para_producao = True
+
         def cifrar(self, texto):
             return b"c"
 
@@ -423,6 +431,18 @@ def test_preparar_recusa_memoria_e_cifrador_de_teste_em_ambiente_publicado(svc, 
         RepositorioFalso(), svc.anexos, svc.catalogo, CifradorDeTeste()
     )
     assert preparar_solicitacoes(config, so_cifrador_de_teste) is None
+
+    class CifradorSemAtributo:  # quem não declara seguro_para_producao conta como inseguro
+        def cifrar(self, texto):
+            return b"c"
+
+        def decifrar(self, valor):
+            return ""
+
+    for cifrador in (CifradorSemAtributo(), type("Truthy", (CifradorFalso,), {"seguro_para_producao": 1})()):
+        sem = ServicoSolicitacoes(RepositorioFalso(), svc.anexos, svc.catalogo, cifrador)
+        assert preparar_solicitacoes(config, sem) is None
+    assert CifradorDeTeste.seguro_para_producao is False
     assert "solicitacoes_indisponiveis" in registros_log.texto_bruto()
 
 
@@ -599,3 +619,23 @@ def test_operacoes_da_issue_estao_publicadas():
         "anexos_baixar",
     }
     assert esperadas <= ids
+
+
+# ------------------------------------------------------------------ correções da revisão (#28)
+def test_descricao_minima_igual_ao_min_length_do_contrato():
+    from seplag_ia.dominio.solicitacoes import DESCRICAO_MINIMA_CARACTERES
+
+    esquema = CONTRATO["components"]["schemas"]["SolicitacaoEntrada"]["properties"]["descricao"]
+    assert esquema["minLength"] == DESCRICAO_MINIMA_CARACTERES
+
+
+@pytest.mark.parametrize("descricao", ["a" * 20, " " * 15 + "curta", "  " + "x" * 18])
+def test_descricao_conta_como_o_contrato_sem_strip(cli, h, descricao):
+    assert criar(cli, h, {**CORPO, "descricao": descricao}).status_code == 201
+
+
+def test_campos_no_limite_passam(cli, h):
+    campos = {f"{i:02d}" + "c" * 62: "x" * 1000 for i in range(50)}
+    resp = criar(cli, h, {**CORPO, "campos": campos})
+    assert resp.status_code == 201, resp.text
+    assert resp.json()["campos"] == campos

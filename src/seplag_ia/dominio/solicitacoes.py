@@ -53,12 +53,17 @@ from seplag_ia.dominio.situacao_publica import (
 )
 from seplag_ia.dominio.solicitacoes_modelos import (
     CODIGOS_INTERNOS,
+    DESCRICAO_MINIMA_CARACTERES,
     FORMATO_PROTOCOLO,
+    MAX_CAMPOS,
+    MAX_CHAVE_CAMPO,
     MAX_SEQUENCIA_ANO,
+    MAX_TEXTO_CAMPO,
     MSG_ANEXO_NAO_ENCONTRADO,
     MSG_ANEXO_VINCULADO,
     MSG_ANEXOS,
     MSG_CHAVE_REUSADA,
+    MSG_DESCRICAO_CURTA,
     MSG_NAO_ENCONTRADA,
     MSG_PROTOCOLO_ORIGEM,
     MSG_SERVICO,
@@ -93,12 +98,17 @@ from seplag_ia.dominio.solicitacoes_portas import (
 # Reexporta modelos e portas: quem importava de ``dominio.solicitacoes`` continua funcionando.
 __all__ = [
     "CODIGOS_INTERNOS",
+    "DESCRICAO_MINIMA_CARACTERES",
     "FORMATO_PROTOCOLO",
+    "MAX_CAMPOS",
+    "MAX_CHAVE_CAMPO",
     "MAX_SEQUENCIA_ANO",
+    "MAX_TEXTO_CAMPO",
     "MSG_ANEXOS",
     "MSG_ANEXO_NAO_ENCONTRADO",
     "MSG_ANEXO_VINCULADO",
     "MSG_CHAVE_REUSADA",
+    "MSG_DESCRICAO_CURTA",
     "MSG_NAO_ENCONTRADA",
     "MSG_PROTOCOLO_ORIGEM",
     "MSG_SERVICO",
@@ -283,7 +293,9 @@ class ServicoSolicitacoes:
 
     # ---------------------------------------------------------------- anexos
     def enviar_anexo(self, usuario_id: UUID, nome: str, conteudo: bytes) -> RegistroAnexo:
-        """Valida e guarda um anexo (``anexos_enviar``). Mesmo arquivo do mesmo dono → o existente.
+        """Valida e guarda um anexo (``anexos_enviar``).
+
+        Mesmo arquivo ainda solto do mesmo dono → o existente; já vinculado → anexo novo.
 
         Erros: ``ArquivoGrandeDemais`` (413); ``TipoArquivoNaoPermitido`` (422).
         """
