@@ -13,7 +13,9 @@ Regras (contrato, ``anexos_enviar`` e ``TipoArquivo``):
 Nada aqui executa ou descompacta o arquivo. No DOCX e no XLSX só a lista de nomes do ZIP é lida
 (o diretório central), sem extrair conteúdo, o que evita *zip bomb*; ZIP com mais de
 :data:`MAXIMO_ENTRADAS_ZIP` entradas é recusado antes de montar a lista, e documento com macro
-(``vbaProject*.bin``) também. Áudio MP4 só com *major brand* de áudio e extensão ``.m4a``.
+ou controle ActiveX (``vbaProject*.bin``, ``vbaData.xml``, pasta ``activeX/``) também; objeto OLE
+embutido (``oleObject*.bin``) é aceito (risco residual na evidência da #28). Áudio MP4 recusa as
+*major brands* exclusivas de vídeo/QuickTime e só aceita a extensão ``.m4a``.
 CSV fora de UTF-8 recebe uma mensagem própria (:data:`MSG_CSV_UTF8`).
 
 As funções são síncronas e gastam CPU: a API as chama no *threadpool*, fora do *event loop*.
@@ -40,7 +42,8 @@ LIMITE_BYTES: Final = 4 * 1024 * 1024
 TAMANHO_MAXIMO_NOME: Final = 120
 MAXIMO_ENTRADAS_ZIP: Final = 10_000
 MARCAS_AUDIO_MP4: Final = frozenset({b"M4A ", b"M4B ", b"mp42", b"isom", b"dash"})
-"""*Major brands* (``ftyp``) aceitas como áudio MP4; ``mp41``, ``qt  `` e afins (vídeo) ficam de fora."""
+"""*Major brands* (``ftyp``) aceitas: recusa marcas exclusivas de vídeo/QuickTime (``qt  ``, ``mp41``,
+``avc1``...); ``mp42`` e ``isom`` são genéricas (áudio ou vídeo) e aceitas, com a extensão ``.m4a``."""
 
 MSG_GRANDE_DEMAIS: Final = "O arquivo passa de 4 MB. Envie um arquivo menor."
 MSG_TIPO_NAO_PERMITIDO: Final = (
@@ -89,7 +92,8 @@ EXTENSOES: Final = MappingProxyType(
 
 # ------------------------------------------------------------------ detectores por conteúdo
 _EOCD: Final = b"PK\x05\x06"
-_MACRO: Final = re.compile(r"(?:^|/)vbaproject[^/]*\.bin$", re.IGNORECASE)
+_MACRO: Final = re.compile(r"(?:^|/)(?:vbaproject[^/]*\.bin|vbadata\.xml)$|(?:^|/)activex/", re.IGNORECASE)
+"""Macro VBA e controles ActiveX (só os nomes do ZIP; nada é descompactado)."""
 _CONTROLE: Final = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
 
@@ -106,7 +110,8 @@ def _zip_com(conteudo: bytes, marcador: str) -> bool:
     """ZIP do Office com ``marcador``; recusa excesso de entradas e macro.
 
     Raises:
-        TipoArquivoNaoPermitido: com :data:`MSG_MACRO` se houver ``vbaProject*.bin``.
+        TipoArquivoNaoPermitido: com :data:`MSG_MACRO` se houver ``vbaProject*.bin``,
+            ``vbaData.xml`` ou entrada em ``activeX/``.
     """
     if not conteudo.startswith(b"PK\x03\x04"):
         return False
@@ -176,6 +181,7 @@ _DETECTORES: Final[tuple[tuple[TipoArquivo, Callable[[bytes], bool]], ...]] = (
     (TipoArquivo.DOCX, lambda c: _zip_com(c, "word/document.xml")),
     (TipoArquivo.XLSX, lambda c: _zip_com(c, "xl/workbook.xml")),
     (TipoArquivo.WAV, lambda c: c[:4] == b"RIFF" and c[8:12] == b"WAVE"),
+    # Recusa marcas exclusivas de vídeo/QuickTime; mp42/isom são genéricas e aceitas.
     (TipoArquivo.MP4, lambda c: c[4:8] == b"ftyp" and c[8:12] in MARCAS_AUDIO_MP4),
     (TipoArquivo.WEBM, lambda c: c.startswith(b"\x1a\x45\xdf\xa3")),
     (TipoArquivo.OGG, lambda c: c.startswith(b"OggS")),

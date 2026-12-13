@@ -371,3 +371,34 @@ def test_json_fora_de_utf8_e_recusado():
     with pytest.raises(TipoArquivoNaoPermitido) as erro:
         validar_arquivo("a.json", '{"cidade": "Cuiabá"}'.encode("latin-1"))
     assert erro.value.detalhe == MSG_TIPO_NAO_PERMITIDO
+
+
+@pytest.mark.parametrize(
+    ("nome", "marcador", "entrada"),
+    [
+        ("a.docx", "word/document.xml", "word/activeX/activeX1.xml"),
+        ("a.docx", "word/document.xml", "word/activeX/activeX1.bin"),
+        ("a.xlsx", "xl/workbook.xml", "xl/activeX/_rels/activeX1.xml.rels"),
+        ("a.xlsx", "xl/workbook.xml", "ACTIVEX/x.xml"),
+        ("a.docx", "word/document.xml", "word/vbaData.xml"),
+        ("a.xlsx", "xl/workbook.xml", "xl/VBADATA.XML"),
+    ],
+)
+def test_activex_e_vbadata_sao_recusados_como_macro(nome, marcador, entrada):
+    with pytest.raises(TipoArquivoNaoPermitido) as erro:
+        validar_arquivo(nome, _zip_office("[Content_Types].xml", marcador, entrada))
+    assert erro.value.detalhe == MSG_MACRO
+
+
+@pytest.mark.parametrize(
+    "entrada",
+    [
+        "word/embeddings/oleObject1.bin",
+        "word/notactiveX.xml",
+        "word/media/activeX.png",
+        "word/vbaData.xml.bak",
+    ],
+)
+def test_ole_embutido_e_nomes_parecidos_continuam_aceitos(entrada):
+    conteudo = _zip_office("[Content_Types].xml", "word/document.xml", entrada)
+    assert validar_arquivo("a.docx", conteudo)[1] is TipoArquivo.DOCX
