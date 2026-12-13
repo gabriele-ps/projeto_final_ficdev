@@ -35,7 +35,7 @@
 Regras que valem para todas as telas:
 
 - Rodapé no fim do conteúdo de todas as páginas, inclusive antes do login (não fixo na tela; wireframes §1.2): **"Protótipo acadêmico — não é canal oficial da SEPLAG-MT."**
-- O token fica só em `st.session_state` (RNF-SEG-04). Nenhum token vai para a URL. A URL pode ter apenas o protocolo (`?protocolo=SEPLAG-2026-000123`), que não é segredo.
+- O token fica só em `st.session_state` (RNF-SEG-04). Nenhum token vai para a URL. A URL só leva identificadores sem dado pessoal (protocolo, conversa, relatório) e preferências; o token de convite é apagado na hora (L03).
 - Toda ação do usuário gera um `X-Correlation-ID` (UUID) em `web/cliente_api.py`. Mensagens de erro técnico mostram os 8 primeiros caracteres como "código para suporte".
 - **Ação principal em até 3 cliques** a partir da barra lateral (RNF-UX-04). A seção 3.3 confere isso.
 
@@ -51,7 +51,7 @@ Regras que valem para todas as telas:
 | D6 | **Áudio no chat com confirmação.** Gravar com `st.audio_input` dentro de um `st.popover` "Falar"; o texto transcrito aparece em `st.text_area` editável antes de enviar. | O contrato pede que o texto volte para o usuário confirmar/editar (`audio_transcrever`). O `st.chat_input` com áudio enviaria direto, sem conferência. |
 | D7 | **A equipe também usa o chat.** O §5 dá `chat:usar` e `solicitacao:propria` a todos os perfis. A seção "Atendimento" do menu aparece para todos. | Fidelidade à matriz de perfis. |
 | D8 | **Confirmação em diálogo (`st.dialog`) para ações sem volta ou que mudam situação:** excluir conversa, cancelar solicitação, aprovar, reprovar, pedir correção, pedir complementação, ver CPF completo, pedir exclusão de dados, desativar usuário. | Prevenção de erro (Nielsen 5). |
-| D9 | **Sem página "Serviços disponíveis" na barra lateral.** A arquitetura (docs/02 §3) coloca "Serviços disponíveis" na barra lateral; aqui os serviços aparecem onde a pessoa os usa: cartões na Boas-vindas (S01), pílulas de assunto no Assistente (S08) e seletor da Nova solicitação (S13). | Uma página só de lista repetiria o catálogo sem levar a nenhuma ação, e o item a mais no menu aumenta a carga de escolha (RNF-UX-04). Todos os caminhos leem o mesmo `GET /v1/servicos`. Pode ser revista se o teste de usabilidade (RNF-UX-06) mostrar que as pessoas procuram a lista. |
+| D9 | **Sem página "Serviços disponíveis" na barra lateral.** A arquitetura (docs/02 §3) coloca "Serviços disponíveis" na barra lateral; aqui os serviços aparecem onde a pessoa os usa: cartões na Boas-vindas (S01), pílulas de assunto no Assistente (S08) e seletor da Nova solicitação (S13). | Uma página só de lista repetiria o catálogo sem levar a nenhuma ação, e o item a mais no menu aumenta a carga de escolha (RNF-UX-04). Todos os caminhos leem o mesmo `GET /v1/servicos`. Pode ser revista se o teste de usabilidade (RNF-UX-06) mostrar que as pessoas procuram a lista. **Pendente de validação do Núcleo**, pois docs/02 §3 prevê a página. |
 
 ## 3. Mapa de páginas por perfil (`st.navigation`)
 
@@ -71,7 +71,7 @@ Regras que valem para todas as telas:
 
 ### 3.2 Depois do login: página × permissão × perfil
 
-As seções do `st.navigation` são **Atendimento**, **Equipe SEPLAG**, **Gestão** e **Conta**. Uma seção sem páginas visíveis não aparece.
+As seções do `st.navigation` são **Atendimento**, **Equipe SEPLAG**, **Gestão** e **Conta**. Uma seção sem páginas visíveis não aparece. A Ajuda (S21) não pertence a nenhuma seção: fica no item (5) da barra lateral, como no D5.
 
 | Seção | Página (menu) | Telas | Permissão exigida | solicitante | atendente | revisor | gestor | curador_acervo | auditor | admin |
 |---|---|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
@@ -86,7 +86,7 @@ As seções do `st.navigation` são **Atendimento**, **Equipe SEPLAG**, **Gestã
 | Gestão | Administração | E10 | `admin:gerenciar` | | | | | | | ✅ |
 | Conta | Notificações | S18 | `conta:propria` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Conta | Meus dados | S19 | `conta:propria` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Conta | Ajuda | S21 | `publico` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| — (fora das seções: item 5 da barra lateral, D5) | Ajuda | S21 | `publico` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 Controles **dentro** das páginas também dependem de permissão (a página aparece, mas o botão não):
 
@@ -115,9 +115,9 @@ flowchart LR
 | Ação principal | Caminho | Cliques |
 |---|---|:-:|
 | Fazer uma pergunta | Assistente (página inicial) → digitar → Enter | 1 |
-| Abrir solicitação a partir do chat | botão "Abrir solicitação formal" na resposta → revisar formulário → "Enviar solicitação" | 2 |
+| Abrir solicitação a partir do chat | botão "Abrir solicitação formal" na resposta → "Revisar pedido" → "Enviar solicitação" | 3 |
 | Ver resposta aprovada | Minhas solicitações → linha do protocolo | 2 |
-| Complementar | Notificação no sino → "Enviar complementação" → "Enviar" | 3 |
+| Complementar | Sino → "Complementar ‹protocolo›" na notificação `complementacao_pedida` (abre direto a etapa S17, `?protocolo=…&etapa=complementar`) → "Enviar complementação"; ou Minhas solicitações → "Complementar ‹protocolo›" no cartão "Precisa da sua ação" (S17 direto) → "Enviar complementação" | 3 |
 | Revisar uma minuta | Fila (página inicial da equipe) → linha → "Aprovar" → confirmar | 3 |
 | Ver o painel | Painel de indicadores | 1 |
 | Gerar relatório | Relatório gerencial → "Gerar minuta" → confirmar período | 3 |
@@ -255,7 +255,7 @@ flowchart LR
 ```
 
 - O contador do sino é atualizado ao trocar de página (o Streamlit não tem push). Não há atualização automática em segundo plano.
-- Destino da notificação por tipo: `solicitacao_recebida`, `complementacao_pedida`, `complementacao_prazo_d2`, `resposta_aprovada`, `solicitacao_cancelada_decurso` → S16; `minuta_sla_d2`, `minuta_sla_vencida` → E03; `relatorio_pronto_revisao` → E06 (lista do Relatório gerencial), porque `Notificacao` não traz o id do relatório; passa a abrir E07 direto quando a lacuna L14 for resolvida; `codigo_2fa` → sem destino (só informativo).
+- Destino da notificação por tipo: `complementacao_pedida`, `complementacao_prazo_d2` → direto a etapa S17 (`?protocolo=…&etapa=complementar`; se a situação já não for `aguardando_complementacao`, abre S16); `solicitacao_recebida`, `resposta_aprovada`, `solicitacao_cancelada_decurso` → S16; `minuta_sla_d2`, `minuta_sla_vencida` → E03; `relatorio_pronto_revisao` → E06 (lista do Relatório gerencial), porque `Notificacao` não traz o id do relatório; passa a abrir E07 direto quando a lacuna L14 for resolvida; `codigo_2fa` → sem destino (só informativo).
 
 ### 4.6 Meus dados — LGPD (RF25, RNF-LGPD-04, RNF-LGPD-05)
 
@@ -458,8 +458,8 @@ Implementado uma vez em `web/cliente_api.py` e num componente de mensagem. Todos
 | 403 `segregacao-de-funcoes` | Mantém a mesa aberta; mostra o aviso junto do botão Aprovar. | `detail` da API: "Quem editou a última versão não pode aprová-la. Peça a outro revisor ou ao gestor." |
 | 403 `aceite-pendente` | Vai para S07. | "Há uma nova versão dos termos de uso. Leia e aceite para continuar." |
 | 404 | Estado "não encontrado" da tela. Não diz se o recurso existe de outra pessoa. | "Não encontramos este item na sua conta. Confira o número do protocolo." |
-| 409 `transicao-invalida` | Recarrega a tela e mostra a situação atual (`situacao_atual`). | "Este pedido mudou de situação enquanto você trabalhava. Os dados foram atualizados." |
-| 409 de versão (edição concorrente) | Oferece ver diferenças e recarregar; o texto digitado fica no campo. | "Alguém salvou uma versão nova enquanto você editava. Seu texto foi mantido aqui." |
+| 409 `transicao-invalida` | Recarrega a tela e mostra a situação atual (`situacao_atual`). Mesmo `type` do 409 de versão (L20): ver a regra da linha abaixo. | "Este pedido mudou de situação enquanto você trabalhava. Os dados foram atualizados." |
+| 409 de versão (edição concorrente) | Oferece ver diferenças e recarregar; o texto digitado fica no campo. Até a L20: se `situacao_atual` for igual à situação carregada na tela, é edição concorrente; se for diferente, é transição inválida (linha acima). | "Alguém salvou uma versão nova enquanto você editava. Seu texto foi mantido aqui." |
 | 409 `em-andamento` (idempotência) | Espera `Retry-After` e repete com a mesma chave, com `st.status`. | "Ainda estamos registrando. Não feche esta página." |
 | 413 (com ou sem corpo) | Remove o arquivo da lista. | "Este arquivo passa de 4 MB. Envie um arquivo menor ou divida em partes." |
 | 422 | Mostra cada erro de `erros[]` abaixo do campo correspondente e um resumo no topo com links para os campos. | `detail` + mensagem por campo. |
@@ -545,3 +545,4 @@ Encontradas ao desenhar as telas contra `contracts/openapi.yaml` v1.0.0. **Nenhu
 | L17 | E04 Pedir complementação | `Pendencia.codigo` é texto livre, sem lista; não está dito quem define `Pendencia.prazo` (atendente ou domínio, a partir de `prazo_complementacao_dias`). | O atendente não sabe que código usar; risco de prazo digitado sem fonte (RN02). | Catálogo de códigos de pendência em `config/dominio/` exposto pela API; documentar que o prazo é calculado pelo domínio. |
 | L18 | E09 Auditoria | O filtro `tipo` de `GET /v1/admin/auditoria` é texto livre, sem lista dos tipos de evento. | O auditor precisa lembrar os nomes técnicos (contra "reconhecer em vez de lembrar"). | Enum `TipoEventoAuditoria` no contrato ou `GET /v1/admin/auditoria/tipos` (`auditoria:ver`). |
 | L19 | S21 Ajuda | Não há rota para receber o relato de problema de acessibilidade (texto livre + código para suporte + página de origem). | O formulário da S21 fica em MOCK; os relatos não chegam à equipe. | `POST /v1/relatos/acessibilidade` (`publico`, com limite de taxa), corpo `texto` (≤ 2000, mascarado antes de gravar), `codigo_suporte` opcional, `pagina` e `correlation_id`; resposta 202. Guardar sem dado pessoal (RNF-LGPD-03). |
+| L20 | E03 Mesa de revisão, E04, E07 | O 409 de edição concorrente (`versao_base` desatualizada) e o 409 de transição inválida usam a mesma resposta `TransicaoInvalida` e o mesmo `type` (`.../transicao-invalida`). | A web não distingue com certeza "alguém salvou outra versão" de "o pedido mudou de situação"; as mensagens e as ações (ver diferenças × recarregar) são diferentes. | `type` próprio `.../versao-desatualizada` para o 409 de versão (com `versao_atual`). Até lá, a regra do cliente: se `situacao_atual` for igual à situação carregada, é edição concorrente. |

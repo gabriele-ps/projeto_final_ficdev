@@ -3,7 +3,7 @@
 > Issue #18 · Squad Experiência · versão 0.1 (F0) · 12/12/2026
 > Protótipo acadêmico — **não é canal oficial da SEPLAG-MT**.
 >
-> Este arquivo complementa [`fluxos.md`](fluxos.md). Os códigos de tela (`S01`–`S21`, `E01`–`E10`), as decisões `D1`–`D9`, os rótulos de situação (fluxos §6), as mensagens de erro (fluxos §7), os estados de cada tela (fluxos §8), as pendências `P1`–`P5` (fluxos §9) e as lacunas `L01`–`L12` (fluxos §10) são **os mesmos** nos dois arquivos. Se houver diferença, vale `fluxos.md` e este arquivo deve ser corrigido.
+> Este arquivo complementa [`fluxos.md`](fluxos.md). Os códigos de tela (`S01`–`S21`, `E01`–`E10`), as decisões `D1`–`D9`, os rótulos de situação (fluxos §6), as mensagens de erro (fluxos §7), os estados de cada tela (fluxos §8), as pendências `P1`–`P5` (fluxos §9) e as lacunas `L01`–`L20` (fluxos §10) são **os mesmos** nos dois arquivos. Se houver diferença, vale `fluxos.md` e este arquivo deve ser corrigido.
 >
 > Fontes: `docs/01-requisitos-e-regras.md` (RF, RN, §5, §6.3, §8, §10, §11), `docs/02-arquitetura-e-fluxogramas.md` (§3, §4, §10, §11) e `contracts/openapi.yaml` v1.0.0.
 
@@ -141,6 +141,7 @@ Regras:
 - **Tabelas** (AC-03): até 50 linhas, `st.table` (HTML de tabela real, lido célula a célula pelo leitor de tela). Acima de 50 linhas, `st.dataframe`, sempre com alternativa: paginação em `st.table` de 50 linhas e "Baixar CSV". Seleção de linha em `st.dataframe` nunca é o único jeito de abrir um item: sempre há um botão ou `st.selectbox` equivalente.
 - **Gráficos** (AC-19): só `st.altair_chart`, porque ele permite diferenciar séries por tracejado (`strokeDash`) e forma do marcador, além da cor. `st.line_chart` e `st.bar_chart` não permitem isso.
 - **Textos nativos em inglês** (AC-24): alguns componentes trazem textos fixos em inglês que o Streamlit não deixa traduzir (`st.file_uploader`: "Drag and drop files here", "Browse files"; `st.audio_input`; `st.date_input`; `st.dataframe`: menus da tabela). É uma limitação aceita e registrada. Para contornar, cada um desses componentes tem um rótulo em português logo acima, que diz o que fazer (ex.: "Escolha os arquivos no botão abaixo. Até 10 arquivos de até 4 MB cada.").
+- **Versão mínima do Streamlit**: a conferir e fixar na #20 (esqueleto), porque o pyproject exige >=1.40 e `st.navigation(position="hidden")`, `st.badge` e `st.chat_input(accept_file=...)` podem exigir versão mais nova.
 
 ### 1.4 Padrões de estado
 
@@ -290,7 +291,8 @@ Página pública `web/paginas/publico_boas_vindas.py` · Permissão `publico` ·
 │                              │ [ ‹pergunta de exemplo 3› ]                      │
 │                              │                                                  │
 │                              │ ## Sua privacidade                               │
-│                              │ Usamos só dados fictícios neste protótipo. ...   │
+│                              │ Neste protótipo, use só dados fictícios. Não     │
+│                              │ informe dados reais seus ou de outras pessoas.   │
 │                              │ Termo de uso ↗ · Política de privacidade ↗       │
 │                              │ ‹P4, L02›                                        │
 ├──────────────────────────────┴──────────────────────────────────────────────────┤
@@ -340,12 +342,13 @@ Página pública `web/paginas/publico_cadastro.py` (etapa 1 de 2, D3) · **RF13*
 │                              │ [___.___.___-__]                                 │
 │                              │ E-mail (vamos enviar um código para confirmar)   │
 │                              │ [______________________________]                 │
-│                              │                              │ Senha                                            │
+│                              │ Senha                                            │
 │                              │ [••••••••••••]                                   │
 │                              │ Força da senha: Média                            │
 │                              │ ▓▓▓▓▓▓▓▓░░░░                                      │
 │                              │ {check} Atendido: 12 caracteres ou mais          │
 │                              │ {check} Atendido: uma letra maiúscula            │
+│                              │ {check} Atendido: uma letra minúscula            │
 │                              │ {close} Falta: um número                         │
 │                              │ {check} Atendido: um símbolo (ex.: ! @ #)        │
 │                              │ {check} Atendido: não usa seu nome, CPF ou e-mail│
@@ -460,7 +463,7 @@ Página pública `web/paginas/publico_entrar.py` (etapa 1, D3) · **RF14** · `P
 │                              │                                                  │
 │                              │ CPF ou e-mail                                    │
 │                              │ [______________________________]                 │
-│                              │                              │ Senha                                            │
+│                              │ Senha                                            │
 │                              │ [••••••••••••]                                   │
 │                              │                                                  │
 │                              │ [[ Entrar ]]                                     │
@@ -934,7 +937,7 @@ Página `web/paginas/minhas_solicitacoes.py` · Permissão `solicitacao:propria`
 │                              │ │ SEPLAG-2026-000118 · Licenças                │ │
 │                              │ │ {assignment_late} Precisa da sua ação        │ │
 │                              │ │ Falta uma informação. Envie até 20/12/2026.  │ │
-│                              │ │ [[ Abrir SEPLAG-2026-000118 ]]               │ │
+│                              │ │ [[ Complementar SEPLAG-2026-000118 ]]        │ │
 │                              │ └──────────────────────────────────────────────┘ │
 │                              │                                                  │
 │                              │ ## Todas                                         │
@@ -957,7 +960,7 @@ Página `web/paginas/minhas_solicitacoes.py` · Permissão `solicitacao:propria`
 └─────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Componentes**: bloco "Precisa da sua ação" (só aparece se houver itens), com uma chamada própria filtrada por `aguardando_complementacao`; `st.segmented_control("Situação")`; um `st.container(border=True)` por solicitação; `st.button` por cartão; paginação com dois `st.button`. Cartão em vez de `st.dataframe` porque a tabela do Streamlit não mostra ícone com texto na célula, e o cartão funciona melhor no celular e no teclado.
+**Componentes**: bloco "Precisa da sua ação" (só aparece se houver itens), com uma chamada própria filtrada por `aguardando_complementacao`; o botão desses cartões é "Complementar ‹protocolo›" e abre direto a etapa S17 (`?protocolo=…&etapa=complementar`), para a complementação caber em 3 cliques (fluxos §3.3); `st.segmented_control("Situação")`; um `st.container(border=True)` por solicitação; `st.button` por cartão; paginação com dois `st.button`. Cartão em vez de `st.dataframe` porque a tabela do Streamlit não mostra ícone com texto na célula, e o cartão funciona melhor no celular e no teclado.
 
 **Microtextos**
 
@@ -1017,7 +1020,7 @@ Mesma página de S15 com `?protocolo=SEPLAG-2026-000097` (D2) · **RF19, RF10, R
 │ Documentos: {attach_file} documento.pdf · 1,2 MB  [ Baixar documento.pdf ]       │
 │                                                                                  │
 │ (se recebida ou aguardando_complementacao)                                       │
-│ [ {cancel} Cancelar solicitação... ]                                             │
+│ [ {cancel} Cancelar solicitação... ]  (ex.: SEPLAG-2026-000118, Precisa da sua ação)│
 │                                                                                  │
 │ (se cancelada_por_decurso)                                                       │
 │ {event_busy} O prazo para enviar a informação terminou em 20/12/2026, por isso o │
@@ -1025,7 +1028,7 @@ Mesma página de S15 com `?protocolo=SEPLAG-2026-000097` (D2) · **RF19, RF10, R
 │ protocolo na descrição.  [ Abrir nova solicitação ]   ‹pendente: L05›            │
 
 ┌ Cancelar esta solicitação? (D8) ───────────────────────────────────────────────┐
-│ O pedido SEPLAG-2026-000123 será encerrado. Se precisar depois, você terá que  │
+│ O pedido SEPLAG-2026-000118 será encerrado. Se precisar depois, você terá que  │
 │ abrir uma nova solicitação.                                                    │
 │ [ Manter pedido ]  [[ Cancelar solicitação ]]                                  │
 └────────────────────────────────────────────────────────────────────────────────┘
@@ -1045,7 +1048,7 @@ Mesma página de S15 com `?protocolo=SEPLAG-2026-000097` (D2) · **RF19, RF10, R
 
 ### S17 Enviar complementação
 
-Mesma página de S16 (etapa, quando `situacao = aguardando_complementacao`) · **RF01, RF19**, RN02, RN03 · `POST /v1/solicitacoes/{protocolo}/complementacao`, `POST /v1/anexos`
+Mesma página de S16 (etapa, quando `situacao = aguardando_complementacao`; abre direto por `?protocolo=…&etapa=complementar` a partir do cartão "Precisa da sua ação" de S15 e da notificação de S18, o que mantém a ação em 3 cliques; se a situação já mudou, a web abre S16) · **RF01, RF19**, RN02, RN03 · `POST /v1/solicitacoes/{protocolo}/complementacao`, `POST /v1/anexos`
 
 ```
 │ [ {arrow_back} Voltar para o pedido ]                                            │
@@ -1094,7 +1097,7 @@ Página `web/paginas/notificacoes.py` · Permissão `conta:propria` · **RF21, R
 │                              │ │ Complementação pedida — SEPLAG-2026-000118   │ │
 │                              │ │ ‹Notificacao.texto›                          │ │
 │                              │ │ 12/12/2026 10:05                             │ │
-│                              │ │ [ Abrir SEPLAG-2026-000118 ]                 │ │
+│                              │ │ [ Complementar SEPLAG-2026-000118 ]          │ │
 │                              │ └──────────────────────────────────────────────┘ │
 │                              │ ┌──────────────────────────────────────────────┐ │
 │                              │ │ {drafts} Lida                                │ │
@@ -1123,7 +1126,7 @@ Aba "Preferências de e-mail"
 │ [[ Salvar preferências ]]                                                       │
 ```
 
-**Componentes**: `st.tabs`; `st.segmented_control("Mostrar")`; um `st.container(border=True)` por notificação com `st.badge` "Nova"/"Lida" (ícone + texto); `st.button` "Abrir ‹protocolo›" (marca como lida e navega pelo destino de fluxos §4.5: S16 para o solicitante, E03 para a equipe, E07 para relatório); notificação sem destino (`codigo_2fa`) tem `st.button` "Marcar como lida"; aba de preferências com um `st.toggle` por tipo, só os que fazem sentido para as permissões da pessoa, e `st.button(type="primary")`.
+**Componentes**: `st.tabs`; `st.segmented_control("Mostrar")`; um `st.container(border=True)` por notificação com `st.badge` "Nova"/"Lida" (ícone + texto); `st.button` "Abrir ‹protocolo›" (marca como lida e navega pelo destino de fluxos §4.5: S16 para o solicitante; direto a etapa S17 em `complementacao_pedida` e `complementacao_prazo_d2`, com o botão "Complementar ‹protocolo›"; E03 para a equipe; E06 para relatório até a L14); notificação sem destino (`codigo_2fa`) tem `st.button` "Marcar como lida"; aba de preferências com um `st.toggle` por tipo, só os que fazem sentido para as permissões da pessoa, e `st.button(type="primary")`.
 
 **Microtextos**: vazio: "Você não tem notificações."; "Não lidas" vazio: "Tudo lido por aqui."; erro: "Não conseguimos carregar as notificações." (o sino mostra só "Notificações", sem número); preferências salvas: toast "Preferências salvas."; rótulos dos tipos (`TipoNotificacao`) como no wireframe.
 
@@ -1222,7 +1225,7 @@ Painel na barra lateral (item 5 do D5), em **todas** as páginas, inclusive ante
 **Componentes**: `st.expander("Acessibilidade", icon=":material/accessibility_new:")`; `st.segmented_control("Tamanho do texto", options=["Normal", "Grande", "Muito grande"])`; `st.toggle("Alto contraste")`; `st.toggle("Ouvir cada resposta automaticamente", value=False)` (AC-18); `st.toggle("Esperar a resposta completa para exibir", value=False)` (AC-12); `st.caption` para teclado e para o aviso de onde as escolhas ficam guardadas. Os valores aplicam o CSS do design system (`web/estilo/`) em todas as páginas. O tema do Streamlit (`.streamlit/config.toml`) é fixo; tamanho e contraste são camadas de CSS sobre ele.
 
 - **Alto contraste automático** (AC-18): se o sistema da pessoa pedir mais contraste (`prefers-contrast: more`), o CSS já aplica o alto contraste; o interruptor começa ligado e pode ser desligado.
-- **Persistência** (AC-18): até a L12 ser resolvida (pendente na issue #84), as escolhas ficam em `st.query_params` (ex.: `?fonte=grande&contraste=1`), para sobreviver a recarregar a página e à troca de página, e também em `st.session_state`. Não são dado pessoal.
+- **Persistência** (AC-18): até a L12 ser resolvida (pendente na issue #84), as escolhas ficam em `st.session_state` e em `st.query_params` (ex.: `?fonte=grande&contraste=1`). Na troca de página, quem guarda é o `session_state`, que regrava os params em cada página; no recarregamento (F5), quem guarda são os params. Testar os dois casos no AppTest da #20. Não são dado pessoal.
 
 **Microtextos**: como no wireframe. Aviso fixo: "Esta página guarda suas escolhas só neste navegador até a conta salvar preferências." Ao mudar: `st.success` curto no topo do painel e toast igual (§1.4): "Tamanho do texto: Grande." / "Alto contraste ligado." / "As respostas serão lidas em voz alta automaticamente." / "As respostas vão aparecer completas, de uma vez."
 
@@ -1259,6 +1262,8 @@ Página pública `web/paginas/ajuda.py` · Permissão `publico` (visível para t
 │                              │ ## Relatar problema de acessibilidade            │
 │                              │ Todos os campos são obrigatórios, exceto os      │
 │                              │ marcados com (opcional).                         │
+│                              │ {info} Não escreva dados pessoais (CPF,          │
+│                              │ telefone, e-mail) neste relato.                  │
 │                              │ O que aconteceu? (diga a tela e o que tentou     │
 │                              │ fazer; não escreva dados pessoais)               │
 │                              │ [_____________________________________]  0/2000  │
@@ -1271,7 +1276,7 @@ Página pública `web/paginas/ajuda.py` · Permissão `publico` (visível para t
 └──────────────────────────────┴──────────────────────────────────────────────────┘
 ```
 
-**Componentes**: `st.title`; um `st.expander` por tópico de "Como usar", com `st.markdown` (texto escrito pela Experiência, sobre o protótipo, sem informação institucional); seção de canais oficiais só com conteúdo vindo do acervo com fonte (até lá, `st.info("Os canais oficiais aparecem aqui quando estiverem no acervo com fonte.")`); formulário `st.form("relato_acessibilidade")` com `st.text_area("O que aconteceu? (diga a tela e o que tentou fazer; não escreva dados pessoais)", max_chars=2000)`, `st.text_input("Código para suporte (opcional)", max_chars=36)` e `st.form_submit_button("Enviar relato", type="primary")`. A web preenche sozinha, sem mostrar, a página de origem e o `X-Correlation-ID` da última ação. O relato passa por `core.privacidade.mascarar()` antes de ser enviado, porque pode conter dado pessoal por engano.
+**Componentes**: `st.title`; um `st.expander` por tópico de "Como usar", com `st.markdown` (texto escrito pela Experiência, sobre o protótipo, sem informação institucional); seção de canais oficiais só com conteúdo vindo do acervo com fonte (até lá, `st.info("Os canais oficiais aparecem aqui quando estiverem no acervo com fonte.")`); formulário `st.form("relato_acessibilidade")` com `st.text_area("O que aconteceu? (diga a tela e o que tentou fazer; não escreva dados pessoais)", max_chars=2000)`, `st.text_input("Código para suporte (opcional)", max_chars=36)` e `st.form_submit_button("Enviar relato", type="primary")`. A web preenche sozinha, sem mostrar, a página de origem e o `X-Correlation-ID` da última ação. Antes do campo, a web avisa: "Não escreva dados pessoais (CPF, telefone, e-mail) neste relato." A web não mascara nada: ela só fala com a API por `cliente_api.py` e pelos contratos (docs/02 §2). Quem mascara o texto ao gravar é a API (L19).
 
 **Microtextos**
 
@@ -1303,7 +1308,7 @@ Página pública `web/paginas/publico_convite.py` (fora do menu; só abre pelo l
 │                              │ deste protótipo. Crie uma senha para ativar a    │
 │ ▸ Acessibilidade             │ conta.                                           │
 │                              │                                                  │
-│                              │                              │ Senha                                            │
+│                              │ Senha                                            │
 │                              │ [••••••••••••]                                   │
 │                              │ Força da senha: Forte  (+ critérios de S02)      │
 │                              │ Repita a senha                                   │
@@ -1446,17 +1451,27 @@ Mesma página de E02 com `?protocolo=SEPLAG-2026-000097` (D2) · Permissão `fil
 Abas da coluna da direita:
 
 ```
-Fontes                                         Versões e diferenças
-│ [1] Documento fictício de exemplo ↗      │   │ Versão  Origem          Editado por  Criada em        Situação     │
-│     página 2 · acesso em 12/12/2026      │   │ 3       IA              —            09/12 14:10      aguardando… │
-│     ▸ Ver trecho                         │   │ 2       Edição humana   Ana          08/12 10:02      reprovada   │
-│ (sem fontes: {warning} Esta minuta não   │   │ 1       IA              —            07/12 09:30      —           │
-│  tem fontes citadas. Confira antes de    │   │ Comparar a versão [ 2 ▾ ] com a versão [ 3 ▾ ]  [ Comparar ]       │
-│  decidir.)                               │   │ st.code(diff_unificado, language="diff"):                          │
-                                               │ - ‹linha antiga›                                                   │
-Dicionário                                     │ + ‹linha nova›                                                     │
-│ ‹st.json do DicionarioResposta›          │   │ Modelo: gpt-5.6-luna · Prompt: ‹versão›  │   │ 3 linhas adicionadas, 1 removida (AC-19)                           │
-│ ‹st.json do DicionarioResposta›          │   │ Modelo: gpt-5.6-luna · Prompt: ‹versão›  │   │ Campos alterados: minuta_resposta (alterado), pendencias (…)       │
+Fontes
+│ [1] Documento fictício de exemplo ↗                                      │
+│     página 2 · acesso em 12/12/2026  ▸ Ver trecho                        │
+│ (sem fontes: {warning} Esta minuta não tem fontes citadas. Confira       │
+│  antes de decidir.)                                                      │
+
+Dicionário
+│ ‹st.json do DicionarioResposta›                                          │
+│ Modelo: gpt-5.6-luna · Prompt: ‹versão›                                  │
+
+Versões e diferenças
+│ Versão  Origem          Editado por  Criada em    Situação               │
+│ 3       IA              —            09/12 14:10  aguardando revisão     │
+│ 2       Edição humana   Ana          08/12 10:02  reprovada              │
+│ 1       IA              —            07/12 09:30  —                      │
+│ Comparar a versão [ 2 ▾ ] com a versão [ 3 ▾ ]  [ Comparar ]             │
+│ 3 linhas adicionadas, 1 removida (AC-19)                                 │
+│ st.code(diff_unificado, language="diff"):                                │
+│ - ‹linha antiga›                                                         │
+│ + ‹linha nova›                                                           │
+│ Campos alterados: minuta_resposta (alterado), pendencias (…)             │
 
 Histórico
 │ {inbox} Recebida — 02/12/2026 09:14 · {sync} Em processamento — 02/12 09:20 · …          │
@@ -1474,7 +1489,7 @@ Histórico
 | Origem da versão | `ia` "Gerada pela IA" · `edicao_humana` "Edição humana" |
 | Verificação | `atende` "Atende" · `nao_atende` "Não atende" · `nao_verificado` "Não verificado" |
 | Salvar | "Salvando nova versão..." · toast "Versão 4 salva. Você passou a ser o último editor." |
-| 409 versão | "Alguém salvou uma versão nova enquanto você editava. Seu texto foi mantido aqui." [ Ver diferenças ] [ Recarregar ] |
+| 409 versão | "Alguém salvou uma versão nova enquanto você editava. Seu texto foi mantido aqui." [ Ver diferenças ] [ Recarregar ]. Até a L20, os dois 409 têm o mesmo `type` (`TransicaoInvalida`): se `situacao_atual` for igual à situação carregada, é edição concorrente (esta mensagem); se for diferente, é transição inválida (fluxos §7). |
 | Anexo | "O download fica registrado." |
 | Sem fontes / sem anexos | "Esta minuta não tem fontes citadas. Confira antes de decidir." · "Nenhum anexo." |
 | Carregando | "Abrindo a solicitação..." |
@@ -1610,7 +1625,7 @@ Página `web/paginas/painel.py` · Permissão `dashboard:ver` · **RF07**, §8.1
 
 **Componentes**: `st.form("filtros")` com `st.date_input` (intervalo, `format="DD/MM/YYYY"`), dois `st.multiselect` e `st.form_submit_button` (evita recarregar o painel a cada clique); `st.caption` com o período efetivo de `filtros`, `gerado_em` e `versao_dados`; `st.tabs`; `st.metric(delta=None)` por `Indicador`, com a base ("‹numerador› de ‹denominador›") e a `definicao` em `st.caption` logo abaixo, nunca no `help` nem como `delta` colorido (AC-19); um `st.container(border=True)` por visualização, cada um com `@st.fragment` e `st.spinner` próprio (o painel carrega em partes). **Gráficos** só com `st.altair_chart` (AC-19): G1 e G5 (linhas) com `strokeDash` e forma de marcador diferentes por série; G3 (barras empilhadas) com padrão de borda e ordem fixa das situações, rotuladas na legenda; G4 com barra para a mediana e marcador de forma distinta para o p90; G2 e G6 (uma série) com rótulo de valor em cada barra. Cada gráfico tem o **resumo em texto sempre visível**, gerado pela função testada `resumo_texto()` em `web/componentes/` (regras fixas: total, maior e menor valor, tendência entre o primeiro e o último período; sem LLM, AC-20), e `st.expander("Dados do gráfico (tabela)")` com `st.table` (AC-03). **Tabelas** T1–T6: `st.table` até 50 linhas; acima disso, `st.dataframe` com a alternativa de `st.table` paginada em 50 linhas, e sempre `st.download_button` (CSV) (§1.3); `st.button` "Gerar relatório com estes filtros" (só com `relatorio:gerar`).
 
-**Microtextos**: subtítulo como no wireframe; indicador com `valor = null`: "—" e "Sem base de cálculo"; visualização sem linhas: "Sem dados neste período."; erro por bloco: "Não conseguimos carregar este gráfico." + Tentar de novo (o resto continua); 422 `fim < inicio`: "A data final precisa ser igual ou depois da data inicial." (no filtro); unidades: `percentual` "87,5 %", `horas` "36 h", `dolares` "US$ 0,004", `contagem` sem unidade. Nomes e definições dos indicadores e visualizações vêm da API (`Indicador.nome`, `Visualizacao.titulo`, `definicao`), não são escritos pela web.
+**Microtextos**: subtítulo como no wireframe; indicador com `valor = null`: "—" e "Sem base de cálculo"; visualização sem linhas: "Sem dados neste período."; erro por bloco: "Não conseguimos carregar este gráfico." + Tentar de novo (o resto continua); 422 `fim < inicio`: "A data final precisa ser igual ou depois da data inicial." (no filtro); unidades: `percentual` "87,5 %", `horas` "36 h", `dolares` "US$ 0,004", `contagem` sem unidade, `razao` "0,87" (sem unidade). Nomes e definições dos indicadores e visualizações vêm da API (`Indicador.nome`, `Visualizacao.titulo`, `definicao`), não são escritos pela web.
 
 **Acessibilidade — ordem**: (1) título → (2) subtítulo → (3) filtros → Aplicar → Limpar → (4) período usado → (5) Gerar relatório → (6) abas → (7) Resumo: indicadores da esquerda para a direita (nome → valor → base) → "Como cada indicador é calculado" → (8) Gráficos: para cada bloco: título → resumo em texto (sempre visível) → gráfico → Dados do gráfico (tabela) → definição → (9) Tabelas: título → tabela → Baixar CSV → definição. Cor das séries nunca é o único jeito de distinguir: tracejado, forma do marcador e rótulos fazem isso (AC-19). Nenhum dado pessoal direto (RNF-LGPD-08): T3 mostra revisor por pseudônimo e T4 a pergunta mascarada, como vem da API.
 
@@ -1925,7 +1940,7 @@ Endpoints como em `contracts/openapi.yaml` v1.0.0 (prefixo `/v1`). "Pendente" in
 
 ### 5.1 Pendências já registradas (fluxos §9 e §10)
 
-Usadas nos wireframes sem alteração: **P1** (quem pede correção e complementação: E04), **P2** (limite de upload: S10, S13, S17), **P3** (rotas do acervo: E08), **P4** (texto dos termos: S01, S02, S07, E01), **P5** (tom do assistente: S08, S09, S11) e **L01–L18** (fluxos §10; ver coluna "Pendências" da §4).
+Usadas nos wireframes sem alteração: **P1** (quem pede correção e complementação: E04), **P2** (limite de upload: S10, S13, S17), **P3** (rotas do acervo: E08), **P4** (texto dos termos: S01, S02, S07, E01), **P5** (tom do assistente: S08, S09, S11) e **L01–L20** (fluxos §10; ver coluna "Pendências" da §4).
 
 Escolha nova, dependente de outra equipe:
 
@@ -1934,9 +1949,9 @@ Escolha nova, dependente de outra equipe:
 | ADR85 | Idioma `pt-BR`, link "Ir para o conteúdo principal" e scripts/CSS de foco (AC-01, AC-02, AC-06) | **Pendente ADR #85** | Revisão de acessibilidade da #18 | §1.2 item (0), §1.3 e §1.5 itens 6 e 11. Sem o ADR, a ordem começa em (1) e a página fica com `lang="en"`. |
 | PR83 | Rótulos curtos dos serviços e tag GERAL | **Pendente**: PR #83 do Squad Dados ainda não mergeado | `config/dominio/servicos.json` (PR #83) | S01, S08, filtros de S15, E02 e E05. GERAL só como pílula do chat, fora dos cartões (§1.6). A web lê os rótulos da API; nada fica fixo no código. |
 
-### 5.2 Lacunas de contrato novas (L13–L18)
+### 5.2 Lacunas de contrato novas (L13–L20)
 
-Encontradas ao desenhar os wireframes e **copiadas para fluxos §10**, que é a fonte (texto completo e sugestões lá). Resumo: L13 mensagem de complementação não chega ao solicitante (S17, E04) · L14 notificação de relatório sem `relatorio_id` (S18 → E07) · L15 `Servico` sem descrição curta e perguntas de exemplo (S01, S08) · L16 rota de confirmação do novo e-mail (S19) · L17 códigos e prazo de `Pendencia` (E04) · L18 lista de tipos de evento da auditoria (E09). Nenhuma foi corrigida em `contracts/` (Squad Núcleo).
+Encontradas ao desenhar os wireframes e **copiadas para fluxos §10**, que é a fonte (texto completo e sugestões lá). Resumo: L13 mensagem de complementação não chega ao solicitante (S17, E04) · L14 notificação de relatório sem `relatorio_id` (S18 → E07) · L15 `Servico` sem descrição curta e perguntas de exemplo (S01, S08) · L16 rota de confirmação do novo e-mail (S19) · L17 códigos e prazo de `Pendencia` (E04) · L18 lista de tipos de evento da auditoria (E09) · L19 rota para receber o relato de acessibilidade (S21) · L20 os dois 409 da mesa (transição inválida e edição concorrente) têm o mesmo `type` (E03, E04). Nenhuma foi corrigida em `contracts/` (Squad Núcleo).
 
 ### 5.3 Inconsistências resolvidas em `fluxos.md`
 
