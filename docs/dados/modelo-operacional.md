@@ -14,7 +14,7 @@ Guia para quem vai ler ou gravar nas tabelas dos schemas `app` e `audit` (e em `
 | `..1805__dados_papeis_permissoes` | papéis e permissões de `docs/01` §5 |
 | `..1806__dados_papel_aplicacao` | papel `seplag_app` e os direitos dele |
 
-Outras camadas: acervo em [`acervo.md`](acervo.md) e gold em [`gold.md`](gold.md). As tabelas de `rag` e `qualidade` virão com as issues de cada camada.
+Outras camadas: acervo (`silver`, `quarentena`) em [`acervo.md`](acervo.md), gold em [`gold.md`](gold.md) e [`metricas.md`](metricas.md), e qualidade em [`qualidade.md`](qualidade.md). As tabelas de `rag` virão com a issue do Squad IA.
 
 ## O que o banco faz sozinho
 
@@ -42,7 +42,7 @@ Tabela nova que a API use precisa de `GRANT` na própria migração, e schema no
 
 ## O que fica com a aplicação
 
-- **Histórico:** grave `app.historico_situacao` na mesma transação da mudança de situação. O banco não grava por você, porque não conhece o ator nem o motivo. Ele só recusa transições inválidas.
+- **Histórico:** grave `app.historico_situacao` na mesma transação da mudança de situação, **inclusive o registro inicial** (de nulo para `recebida`) ao criar a solicitação. A regra DQ08 da qualidade falha quando o último histórico difere da situação. O banco não grava por você, porque não conhece o ator nem o motivo. Ele só recusa transições inválidas.
 - **Gravar auditoria:** siga esta ordem, na mesma transação.
   1. `SELECT pg_advisory_xact_lock(7300000002)`. Sem a trava, duas transações leem o mesmo último evento e uma delas falha.
   2. Leia o último evento, calcule o próximo e faça o `INSERT`.
