@@ -14,6 +14,8 @@ Guia para quem vai ler ou gravar nas tabelas dos schemas `app` e `audit` (e em `
 | `..1805__dados_papeis_permissoes` | papéis e permissões de `docs/01` §5 |
 | `..1806__dados_papel_aplicacao` | papel `seplag_app` e os direitos dele |
 
+Todas as tabelas e colunas estão no [dicionário de dados](dicionario.md); os termos, no [glossário](glossario.md); o caminho dos dados, na [linhagem](linhagem.md).
+
 Outras camadas: acervo (`silver`, `quarentena`) em [`acervo.md`](acervo.md), gold em [`gold.md`](gold.md) e [`metricas.md`](metricas.md), e qualidade em [`qualidade.md`](qualidade.md). As tabelas de `rag` virão com a issue do Squad IA.
 
 ## O que o banco faz sozinho
