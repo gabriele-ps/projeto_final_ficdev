@@ -3,9 +3,9 @@
 CREATE TABLE app.conversa (
     id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     usuario_id    uuid NOT NULL REFERENCES app.usuario ON DELETE CASCADE,
-    titulo        text NOT NULL DEFAULT 'Nova conversa',
+    titulo_cifrado bytea CHECK (octet_length(titulo_cifrado) > 0),
     tags          text[] NOT NULL DEFAULT '{}' CHECK (tags <@ ARRAY['GERAL', 'SEP01', 'SEP02', 'SEP03', 'SEP04', 'SEP05', 'SEP06', 'SEP07', 'SEP08', 'SEP09', 'SEP10']::text[]),
-    resumo        text,
+    resumo_cifrado bytea CHECK (octet_length(resumo_cifrado) > 0),
     fixada        boolean NOT NULL DEFAULT false,
     arquivada     boolean NOT NULL DEFAULT false,
     criado_em     timestamptz NOT NULL DEFAULT now(),
@@ -14,9 +14,9 @@ CREATE TABLE app.conversa (
 COMMENT ON TABLE app.conversa IS 'Conversas do chat. Retenção de 180 dias (RNF-LGPD-06)';
 COMMENT ON COLUMN app.conversa.id IS 'Identificador';
 COMMENT ON COLUMN app.conversa.usuario_id IS 'Dono da conversa';
-COMMENT ON COLUMN app.conversa.titulo IS 'Título, gerado pela IA ou editado';
+COMMENT ON COLUMN app.conversa.titulo_cifrado IS 'Título, gerado da primeira mensagem ou editado, cifrado (ver ADR de criptografia). Nulo = mostrar Nova conversa';
 COMMENT ON COLUMN app.conversa.tags IS 'Serviços marcados na conversa';
-COMMENT ON COLUMN app.conversa.resumo IS 'Resumo das mensagens antigas (memória do agente)';
+COMMENT ON COLUMN app.conversa.resumo_cifrado IS 'Resumo das mensagens antigas (memória do agente), cifrado (ver ADR de criptografia)';
 COMMENT ON COLUMN app.conversa.fixada IS 'Fixada no topo da barra lateral';
 COMMENT ON COLUMN app.conversa.arquivada IS 'Fora da lista principal';
 COMMENT ON COLUMN app.conversa.criado_em IS 'Criação';
@@ -82,7 +82,7 @@ CREATE TABLE app.feedback (
     mensagem_id   uuid PRIMARY KEY REFERENCES app.mensagem ON DELETE CASCADE,
     avaliacao     text NOT NULL CHECK (avaliacao IN ('positivo', 'negativo')),
     motivo        text CHECK (motivo IN ('incorreta', 'incompleta', 'sem_fonte', 'dificil_de_entender', 'fora_do_tema', 'outro')),
-    comentario    text CHECK (length(comentario) <= 500),
+    comentario_cifrado bytea CHECK (octet_length(comentario_cifrado) > 0),
     criado_em     timestamptz NOT NULL DEFAULT now(),
     atualizado_em timestamptz NOT NULL DEFAULT now()
 );
@@ -90,7 +90,7 @@ COMMENT ON TABLE app.feedback IS 'Avaliação de uma resposta do chat (uma por m
 COMMENT ON COLUMN app.feedback.mensagem_id IS 'Resposta avaliada';
 COMMENT ON COLUMN app.feedback.avaliacao IS 'Positiva ou negativa';
 COMMENT ON COLUMN app.feedback.motivo IS 'Motivo';
-COMMENT ON COLUMN app.feedback.comentario IS 'Comentário livre';
+COMMENT ON COLUMN app.feedback.comentario_cifrado IS 'Comentário livre, cifrado (ver ADR de criptografia). O máximo de 500 caracteres é conferido na aplicação';
 COMMENT ON COLUMN app.feedback.criado_em IS 'Primeira avaliação';
 COMMENT ON COLUMN app.feedback.atualizado_em IS 'Última alteração';
 CREATE TRIGGER tg_atualizado_em BEFORE UPDATE ON app.feedback
