@@ -69,6 +69,7 @@ curl -i -H "X-Correlation-ID: 0b8f3c2e-5d1a-4c6b-9e7f-112233445566" http://local
 - Variáveis: `AMBIENTE` (`desenvolvimento`, `teste`, `preview`, `producao`; em produção `/docs` fica desligado), `WEB_ORIGEM` (origens do CORS separadas por vírgula; padrão `http://localhost:8501`; `*` é recusado) e `NIVEL_LOG` (padrão `INFO`). O código não carrega `.env` sozinho: use `--env-file`.
 - Erros sempre em `application/problem+json` (RFC 7807) com `correlation_id`; o cabeçalho `X-Correlation-ID` (UUID) é aceito e devolvido em toda resposta. Logs em JSON, com CPF, e-mail e telefone mascarados.
 - Na Vercel, a entrada é `api/index.py` e o `vercel.json` reescreve todas as rotas para ela.
+- **`AMBIENTE` na Vercel é derivado do `VERCEL_ENV`** e não precisa ser configurado no painel: `production` → `producao`, `preview` → `preview` e `development` (`vercel dev`) → `desenvolvimento`. A API **não sobe** (`ErroConfiguracao`) se `AMBIENTE` estiver definido com valor diferente do derivado (ex.: `AMBIENTE=teste` num deploy de produção), se o `VERCEL_ENV` tiver valor desconhecido ou se houver `VERCEL` sem `VERCEL_ENV`. Fora da Vercel vale o `AMBIENTE` (padrão `desenvolvimento`).
 
 ### Autenticação (`/v1/auth`, issue #26)
 - Rotas: `POST /cadastro` (202), `POST /confirmar-email` (204), `POST /codigo/reenvio` (sempre 202; 429 antes de 60 s), `POST /login` (200, `etapa: "concluido"` até o 2FA da #36), `POST /refresh` (200), `POST /logout` (204) e `GET /eu` (200). Status e corpos seguem `contracts/openapi.yaml`.
@@ -101,3 +102,15 @@ def revisao_listar_fila(): ...
 - As permissões vêm dos papéis **atuais** do usuário (não dos papéis gravados no token), então retirar um papel vale na próxima requisição. A matriz do §5 fica numa única fonte no código, `dominio/permissoes.py::PERMISSOES_POR_PAPEL`, e um teste compara essa matriz com o §5, com o contrato e com a seed de `app.papel_permissao` (PR #86).
 - `exige` confere só o papel. A posse (`conta:propria`, `chat:usar`, `solicitacao:propria`) é verificada no domínio, que responde 404 a quem não é dono. Regras extras, como a segregação de funções (RN10), também ficam no domínio.
 - O teste `tests/unit/test_api_conformidade_rbac.py` percorre as rotas `/v1/*` e falha se alguma operação protegida do contrato não tiver `exige` com exatamente o seu `x-permissao`. As rotas `auth_*` usam `usuario_atual` direto.
+
+## Qualidade e cobertura
+```bash
+ruff check . && ruff format --check .
+pytest -q --cov                                   # falha se a cobertura ficar abaixo de 80%
+coverage report --fail-under=80 --skip-empty      # mesmo piso, como no passo do CI
+```
+O piso de 80% vale para `dominio/`, `core/` e `ia/` (exceto `ia/prompts/`), conforme o `source`/`omit` do `pyproject.toml` (RNF-QUA-02). Detalhes em [`docs/evidencias/F1/22-cobertura.md`](docs/evidencias/F1/22-cobertura.md).
+
+Atenção ao rodar testes parciais:
+- O piso vale para a suíte completa. Numa execução parcial com `--cov`, use `--cov-fail-under=0` (ou `--no-cov`), senão ela falha por cobertura baixa.
+- Armadilha: em `pytest --cov tests/x.py` o caminho vira argumento do `--cov`. Escreva `pytest --cov --cov-fail-under=0 tests/x.py`.

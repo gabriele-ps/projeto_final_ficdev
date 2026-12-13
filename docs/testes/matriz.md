@@ -16,7 +16,7 @@ Evidências completas: [`docs/evidencias/F0/06-ci-e-qualidade.md`](../evidencias
 | Estrutura `src/seplag_ia` com os subpacotes da arquitetura | `tests/unit/test_estrutura_pacotes.py` | Passou | 2026-12-12 |
 | pre-commit com ruff e verificador de segredos | `pre-commit run --all-files` (3 hooks) | Passou | 2026-12-12 |
 | DoD: `pytest -q`, `ruff check` limpos, sem segredos | Ver evidências | Passou (32 testes) | 2026-12-12 |
-| Cobertura mínima de 80% em `dominio/`, `core/`, `ia/` | Cobertura configurada sem `fail_under`; piso fica para a issue #22 | Adiado (#22) | 2026-12-12 |
+| Cobertura mínima de 80% em `dominio/`, `core/`, `ia/` | `fail_under = 80` + passo `coverage report` no CI; 99.62% ([evidência](../evidencias/F1/22-cobertura.md)) | Passou | 2026-12-12 |
 
 ## Issue #9: esqueleto da API (Fase F0)
 
@@ -50,6 +50,37 @@ Testes em `tests/unit/test_dados_ficticios.py` e, com banco, `tests/integration/
 | Argumentos inválidos do script | `test_script_recusa_argumento_malformado_com_codigo_2`, `test_script_recusa_fora_dos_limites_sem_gravar_nada`; datas extremas terminavam em traceback (D2), corrigido: `test_script_recusa_data_fora_do_intervalo` | Passou | 2026-12-12 |
 | Barreira da carga (vários hosts, host na query, socket, hostaddr, PGHOST/PGSERVICE/PGHOSTADDR, AMBIENTE) | `test_destino_remoto_ou_ambiguo_recusado_em_desenvolvimento`, `test_ambiente_*`, `test_pghost_*`, `test_variavel_que_desvia_*` | Passou | 2026-12-12 |
 | Carga com as migrações da #11 (PR #86, commit `281233e`): ordem das mensagens, carga repetida sem tocar linhas, nada em sessão/OTP/notificação/auditoria | `test_ordem_das_mensagens_*`, `test_carga_repetida_nao_toca_*`, `test_carga_so_cria_contas_pendentes_*` | Passou (7 testes de integração) | 2026-12-12 |
+| Registros iguais ao contrato 1.3.0: respostas, pendências, citações e feedbacks (revisão do PR #88) | `test_registros_seguem_o_contrato_da_api`, `test_conferencia_do_contrato_acusa_erro` | Passou | 2026-12-13 |
+| Transições iguais às do domínio (revisão do PR #88) | `test_transicoes_iguais_as_do_dominio` | Passou | 2026-12-13 |
+| Serviços e prazos lidos do catálogo, sem fonte inventada (revisão do PR #88) | `test_mudar_o_catalogo_muda_os_servicos_e_os_prazos`, `test_prazo_da_pendencia_vem_do_catalogo_sem_fonte_inventada` | Passou | 2026-12-13 |
+| `eh_cpf_ficticio()` e marca nas perguntas e pendências (revisão do PR #88) | `test_reconhece_cpf_ficticio`, `test_todo_cpf_gerado_e_reconhecido`, `test_textos_marcados_e_sem_senha` | Passou | 2026-12-13 |
+| Carga nas regras novas do banco: títulos cifrados, complementações, resposta que não nasce aprovada | `test_titulos_e_complementacoes_entram_marcados_como_sem_cifra`, `test_versoes_da_resposta_terminam_na_situacao_gerada`, `test_pedidos_de_complementacao_batem_com_o_historico` | Passou (10 testes de integração) | 2026-12-13 |
+
+## Issues #11 e #81: migrações base (Fase F0)
+
+Todos os testes estão em `tests/integration/test_migracoes_base.py` e rodam num banco descartável.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| 8 schemas criados | `test_schemas_existem` | Passou | 2026-12-12 |
+| Tabelas do ER do §15, com `COMMENT ON` em todas as tabelas e colunas | `test_tabelas_do_modelo_existem`, `test_toda_tabela_e_coluna_tem_comentario` | Passou | 2026-12-12 |
+| `transicao_permitida` com 18 pares + trigger | `test_transicoes_iguais_ao_diagrama`, `test_trigger_aceita_so_as_transicoes_da_tabela` (110 pares), `test_historico_recusa_transicao_invalida` | Passou | 2026-12-12 |
+| Protocolo sequencial por ano, sem colisão | `test_protocolo_*` (inclui 4 conexões simultâneas e virada de ano em Cuiabá) | Passou | 2026-12-12 |
+| `audit.evento` append-only com cadeia de hash | `test_auditoria_so_aceita_insercao`, `test_evento_inconsistente_e_recusado`, `test_cadeia_*`, `test_adulteracao_e_detectada` | Passou | 2026-12-12 |
+| Permissões iguais à matriz do `docs/01` §5 e ao contrato (#81) | `test_permissoes_iguais_a_matriz_dos_requisitos` | Passou | 2026-12-12 |
+| Papel da aplicação só insere e lê `audit.evento` e não desliga triggers (revisão do PR #86) | `test_papel_da_aplicacao_so_insere_e_le_a_auditoria`, `test_direitos_do_papel_da_aplicacao`, `test_fluxo_da_solicitacao_com_o_papel_da_aplicacao`, `test_exclusao_de_conversa_e_anexo_com_o_papel_da_aplicacao`, `test_aprovacao_do_relatorio_com_o_papel_da_aplicacao` | Passou | 2026-12-12 |
+| Catálogo de permissões do banco igual ao contrato (revisão do PR #86) | `test_catalogo_de_permissoes_igual_ao_contrato` | Passou | 2026-12-12 |
+| Transições do relatório gerencial iguais às do domínio (revisão do PR #86) | `test_relatorio_segue_as_transicoes_do_dominio`, `test_relatorio_comeca_aguardando_revisao_e_tem_versao` | Passou | 2026-12-12 |
+| Hash da auditoria não depende do fuso da sessão (revisão do PR #86) | `test_horario_sem_fuso_no_canonico_e_lido_em_utc`, `test_cadeia_de_hash_integra_em_qualquer_fuso` | Passou | 2026-12-12 |
+| Todo texto livre do usuário e da complementação só em colunas cifradas (revisão do PR #86) | `test_texto_livre_so_existe_cifrado` (8 colunas) | Passou | 2026-12-13 |
+| Resposta gravada não muda sem nova revisão, nem pela aplicação nem pelo dono (revisão do PR #86) | `test_resposta_aprovada_nao_muda_sem_nova_revisao`, `test_versao_da_resposta_so_e_aprovada_depois_da_revisao`, `test_anonimizacao_da_resposta_e_so_do_dono` | Passou | 2026-12-13 |
+| Dono, data e chave da solicitação não mudam; a aplicação só altera as colunas previstas (revisão do PR #86) | `test_identificacao_da_solicitacao_nao_muda`, `test_colunas_que_a_aplicacao_pode_alterar`, `test_mensagem_e_citacao_so_mudam_nas_colunas_previstas` | Passou | 2026-12-13 |
+| Original do acervo não é apagado, nem quando é igual a um anexo (revisão do PR #86) | `test_aplicacao_apaga_o_anexo_mas_nao_o_mesmo_arquivo_do_acervo` | Passou | 2026-12-13 |
+| Valores iguais aos do contrato 1.3.0; erro da execução só com código (revisão do PR #86) | `test_execucoes_do_agente_aceitam_os_valores_do_contrato`, `test_codigo_por_email_aceita_as_finalidades_do_dominio`, `test_erro_da_execucao_so_aceita_codigo`, `test_aviso_so_guarda_o_codigo_do_erro_de_email` | Passou | 2026-12-13 |
+| Relatório aprovado não muda de conteúdo nem ganha versão, também com gravação simultânea (revisão do PR #86) | `test_relatorio_so_muda_de_conteudo_com_nova_revisao`, `test_relatorio_sem_texto_nao_e_aprovado`, `test_aprovacao_espera_a_versao_que_esta_sendo_gravada` | Passou | 2026-12-13 |
+| Reabertura e pedidos de complementação (revisão do PR #86) | `test_reabertura_aponta_para_a_solicitacao_de_origem`, `test_pedidos_de_complementacao_ficam_todos_registrados` | Passou | 2026-12-13 |
+| Sequência de protocolos fechada para a aplicação (revisão do PR #86) | `test_aplicacao_nao_mexe_na_sequencia_de_protocolos` | Passou | 2026-12-13 |
+| Seeds idempotentes e `migrate.py` limpo duas vezes (#81) | `test_seeds_sao_idempotentes`; `test_aplica_migracoes_do_repositorio_duas_vezes` (`test_migrate_banco.py`) | Passou | 2026-12-12 |
 
 ## Issue #12: catálogo de serviços v1 (Fase F0)
 
@@ -93,6 +124,29 @@ Testes em `tests/unit/test_seguranca_*.py`, `test_dominio_autenticacao.py` e `te
 | `refresh_token` ≤ 128 caracteres na API e no contrato 1.1.0 | `test_contrato_limita_refresh_token_a_128`, `test_refresh_acima_de_128_caracteres_422` | Passou | 2026-12-12 |
 | DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 555 testes; `core/seguranca` 100%, `dominio/autenticacao.py` 99% | Passou | 2026-12-12 |
 | Repositório Postgres, 2FA, SMTP, rate limit por tabela | Dependem da #11 / #36 / RF21 | Pendente | 2026-12-12 |
+## Issue #28: solicitações, protocolo, idempotência, anexos e consulta (Fase F1, parte sem banco)
+
+Evidências completas: [`docs/evidencias/F1/28-solicitacoes.md`](../evidencias/F1/28-solicitacoes.md).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| POST cria protocolo `SEPLAG-AAAA-NNNNNN` com `idempotency_key` | `test_dominio_solicitacoes.py` (formato, sequência, virada de ano em Cuiabá, 40 threads, repetição, corpo divergente, 30 threads com a mesma chave) e `test_api_solicitacoes.py` (201/200/409/400) | Passou (em memória) | 2026-12-13 |
+| Upload validado (≤ 4 MB, *magic bytes*) | `test_dominio_anexos.py` e `test_api_solicitacoes.py` (limite exato, +1 byte → 413, conteúdo falso → 422, nome malicioso) | Passou | 2026-12-13 |
+| Original em `bronze.arquivo` | Repositório Postgres (`TODO(#28)`) depende do PR #86 | Pendente | 2026-12-13 |
+| Multipart hostil (boundary ausente, duplicado ou enorme; parte sem `Content-Disposition`; dois arquivos; `filename` com traversal, NUL, CRLF, RLO e unicode; `Content-Length` mentiroso ou `²`; fluxo que passa do teto não é consumido) | `test_api_multipart_adversarial.py` (72 casos) | Passou (2 bugs corrigidos) | 2026-12-13 |
+| Anexos hostis (4 194 304 e +1 byte, zip bomb como DOCX sem descompactar, ZIP sem `[Content_Types].xml`, DOCX x XLSX trocados, poliglota PDF+ZIP, PDF `.png`, JSON aninhado, vazio, nomes só com pontos ou longos) | `test_dominio_anexos_adversarial.py` | Passou (1 bug corrigido) | 2026-12-13 |
+| Idempotência sob corrida (3 corpos, 30 threads), chave igual de donos diferentes, replay com anexo já vinculado, mesmo anexo em chaves diferentes, virada de ano 23:59:59 e 00:00:00 de Cuiabá | `test_api_solicitacoes_qa.py` (idempotência e `test_virada_do_ano_*`) | Passou | 2026-12-13 |
+| Posse sem oráculo: anexo, protocolo, `anexo_ids` e `protocolo_origem` alheios dão a mesma resposta que ids inexistentes (status, cabeçalhos e corpo) | `test_anexo_alheio_*`, `test_protocolo_alheio_*`, `test_anexo_alheio_em_anexo_ids_*`, `test_protocolo_origem_alheio_*` | Passou | 2026-12-13 |
+| JSON inteiro do solicitante sem valor de estado interno (11 estados, varredura de chaves e valores) e 409 convertido pela API | `test_json_inteiro_do_solicitante_*`, `test_409_do_solicitante_*`, `test_pendencias_so_aparecem_*`, `test_so_o_ultimo_pedido_humano_*`, `test_resposta_so_existe_em_respondida_*` | Passou | 2026-12-13 |
+| Toda resposta do cenário (2xx, 4xx e 5xx, corpo e cabeçalhos) validada contra o contrato 1.3.0 | `test_toda_resposta_do_cenario_completo_valida_no_contrato` (`ClienteValidado`) | Passou | 2026-12-13 |
+| Logs do fluxo inteiro sem descrição, campos, CPF, nome de arquivo nem chave de idempotência | `test_nenhum_log_do_fluxo_inteiro_*` | Passou | 2026-12-13 |
+| 401 (token lixo, vazio, esquema errado, expirado), todos os papéis só com o que é seu, 503 em `preview`/`producao` nas 7 rotas sem revelar o motivo | `test_401_com_*`, `test_todo_papel_*`, `test_503_em_ambiente_publicado_*` | Passou | 2026-12-13 |
+| GET minhas/detalhe só do dono | `test_detalhe_so_do_dono*`, `test_listar_minhas_so_do_dono*` (outro dono → 404) | Passou | 2026-12-13 |
+| Situação pública (ADR-006), 409 convertido, pendências públicas (ADR-007) | `test_dominio_situacao_publica.py`, `test_nenhuma_resposta_2xx_do_solicitante_contem_estado_interno` (11 estados), `test_pendencias_*` | Passou | 2026-12-13 |
+| 401/403/503 e logs sem CPF nem texto livre | `test_401_*`, `test_403_*`, `test_503_*`, `test_cpf_e_texto_livre_nunca_vao_ao_log` | Passou | 2026-12-13 |
+| Correções da revisão (revisor + segurança): multipart com no máximo 5 partes e limites de cabeçalho antes do parser (400 em < 0,5 s com 20 mil parâmetros ou mil partes), boundary como prefixo de linha não corta o arquivo, upload no threadpool, anexo vinculado não é reaproveitado, paginação no repositório sem N+1, ciclo de complementação com horários empatados e invertidos, `atualizada_em`, `correlation_id` na auditoria, limites de `campos`, descrição igual ao `minLength`, macro, ZIP com mais de 10 mil entradas, M4A só de áudio, CSV fora de UTF-8, `"a.PDF "`, Vercel sem `AMBIENTE`, `seguro_para_producao` | Testes de regressão em `test_api_multipart_adversarial.py`, `test_dominio_anexos_adversarial.py`, `test_dominio_solicitacoes.py`, `test_api_solicitacoes*.py` e `test_core_config_correlacao_erros.py`; testes de tempo e corrida rodados 5 vezes | Passou | 2026-12-13 |
+| DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 1649 testes; total 99%; `dominio/anexos.py`, `api/multipart.py` e `core/config.py` 100% | Passou | 2026-12-13 |
+
 ## Issue #29: máquina de estados no domínio (Fase F1, parte sem banco)
 
 Evidências completas: [`docs/evidencias/F1/29-maquina-estados.md`](../evidencias/F1/29-maquina-estados.md).

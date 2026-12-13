@@ -18,18 +18,25 @@ from random import Random
 from statistics import median
 
 import pytest
+import yaml
+from jsonschema import Draft202012Validator, FormatChecker
+from referencing import Registry, Resource
+from referencing.jsonschema import DRAFT202012
 
 from seplag_ia.dados.ficticios import parametros as parametros_simulacao
 from seplag_ia.dados.ficticios.calendario import FUSO, inicio_do_dia, somar_dias_uteis, somar_tempo_util
 from seplag_ia.dados.ficticios.carga import CargaRecusada, validar_destino
-from seplag_ia.dados.ficticios.cpf import completar_cpf, gerar_cpfs_ficticios
+from seplag_ia.dados.ficticios.cpf import completar_cpf, eh_cpf_ficticio, gerar_cpfs_ficticios
 from seplag_ia.dados.ficticios.exportacao import ENTIDADES, exportar
 from seplag_ia.dados.ficticios.gerador import gerar
 from seplag_ia.dados.ficticios.modelo import Conjunto, Transicao
-from seplag_ia.dados.ficticios.parametros import PESO_SOLICITACAO, Parametros
+from seplag_ia.dados.ficticios.parametros import PESO_SOLICITACAO, TRANSICOES_PERMITIDAS, Parametros
+from seplag_ia.dados.ficticios.servicos import carregar_servicos_formais
 from seplag_ia.dados.ficticios.textos import PEDIDOS
+from seplag_ia.dominio.estados import TRANSICOES_SOLICITACAO
 
 RAIZ = Path(__file__).resolve().parents[2]
+CONTRATO = RAIZ / "contracts" / "openapi.yaml"
 CATALOGO = RAIZ / "config" / "dominio" / "servicos.json"
 REFERENCIA = date(2026, 12, 12)
 SERVICOS_FORMAIS = {"SEP01", "SEP06", "SEP07", "SEP09"}
@@ -90,6 +97,28 @@ def test_cpfs_validos_distintos_e_com_a_marca():
     assert all(_cpf_valido(cpf) and cpf.startswith("999") for cpf in cpfs)
 
 
+@pytest.mark.parametrize(
+    ("cpf", "esperado"),
+    [
+        (completar_cpf("999123456"), True),
+        ("999.123.456-" + completar_cpf("999123456")[-2:], True),
+        ("99912345600", False),  # dígitos verificadores errados
+        ("99999999999", False),  # CPF inválido
+        (completar_cpf("111444777"), False),  # válido, mas sem a marca
+        ("999123456", False),
+        ("٩٩٩١٢٣٤٥٦٧٨", False),
+        ("", False),
+    ],
+)
+def test_reconhece_cpf_ficticio(cpf, esperado):
+    assert eh_cpf_ficticio(cpf) is esperado
+
+
+def test_todo_cpf_gerado_e_reconhecido(lote):
+    cpfs = [u.cpf_ficticio for u in lote.usuarios if u.cpf_ficticio]
+    assert cpfs and all(eh_cpf_ficticio(cpf) for cpf in cpfs)
+
+
 def test_usuarios_marcados_e_sem_contato_real(lote):
     for usuario in lote.usuarios:
         assert usuario.ficticio is True
@@ -103,9 +132,103 @@ def test_usuarios_marcados_e_sem_contato_real(lote):
 
 def test_textos_marcados_e_sem_senha(lote):
     assert all(s.descricao.startswith("[FICTÍCIO]") and len(s.descricao) >= 20 for s in lote.solicitacoes)
-    assert all(m.conteudo.startswith("[FICTÍCIO]") for m in lote.mensagens if m.papel == "assistente")
+    assert all(m.conteudo.startswith("[FICTÍCIO] ") for m in lote.mensagens)
+    pendencias = [p for pedido in lote.pedidos_complementacao for p in pedido.pendencias]
+    assert pendencias and all(p["descricao"].startswith("[FICTÍCIO] ") for p in pendencias)
     assert all(c.url.startswith("https://ficticio.invalid/") for c in lote.citacoes)
     assert not any("senha" in campo for campo in asdict(lote.usuarios[0]))
+
+
+# --- contrato e domínio ---
+
+
+@pytest.fixture(scope="module")
+def conferir():
+    """Confere um registro contra um componente de ``contracts/openapi.yaml``."""
+    contrato = yaml.safe_load(CONTRATO.read_text(encoding="utf-8"))
+    recurso = Resource(contents=contrato, specification=DRAFT202012)
+    registro = Registry().with_resource("urn:contrato", recurso)
+    validadores = {}
+
+    def _conferir(componente: str, valor: object) -> None:
+        if componente not in validadores:
+            schema = {"$ref": f"urn:contrato#/components/schemas/{componente}"}
+            validadores[componente] = Draft202012Validator(
+                schema, registry=registro, format_checker=FormatChecker()
+            )
+        erros = [f"{e.json_path}: {e.message}" for e in validadores[componente].iter_errors(valor)]
+        assert erros == [], componente
+
+    return _conferir
+
+
+def test_registros_seguem_o_contrato_da_api(lote, conferir):
+    for resposta in lote.respostas:
+        conferir("DicionarioResposta", resposta.conteudo)
+        assert [f["indice"] for f in resposta.conteudo["fontes"]] == [1]
+    pendencias = [p for s in lote.solicitacoes for p in s.pendencias]
+    pendencias += [p for pedido in lote.pedidos_complementacao for p in pedido.pendencias]
+    for pendencia in pendencias:
+        conferir("Pendencia", pendencia)
+    codigos = {p["codigo"] for p in pendencias}
+    assert codigos == {"DOC_AUSENTE", "DOC_ILEGIVEL", "CAMPO_AUSENTE"}
+    for citacao in lote.citacoes:
+        dados = asdict(citacao)
+        conferir("Citacao", {**dados, "data_acesso": dados["data_acesso"].isoformat()})
+    for feedback in lote.feedbacks:
+        conferir("Feedback", {"avaliacao": feedback.avaliacao, "motivo": feedback.motivo})
+
+
+@pytest.mark.parametrize(
+    ("componente", "valor"),
+    [
+        ("Pendencia", {"codigo": "DADO_INCOMPLETO", "descricao": "x"}),
+        (
+            "Citacao",
+            {"documento_id": "x", "titulo": "x", "url": "x", "trecho": "x", "data_acesso": "2026-01-01"},
+        ),
+    ],
+)
+def test_conferencia_do_contrato_acusa_erro(conferir, componente, valor):
+    with pytest.raises(AssertionError):
+        conferir(componente, valor)
+
+
+def test_transicoes_iguais_as_do_dominio():
+    assert {(t.de.value, t.para.value) for t in TRANSICOES_SOLICITACAO} == TRANSICOES_PERMITIDAS
+
+
+def test_prazo_da_pendencia_vem_do_catalogo_sem_fonte_inventada(lote):
+    pendencias = [p for pedido in lote.pedidos_complementacao for p in pedido.pendencias]
+    assert {(p["prazo_interno_simulacao"], p["fonte_prazo"]) for p in pendencias} == {(True, None)}
+
+
+def test_mudar_o_catalogo_muda_os_servicos_e_os_prazos(tmp_path):
+    dados = json.loads(CATALOGO.read_text(encoding="utf-8"))
+    fonte = {
+        "documento_id": "SEP04-DOC-001",
+        "trecho": "Trecho fictício.",
+        "url": "https://ficticio.invalid/",
+    }
+    for servico in dados["servicos"]:
+        servico["aceita_solicitacao_formal"] = servico["codigo"] == "SEP04"
+        servico |= {"prazo_complementacao_dias": 3, "sla_revisao_dias_uteis": 2}
+        servico |= {"prazo_interno_simulacao": False, "fonte_prazo": fonte}
+    catalogo = tmp_path / "servicos.json"
+    catalogo.write_text(json.dumps(dados), encoding="utf-8")
+    parametros = Parametros(data_referencia=REFERENCIA, conversas=0)
+    lote = gerar(parametros, carregar_servicos_formais(catalogo))
+
+    assert lote.lote_id != gerar(parametros).lote_id
+    assert {s.servico_codigo for s in lote.solicitacoes} == {"SEP04"}
+    assert lote.pedidos_complementacao
+    for pedido in lote.pedidos_complementacao:
+        limite = (pedido.registrado_em.date() + timedelta(days=3)).isoformat()
+        assert [(p["prazo"], p["fonte_prazo"]) for p in pedido.pendencias] == [(limite, fonte)]
+    inicial = [s for s in lote.solicitacoes if s.situacao == "respondida"]
+    sem_pedido = {s.id for s in inicial} - {p.solicitacao_id for p in lote.pedidos_complementacao}
+    assert sem_pedido
+    assert all(s.prazo_sla == somar_dias_uteis(s.criado_em.date(), 2) for s in inicial if s.id in sem_pedido)
 
 
 # --- reprodutibilidade ---
@@ -233,12 +356,38 @@ def test_referencias_e_datas_entre_entidades(lote):
         "mensagens",
         "citacoes",
         "solicitacoes",
+        "pedidos_complementacao",
         "respostas",
         "revisoes",
         "execucoes",
     ):
         ids = [r.id for r in getattr(lote, entidade)]
         assert len(set(ids)) == len(ids)
+
+
+def test_pedidos_de_complementacao_batem_com_o_historico(lote, andamento):
+    pedidos = defaultdict(list)
+    for pedido in lote.pedidos_complementacao:
+        pedidos[pedido.solicitacao_id].append(pedido)
+        assert (pedido.mensagem is None) == (pedido.ator_id is None)
+        assert (pedido.resposta is None) == (pedido.respondido_em is None)
+    for s in lote.solicitacoes:
+        passos = andamento[s.id]
+        esperado = [
+            (passo.ocorrido_em, passo.ator_id, depois.ocorrido_em if depois else None)
+            for passo, depois in itertools.zip_longest(passos, passos[1:])
+            if passo.para == "aguardando_complementacao"
+        ]
+        # Só conta como resposta se o pedido voltou a ser processado.
+        respondeu = [
+            bool(depois and depois.para == "em_processamento")
+            for passo, depois in itertools.zip_longest(passos, passos[1:])
+            if passo.para == "aguardando_complementacao"
+        ]
+        obtido = [(p.registrado_em, p.ator_id) for p in pedidos[s.id]]
+        assert obtido == [(quando, ator) for quando, ator, _ in esperado]
+        for pedido, (_, _, saida), respondido in zip(pedidos[s.id], esperado, respondeu, strict=True):
+            assert pedido.respondido_em == (saida if respondido else None)
 
 
 # --- distribuições que o dashboard mostra ---
@@ -259,8 +408,6 @@ def test_solicitacoes_so_dos_servicos_formais_e_conversas_de_todos(lote):
 
 
 def test_servicos_formais_iguais_aos_do_catalogo():
-    if not CATALOGO.exists():
-        pytest.skip("config/dominio/servicos.json ainda não está no repositório (PR #83, issue #12)")
     servicos = json.loads(CATALOGO.read_text(encoding="utf-8"))["servicos"]
     assert {s["codigo"] for s in servicos if s["aceita_solicitacao_formal"]} == SERVICOS_FORMAIS
 
@@ -574,13 +721,13 @@ def test_destino_remoto_ou_ambiguo_recusado_em_desenvolvimento(url):
         validar_destino(url, {"AMBIENTE": "desenvolvimento"})
 
 
-@pytest.mark.parametrize("ambiente", ["producao", "PRODUCAO", " producao ", "preview", "", "dev", "teste2"])
+@pytest.mark.parametrize("ambiente", ["producao", "PRODUCAO", " producao ", "preview", "dev", "teste2"])
 def test_ambiente_nao_permitido_recusado_mesmo_com_banco_local(ambiente):
     with pytest.raises(CargaRecusada):
         validar_destino("postgresql://u@localhost/x", {"AMBIENTE": ambiente})
 
 
-@pytest.mark.parametrize("ambiente", ["TESTE", " Desenvolvimento "])
+@pytest.mark.parametrize("ambiente", ["TESTE", " Desenvolvimento ", ""])
 def test_ambiente_com_maiuscula_ou_espaco_vale_como_a_configuracao(ambiente):
     assert validar_destino("postgresql://u@localhost/x", {"AMBIENTE": ambiente})
 

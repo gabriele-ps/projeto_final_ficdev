@@ -1,8 +1,4 @@
-"""Carga dos dados fictícios (#43) num banco descartável.
-
-Depende das tabelas da #11: enquanto a migração não estiver no repositório, o teste é pulado. Para rodar com
-migrações de outra pasta, defina ``SEPLAG_PASTA_MIGRACOES``.
-"""
+"""Carga dos dados fictícios (#43) num banco descartável."""
 
 from __future__ import annotations
 
@@ -26,7 +22,6 @@ from seplag_ia.dados.ficticios.parametros import Parametros
 pytestmark = pytest.mark.integration
 
 RAIZ = Path(__file__).resolve().parents[2]
-PASTA = Path(os.environ.get("SEPLAG_PASTA_MIGRACOES", RAIZ / "db" / "migrations"))
 
 
 def _sem_banco(motivo: str):
@@ -38,8 +33,6 @@ def _sem_banco(motivo: str):
 
 @pytest.fixture(scope="module")
 def conexao():
-    if not list(PASTA.glob("V*__dados_solicitacoes.sql")):
-        pytest.skip("as tabelas da #11 ainda não estão nas migrações")
     url = os.environ.get("DATABASE_URL")
     if not url:
         _sem_banco("DATABASE_URL não definida")
@@ -54,7 +47,7 @@ def conexao():
         try:
             destino = psycopg.conninfo.make_conninfo(base, dbname=nome)
             subprocess.run(
-                [sys.executable, str(RAIZ / "scripts" / "migrate.py"), "--pasta", str(PASTA)],
+                [sys.executable, str(RAIZ / "scripts" / "migrate.py")],
                 env={**os.environ, "DATABASE_URL": destino},
                 check=True,
                 capture_output=True,
@@ -84,6 +77,7 @@ def test_carga_completa_e_idempotente(conexao, lote):
         "app.feedback": lote.feedbacks,
         "app.solicitacao": lote.solicitacoes,
         "app.historico_situacao": lote.historico,
+        "app.pedido_complementacao": lote.pedidos_complementacao,
         "app.dicionario_resposta": lote.respostas,
         "app.revisao": lote.revisoes,
         "audit.execucao_agente": lote.execucoes,
@@ -127,7 +121,10 @@ def test_coerencia_no_banco(conexao, lote):
         FROM audit.chamada_llm l JOIN audit.execucao_agente e ON e.id = l.execucao_id ORDER BY 1
     """).fetchall()
     origem = f"ficticio:{lote.lote_id}"
-    assert chamadas == [("mensagem", "transmitir", origem), ("solicitacao", "completar_estruturado", origem)]
+    assert chamadas == [
+        ("chat", "transmitir", origem),
+        ("processar_solicitacao", "completar_estruturado", origem),
+    ]
 
 
 def test_banco_sem_dado_pessoal_nem_senha_nem_efeito_colateral(conexao, lote):
@@ -148,6 +145,34 @@ def test_texto_livre_entra_marcado_como_sem_cifra(conexao, lote):
     assert mensagens == {m.id: PREFIXO_SEM_CIFRA + m.conteudo.encode() for m in lote.mensagens}
     pedidos = dict(conexao.execute("SELECT id, descricao_cifrado FROM app.solicitacao").fetchall())
     assert pedidos == {s.id: PREFIXO_SEM_CIFRA + s.descricao.encode() for s in lote.solicitacoes}
+
+
+def test_titulos_e_complementacoes_entram_marcados_como_sem_cifra(conexao, lote):
+    carregar(lote, conexao)
+    titulos = dict(conexao.execute("SELECT id, titulo_cifrado FROM app.conversa").fetchall())
+    assert titulos == {c.id: PREFIXO_SEM_CIFRA + c.titulo.encode() for c in lote.conversas}
+    consulta = (
+        "SELECT id, mensagem_cifrado, resposta_cifrado, ator_id, respondido_em FROM app.pedido_complementacao"
+    )
+    esperado = {
+        (
+            p.id,
+            PREFIXO_SEM_CIFRA + p.mensagem.encode() if p.mensagem else None,
+            PREFIXO_SEM_CIFRA + p.resposta.encode() if p.resposta else None,
+            p.ator_id,
+            p.respondido_em,
+        )
+        for p in lote.pedidos_complementacao
+    }
+    assert set(conexao.execute(consulta).fetchall()) == esperado
+
+
+def test_versoes_da_resposta_terminam_na_situacao_gerada(conexao, lote):
+    carregar(lote, conexao)
+    consulta = "SELECT id, situacao, publicado_em FROM app.dicionario_resposta"
+    assert set(conexao.execute(consulta).fetchall()) == {
+        (r.id, r.situacao, r.publicado_em) for r in lote.respostas
+    }
 
 
 def test_falha_desfaz_o_lote_inteiro(conexao):

@@ -88,6 +88,7 @@ PEDIDOS = {
     "SEP07": ("Peço uma licença.", "Peço alteração do período de uma licença."),
     "SEP09": ("Peço atualização do endereço no cadastro.", "Peço correção de um dado do cadastro."),
 }
+PEDIDO_PADRAO = ("Peço análise do meu pedido.",)
 DETALHES = (
     "Já tentei resolver pelo chat.",
     "É a primeira vez que faço este pedido.",
@@ -102,8 +103,16 @@ RESPOSTA_BLOQUEADA = f"{MARCA} Não posso ajudar com esse pedido."
 MINUTA = f"{MARCA} Minuta de teste, sem orientação real."
 TRECHO = f"{MARCA} Trecho de teste, sem conteúdo normativo."
 
+DOCUMENTO_AUSENTE = ("DOC_AUSENTE", f"{MARCA} Falta um documento do pedido.")
+# Pares (código de CodigoPendencia no contrato, descrição) dos pedidos feitos pela equipe.
+PENDENCIAS_DA_EQUIPE = (
+    ("DOC_ILEGIVEL", f"{MARCA} Documento ilegível."),
+    ("CAMPO_AUSENTE", f"{MARCA} Falta informar o período do pedido."),
+)
+PEDIDO_DA_EQUIPE = f"{MARCA} Envie o que falta para continuarmos a análise."
+COMPLEMENTO = f"{MARCA} Segue o que foi pedido."
+
 JUSTIFICATIVAS = {
     "reprovar": ("A minuta não responde ao que foi pedido.", "A fonte citada não sustenta a resposta."),
     "corrigir": ("Deixar o texto mais simples.", "Detalhar melhor o próximo passo."),
-    "complementar": ("Documento ilegível.", "Falta informar o período do pedido."),
 }

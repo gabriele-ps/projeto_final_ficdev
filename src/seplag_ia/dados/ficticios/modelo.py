@@ -93,6 +93,20 @@ class Solicitacao:
 
 
 @dataclass(slots=True)
+class PedidoComplementacao:
+    """Pedido de complementação. ``ator_id`` e ``mensagem`` são nulos quando quem pediu foi o sistema."""
+
+    id: UUID
+    solicitacao_id: UUID
+    pendencias: list[dict[str, Any]]
+    mensagem: str | None
+    ator_id: UUID | None
+    registrado_em: datetime
+    resposta: str | None = None
+    respondido_em: datetime | None = None
+
+
+@dataclass(slots=True)
 class Transicao:
     """Linha do histórico. ``de`` é nulo só no recebimento."""
 
@@ -164,6 +178,7 @@ class Conjunto:
     citacoes: list[Citacao] = field(default_factory=list)
     feedbacks: list[Feedback] = field(default_factory=list)
     solicitacoes: list[Solicitacao] = field(default_factory=list)
+    pedidos_complementacao: list[PedidoComplementacao] = field(default_factory=list)
     historico: list[Transicao] = field(default_factory=list)
     respostas: list[VersaoResposta] = field(default_factory=list)
     revisoes: list[Revisao] = field(default_factory=list)

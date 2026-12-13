@@ -59,9 +59,10 @@ PESO_DIA_SEMANA = (1.25, 1.15, 1.05, 1.0, 0.85, 0.2, 0.12)
 PESO_HORA = (1, 1, 1, 1, 1, 2, 6, 20, 60, 90, 95, 75, 45, 65, 90, 95, 80, 55, 35, 30, 28, 20, 10, 4)
 CRESCIMENTO_NO_PERIODO = 0.25
 
-# Só os serviços com aceita_solicitacao_formal no catálogo (config/dominio/servicos.json, #12).
-# Os demais são de orientação ou consulta e aparecem só nas conversas.
+# Quais serviços aceitam solicitação formal, e os prazos deles, vêm do catálogo (servicos.py).
+# Um serviço que passe a aceitar entra com o peso padrão até ganhar o seu aqui.
 PESO_SOLICITACAO = {"SEP07": 32, "SEP09": 28, "SEP06": 24, "SEP01": 16}
+PESO_SOLICITACAO_PADRAO = 10
 PESO_CONVERSA = {
     "SEP04": 17,
     "SEP01": 15,
@@ -98,6 +99,3 @@ MAX_DEVOLUCOES = 2
 PROB_EDICAO_MANUAL = 0.65
 PROB_SEM_RESPONSAVEL = 0.15
 FATOR_TEMPO_REVISAO = {"SEP06": 1.5, "SEP07": 1.35}
-
-PRAZO_COMPLEMENTACAO_DIAS = 10  # RN02, prazo interno da simulação
-PRAZO_SLA_DIAS_UTEIS = 5  # RN04

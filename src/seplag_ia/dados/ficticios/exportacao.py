@@ -21,6 +21,7 @@ ENTIDADES = (
     "citacoes",
     "feedbacks",
     "solicitacoes",
+    "pedidos_complementacao",
     "historico",
     "respostas",
     "revisoes",

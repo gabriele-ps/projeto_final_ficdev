@@ -7,9 +7,9 @@ O que fica de fora, de propósito:
 
 - CPF, nome completo, e-mail e telefone: as colunas cifradas ficam nulas, porque a chave pertence à aplicação
   (#26). As colunas de HMAC recebem ``ficticio:<id>``, que não é HMAC de nada.
-- Cifra do texto livre: ``mensagem.conteudo_cifrado`` e ``solicitacao.descricao_cifrado`` são obrigatórias,
-  mas a forma de cifrar ainda depende de um ADR. Recebem o texto fictício legível, com o prefixo
-  ``PREFIXO_SEM_CIFRA``. Quem tentar decifrar essas linhas terá erro.
+- Cifra do texto livre: as colunas ``*_cifrado`` de conversas, mensagens, solicitações e complementações
+  recebem o texto fictício legível, com o prefixo ``PREFIXO_SEM_CIFRA``, porque a forma de cifrar ainda será
+  definida na #37. Quem tentar decifrar essas linhas terá erro.
 - Senha: ``senha_hash`` fica nulo e as contas entram como ``pendente``. Ninguém entra com elas.
 - ``app.notificacao``: é a fila de e-mails; preenchê-la dispararia envios.
 - ``audit.evento``: não aceita exclusão, e registros fictícios ficariam para sempre na cadeia.
@@ -150,7 +150,13 @@ def _carregar_usuarios(cur: psycopg.Cursor, c: Conjunto) -> None:
 
 
 def _carregar_chat(cur: psycopg.Cursor, c: Conjunto) -> None:
-    _inserir_direto(cur, "app.conversa", "id usuario_id titulo tags criado_em atualizado_em", c.conversas)
+    colunas = "id usuario_id tags criado_em atualizado_em"
+    _inserir(
+        cur,
+        "app.conversa",
+        f"{colunas} titulo_cifrado",
+        ((*_campos(x, colunas), _sem_cifra(x.titulo)) for x in c.conversas),
+    )
     colunas = "id conversa_id papel tags teve_evidencia oferta_solicitacao bloqueada_por_guardrail criado_em"
     _inserir(
         cur,
@@ -184,6 +190,21 @@ def _carregar_solicitacoes(cur: psycopg.Cursor, c: Conjunto) -> dict[UUID, str]:
         "solicitacao_id de para ator_id ator_papel motivo automatica ocorrido_em",
         c.historico,
     )
+    colunas = "id solicitacao_id ator_id registrado_em respondido_em"
+    _inserir(
+        cur,
+        "app.pedido_complementacao",
+        f"{colunas} pendencias mensagem_cifrado resposta_cifrado",
+        (
+            (
+                *_campos(pedido, colunas),
+                Jsonb(pedido.pendencias),
+                None if pedido.mensagem is None else _sem_cifra(pedido.mensagem),
+                None if pedido.resposta is None else _sem_cifra(pedido.resposta),
+            )
+            for pedido in c.pedidos_complementacao
+        ),
+    )
     return protocolos
 
 
@@ -204,15 +225,29 @@ def _inserir_solicitacao(cur: psycopg.Cursor, s: Solicitacao) -> str:
 
 
 def _carregar_respostas(cur: psycopg.Cursor, c: Conjunto, protocolos: Mapping[UUID, str]) -> None:
-    colunas = "id solicitacao_id versao origem editado_por situacao publicado_em criado_em"
+    # O banco não aceita uma versão que já nasça aprovada: ela entra em revisão e refaz o caminho até o fim.
+    colunas = "id solicitacao_id versao origem editado_por criado_em"
     _inserir(
         cur,
         "app.dicionario_resposta",
-        f"{colunas} conteudo",
+        f"{colunas} situacao conteudo",
         (
-            (*_campos(r, colunas), Jsonb({**r.conteudo, "protocolo": protocolos[r.solicitacao_id]}))
+            (
+                *_campos(r, colunas),
+                "aguardando_revisao" if r.situacao == "respondida" else r.situacao,
+                Jsonb({**r.conteudo, "protocolo": protocolos[r.solicitacao_id]}),
+            )
             for r in c.respostas
         ),
+    )
+    publicadas = [r for r in c.respostas if r.situacao == "respondida"]
+    cur.executemany(
+        "UPDATE app.dicionario_resposta SET situacao = 'aprovada' WHERE id = %s",
+        [(r.id,) for r in publicadas],
+    )
+    cur.executemany(
+        "UPDATE app.dicionario_resposta SET situacao = 'respondida', publicado_em = %s WHERE id = %s",
+        [(r.publicado_em, r.id) for r in publicadas],
     )
     _inserir(
         cur,
@@ -237,7 +272,7 @@ def _carregar_execucoes(cur: psycopg.Cursor, c: Conjunto) -> None:
         "audit.execucao_agente",
         f"{colunas} passos erro correlation_id",
         (
-            (*_campos(e, colunas), 1, "Falha técnica simulada." if e.status == "erro" else None, origem)
+            (*_campos(e, colunas), 1, "erro.simulado" if e.status == "erro" else None, origem)
             for e in c.execucoes
         ),
     )
@@ -252,7 +287,7 @@ def _carregar_execucoes(cur: psycopg.Cursor, c: Conjunto) -> None:
                 *_campos(e, colunas),
                 e.id,
                 # O chat responde em streaming; a minuta sai em formato estruturado.
-                "transmitir" if e.alvo == "mensagem" else "completar_estruturado",
+                "transmitir" if e.alvo == "chat" else "completar_estruturado",
                 "erro" if e.status == "erro" else "ok",
                 e.iniciado_em,
                 origem,

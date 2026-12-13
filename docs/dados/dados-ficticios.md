@@ -7,7 +7,7 @@ python scripts/gerar_dados_ficticios.py --data-referencia 2026-12-12            
 python scripts/gerar_dados_ficticios.py --data-referencia 2026-12-12 --carregar   # arquivos e banco local
 ```
 
-O padrão é 90 dias, 150 solicitantes, 450 solicitações e 900 conversas, com seed 43. O último dia com dados é a véspera da data de referência, que vai de 2003-01-01 a 2100-01-01. Os mesmos parâmetros geram arquivos idênticos.
+O padrão é 90 dias, 150 solicitantes, 450 solicitações e 900 conversas, com seed 43. O último dia com dados é a véspera da data de referência, que vai de 2003-01-01 a 2100-01-01. Os mesmos parâmetros e o mesmo catálogo (`config/dominio/servicos.json`) geram arquivos idênticos.
 
 ## Arquivos
 
@@ -19,13 +19,15 @@ Nos testes, gere direto em memória: `gerar(Parametros(data_referencia=date(2026
 
 | Dado | Marca |
 |---|---|
-| CPF | Dígitos verificadores válidos e início `999`. Não há garantia de que o número não exista: não o consulte em serviço externo |
-| Nome, descrição da solicitação, respostas do assistente e títulos | `[FICTÍCIO]` |
+| CPF (só nos arquivos) | Dígitos verificadores válidos e início `999`. `eh_cpf_ficticio()`, de `seplag_ia.dados.ficticios.cpf`, reconhece um CPF gerado |
+| Nome, títulos, perguntas e respostas do chat, descrição da solicitação, pendências e mensagens de complementação | `[FICTÍCIO]` |
 | E-mail e links | Domínio `ficticio.invalid`, que nunca recebe mensagem |
 | Telefone | DDD `00`, que não existe |
 | Execuções da IA (só no banco) | `correlation_id` com início `ficticio:` |
 
-**Sem marca própria:** perguntas do usuário, justificativas, motivos do histórico, pendências e protocolos. Eles só se reconhecem pelo usuário ou pela solicitação a que pertencem. Cuidado com telas e tabelas que os mostram sozinhos, como a T4 (perguntas sem resposta): ali parecem dados reais.
+**CPF:** não existe faixa de CPF reservada para testes, então um número gerado pode ser de alguém. O que protege não é o início `999`: é o CPF nunca ir ao banco nem ao LLM e nunca ser combinado com dado real. Não o consulte em serviço externo.
+
+**Sem marca própria:** justificativas da revisão, a maioria dos motivos do histórico e os protocolos. Eles só se reconhecem pela solicitação a que pertencem.
 
 As distribuições (demanda por dia e hora, serviços, prazos, reprovações) são hipóteses nossas, em `src/seplag_ia/dados/ficticios/parametros.py`. Não vêm de estatística da SEPLAG. Feriados não são considerados.
 
@@ -35,14 +37,16 @@ Com `--data-referencia 2026-12-12`:
 
 | Indicador | Valor |
 |---|---|
-| Solicitações por serviço | SEP07 150, SEP09 131, SEP06 105, SEP01 64 |
-| Solicitações por situação | 373 respondidas, 16 aguardando revisão, 12 aguardando complementação, 1 em correção, 1 em processamento, 28 canceladas por decurso, 19 canceladas |
-| Decisões de revisão | 373 aprovações, 48 reprovações, 61 pedidos de correção |
+| Solicitações por serviço | SEP07 142, SEP09 129, SEP06 99, SEP01 80 |
+| Solicitações por situação | 385 respondidas, 13 aguardando revisão, 9 aguardando complementação, 1 em correção, 27 canceladas por decurso, 15 canceladas |
+| Decisões de revisão | 385 aprovações, 39 reprovações, 55 pedidos de correção |
+| Pedidos de complementação | 150 |
 | Revisões dentro do SLA | 87% |
-| Tempo até a resposta | mediana de 92 h, p90 de 243 h |
+| Tempo até a resposta | mediana de 103 h, p90 de 284 h |
 
-- **Serviços:** só SEP01, SEP06, SEP07 e SEP09 geram solicitação, como em `aceita_solicitacao_formal` no catálogo (#12). Os demais aparecem só nas conversas.
-- **SLA (hipótese):** 5 dias úteis a partir do recebimento, com nova contagem quando o solicitante complementa o pedido.
+- **Serviços e prazos** vêm do catálogo (`config/dominio/servicos.json`). Só os serviços com `aceita_solicitacao_formal` geram solicitação: hoje, SEP01, SEP06, SEP07 e SEP09. Os demais aparecem só nas conversas. Se o catálogo mudar, o lote muda e ganha outro `lote_id`.
+- **Prazo de complementação:** sem fonte no catálogo, a pendência leva `prazo_interno_simulacao: true` e `fonte_prazo: null` (RN02).
+- **SLA:** conta do recebimento e recomeça quando o solicitante complementa o pedido. O recomeço é hipótese nossa.
 - **Lotes pequenos:** podem não ter todas as situações. Com poucas dezenas de solicitações, a fila de revisão pode ficar vazia.
 
 ## Carga no banco
@@ -52,7 +56,7 @@ Com `--data-referencia 2026-12-12`:
 - Não rode a rotina diária (job) em banco com dados fictícios: ela pode criar notificações e reprocessar os pedidos.
 - Repetir o mesmo lote não altera nada. Parâmetros diferentes somam outro lote; para trocar, use um banco novo.
 - As contas entram como `pendente`, sem senha, e não permitem login. CPF, e-mail e telefone não são gravados: a cifra depende da #26. Telas que mostram o CPF mascarado não terão o que mostrar.
-- O texto das mensagens e a descrição dos pedidos são fictícios e entram **sem cifra** nas colunas `conteudo_cifrado` e `descricao_cifrado`, com o prefixo `ficticio:sem-cifra:`. A forma de cifrar ainda depende do ADR de criptografia. Até lá, telas e API não conseguem decifrar essas linhas.
+- Títulos, mensagens, descrições e complementações são fictícios e entram **sem cifra** nas colunas `*_cifrado`, com o prefixo `ficticio:sem-cifra:`. A forma de cifrar será definida na #37. Até lá, telas e API não conseguem decifrar essas linhas.
 - `app.notificacao` e `audit.evento` ficam vazios: a primeira dispararia e-mails, a segunda não aceita exclusão.
 - Use `app.historico_situacao.ocorrido_em` para as datas do andamento. `app.solicitacao.atualizado_em` mostra a hora da carga.
 - O protocolo é numerado pelo banco. Ele só coincide com o dos arquivos se o banco não tinha solicitações.

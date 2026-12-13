@@ -1,4 +1,4 @@
-"""Geração pura e determinística: mesmos parâmetros, mesmo lote. Não acessa banco, rede nem relógio."""
+"""Geração determinística: mesmos parâmetros e catálogo, mesmo lote. Não acessa banco, rede nem relógio."""
 
 from __future__ import annotations
 
@@ -26,6 +26,7 @@ from seplag_ia.dados.ficticios.modelo import (
     ExecucaoIA,
     Feedback,
     Mensagem,
+    PedidoComplementacao,
     Revisao,
     Solicitacao,
     Transicao,
@@ -33,17 +34,21 @@ from seplag_ia.dados.ficticios.modelo import (
     VersaoResposta,
 )
 from seplag_ia.dados.ficticios.parametros import Parametros
+from seplag_ia.dados.ficticios.servicos import ServicoFormal, carregar_servicos_formais
 
 # Aumente a versão ao mudar o que é gerado: o lote passa a ter outro identificador.
-VERSAO_GERADOR = 3
+VERSAO_GERADOR = 4
 _NAMESPACE = UUID("6f6d2f43-0043-4043-8043-000000000043")
 _MODELO_SIMULADO = "modelo-ficticio"
 _PROMPT_SIMULADO = "ficticio@1.0.0"
 
 
-def gerar(parametros: Parametros) -> Conjunto:
-    """Gera o lote completo para os parâmetros dados."""
-    return _Gerador(parametros).gerar()
+def gerar(parametros: Parametros, servicos: Mapping[str, ServicoFormal] | None = None) -> Conjunto:
+    """Gera o lote completo para os parâmetros dados.
+
+    ``servicos`` são os que aceitam solicitação formal, com os prazos. Por padrão, os do catálogo.
+    """
+    return _Gerador(parametros, carregar_servicos_formais() if servicos is None else servicos).gerar()
 
 
 def resumir(conjunto: Conjunto) -> dict[str, Any]:
@@ -63,9 +68,20 @@ def _contar(valores: Iterable[str]) -> dict[str, int]:
 
 
 class _Gerador:
-    def __init__(self, parametros: Parametros) -> None:
+    def __init__(self, parametros: Parametros, servicos: Mapping[str, ServicoFormal]) -> None:
         self.parametros = parametros
-        chave = f"{VERSAO_GERADOR}:{parametros.model_dump_json()}"
+        self.servicos = servicos
+        # O catálogo entra na chave: se um prazo ou um serviço mudar, o lote passa a ter outro identificador.
+        prazos = [
+            (
+                s.codigo,
+                s.complementacao.dias,
+                s.complementacao.prazo_interno_simulacao,
+                s.sla_revisao_dias_uteis,
+            )
+            for s in servicos.values()
+        ]
+        chave = f"{VERSAO_GERADOR}:{parametros.model_dump_json()}:{prazos}"
         self.lote_id = uuid5(_NAMESPACE, chave)
         # Simulação, não criptografia: precisa ser reprodutível.
         self.rng = Random(chave)  # noqa: S311
@@ -221,7 +237,7 @@ class _Gerador:
             id=self.criar_id("pergunta", conversa_id, rodada),
             conversa_id=conversa_id,
             papel="usuario",
-            conteudo=self.rng.choice(textos.PERGUNTAS[servico]),
+            conteudo=f"{textos.MARCA} {self.rng.choice(textos.PERGUNTAS[servico])}",
             tags=[servico],
             teve_evidencia=None,
             oferta_solicitacao=False,
@@ -258,7 +274,7 @@ class _Gerador:
                     criado_em=resposta_em + timedelta(seconds=self.rng.randint(5, 300)),
                 )
             )
-        self.registrar_execucao("mensagem", resposta.id, pergunta_em, resposta_em, "concluida")
+        self.registrar_execucao("chat", resposta.id, pergunta_em, resposta_em, "concluida")
 
     def sortear_fontes(self, servico: str, quantidade: int) -> list[dict[str, Any]]:
         """Documentos inventados, com os primeiros mais citados."""
@@ -306,7 +322,10 @@ class _Gerador:
     def _gerar_solicitacao(self, momento: datetime) -> None:
         c = self.conjunto
         usuario = self._sortear_solicitante()
-        servico = self.sortear(p.PESO_SOLICITACAO)
+        pesos = {
+            codigo: p.PESO_SOLICITACAO.get(codigo, p.PESO_SOLICITACAO_PADRAO) for codigo in self.servicos
+        }
+        servico = self.sortear(pesos)
         conversa_id = None
         if len(c.conversas) < self.parametros.conversas and self.ocorre(p.PROB_SOLICITACAO_VEM_DO_CHAT):
             # O feedback sai até 5 minutos depois da resposta, ainda antes da solicitação.
@@ -314,7 +333,8 @@ class _Gerador:
             conversa_id = self._gerar_conversa(usuario, servico, fim_conversa, gera_solicitacao=True)
         numero = len(c.solicitacoes) + 1
         self._protocolos_no_ano[momento.year] += 1
-        pedido, detalhe = self.rng.choice(textos.PEDIDOS[servico]), self.rng.choice(textos.DETALHES)
+        pedido = self.rng.choice(textos.PEDIDOS.get(servico, textos.PEDIDO_PADRAO))
+        detalhe = self.rng.choice(textos.DETALHES)
         solicitacao = Solicitacao(
             id=self.criar_id("solicitacao", numero),
             protocolo=f"SEPLAG-{momento.year}-{self._protocolos_no_ano[momento.year]:06d}",
@@ -323,7 +343,7 @@ class _Gerador:
             descricao=f"{textos.MARCA} {pedido} {detalhe}",
             situacao="recebida",
             prazo=None,
-            prazo_sla=somar_dias_uteis(momento.date(), p.PRAZO_SLA_DIAS_UTEIS),
+            prazo_sla=somar_dias_uteis(momento.date(), self.servicos[servico].sla_revisao_dias_uteis),
             responsavel_id=None,
             conversa_id=conversa_id,
             criado_em=momento,
@@ -341,8 +361,9 @@ class _Andamento:
         self.s = solicitacao
         self.usuario = usuario
         self.agora = solicitacao.criado_em
+        self.servico = gerador.servicos[solicitacao.servico_codigo]
         self.respostas: list[VersaoResposta] = []
-        self.complementacoes = 0
+        self.pedidos: list[PedidoComplementacao] = []
         self.erros = 0
         self.devolucoes = 0
         self.orientador: Usuario | None = None
@@ -363,6 +384,7 @@ class _Andamento:
         for resposta in self.respostas:
             resposta.conteudo["situacao"] = resposta.situacao
         self.g.conjunto.respostas += self.respostas
+        self.g.conjunto.pedidos_complementacao += self.pedidos
 
     def _avancar(self, quando: datetime) -> bool:
         if quando >= self.g.fim:
@@ -420,18 +442,18 @@ class _Andamento:
             return False
         falhou = self.erros < p.MAX_ERROS and self.g.ocorre(p.PROB_ERRO_PROCESSAMENTO)
         status = "erro" if falhou else "concluida"
-        self.g.registrar_execucao("solicitacao", self.s.id, fim - duracao, fim, status)
+        self.g.registrar_execucao("processar_solicitacao", self.s.id, fim - duracao, fim, status)
         if falhou:
             self.erros += 1
             self._mudar("erro_processamento", motivo="Falha técnica simulada.")
             return True
         probabilidade = (
             p.PROB_COMPLEMENTACAO_REPETIDA
-            if self.complementacoes
+            if self.pedidos
             else p.PROB_COMPLEMENTACAO.get(self.s.servico_codigo, p.PROB_COMPLEMENTACAO_PADRAO)
         )
-        if self.complementacoes < p.MAX_COMPLEMENTACOES and self.g.ocorre(probabilidade):
-            self._pedir_complementacao(None, "DOC_AUSENTE", "Falta um documento do pedido.")
+        if len(self.pedidos) < p.MAX_COMPLEMENTACOES and self.g.ocorre(probabilidade):
+            self._pedir_complementacao(None, textos.DOCUMENTO_AUSENTE)
             return True
         # RN10: sem orientação nova, a versão da IA mantém o último editor. Senão, ele poderia aprová-la.
         anterior = self.respostas[-1].editado_por if self.respostas else None
@@ -446,10 +468,29 @@ class _Andamento:
         self._mudar("em_processamento", motivo="Nova tentativa.")
         return True
 
-    def _pedir_complementacao(self, ator: Usuario | None, codigo: str, descricao: str) -> None:
-        self.complementacoes += 1
-        self.s.prazo = self.agora.date() + timedelta(days=p.PRAZO_COMPLEMENTACAO_DIAS)
-        self.s.pendencias = [{"codigo": codigo, "descricao": descricao, "prazo": self.s.prazo.isoformat()}]
+    def _pedir_complementacao(self, ator: Usuario | None, pendencia: tuple[str, str]) -> None:
+        codigo, descricao = pendencia
+        prazo = self.servico.complementacao
+        self.s.prazo = prazo.vencimento(self.agora)
+        self.s.pendencias = [
+            {
+                "codigo": codigo,
+                "descricao": descricao,
+                "prazo": self.s.prazo.isoformat(),
+                "fonte_prazo": None if prazo.fonte is None else dict(prazo.fonte),
+                "prazo_interno_simulacao": prazo.prazo_interno_simulacao,
+            }
+        ]
+        self.pedidos.append(
+            PedidoComplementacao(
+                id=self.g.criar_id("pedido", self.s.id, len(self.pedidos) + 1),
+                solicitacao_id=self.s.id,
+                pendencias=self.s.pendencias,
+                mensagem=textos.PEDIDO_DA_EQUIPE if ator else None,
+                ator_id=ator.id if ator else None,
+                registrado_em=self.agora,
+            )
+        )
         self._mudar("aguardando_complementacao", ator, descricao)
 
     def _aguardando_complementacao(self) -> bool:
@@ -467,10 +508,12 @@ class _Andamento:
         if desfecho == "cancela":
             self._mudar("cancelada", self.usuario, "Cancelada pelo solicitante.")
             return True
+        self.pedidos[-1].resposta = textos.COMPLEMENTO
+        self.pedidos[-1].respondido_em = self.agora
         self.s.prazo = None
         self.s.pendencias = []
         # Simulação: o prazo de revisão recomeça quando o pedido fica completo.
-        self.s.prazo_sla = somar_dias_uteis(self.agora.date(), p.PRAZO_SLA_DIAS_UTEIS)
+        self.s.prazo_sla = somar_dias_uteis(self.agora.date(), self.servico.sla_revisao_dias_uteis)
         self._mudar("em_processamento", self.usuario, "Dados complementados.")
         return True
 
@@ -487,15 +530,16 @@ class _Andamento:
             return False
         self.s.responsavel_id = revisor.id
         decisao = self.g.sortear(p.DECISAO_REVISAO)
-        sem_complementar = self.complementacoes >= p.MAX_COMPLEMENTACOES
+        sem_complementar = len(self.pedidos) >= p.MAX_COMPLEMENTACOES
         if self.devolucoes >= p.MAX_DEVOLUCOES or (decisao == "complementar" and sem_complementar):
             decisao = "aprovar"
-        justificativa = None if decisao == "aprovar" else self.g.rng.choice(textos.JUSTIFICATIVAS[decisao])
         if decisao == "complementar":
             # Pedir dados é ação de quem edita a minuta (docs/01 §5), não uma decisão de revisão.
             atual.situacao = "aguardando_complementacao"
-            self._pedir_complementacao(self.g.rng.choice(self.g.editores), "DADO_INCOMPLETO", justificativa)
+            editor = self.g.rng.choice(self.g.editores)
+            self._pedir_complementacao(editor, self.g.rng.choice(textos.PENDENCIAS_DA_EQUIPE))
             return True
+        justificativa = None if decisao == "aprovar" else self.g.rng.choice(textos.JUSTIFICATIVAS[decisao])
         self._registrar_revisao(atual, decisao, revisor, justificativa)
         if decisao == "aprovar":
             # Aprovar e publicar acontecem na mesma transação (docs/01 §10).
@@ -552,8 +596,8 @@ class _Andamento:
     def _criar_resposta(self, origem: str, editor_id: UUID | None) -> None:
         versao = len(self.respostas) + 1
         fontes = [
-            {**fonte, "data_acesso": fonte["data_acesso"].isoformat()}
-            for fonte in self.g.sortear_fontes(self.s.servico_codigo, 1)
+            {"indice": indice, **fonte, "data_acesso": fonte["data_acesso"].isoformat()}
+            for indice, fonte in enumerate(self.g.sortear_fontes(self.s.servico_codigo, 1), start=1)
         ]
         self.respostas.append(
             VersaoResposta(
