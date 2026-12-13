@@ -38,7 +38,8 @@ async def ler_corpo_limitado(
     Raises:
         ArquivoGrandeDemais: ``Content-Length`` ou o corpo lido passam do teto (413).
     """
-    if tamanho_declarado is not None and tamanho_declarado.isdigit() and int(tamanho_declarado) > teto:
+    declarado = (tamanho_declarado or "").strip()
+    if declarado.isascii() and declarado.isdecimal() and int(declarado) > teto:
         raise ArquivoGrandeDemais(MSG_GRANDE_DEMAIS)
     corpo = bytearray()
     async for pedaco in partes:
@@ -66,13 +67,15 @@ def extrair_arquivo(corpo: bytes, content_type: str | None, campo: str = "arquiv
     """Devolve ``(nome original, conteúdo)`` da parte ``campo`` de um corpo multipart.
 
     Raises:
-        RequisicaoInvalida: não é ``multipart/form-data`` ou o corpo está malformado (400).
+        RequisicaoInvalida: não é ``multipart/form-data``, o corpo está malformado ou a parte
+            ``campo`` aparece mais de uma vez (400).
         DadosInvalidos: não há a parte ``campo`` (422, ``erros`` com ``campo``).
     """
     delimitador = b"\r\n--" + _boundary(content_type)
     blocos = (b"\r\n" + corpo).split(delimitador)
     if len(blocos) < 3 or not blocos[-1].startswith(b"--"):
         raise RequisicaoInvalida(MSG_MULTIPART)
+    encontrado: tuple[str, bytes] | None = None
     for bloco in blocos[1:-1]:
         cabecalhos_brutos, separador, conteudo = bloco.partition(b"\r\n\r\n")
         if not separador or not cabecalhos_brutos.startswith(b"\r\n"):
@@ -81,7 +84,11 @@ def extrair_arquivo(corpo: bytes, content_type: str | None, campo: str = "arquiv
         if cabecalhos.get_content_disposition() != "form-data":
             raise RequisicaoInvalida(MSG_MULTIPART)
         if cabecalhos.get_param("name", header="content-disposition") == campo:
-            return cabecalhos.get_filename() or "", conteudo
+            if encontrado is not None:  # dois arquivos: não escolhe um em silêncio
+                raise RequisicaoInvalida(MSG_MULTIPART)
+            encontrado = (cabecalhos.get_filename() or "", conteudo)
+    if encontrado is not None:
+        return encontrado
     raise DadosInvalidos(
         "Confira os campos destacados.", erros=[{"campo": campo, "mensagem": "Campo obrigatório."}]
     )
