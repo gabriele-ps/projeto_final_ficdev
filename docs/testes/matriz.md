@@ -250,4 +250,5 @@ Documentos: [`docs/lgpd/`](../lgpd/inventario.md). Testes em `tests/integration/
 | Retenção: limites dos prazos, anexos, sessão em uso, mensagem simultânea, repetição, erro isolado e papel `seplag_app` | `test_conversa_*`, `test_mensagem_que_chega_*`, `test_codigos_*`, `test_logs_tecnicos_*`, `test_repetir_*`, `test_erro_numa_categoria_*` | Passou | 2026-12-13 |
 | Agendamento diário da retenção | Depende do Núcleo (#33) | Pendente | |
 | Anonimização: nada do titular sobra em nenhuma tabela, e o que o órgão precisa continua | `test_nenhum_dado_do_titular_sobra`, `test_anonimizacao_*`, `test_outra_conta_nao_e_afetada`, `test_anonimizar_*` | Passou | 2026-12-13 |
+| Resposta só é removida de conta anonimizada, sem pedido em andamento, e só pela função do banco | `test_resposta_de_conta_ativa_nao_pode_ser_removida`, `test_remover_respostas_recusa_solicitacao_em_andamento`, `test_so_a_aplicacao_pode_remover_respostas` | Passou | 2026-12-13 |
 | Gold sem dado pessoal direto | `test_gold.py::test_gold_nao_tem_valor_pessoal`, `test_gold_so_tem_as_colunas_previstas` | Passou | 2026-12-13 |

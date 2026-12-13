@@ -15,7 +15,8 @@ COMMENT ON COLUMN audit.execucao_agente.erro IS
     'Código do erro. Anulado pela retenção ou pela anonimização do titular';
 
 -- A aplicação não altera o conteúdo de uma resposta gravada. A exceção é o pedido de exclusão do titular, e só depois
--- de a conta estar anonimizada: assim a função não serve para apagar a resposta de quem continua usando o serviço.
+-- de a conta estar anonimizada e sem solicitação em andamento. Isso evita uso por engano; não protege contra uma API
+-- comprometida, que tem direito de alterar app.usuario.
 CREATE FUNCTION app.remover_respostas_do_titular(p_usuario_id uuid) RETURNS integer
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
@@ -23,6 +24,10 @@ DECLARE
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM app.usuario WHERE id = p_usuario_id AND anonimizado_em IS NOT NULL) THEN
         RAISE EXCEPTION 'só é possível remover as respostas de uma conta anonimizada' USING ERRCODE = 'check_violation';
+    END IF;
+    IF EXISTS (SELECT 1 FROM app.solicitacao WHERE usuario_id = p_usuario_id
+               AND situacao NOT IN ('respondida', 'cancelada', 'cancelada_por_decurso')) THEN
+        RAISE EXCEPTION 'há solicitação em andamento' USING ERRCODE = 'check_violation';
     END IF;
     UPDATE app.dicionario_resposta SET conteudo = '{"removido": true}'
         WHERE solicitacao_id IN (SELECT id FROM app.solicitacao WHERE usuario_id = p_usuario_id);

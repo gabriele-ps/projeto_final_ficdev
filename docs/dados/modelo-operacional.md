@@ -81,9 +81,9 @@ Contas com solicitações não são apagadas: anule os campos pessoais de `app.u
 
 - **Descrição da solicitação:** é obrigatória. Na anonimização, grave cifrado um texto como `[conteúdo removido a pedido do titular]` e anule `campos_cifrado`.
 - **Anexos:** excluir uma conversa não apaga os anexos dela. Apague antes as linhas de `app.anexo` sem solicitação e, depois, os arquivos de `bronze.arquivo` que ficaram sem uso.
-- **Respostas:** `dicionario_resposta.conteudo` vira `{"removido": true}`, que não segue o schema do dicionário. Quem lê precisa tratar esse caso. A API não tem direito de alterar o conteúdo: a troca é feita por `app.remover_respostas_do_titular()`, que só aceita conta já anonimizada.
+- **Respostas:** `dicionario_resposta.conteudo` vira `{"removido": true}`, que não segue o schema do dicionário. Quem lê precisa tratar esse caso. A API não tem direito de alterar o conteúdo: a troca é feita por `app.remover_respostas_do_titular()`, que só aceita conta já anonimizada e sem solicitação em andamento.
 - **Pedidos de complementação:** as linhas ficam, com as datas e quem pediu. Saem a mensagem, a resposta e as pendências.
-- **`idempotency_key`** fica: não pode mudar depois do `INSERT` e deve ser um UUID aleatório, sem dado pessoal.
+- **`idempotency_key`** fica: não pode mudar depois do `INSERT`. O contrato pede um UUID v4, mas o formato ainda não é conferido: a API deve recusar outro texto antes de gravar.
 - **Solicitação em andamento:** a função recusa (`Conflito`). Conclua ou cancele antes.
 - **Pedido, senha e auditoria:** são do Núcleo (#39). Grave o evento de auditoria na mesma transação, depois da chamada. Na rotina diária, rode antes de `gold.carregar()`.
 - **Conta removida não pode voltar a receber dado.** O banco não impede: uma solicitação que comece durante a anonimização é gravada depois dela. Por isso, toda escrita em nome do titular deve conferir `SELECT status ... FOR KEY SHARE` na mesma transação e seguir só se for `ativo`.
