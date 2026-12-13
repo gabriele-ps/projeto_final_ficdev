@@ -19,6 +19,7 @@ Confira no retorno:
 |---|---|
 | `revisoes_sem_minuta` | Há decisão em `app.revisao` que aponta para uma minuta inexistente e ficou fora da gold |
 | `citacoes_fora_do_acervo` | O chat citou documento que não está em `silver.documento` |
+| `chamadas_sem_custo` | Há chamadas de IA com custo desconhecido. Os custos da gold somam só o que é conhecido, então o total real é maior |
 | `custo_sem_atendimento_usd` | Custo de IA sem solicitação nem mensagem: relatórios, títulos, conversas apagadas |
 
 ## Grão dos fatos
@@ -67,7 +68,7 @@ Duas armadilhas:
 - **Dado pessoal não entra.** O servidor aparece como `Revisor 01`. O vínculo com a conta fica em `silver.revisor_pseudonimo`, que `seplag_app` não lê. O número não muda nem é reaproveitado. Coluna nova em gold faz o teste falhar até alguém revisá-la.
 - **Conversa apagada** (pelo usuário ou pela retenção de 180 dias) sai da gold na carga seguinte, com as citações. Escolhemos apagar, e não só desvincular, para que a exclusão pedida pelo titular valha também aqui. Em troca, os números do chat de períodos antigos diminuem; o relatório já gerado guarda o próprio snapshot. A solicitação continua, com o canal `chat`.
 - **Prazo da decisão:** `fato_revisao.prazo_sla` guarda o prazo visto na primeira carga depois da decisão, porque a origem só mantém o prazo atual. Se o prazo for estendido entre a decisão e a carga, uma decisão atrasada aparece como cumprida: o erro tende a favorecer o indicador. A correção definitiva é o Núcleo gravar o prazo na própria decisão.
-- **Custo:** soma de `audit.chamada_llm` das execuções com `alvo = 'solicitacao'` ou `alvo = 'mensagem'` e o id correspondente em `alvo_id`. Outro valor de `alvo` cai em `custo_sem_atendimento_usd`.
+- **Custo:** soma de `audit.chamada_llm` das execuções com `alvo = 'solicitacao'` ou `alvo = 'mensagem'` e o id correspondente em `alvo_id`. Outro valor de `alvo` cai em `custo_sem_atendimento_usd`. Custo desconhecido (nulo) fica fora da soma e é contado em `chamadas_sem_custo`.
 
 ## Por que não há `bronze.evento_raw`
 

@@ -116,7 +116,7 @@ CREATE TABLE gold.fato_solicitacao (
     prazo_sla            date,
     prazo_complementacao date,
     horas_ate_resposta   numeric,
-    custo_usd            numeric(12,6) NOT NULL
+    custo_usd            numeric(14,8) NOT NULL
 );
 COMMENT ON TABLE gold.fato_solicitacao IS 'Uma linha por solicitação, atualizada a cada carga';
 COMMENT ON COLUMN gold.fato_solicitacao.protocolo IS 'Protocolo';
@@ -128,7 +128,7 @@ COMMENT ON COLUMN gold.fato_solicitacao.data_recebimento IS 'Dia do recebimento 
 COMMENT ON COLUMN gold.fato_solicitacao.prazo_sla IS 'Vencimento atual da revisão (RN04)';
 COMMENT ON COLUMN gold.fato_solicitacao.prazo_complementacao IS 'Prazo do solicitante para complementar (RN03)';
 COMMENT ON COLUMN gold.fato_solicitacao.horas_ate_resposta IS 'Horas corridas do recebimento à situação respondida. Nula se não respondida';
-COMMENT ON COLUMN gold.fato_solicitacao.custo_usd IS 'Custo das chamadas de IA do processamento, em dólares';
+COMMENT ON COLUMN gold.fato_solicitacao.custo_usd IS 'Custo conhecido das chamadas de IA do processamento, em dólares';
 
 CREATE TABLE gold.fato_transicao (
     id        bigint PRIMARY KEY,
@@ -169,7 +169,7 @@ CREATE TABLE gold.fato_interacao_chat (
     teve_evidencia           boolean,
     avaliacao                text,
     conversa_com_solicitacao boolean NOT NULL,
-    custo_usd                numeric(12,6) NOT NULL,
+    custo_usd                numeric(14,8) NOT NULL,
     PRIMARY KEY (conversa_id, numero)
 );
 COMMENT ON TABLE gold.fato_interacao_chat IS 'Uma linha por pergunta do chat com a resposta. Mensagens seguidas do usuário contam como uma pergunta. Conversa apagada sai daqui na carga seguinte';
@@ -181,7 +181,7 @@ COMMENT ON COLUMN gold.fato_interacao_chat.servicos IS 'Serviços da pergunta; s
 COMMENT ON COLUMN gold.fato_interacao_chat.teve_evidencia IS 'Se a resposta teve fonte no acervo. Nulo sem resposta ou com resposta bloqueada por guardrail';
 COMMENT ON COLUMN gold.fato_interacao_chat.avaliacao IS 'positivo ou negativo. Nula sem feedback';
 COMMENT ON COLUMN gold.fato_interacao_chat.conversa_com_solicitacao IS 'Se a conversa gerou solicitação. Repete em todas as linhas da conversa';
-COMMENT ON COLUMN gold.fato_interacao_chat.custo_usd IS 'Custo das chamadas de IA ligadas às mensagens, em dólares';
+COMMENT ON COLUMN gold.fato_interacao_chat.custo_usd IS 'Custo conhecido das chamadas de IA ligadas às mensagens, em dólares';
 
 CREATE TABLE gold.fato_citacao (
     conversa_id  uuid NOT NULL,
@@ -343,6 +343,7 @@ BEGIN
         'revisoes_sem_minuta', (SELECT count(*) FROM app.revisao r WHERE r.alvo_tipo = 'dicionario_resposta'
             AND NOT EXISTS (SELECT 1 FROM app.dicionario_resposta d WHERE d.id = r.alvo_id)),
         'citacoes_fora_do_acervo', (SELECT count(*) FROM gold.fato_citacao WHERE documento_id = 'FORA_DO_ACERVO'),
+        'chamadas_sem_custo', (SELECT count(*) FROM audit.chamada_llm WHERE custo_usd IS NULL),
         'custo_sem_atendimento_usd', (SELECT coalesce(sum(custo_usd), 0) FROM audit.chamada_llm)
             - (SELECT coalesce(sum(custo_usd), 0) FROM gold.fato_solicitacao)
             - (SELECT coalesce(sum(custo_usd), 0) FROM gold.fato_interacao_chat)
