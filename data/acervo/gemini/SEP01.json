@@ -1,0 +1,1191 @@
+{
+  "schema_version": "1.0",
+  "lote": "SEP01",
+  "data_pesquisa": "2026-12-12",
+  "pesquisador": "gemini-4-neon",
+  "resumo_cobertura": "Foram consolidados 14 documentos oficiais sobre concursos públicos do Poder Executivo de Mato Grosso (Lote SEP01), abrangendo dispositivos da Constituição Estadual, LC nº 04/1990 e atos alteradores, LC nº 114/2002 (PcD), Lei nº 10.816/2019 (cotas raciais), LC nº 128/2003 (perícia médica), norma estadual de autorização e isenção de taxa, editais recentes (SEFAZ 2023, PMMT 2022, SEDUC 2025 e SEJUDH 2018), cartilhas de posse (IN nº 03/2013-SAD), manual do sistema e-GProcessos, portal digital de posse e o Decreto nº 1.599/2025. Permanecem como lacunas o texto consolidado integral dos dispositivos de provimento da LC nº 04/1990, a íntegra atualizada da IN nº 003/2013-SAD, o inteiro teor de editais de abertura (2022–2025), a relação centralizada de certames vigentes em dezembro de 2026 e normas federais em planalto.gov.br.",
+  "documentos": [
+    {
+      "id": "SEP01-DOC-001",
+      "titulo": "Constituição do Estado de Mato Grosso (dispositivos sobre ingresso por concurso público e reserva de cargos e empregos públicos)",
+      "orgao": "Poder Constituinte Estadual / Estado de Mato Grosso (acervo legislativo SEFAZ-MT)",
+      "tipo": "outro",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "http://app1.sefaz.mt.gov.br/sistema/legislacao/constituicaoe.nsf/9e97251be30935ed03256727003d2d92/eaad2f92b3cd4bb703256755005cf1e0?OpenDocument",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-12",
+      "versao": null,
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Disponível na base constitucional da SEFAZ-MT; eventuais emendas alteradoras específicas não foram confirmadas nos trechos coletados."
+      },
+      "servicos_relacionados": [
+        "SEP01"
+      ],
+      "finalidade": "Fundamentar a obrigatoriedade de concurso público e o piso constitucional estadual de reserva de cargos e empregos públicos para pessoas com deficiência.",
+      "publico_alvo": [
+        "candidato",
+        "cidadao",
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Também consultado o dispositivo constitucional sobre carreiras em https://app1.sefaz.mt.gov.br/Sistema/legislacao/constituicaoe.nsf/9e97251be30935ed03256727003d2d92/1abfd09f064a798803256755005d2e8e?OpenDocument."
+    },
+    {
+      "id": "SEP01-DOC-002",
+      "titulo": "Lei Complementar nº 04, de 15 de outubro de 1990 — Estatuto dos Servidores Públicos da Administração Direta, das Autarquias e das Fundações Públicas Estaduais (acompanhada de atos alteradores esparsos)",
+      "orgao": "Estado de Mato Grosso (Assembleia Legislativa / Poder Executivo)",
+      "tipo": "lei_complementar",
+      "numero_ato": "LC nº 04/1990",
+      "formato": "PDF",
+      "url": "http://app1.sefaz.mt.gov.br/Sistema/Legislacao/legislacaopessoa.nsf/709f9c981a9d9f468425671300482be0/517e2b680e33aa598425772e006df7b0?OpenDocument",
+      "url_arquivo": "https://storage.al.mt.gov.br/api/v1/download/default/13",
+      "data_publicacao": "1990-10-15",
+      "data_acesso": "2026-12-12",
+      "versao": "Texto base e atos alteradores esparsos nos repositórios da ALMT e SEFAZ-MT",
+      "vigencia": {
+        "situacao": "alterado",
+        "inicio": "1990-10-15",
+        "fim": null,
+        "alterado_por": [
+          "Ato alterador sobre exame toxicológico (arquivo ALMT 998053)",
+          "Ato alterador sobre estágio probatório e cargos em comissão (arquivo ALMT 386908)",
+          "Ato alterador com menção a prazo de posse (arquivo ALMT 385205)"
+        ],
+        "observacao": "Vigente com alterações sucessivas localizadas (acréscimo do § 3º ao art. 15, § 6º ao art. 97, alterações nos arts. 64, 115, 119 e inciso VIII do art. 144)."
+      },
+      "servicos_relacionados": [
+        "SEP01",
+        "SEP02",
+        "SEP07"
+      ],
+      "finalidade": "Estabelecer as regras estatutárias gerais aplicáveis ao ingresso, prazo de posse, estágio probatório e exigência de exame toxicológico dos servidores civis estaduais.",
+      "publico_alvo": [
+        "candidato",
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Arquivos alteradores diretos na ALMT: https://storage.al.mt.gov.br/api/v1/download/default/385205, https://storage.al.mt.gov.br/api/v1/download/default/386908 e https://storage.al.mt.gov.br/api/v1/download/default/998053."
+    },
+    {
+      "id": "SEP01-DOC-003",
+      "titulo": "Lei Complementar Estadual que dispõe sobre direitos, definições e reserva de vagas em concursos públicos às pessoas portadoras de necessidades especiais (referenciada como Lei Complementar Estadual nº 114/2002 no Edital nº 001/2023-SEFAZ-MT)",
+      "orgao": "Estado de Mato Grosso (acervo legislativo SEFAZ-MT)",
+      "tipo": "lei_complementar",
+      "numero_ato": "LC nº 114/2002",
+      "formato": "HTML",
+      "url": "https://app1.sefaz.mt.gov.br/Sistema/legislacao/LeiComplEstadual.nsf/9733a1d3f5bb1ab384256710004d4754/cf8540bb5e37c0f304256c7e0064d1dd?OpenDocument",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-12",
+      "versao": null,
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Aplicada como fundamento para reserva de 10% das vagas a pessoas com deficiência no Edital nº 001/2023-SEFAZ-MT; cabeçalho não retornado na extração direta."
+      },
+      "servicos_relacionados": [
+        "SEP01"
+      ],
+      "finalidade": "Disciplinar o direito de inscrição, elementos obrigatórios do edital, igualdade de condições, publicação em duas listas e concursos exclusivos para pessoas com deficiência.",
+      "publico_alvo": [
+        "candidato",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Número do ato (LC nº 114/2002) identificado por remissão no Edital nº 001/2023-SEFAZ-MT."
+    },
+    {
+      "id": "SEP01-DOC-004",
+      "titulo": "Lei Estadual sobre reserva de vagas a candidatos negros em concursos públicos (identificada por remissão no Edital nº 001/2023-SEFAZ-MT como Lei Estadual nº 10.816/2019)",
+      "orgao": "Assembleia Legislativa do Estado de Mato Grosso (ALMT)",
+      "tipo": "lei",
+      "numero_ato": "Lei Estadual nº 10.816/2019",
+      "formato": "PDF",
+      "url": "https://diariooficial.al.mt.gov.br/media/publicacoes/2019/1/29/987_047ce857-cfad-4344-8ac0-2db024944170_2019-1-29.pdf",
+      "url_arquivo": "https://diariooficial.al.mt.gov.br/media/publicacoes/2019/1/29/987_047ce857-cfad-4344-8ac0-2db024944170_2019-1-29.pdf",
+      "data_publicacao": "2019-01-29",
+      "data_acesso": "2026-12-12",
+      "versao": "Publicação em Diário Oficial da ALMT",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": "2019-01-29",
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Aplicada em edital recente do Executivo estadual (Edital nº 001/2023-SEFAZ-MT, com reserva de 20% para candidatos negros — pretos e pardos)."
+      },
+      "servicos_relacionados": [
+        "SEP01"
+      ],
+      "finalidade": "Estabelecer a obrigatoriedade de previsão expressa e especificação do total de vagas reservadas a candidatos negros nos editais de concursos públicos estaduais.",
+      "publico_alvo": [
+        "candidato",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP01-DOC-005",
+      "titulo": "Lei Complementar nº 128, de 11 de julho de 2003",
+      "orgao": "Poder Executivo do Estado de Mato Grosso (acervo legislativo SEFAZ-MT)",
+      "tipo": "lei_complementar",
+      "numero_ato": "LC nº 128/2003",
+      "formato": "HTML",
+      "url": "https://app1.sefaz.mt.gov.br/Sistema/legislacao/LeiComplEstadual.nsf/9733a1d3f5bb1ab384256710004d4754/09480c73a3d01cbb04256d67004ba525?OpenDocument",
+      "url_arquivo": null,
+      "data_publicacao": "2003-07-11",
+      "data_acesso": "2026-12-12",
+      "versao": "Consolidada até a L.C. nº 700/2021",
+      "vigencia": {
+        "situacao": "alterado",
+        "inicio": "2003-07-11",
+        "fim": null,
+        "alterado_por": [
+          "LC nº 247/2006",
+          "LC nº 700/2021"
+        ],
+        "observacao": "Vigente; a L.C. 700/2021 revogou alíneas do inciso I do art. 2º a partir de 07/02/2022, mantendo vigente o inciso II, alínea 'a', referente a exame médico para habilitação em concurso público."
+      },
+      "servicos_relacionados": [
+        "SEP01",
+        "SEP02"
+      ],
+      "finalidade": "Definir a competência da Coordenadoria Geral de Perícia Médica para exame médico de habilitação em concurso público e o ônus dos exames complementares pelo interessado.",
+      "publico_alvo": [
+        "candidato",
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Publicada no DOE de 11/07/2003, p. 02."
+    },
+    {
+      "id": "SEP01-DOC-006",
+      "titulo": "Ato normativo estadual sobre autorização para realização de concurso público, requisitos gerais de inscrição e isenção de pagamento de taxa",
+      "orgao": "Governo do Estado de Mato Grosso (acervo SEFAZ-MT — Legislação de Pessoal)",
+      "tipo": "outro",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "http://app1.sefaz.mt.gov.br/Sistema/Legislacao/legislacaopessoa.nsf/2b2e6c5ed54869788425671300480214/81b16b9403ca29cd842577e00058b48f?OpenDocument",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-12",
+      "versao": null,
+      "vigencia": {
+        "situacao": "desconhecida",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "A extração de cabeçalho, numeração, data e vigência retornou indisponível na base da SEFAZ-MT."
+      },
+      "servicos_relacionados": [
+        "SEP01"
+      ],
+      "finalidade": "Estabelecer requisitos de autorização administrativa de concursos, regras gerais de inscrição, vedação de exigência antecipada de documentos do exercício do cargo e direito à isenção de taxa.",
+      "publico_alvo": [
+        "candidato",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP01-DOC-007",
+      "titulo": "Concurso Público para Provimento de Vagas e Formação de Cadastro Reserva do Cargo de Fiscal de Tributos Estaduais — Edital nº 001/2023 - SEFAZ-MT",
+      "orgao": "Secretaria de Estado de Fazenda de Mato Grosso (SEFAZ-MT) / SEPLAG-MT",
+      "tipo": "edital",
+      "numero_ato": "Edital nº 001/2023 - SEFAZ-MT",
+      "formato": "PDF",
+      "url": "https://www.seplag.mt.gov.br/documents/d/asset-library-77332302/03032023-edital-n-0012023-sefaz-mt-de-03-de-marco-2023-2",
+      "url_arquivo": "https://www.seplag.mt.gov.br/documents/d/asset-library-77332302/03032023-edital-n-0012023-sefaz-mt-de-03-de-marco-2023-2",
+      "data_publicacao": "2023-03-03",
+      "data_acesso": "2026-12-12",
+      "versao": "Edital de abertura (03/03/2023)",
+      "vigencia": {
+        "situacao": "desconhecida",
+        "inicio": "2023-03-03",
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Validade prevista de 12 meses contados da homologação no DOE-MT, prorrogável uma vez por igual período; datas de homologação e prorrogação não localizadas para atestar vigência em dezembro de 2026."
+      },
+      "servicos_relacionados": [
+        "SEP01",
+        "SEP02"
+      ],
+      "finalidade": "Fornecer referência concreta de edital recente do Executivo estadual com regras de cotas (10% PcD e 20% negros), isenção de taxa, requisitos e competência da Corregedoria Fazendária.",
+      "publico_alvo": [
+        "candidato"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Publicado no DOE nº 28.449, p. 84. Página externa da banca organizadora FGV citada no edital: https://conhecimento.fgv.br/concursos/sefazmt23."
+    },
+    {
+      "id": "SEP01-DOC-008",
+      "titulo": "Edital de Retificação do Edital Convocação nº 009/2024 de Candidatos Classificados no Concurso Público para Formação de Cadastro de Reserva para o Cargo Efetivo de Aluno a Soldado da Polícia Militar do Estado de Mato Grosso (Edital nº 003/2022-SEPLAG/SESP/MT)",
+      "orgao": "SEPLAG-MT, Secretaria de Estado de Segurança Pública (SESP-MT) e Polícia Militar do Estado de Mato Grosso (PMMT)",
+      "tipo": "edital",
+      "numero_ato": "Edital de Retificação do Edital Convocação nº 009/2024 (Edital nº 003/2022-SEPLAG/SESP/MT)",
+      "formato": "PDF",
+      "url": "https://www.iomat.mt.gov.br/portal/edicoes/download/18214",
+      "url_arquivo": "https://www.seplag.mt.gov.br/documents/d/asset-library-77332302/diario_oficial_2024-12-16_suplemento_completo-pdf",
+      "data_publicacao": "2024-12-16",
+      "data_acesso": "2026-12-12",
+      "versao": "Suplemento DOE de 16/12/2024",
+      "vigencia": {
+        "situacao": "revogado",
+        "inicio": "2022-01-05",
+        "fim": "2026-12-02",
+        "alterado_por": [
+          "Edital nº 004/2022",
+          "Edital nº 10/2024",
+          "Edital nº 11/2024"
+        ],
+        "observacao": "Validade do concurso prorrogada até 02 de dezembro de 2026 (DOE nº 28.874, de 21/11/2024), já em sua segunda validade sem possibilidade de nova prorrogação, estando encerrada em 12/12/2026."
+      },
+      "servicos_relacionados": [
+        "SEP01",
+        "SEP02"
+      ],
+      "finalidade": "Documentar o histórico, convocação de cadastro de reserva e termo final da validade (02/12/2026) do concurso da PMMT regido pelo Edital nº 003/2022-SEPLAG/SESP/MT.",
+      "publico_alvo": [
+        "candidato"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Edital de abertura publicado no DOE Edição Extra nº 28.157, de 05/01/2022."
+    },
+    {
+      "id": "SEP01-DOC-009",
+      "titulo": "Regulamentação dos procedimentos destinados a disciplinar e orientar o ingresso em efetivo exercício dos candidatos aprovados no concurso público para Professor da Educação Básica — Edital nº 001/2025-SEPLAG/SEDUC/MT",
+      "orgao": "Poder Executivo Estadual (SEDUC/SEPLAG-MT — publicação IOMAT)",
+      "tipo": "portaria",
+      "numero_ato": "Edital nº 001/2025-SEPLAG/SEDUC/MT (ato regulamentador no IOMAT)",
+      "formato": "HTML",
+      "url": "https://www.iomat.mt.gov.br/apifront/portal/edicoes/imprimir_materia/1902208/19437",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-12",
+      "versao": "Matéria oficial publicada no IOMAT",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Disciplina o ingresso em efetivo exercício dos nomeados no concurso da SEDUC de 02/04/2025 para o período de 06 de novembro a 07 de dezembro de 2026."
+      },
+      "servicos_relacionados": [
+        "SEP01",
+        "SEP02"
+      ],
+      "finalidade": "Informar a realização do concurso da SEDUC-MT de 2025 e o cronograma oficial de ingresso em efetivo exercício executado entre novembro e dezembro de 2026.",
+      "publico_alvo": [
+        "candidato",
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP01-DOC-010",
+      "titulo": "Edital nº 001/2018-SEJUDH — Concurso Público para Agente de Segurança Socioeducativo e Assistente do Sistema Socioeducativo",
+      "orgao": "Secretaria de Estado de Justiça e Direitos Humanos (SEJUDH/MT) / SEPLAG-MT",
+      "tipo": "edital",
+      "numero_ato": "Edital nº 001/2018-SEJUDH",
+      "formato": "PDF",
+      "url": "https://www.seplag.mt.gov.br/documents/d/asset-library-77332302/01082018-edital-n-0012018-sejudh",
+      "url_arquivo": "https://www.seplag.mt.gov.br/documents/d/asset-library-77332302/01082018-edital-n-0012018-sejudh",
+      "data_publicacao": "2018-08-01",
+      "data_acesso": "2026-12-12",
+      "versao": "Edital original (SEPLAG-MT)",
+      "vigencia": {
+        "situacao": "desconhecida",
+        "inicio": "2018-08-01",
+        "fim": null,
+        "alterado_por": [
+          "Retificação 01"
+        ],
+        "observacao": "Validade inicial de 2 anos contados da homologação do resultado final, prorrogável uma vez por igual período; data de homologação não localizada."
+      },
+      "servicos_relacionados": [
+        "SEP01",
+        "SEP02"
+      ],
+      "finalidade": "Fornecer referência de regras editalícias da carreira socioeducativa, dever de acompanhamento de publicações oficiais, prazo de validade e canais de divulgação.",
+      "publico_alvo": [
+        "candidato"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Fonte complementar não oficial da banca organizadora IBADE (atualizada com Retificação 01) usada apenas para trechos específicos sinalizados: https://ibade.org.br/wp-content/uploads/2026/05/EDITAL-SOCIOEDUCATIVO-MT-PUBLICADO-DOE-010818-atualizado-Retifica-o-01.pdf."
+    },
+    {
+      "id": "SEP01-DOC-011",
+      "titulo": "Perguntas Frequentes — Posse — Todos os Concursos e Perguntas Frequentes — Posse SEDUC (Cartilhas contendo dispositivos da Instrução Normativa nº 03/2013-SAD, alterada pela IN nº 01/2018)",
+      "orgao": "Secretaria de Estado de Gestão (SEGES/MT, sucedida pela SEPLAG-MT) / Comissão Especial de Posse",
+      "tipo": "cartilha",
+      "numero_ato": "Instrução Normativa nº 03/2013-SAD",
+      "formato": "PDF",
+      "url": "http://www.gestao.mt.gov.br/images/files/Perguntas_Frequentes__POSSE__TODOS_OS_CONCURSOS_v105102018150159.pdf",
+      "url_arquivo": "http://www.gestao.mt.gov.br/images/files/Perguntas_Frequentes__POSSE__TODOS_OS_CONCURSOS_v105102018150159.pdf",
+      "data_publicacao": "2018-10-05",
+      "data_acesso": "2026-12-12",
+      "versao": "Versões de 2018 consolidando a alteração da IN nº 01/2018 sobre a IN nº 03/2013-SAD",
+      "vigencia": {
+        "situacao": "alterado",
+        "inicio": "2013-01-01",
+        "fim": null,
+        "alterado_por": [
+          "IN nº 01/2018 (DOE de 29/01/2018)"
+        ],
+        "observacao": "Documentos orientativos em domínio legado (gestao.mt.gov.br); a vigência integral da IN nº 03/2013-SAD em dezembro de 2026 e sua adaptação ao serviço digital atual demandam confirmação na SEPLAG-MT."
+      },
+      "servicos_relacionados": [
+        "SEP01",
+        "SEP02"
+      ],
+      "finalidade": "Orientar candidatos aprovados e nomeados sobre exigências documentais da posse, suspensão de prazo para análise, baixa de MEI na JUCEMAT e regras para gestantes/lactantes.",
+      "publico_alvo": [
+        "candidato"
+      ],
+      "confiabilidade": "oficial_secundaria",
+      "observacoes": "Inclui também a cartilha específica da SEDUC de 03/05/2018: http://www.gestao.mt.gov.br/images/files/Perguntas_Frequentes__Posse_SEDUC__CARTILHA03052018135957.pdf."
+    },
+    {
+      "id": "SEP01-DOC-012",
+      "titulo": "Manual Técnico de Processos e Procedimentos (e-GProcessos — SEPLAG-MT)",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
+      "tipo": "manual",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "https://egprocessos.seplag.mt.gov.br/assets/uploads/files/manual_tecnico/ef20c-manual-oficial-09-06-21.pdf",
+      "url_arquivo": "https://egprocessos.seplag.mt.gov.br/assets/uploads/files/manual_tecnico/ef20c-manual-oficial-09-06-21.pdf",
+      "data_publicacao": "2021-06-09",
+      "data_acesso": "2026-12-12",
+      "versao": "Versão oficial de 09/06/2021",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": "2021-06-09",
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Disponível no portal institucional egprocessos.seplag.mt.gov.br, sem indicação de revogação nos documentos coletados."
+      },
+      "servicos_relacionados": [
+        "SEP01",
+        "GERAL"
+      ],
+      "finalidade": "Fornecer a definição institucional oficial da SEPLAG-MT sobre o conceito e a finalidade de concurso público.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP01-DOC-013",
+      "titulo": "Tomar Posse no Cargo Efetivo (Portal MT.gov.br)",
+      "orgao": "Governo do Estado de Mato Grosso (portal.mt.gov.br)",
+      "tipo": "pagina_web",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://portal.mt.gov.br/app/tomar-posse-concurso",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-12",
+      "versao": null,
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Aplicação ativa no portal estadual mediante autenticação."
+      },
+      "servicos_relacionados": [
+        "SEP01",
+        "SEP02"
+      ],
+      "finalidade": "Indicar o canal digital oficial no portal MT.gov.br para tramitação de posse em cargo efetivo após aprovação e nomeação em concurso público.",
+      "publico_alvo": [
+        "candidato"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP01-DOC-014",
+      "titulo": "Decreto nº 1.599, de 06 de agosto de 2025 — Regimento Interno da Secretaria de Estado de Meio Ambiente (SEMA)",
+      "orgao": "Poder Executivo do Estado de Mato Grosso (SEPLAG-MT / SEMA-MT)",
+      "tipo": "decreto",
+      "numero_ato": "Decreto nº 1.599/2025",
+      "formato": "PDF",
+      "url": "https://www.seplag.mt.gov.br/documents/d/asset-library-76706404/sema-decreto-n-1-599-2025-de-06-08-2025-pdf",
+      "url_arquivo": "https://www.seplag.mt.gov.br/documents/d/asset-library-76706404/sema-decreto-n-1-599-2025-de-06-08-2025-pdf",
+      "data_publicacao": "2025-08-06",
+      "data_acesso": "2026-12-12",
+      "versao": "Texto oficial publicado em agosto de 2025",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": "2025-08-06",
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Vigente (decreto de agosto de 2025 sem atos alteradores identificados)."
+      },
+      "servicos_relacionados": [
+        "SEP01",
+        "GERAL"
+      ],
+      "finalidade": "Demonstrar a competência regimental setorial de gestão da carta de serviços e prestação de informações sobre concursos públicos e processos seletivos.",
+      "publico_alvo": [
+        "cidadao",
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Também disponível em https://www.sema.mt.gov.br/transparencia/index.php/documentos/159/Regimento-Interno/7476/Decreto-n-1599-2025-de-06-08-2025-Regimento-Interno.pdf."
+    }
+  ],
+  "fatos": [
+    {
+      "id": "SEP01-FATO-001",
+      "servico": "SEP01",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A Constituição Estadual determina que lei ordinária reserve percentual não inferior a 1% dos cargos e empregos públicos para pessoas com deficiência.",
+      "trecho_literal": "V - a lei ordinária reservará um percentual não inferior a um por cento dos cargos e empregos públicos para as pessoas portadoras de deficiência de qualquer",
+      "documento_id": "SEP01-DOC-001",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": "Inciso V",
+        "secao": "Base constituicaoe.nsf (SEFAZ-MT)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP01-FATO-002",
+      "servico": "SEP01",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A Constituição Estadual prevê o ingresso nas carreiras mediante concurso público de provas e títulos, assegurado regime jurídico único.",
+      "trecho_literal": "concurso público de provas e títulos, assegurado regime jurídico único",
+      "documento_id": "SEP01-DOC-001",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Dispositivo sobre carreiras na base constituicaoe.nsf (SEFAZ-MT)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP01-FATO-003",
+      "servico": "SEP01",
+      "tipo_fato": "requisito",
+      "afirmacao": "Alteração à Lei Complementar nº 04/1990 instituiu a exigência de exame toxicológico aos servidores públicos do Estado de Mato Grosso.",
+      "trecho_literal": "Altera a Lei Complementar nº 04, de 15 de outubro de 1990, para instituir a exigência de exame toxicológico aos servidores públicos do Estado de Mato Grosso",
+      "documento_id": "SEP01-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Ementa do ato alterador (arquivo 998053, ALMT)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP01-FATO-004",
+      "servico": "SEP01",
+      "tipo_fato": "prazo",
+      "afirmacao": "O prazo para a posse em cargo público estatutário no Estado de Mato Grosso é de 30 dias.",
+      "trecho_literal": "§ 1º A posse ocorrerá no prazo improrrogável de 30 (trinta) dias contados",
+      "documento_id": "SEP01-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": "§ 1º",
+        "inciso": null,
+        "secao": "Arquivo 385205 da ALMT"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP01-FATO-005",
+      "servico": "SEP01",
+      "tipo_fato": "criterio",
+      "afirmacao": "Durante o estágio probatório, o servidor somente pode usufruir das licenças e afastamentos previstos nos incisos I a VI do art. 103 da LC nº 04/1990.",
+      "trecho_literal": "§ 2º Ao servidor em estágio probatório somente poderão ser concedidas as licenças e os afastamentos previstos nos incisos I, II, III, IV, V e VI do art. 103 da Lei Complementar nº 04, de 15 de outubro de 1990.",
+      "documento_id": "SEP01-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 3º",
+        "paragrafo": "§ 2º",
+        "inciso": null,
+        "secao": "Arquivo 386908 da ALMT"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP01-FATO-006",
+      "servico": "SEP01",
+      "tipo_fato": "requisito",
+      "afirmacao": "É assegurado à pessoa com deficiência o direito de se inscrever em concurso público estadual para cargo ou emprego público cujas atribuições sejam compatíveis com sua deficiência.",
+      "trecho_literal": "Art. 21 Fica assegurado à pessoa portadora de necessidades especiais o direito de se inscrever em concurso público estadual para provimento de cargo ou emprego público cujas atribuições sejam compatíveis com a deficiência de que é portador.",
+      "documento_id": "SEP01-DOC-003",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 21",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seção VI - Dos Concursos Públicos"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP01-FATO-007",
+      "servico": "SEP01",
+      "tipo_fato": "criterio",
+      "afirmacao": "Os editais de concursos públicos estaduais devem indicar o número de vagas existentes, o total reservado a pessoas com deficiência e as atribuições do cargo ou emprego público.",
+      "trecho_literal": "Art. 23 Os editais dos concursos públicos estaduais deverão conter: I - o número de vagas existentes, bem como o total correspondente à reserva destinada à pessoa portadora de necessidades especiais; II - as atribuições do cargo ou emprego público;",
+      "documento_id": "SEP01-DOC-003",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 23",
+        "paragrafo": null,
+        "inciso": "Incisos I e II",
+        "secao": "Seção VI - Dos Concursos Públicos"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP01-FATO-008",
+      "servico": "SEP01",
+      "tipo_fato": "criterio",
+      "afirmacao": "Resguardadas as condições especiais previstas em lei, a pessoa com deficiência participa do concurso em igualdade de condições quanto ao conteúdo das provas, avaliação e critérios de aprovação.",
+      "trecho_literal": "Art. 25 A pessoa portadora de necessidades especiais, resguardadas as condições especiais previstas nesta lei complementar, participará de concurso em igualdade de condições com os demais candidatos no que concerne: I - ao conteúdo das provas; II - à avaliação e aos critérios de aprovação;",
+      "documento_id": "SEP01-DOC-003",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 25",
+        "paragrafo": null,
+        "inciso": "Incisos I e II",
+        "secao": "Seção VI - Dos Concursos Públicos"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP01-FATO-009",
+      "servico": "SEP01",
+      "tipo_fato": "procedimento",
+      "afirmacao": "O resultado final do concurso público estadual é publicado em duas listas: a geral com todos os candidatos e outra exclusiva para pessoas com deficiência.",
+      "trecho_literal": "Art. 26 A publicação do resultado final do concurso será feita em duas listas, contendo, a primeira, a pontuação de todos os candidatos, inclusive a dos portadores de necessidades especiais, e a segunda, somente a pontuação destes últimos.",
+      "documento_id": "SEP01-DOC-003",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 26",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seção VI - Dos Concursos Públicos"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP01-FATO-010",
+      "servico": "SEP01",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A Administração Pública Estadual está autorizada a realizar concursos públicos exclusivos para preenchimento por pessoas com deficiência.",
+      "trecho_literal": "Art. 32 Fica autorizada a Administração Pública Estadual a realizar concursos públicos para provimento de cargo ou emprego público a ser preenchido exclusivamente por pessoas portadoras de necessidades especiais.",
+      "documento_id": "SEP01-DOC-003",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 32",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seção VI - Dos Concursos Públicos"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP01-FATO-011",
+      "servico": "SEP01",
+      "tipo_fato": "criterio",
+      "afirmacao": "A reserva de vagas a candidatos negros deve constar expressamente nos editais dos concursos públicos estaduais, especificando o total de vagas.",
+      "trecho_literal": "§ 3º A reserva de vagas a candidatos negros constará expressamente dos editais dos concursos públicos, que deverão especificar o total de vagas",
+      "documento_id": "SEP01-DOC-004",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": "§ 3º",
+        "inciso": null,
+        "secao": "Diário Oficial da ALMT de 29/01/2019"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP01-FATO-012",
+      "servico": "SEP01",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "Compete à Coordenadoria Geral de Perícia Médica realizar o exame médico para habilitação em concurso público ou contratação temporária.",
+      "trecho_literal": "II - nos demais cidadãos: a) exame médico para habilitação em concurso público ou contratação temporária.",
+      "documento_id": "SEP01-DOC-005",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 2º",
+        "paragrafo": null,
+        "inciso": "Inciso II, alínea a",
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP01-FATO-013",
+      "servico": "SEP01",
+      "tipo_fato": "procedimento",
+      "afirmacao": "Os exames complementares eventualmente necessários para a realização da perícia médica oficial são de responsabilidade do cidadão interessado.",
+      "trecho_literal": "§ 2º Os exames eventualmente necessários para realização da perícia médica serão de responsabilidade do cidadão interessado.",
+      "documento_id": "SEP01-DOC-005",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 2º",
+        "paragrafo": "§ 2º",
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP01-FATO-014",
+      "servico": "SEP01",
+      "tipo_fato": "procedimento",
+      "afirmacao": "A autorização para realização de concurso público estadual depende de justificativa com a quantidade de cargos vagos e a natureza, grau de responsabilidade e complexidade dos cargos.",
+      "trecho_literal": "Art. 4o A autorização para a realização de concurso público é condicionada à comprovação da necessidade de recrutamento de pessoal através de justificativa contendo: I- a quantidade de cargos vagos a serem preenchidos; II- a natureza, o grau de responsabilidade e a complexidade dos cargos componentes de cada carreira;",
+      "documento_id": "SEP01-DOC-006",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 4º",
+        "paragrafo": null,
+        "inciso": "Incisos I e II",
+        "secao": null
+      },
+      "confianca": "media",
+      "observacao": "Cabeçalho formal da norma não extraído na base da SEFAZ-MT."
+    },
+    {
+      "id": "SEP01-FATO-015",
+      "servico": "SEP01",
+      "tipo_fato": "documento_exigido",
+      "afirmacao": "Para inscrição em concurso público exige-se formulário de inscrição, pedido de isenção ou comprovante de pagamento da taxa e cópia de documento de identidade, sendo vedado exigir documentos relativos ao exercício do cargo na inscrição.",
+      "trecho_literal": "Art. 8o São requisitos gerais para inscrição em concurso: I- preenchimento do formulário requerendo inscrição; II- preenchimento do formulário requerendo isenção do pagamento de taxa de inscrição ou comprovação de seu pagamento; IV - apresentação de fotocópia de documento de identidade. Parágrafo único. É expressamente vedada a exigência de documentos concernentes ao exercício do cargo, no momento da inscrição.",
+      "documento_id": "SEP01-DOC-006",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 8º",
+        "paragrafo": "Parágrafo único",
+        "inciso": "Incisos I, II e IV",
+        "secao": null
+      },
+      "confianca": "media",
+      "observacao": "Cabeçalho formal da norma não extraído na base da SEFAZ-MT."
+    },
+    {
+      "id": "SEP01-FATO-016",
+      "servico": "SEP01",
+      "tipo_fato": "requisito",
+      "afirmacao": "A isenção do pagamento da taxa de inscrição em concurso público estadual é condicionada ao requerimento de isenção e à comprovação do preenchimento dos requisitos legais exigidos.",
+      "trecho_literal": "Art. 14 Fica assegurada a isenção do pagamento de inscrição, na forma da lei, condicionada ao requerimento de isenção e comprovação do preenchimento dos requisitos exigidos.",
+      "documento_id": "SEP01-DOC-006",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 14",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "media",
+      "observacao": null
+    },
+    {
+      "id": "SEP01-FATO-017",
+      "servico": "SEP01",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "No concurso para Fiscal de Tributos Estaduais (Edital nº 001/2023-SEFAZ-MT), a investidura exige parecer favorável da Corregedoria Fazendária da SEFAZ-MT.",
+      "trecho_literal": "j) Cumprir as determinações dos editais do concurso público. k) Ter obtido parecer favorável da Corregedoria Fazendária da Secretaria de Estado de Fazenda",
+      "documento_id": "SEP01-DOC-007",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": "Alíneas j e k",
+        "secao": "Requisitos para investidura"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP01-FATO-018",
+      "servico": "SEP01",
+      "tipo_fato": "prazo",
+      "afirmacao": "O concurso público da Polícia Militar de Mato Grosso regido pelo Edital nº 003/2022-SEPLAG/SESP/MT já se encontrava em sua segunda validade e não podia mais ser prorrogado.",
+      "trecho_literal": "já estando em sua segunda validade, não poderá mais ser prorrogado",
+      "documento_id": "SEP01-DOC-008",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Item 03 do Edital de Convocação"
+      },
+      "confianca": "alta",
+      "observacao": "Validade prorrogada até 02/12/2026 conforme indicado na ficha do documento."
+    },
+    {
+      "id": "SEP01-FATO-019",
+      "servico": "SEP01",
+      "tipo_fato": "calendario",
+      "afirmacao": "O ingresso em efetivo exercício dos candidatos aprovados e nomeados no concurso para Professor da Educação Básica (Edital nº 001/2025-SEPLAG/SEDUC/MT, de 2 de abril de 2025) foi regulamentado para o período de 06 de novembro a 07 de dezembro de 2026.",
+      "trecho_literal": "Art. 1º Regulamentar os procedimentos destinados a disciplinar e orientar o ingresso em efetivo exercício dos candidatos aprovados no concurso público para provimento de cargos de Professor da Educação Básica do Estado de Mato Grosso, regido pelo Edital nº 001/2025-SEPLAG/SEDUC/MT, de 2 de abril de 2025.",
+      "documento_id": "SEP01-DOC-009",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 1º",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Matéria IOMAT 1902208/19437"
+      },
+      "confianca": "alta",
+      "observacao": "O trecho específico do período menciona literalmente: 'no período de 06 de novembro a 07 de dezembro de 2026'."
+    },
+    {
+      "id": "SEP01-FATO-020",
+      "servico": "SEP01",
+      "tipo_fato": "canal_atendimento",
+      "afirmacao": "Os editais de abertura e resultados finais dos concursos públicos estaduais são publicados no Diário Oficial do Estado de Mato Grosso (www.iomat.mt.gov.br) e no site da respectiva banca organizadora, cabendo ao candidato acompanhar todas as publicações.",
+      "trecho_literal": "É de responsabilidade exclusiva do candidato acompanhar as publicações dos Editais, comunicações, retificações e convocações referentes a este Concurso Público,",
+      "documento_id": "SEP01-DOC-010",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Disposições sobre publicações oficiais"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP01-FATO-021",
+      "servico": "SEP01",
+      "tipo_fato": "documento_exigido",
+      "afirmacao": "Para a posse, todas as cópias de documentos pessoais e certificados exigidos devem ser apresentadas acompanhadas dos originais, dispensando autenticação, não sendo aceitos documentos rasurados.",
+      "trecho_literal": "Documentações. TODAS AS CÓPIAS DOS DOCUMENTOS PESSOAIS exigidos para a posse devem ser acompanhados dos ORIGINAIS. TODAS AS CÓPIAS DOS CERTIFICADOS exigidos para a posse devem ser acompanhados dos ORIGINAIS. Documentos rasurados não serão aceitos. As cópias NÃO precisam ser autenticadas. O nomeado que comparecer sem quaisquer documentos exigidos FICARÁ IMPEDIDO de tomar posse. Lembramos que Não haverá EXCESSÕES.",
+      "documento_id": "SEP01-DOC-011",
+      "localizacao": {
+        "pagina": 6,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seção Documentações (antecedendo a p. 6)"
+      },
+      "confianca": "alta",
+      "observacao": "Cartilha de 2018; confirmar manutenção do fluxo no portal digital atual."
+    },
+    {
+      "id": "SEP01-FATO-022",
+      "servico": "SEP01",
+      "tipo_fato": "prazo",
+      "afirmacao": "Caso a Gerência de Recrutamento e Seleção retenha documento apresentado pelo candidato para análise, o prazo de posse fica suspenso e o restante é devolvido a contar da ciência da decisão.",
+      "trecho_literal": "Art. 10 A Gerência de Recrutamento e Seleção poderá reter o documento apresentado pelo candidato para análise, ficando suspenso o prazo de posse, sem prejuízo ao candidato. Parágrafo único. O restante do prazo de posse será devolvido ao candidato a contar da ciência da decisão.",
+      "documento_id": "SEP01-DOC-011",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 10",
+        "paragrafo": "Parágrafo único",
+        "inciso": null,
+        "secao": "Transcrição da IN nº 03/2013-SAD"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP01-FATO-023",
+      "servico": "SEP01",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "Candidatos nomeados que sejam titulares de MEI ou empresa devem protocolar a solicitação de baixa empresarial e apresentar cópia do protocolo ou certidão expedida pela JUCEMAT ou Junta Comercial do estado de domicílio.",
+      "trecho_literal": "Necessário protocolar a solicitação de Baixa da Empresa. Trazer cópia do protocolo ou já constar o protocolo na Certidão Expedida pela Jucemat ou Junta Comercial do Estado de domicilio.",
+      "documento_id": "SEP01-DOC-011",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Item 16 da Cartilha Posse SEDUC"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP01-FATO-024",
+      "servico": "SEP01",
+      "tipo_fato": "definicao",
+      "afirmacao": "Segundo o Manual Técnico do sistema e-GProcessos da SEPLAG-MT, concurso público é o meio técnico utilizado para admissão de pessoas aptas ao provimento de cargos efetivos e empregos públicos.",
+      "trecho_literal": "CONCURSO PÚBLICO: É o meio técnico utilizado para admissão de pessoas aptas ao",
+      "documento_id": "SEP01-DOC-012",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Glossário/conceitos do Manual Oficial"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP01-FATO-025",
+      "servico": "SEP01",
+      "tipo_fato": "canal_atendimento",
+      "afirmacao": "O serviço digital 'Tomar Posse no Cargo Efetivo' está disponível no portal oficial do Governo de Mato Grosso (https://portal.mt.gov.br/app/tomar-posse-concurso) mediante login.",
+      "trecho_literal": "Tomar Posse no Cargo Efetivo",
+      "documento_id": "SEP01-DOC-013",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Título principal da página de serviço"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP01-FATO-026",
+      "servico": "SEP01",
+      "tipo_fato": "procedimento",
+      "afirmacao": "O Regimento Interno da SEMA (Decreto nº 1.599/2025) prevê a atribuição setorial de fornecer informação sobre concurso público e processo seletivo vinculada à carta de serviços.",
+      "trecho_literal": "informação sobre concurso público e processo seletivo;",
+      "documento_id": "SEP01-DOC-014",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Competências relativas à carta de serviços"
+      },
+      "confianca": "alta",
+      "observacao": null
+    }
+  ],
+  "regras_negocio_candidatas": [
+    {
+      "id": "SEP01-RN-001",
+      "servico": "SEP01",
+      "descricao": "SE o cidadão questionar sobre reserva de vagas em concursos públicos do Executivo de MT ENTÃO informar a previsão constitucional mínima de 1% para PcD (ampliada para 10% em edital recente com base na LC nº 114/2002) e a obrigatoriedade de previsão expressa em edital da reserva para candidatos negros (20% no Edital nº 001/2023-SEFAZ-MT com base na Lei nº 10.816/2019).",
+      "condicao": "Consulta sobre cotas ou reserva de vagas em concursos estaduais de MT",
+      "consequencia": "Apresentar as regras legais de reserva para PcD (duas listas de classificação) e candidatos negros, alertando para verificar os percentuais e critérios específicos no edital do certame.",
+      "documento_id": "SEP01-DOC-003",
+      "trecho_literal": "Art. 23 Os editais dos concursos públicos estaduais deverão conter: I - o número de vagas existentes, bem como o total correspondente à reserva destinada à pessoa portadora de necessidades especiais; II - as atribuições do cargo ou emprego público;"
+    },
+    {
+      "id": "SEP01-RN-002",
+      "servico": "SEP01",
+      "descricao": "SE o órgão ou banca exigir documentos relativos ao exercício do cargo no momento da inscrição ENTÃO orientar que tal exigência é expressamente vedada pela legislação estadual de pessoal.",
+      "condicao": "Exigência de documentação comprobatória de requisitos do exercício do cargo na etapa de inscrição",
+      "consequencia": "Informar que na inscrição exigem-se apenas formulário, comprovante de pagamento ou pedido de isenção e cópia de identidade, ficando os documentos do exercício para a investidura/posse.",
+      "documento_id": "SEP01-DOC-006",
+      "trecho_literal": "Parágrafo único. É expressamente vedada a exigência de documentos concernentes ao exercício do cargo, no momento da inscrição."
+    },
+    {
+      "id": "SEP01-RN-003",
+      "servico": "SEP01",
+      "descricao": "SE o candidato aprovado for convocado para exame médico admissional ENTÃO orientar que a perícia de habilitação compete à Coordenadoria Geral de Perícia Médica e que os exames complementares são custeados pelo próprio interessado.",
+      "condicao": "Dúvida sobre perícia médica admissional em concurso público estadual",
+      "consequencia": "Indicar a competência da Coordenadoria Geral de Perícia Médica (LC nº 128/2003) e esclarecer a responsabilidade do candidato pelos exames complementares solicitados.",
+      "documento_id": "SEP01-DOC-005",
+      "trecho_literal": "§ 2º Os exames eventualmente necessários para realização da perícia médica serão de responsabilidade do cidadão interessado."
+    },
+    {
+      "id": "SEP01-RN-004",
+      "servico": "SEP01",
+      "descricao": "SE o candidato nomeado comparecer para posse sem qualquer documento exigido ou com documento rasurado ENTÃO informar que ficará impedido de tomar posse, salvo se documento apresentado for retido para análise pela Gerência de Recrutamento e Seleção (hipótese em que o prazo de posse fica suspenso).",
+      "condicao": "Conferência documental na etapa de posse de concurso público",
+      "consequencia": "Orientar a apresentação de cópias simples acompanhadas dos respectivos originais e esclarecer a regra de suspensão de prazo em caso de retenção para análise.",
+      "documento_id": "SEP01-DOC-011",
+      "trecho_literal": "Art. 10 A Gerência de Recrutamento e Seleção poderá reter o documento apresentado pelo candidato para análise, ficando suspenso o prazo de posse, sem prejuízo ao candidato. Parágrafo único. O restante do prazo de posse será devolvido ao candidato a contar da ciência da decisão."
+    },
+    {
+      "id": "SEP01-RN-005",
+      "servico": "SEP01",
+      "descricao": "SE o candidato nomeado possuir registro ativo como Microempreendedor Individual (MEI) ou empresa ENTÃO orientar a protocolar pedido de baixa na JUCEMAT ou Junta Comercial do domicílio antes da posse.",
+      "condicao": "Candidato aprovado e nomeado com CNPJ/MEI ativo",
+      "consequencia": "Exigir a apresentação de cópia do protocolo de solicitação de baixa ou certidão da Junta Comercial constando o protocolo.",
+      "documento_id": "SEP01-DOC-011",
+      "trecho_literal": "Necessário protocolar a solicitação de Baixa da Empresa. Trazer cópia do protocolo ou já constar o protocolo na Certidão Expedida pela Jucemat ou Junta Comercial do Estado de domicilio."
+    }
+  ],
+  "campos_solicitacao_sugeridos": [
+    {
+      "servico": "SEP01",
+      "campo": "orgao_ou_edital",
+      "obrigatorio": true,
+      "descricao": "Órgão estadual ou número do edital de interesse (ex.: SEFAZ-MT, SEDUC-MT, SESP/PMMT) para localizar regras e prazos específicos.",
+      "documento_id": "SEP01-DOC-007"
+    },
+    {
+      "servico": "SEP01",
+      "campo": "etapa_certame",
+      "obrigatorio": true,
+      "descricao": "Fase atual do candidato no concurso (inscrição, isenção de taxa, reserva de vagas, resultado, perícia médica ou posse).",
+      "documento_id": "SEP01-DOC-006"
+    },
+    {
+      "servico": "SEP01",
+      "campo": "modalidade_concorrencia",
+      "obrigatorio": false,
+      "descricao": "Modalidade de vaga pretendida (ampla concorrência, pessoa com deficiência ou candidato negro).",
+      "documento_id": "SEP01-DOC-003"
+    }
+  ],
+  "faq": [
+    {
+      "pergunta": "Onde devo consultar os editais, retificações e convocações oficiais de concursos públicos de Mato Grosso?",
+      "resposta_curta": "As publicações oficiais de editais, retificações, homologações e convocações ocorrem no Diário Oficial do Estado de Mato Grosso (www.iomat.mt.gov.br), na biblioteca documental da SEPLAG-MT e no site da banca organizadora indicada em cada edital. É responsabilidade exclusiva do candidato acompanhar essas publicações.",
+      "fatos_ids": [
+        "SEP01-FATO-020"
+      ]
+    },
+    {
+      "pergunta": "Como funciona a reserva de vagas para pessoas com deficiência e candidatos negros nos concursos do Executivo de MT?",
+      "resposta_curta": "A Constituição Estadual garante piso mínimo de 1% para pessoas com deficiência, e a legislação específica assegura inscrição em cargos compatíveis, igualdade de condições nas provas e publicação do resultado em duas listas (geral e exclusiva PcD). Os editais devem especificar expressamente o total de vagas reservadas a PcD (como 10% no Edital nº 001/2023-SEFAZ-MT) e a candidatos negros (como 20% no mesmo edital).",
+      "fatos_ids": [
+        "SEP01-FATO-001",
+        "SEP01-FATO-006",
+        "SEP01-FATO-007",
+        "SEP01-FATO-008",
+        "SEP01-FATO-009",
+        "SEP01-FATO-011"
+      ]
+    },
+    {
+      "pergunta": "Quais documentos podem ser exigidos no momento da inscrição em concurso público estadual?",
+      "resposta_curta": "Na inscrição exigem-se o preenchimento do formulário de inscrição, o requerimento de isenção ou comprovante de pagamento da taxa e cópia de documento de identidade. É expressamente vedado exigir documentos concernentes ao exercício do cargo no momento da inscrição.",
+      "fatos_ids": [
+        "SEP01-FATO-015",
+        "SEP01-FATO-016"
+      ]
+    },
+    {
+      "pergunta": "Quem realiza o exame médico admissional e quem paga pelos exames complementares?",
+      "resposta_curta": "Compete à Coordenadoria Geral de Perícia Médica realizar o exame médico para habilitação em concurso público. Os exames complementares eventualmente necessários para a perícia médica são de responsabilidade do cidadão interessado.",
+      "fatos_ids": [
+        "SEP01-FATO-012",
+        "SEP01-FATO-013"
+      ]
+    },
+    {
+      "pergunta": "Preciso autenticar as cópias dos documentos para tomar posse após ser aprovado e nomeado?",
+      "resposta_curta": "Não é necessário autenticar as cópias dos documentos pessoais e certificados exigidos para a posse, desde que todas sejam apresentadas acompanhadas dos respectivos originais e sem rasuras. O serviço digital de posse também está disponível no portal MT.gov.br mediante login.",
+      "fatos_ids": [
+        "SEP01-FATO-021",
+        "SEP01-FATO-025"
+      ]
+    }
+  ],
+  "perguntas_exemplo": [
+    {
+      "pergunta": "Onde eu acompanho as convocações e retificações dos concursos do governo de MT?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP01-FATO-020"
+      ],
+      "resposta_esperada": "Informar que as publicações oficiais saem no Diário Oficial do Estado de Mato Grosso (www.iomat.mt.gov.br) e no site da banca organizadora do edital, sendo dever do candidato acompanhar."
+    },
+    {
+      "pergunta": "Sou PcD, meu nome sai numa lista separada no resultado final do concurso de MT?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP01-FATO-009"
+      ],
+      "resposta_esperada": "Sim, o resultado final é publicado em duas listas: a primeira com a pontuação de todos os candidatos (incluindo PcD) e a segunda apenas com a pontuação dos candidatos com deficiência."
+    },
+    {
+      "pergunta": "Na hora de fazer a inscrição no concurso já preciso mandar diploma e documentos da posse?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP01-FATO-015"
+      ],
+      "resposta_esperada": "Não, é expressamente vedada a exigência de documentos concernentes ao exercício do cargo no momento da inscrição; exige-se apenas formulário, comprovante de pagamento ou pedido de isenção e cópia de identidade."
+    },
+    {
+      "pergunta": "O Estado paga os exames médicos que a perícia pede antes da posse?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP01-FATO-012",
+        "SEP01-FATO-013"
+      ],
+      "resposta_esperada": "Não, embora o exame pericial de habilitação seja feito pela Coordenadoria Geral de Perícia Médica, os exames complementares necessários são de responsabilidade do cidadão interessado."
+    },
+    {
+      "pergunta": "Qual o prazo que eu tenho para tomar posse depois da nomeação no Estado?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP01-FATO-004",
+        "SEP01-FATO-022"
+      ],
+      "resposta_esperada": "O prazo estatutário para a posse é de 30 dias, ficando suspenso sem prejuízo ao candidato caso a Gerência de Recrutamento e Seleção retenha algum documento para análise."
+    },
+    {
+      "pergunta": "Tenho um MEI aberto, isso atrapalha minha posse se eu passar num concurso estadual?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP01-FATO-023"
+      ],
+      "resposta_esperada": "Sim, é necessário protocolar a solicitação de baixa da empresa e apresentar cópia do protocolo ou certidão expedida pela JUCEMAT ou Junta Comercial do estado de domicílio."
+    },
+    {
+      "pergunta": "O concurso da Polícia Militar de MT de 2022 ainda está valendo agora em dezembro de 2026?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP01-FATO-018"
+      ],
+      "resposta_esperada": "Não, o concurso regido pelo Edital nº 003/2022-SEPLAG/SESP/MT teve sua validade prorrogada até 02 de dezembro de 2026, já em sua segunda validade sem possibilidade de nova prorrogação."
+    },
+    {
+      "pergunta": "Quando foi o período de ingresso em exercício dos professores aprovados no concurso da SEDUC de 2025?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP01-FATO-019"
+      ],
+      "resposta_esperada": "O ingresso em efetivo exercício dos aprovados no concurso para Professor da Educação Básica (Edital nº 001/2025-SEPLAG/SEDUC/MT) foi regulamentado para o período de 06 de novembro a 07 de dezembro de 2026."
+    },
+    {
+      "pergunta": "Preciso ir no cartório autenticar todas as cópias dos documentos para a posse?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP01-FATO-021"
+      ],
+      "resposta_esperada": "Não precisa autenticar as cópias, desde que todas sejam apresentadas acompanhadas dos documentos originais e não estejam rasuradas."
+    },
+    {
+      "pergunta": "Por onde eu acesso o sistema online para dar entrada na posse do cargo efetivo?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP01-FATO-025"
+      ],
+      "resposta_esperada": "O serviço digital 'Tomar Posse no Cargo Efetivo' pode ser acessado no portal oficial do Governo de Mato Grosso em https://portal.mt.gov.br/app/tomar-posse-concurso mediante login."
+    },
+    {
+      "pergunta": "Quais concursos públicos do Estado de Mato Grosso estão com inscrições abertas hoje?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "O assistente deve informar que não localizou uma relação consolidada de concursos com inscrições abertas na data atual nas fontes oficiais indexadas e orientar a consulta ao Diário Oficial do Estado (www.iomat.mt.gov.br) e ao portal de seleções da SEPLAG-MT (https://seletivo.seplag.mt.gov.br)."
+    },
+    {
+      "pergunta": "O concurso da SEFAZ-MT de 2023 para Fiscal de Tributos ainda está dentro do prazo de validade?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "O assistente deve esclarecer que o Edital nº 001/2023-SEFAZ-MT prevê validade de 12 meses a partir da homologação prorrogável uma vez por igual período, mas as datas oficiais de homologação e eventual prorrogação não constam nas fontes levantadas, devendo ser verificadas no IOMAT (www.iomat.mt.gov.br)."
+    },
+    {
+      "pergunta": "Qual é o endereço e o telefone atualizados da Coordenadoria Geral de Perícia Médica para agendar meu exame admissional?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "O assistente deve informar que o endereço físico, telefone e horário de atendimento atualizados da Coordenadoria Geral de Perícia Médica não constam nas fontes oficiais coletadas e orientar a verificação junto ao edital de convocação no IOMAT ou no portal MT.gov.br."
+    }
+  ],
+  "canais_atendimento": [
+    {
+      "nome": "Portal MT.gov.br — Tomar Posse no Cargo Efetivo",
+      "tipo": "portal",
+      "endereco_ou_url": "https://portal.mt.gov.br/app/tomar-posse-concurso",
+      "horario": null,
+      "documento_id": "SEP01-DOC-013"
+    },
+    {
+      "nome": "Diário Oficial do Estado de Mato Grosso (IOMAT)",
+      "tipo": "portal",
+      "endereco_ou_url": "https://www.iomat.mt.gov.br",
+      "horario": null,
+      "documento_id": "SEP01-DOC-010"
+    },
+    {
+      "nome": "SEPLAG-MT / Legado SEGES (Comissão Especial de Posse)",
+      "tipo": "presencial",
+      "endereco_ou_url": "Centro Político Administrativo, Bloco III, Rua C, S/N, CEP 78049-005, Cuiabá/MT",
+      "horario": null,
+      "documento_id": "SEP01-DOC-011"
+    },
+    {
+      "nome": "E-mail Legado Comissão Especial de Posse (SEGES)",
+      "tipo": "email",
+      "endereco_ou_url": "provimento@gestao.mt.gov.br",
+      "horario": null,
+      "documento_id": "SEP01-DOC-011"
+    },
+    {
+      "nome": "Sistema e-GProcessos — SEPLAG-MT",
+      "tipo": "sistema",
+      "endereco_ou_url": "https://egprocessos.seplag.mt.gov.br/assets/uploads/files/manual_tecnico/ef20c-manual-oficial-09-06-21.pdf",
+      "horario": null,
+      "documento_id": "SEP01-DOC-012"
+    }
+  ],
+  "lacunas": [
+    {
+      "descricao": "Texto consolidado vigente dos artigos 10 a 25 da Lei Complementar nº 04/1990 e íntegra atualizada da Instrução Normativa nº 003/2013-SAD.",
+      "motivo": "nao_localizado",
+      "sugestao": "Consultar a compilação atualizada da LC nº 04/1990 no portal da Assembleia Legislativa de MT (al.mt.gov.br) e os atos normativos vigentes de posse no portal da SEPLAG-MT (seplag.mt.gov.br) e IOMAT."
+    },
+    {
+      "descricao": "Cabeçalho formal, numeração exata e situação de vigência de normas na base legislativa da SEFAZ-MT (legislacaopessoa.nsf e LeiComplEstadual.nsf, incluindo a LC nº 114/2002).",
+      "motivo": "nao_localizado",
+      "sugestao": "Verificar o texto integral das respectivas leis complementares e ordinárias diretamente no repositório legislativo da ALMT (al.mt.gov.br) ou no IOMAT."
+    },
+    {
+      "descricao": "Inteiro teor da Lei Estadual nº 10.816/2019 (cotas raciais), das Leis Estaduais nº 7.713/2002, nº 6.156/1992 e nº 8.795/2008 (isenção de taxa) e de eventuais normas sobre outras reservas de vagas.",
+      "motivo": "nao_localizado",
+      "sugestao": "Pesquisar pelo número exato de cada lei estadual no sistema de busca de legislação da ALMT (al.mt.gov.br) e no Diário Oficial do Estado (iomat.mt.gov.br)."
+    },
+    {
+      "descricao": "Íntegra dos editais de abertura do concurso da SEDUC-MT (Edital nº 001/2025-SEPLAG/SEDUC/MT), da PMMT (Edital nº 003/2022-SEPLAG/SESP/MT) e das seleções públicas SEPLAG nº 001/2024 e nº 001/2025.",
+      "motivo": "nao_localizado",
+      "sugestao": "Consultar as edições correspondentes no IOMAT (ex.: DOE Edição Extra nº 28.157 de 05/01/2022 e edição de 02/04/2025) e o portal seletivo.seplag.mt.gov.br."
+    },
+    {
+      "descricao": "Atos de homologação do resultado final e eventual prorrogação do Edital nº 001/2023-SEFAZ-MT (Fiscal de Tributos Estaduais) para atestar vigência em dezembro de 2026.",
+      "motivo": "nao_localizado",
+      "sugestao": "Buscar publicações da SEFAZ-MT referentes ao Edital nº 001/2023 no Diário Oficial do Estado (iomat.mt.gov.br)."
+    },
+    {
+      "descricao": "Relação centralizada de concursos públicos e processos seletivos do Executivo estadual vigentes em dezembro de 2026 e acesso interno ao portal seletivo.seplag.mt.gov.br.",
+      "motivo": "acesso_restrito",
+      "sugestao": "Consultar diretamente o portal https://seletivo.seplag.mt.gov.br e a página institucional de concursos da SEPLAG-MT."
+    },
+    {
+      "descricao": "Contatos atualizados (telefone, e-mail institucional vigente e horário de atendimento) da SEPLAG-MT para posse e da Coordenadoria Geral de Perícia Médica em substituição ao e-mail legado provimento@gestao.mt.gov.br.",
+      "motivo": "desatualizado",
+      "sugestao": "Consultar a Carta de Serviços atualizada no portal MT.gov.br (portal.mt.gov.br) e no site oficial da SEPLAG-MT (seplag.mt.gov.br)."
+    },
+    {
+      "descricao": "Legislação federal aplicável (LAI, LGPD e normas gerais sobre concursos públicos) no domínio planalto.gov.br.",
+      "motivo": "nao_localizado",
+      "sugestao": "Incorporar as leis federais pertinentes diretamente do portal oficial da Presidência da República (planalto.gov.br) no lote GERAL ou complementar."
+    }
+  ]
+}

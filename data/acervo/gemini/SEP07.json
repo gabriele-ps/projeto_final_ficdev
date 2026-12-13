@@ -1,0 +1,1392 @@
+{
+  "schema_version": "1.0",
+  "lote": "SEP07",
+  "data_pesquisa": "2026-12-13",
+  "pesquisador": "gemini-4-neon",
+  "resumo_cobertura": "O levantamento reuniu 15 fontes primárias oficiais de Mato Grosso e da legislação federal aplicável cobrindo a base estatutária de licenças e afastamentos na LC nº 04/1990 (incluindo alterações sobre estágio probatório, mandato classista, cessão e licença-prêmio), os Decretos nº 550/2023, nº 616/2023 e nº 323/2023, a IN nº 004/2024/SEPLAG, a norma previdenciária de perícia do MTPREV, Cartas de Serviços da SEPLAG, manuais institucionais e a LGPD/LAI. Permaneceram pendentes o texto integral consolidado dos arts. 103 a 123 e 229 a 242 da LC nº 04/1990, a íntegra da IN nº 016/2023/SEPLAG e dos Decretos nº 550/2023, nº 616/2023 e nº 554/2020, os regulamentos próprios das licenças para qualificação profissional e interesse particular, o endereço direto da Plataforma Digital da Perícia Médica e os dispositivos da IN nº 004/2024/SEPLAG disponíveis apenas em espelho não oficial.",
+  "documentos": [
+    {
+      "id": "SEP07-DOC-001",
+      "titulo": "Lei Complementar nº 04, de 15 de outubro de 1990 — Estatuto dos Servidores Públicos da Administração Direta, das Autarquias e das Fundações Públicas Estaduais",
+      "orgao": "Assembleia Legislativa do Estado de Mato Grosso",
+      "tipo": "lei_complementar",
+      "numero_ato": "LC nº 04/1990",
+      "formato": "PDF",
+      "url": "https://storage.al.mt.gov.br/api/v1/download/default/13",
+      "url_arquivo": "https://storage.al.mt.gov.br/api/v1/download/default/13",
+      "data_publicacao": "1990-10-15",
+      "data_acesso": "2026-12-13",
+      "versao": "Texto parcial recuperado no acervo ALMT",
+      "vigencia": {
+        "situacao": "alterado",
+        "inicio": "1990-10-15",
+        "fim": null,
+        "alterado_por": [
+          "Lei Complementar alteradora publicada no DOE nº 27.750 de 14/05/2020",
+          "Lei Complementar alteradora do art. 113 (arquivo ALMT 386465)",
+          "Lei Complementar alteradora do art. 235 (arquivo ALMT 532019)"
+        ],
+        "observacao": "Estatuto vigente com alterações posteriores em dispositivos de licenças e afastamentos."
+      },
+      "servicos_relacionados": [
+        "SEP07",
+        "SEP06"
+      ],
+      "finalidade": "Fundamentar o regime estatutário geral das licenças e afastamentos dos servidores públicos civis estaduais.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Extração integral dos arts. 103 a 123 e 229 a 242 indisponível no arquivo principal recuperado."
+    },
+    {
+      "id": "SEP07-DOC-002",
+      "titulo": "Lei Complementar Estadual alteradora dos arts. 103, 115 e 119 da Lei Complementar nº 04, de 15 de outubro de 1990",
+      "orgao": "Assembleia Legislativa do Estado de Mato Grosso / Poder Executivo Estadual",
+      "tipo": "lei_complementar",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "https://storage.al.mt.gov.br/api/v1/download/default/386908",
+      "url_arquivo": "https://storage.al.mt.gov.br/api/v1/download/default/386908",
+      "data_publicacao": "2020-05-14",
+      "data_acesso": "2026-12-13",
+      "versao": "Publicação no Diário Oficial nº 27.750",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": "2020-05-14",
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Altera regras de licença em estágio probatório, licença para mandato classista e cessão de servidores."
+      },
+      "servicos_relacionados": [
+        "SEP07"
+      ],
+      "finalidade": "Estabelecer restrições de licenças no estágio probatório, duração do mandato classista e hipóteses e ônus da cessão.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Número completo da Lei Complementar não consta nos excertos recuperados do arquivo."
+    },
+    {
+      "id": "SEP07-DOC-003",
+      "titulo": "Lei Complementar Estadual alteradora do art. 113 da Lei Complementar nº 04, de 15 de outubro de 1990",
+      "orgao": "Assembleia Legislativa do Estado de Mato Grosso",
+      "tipo": "lei_complementar",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "https://storage.al.mt.gov.br/api/v1/download/default/386465",
+      "url_arquivo": "https://storage.al.mt.gov.br/api/v1/download/default/386465",
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Excerto recuperado no acervo ALMT",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Redação vigente citada para vedação de cumulação de licenças-prêmio."
+      },
+      "servicos_relacionados": [
+        "SEP07"
+      ],
+      "finalidade": "Definir a vedação de cumulação de duas licenças-prêmio pelo servidor público estadual.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Número e data da norma alteradora ausentes no excerto recuperado."
+    },
+    {
+      "id": "SEP07-DOC-004",
+      "titulo": "Decreto nº 550, de 26 de outubro de 2023 — Dispõe sobre as competências para realização de Perícias Médicas no âmbito da Administração Pública direta, autárquica e fundacional do Estado de Mato Grosso",
+      "orgao": "Poder Executivo do Estado de Mato Grosso",
+      "tipo": "decreto",
+      "numero_ato": "Decreto nº 550/2023",
+      "formato": "HTML",
+      "url": "http://app1.sefaz.mt.gov.br/sistema/legislacao/legislacaotribut.nsf/2b2e6c5ed54869788425671300480214/ef674ca2df20449b04258a58007660ba?OpenDocument",
+      "url_arquivo": null,
+      "data_publicacao": "2023-10-26",
+      "data_acesso": "2026-12-13",
+      "versao": "Texto parcial recuperado no repositório SEFAZ-MT",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": "2023-10-26",
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Referenciado expressamente na IN nº 004/2024/SEPLAG e nas Cartas de Serviços da SEPLAG."
+      },
+      "servicos_relacionados": [
+        "SEP07"
+      ],
+      "finalidade": "Definir competências de perícia médica estadual e obrigatoriedade de uso do sistema SEAP nos atendimentos.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Apenas epígrafe, ementa e art. 5º foram recuperados integralmente."
+    },
+    {
+      "id": "SEP07-DOC-005",
+      "titulo": "Decreto nº 616, de 13 de dezembro de 2023 — Dispõe sobre a readequação funcional e a readaptação dos servidores públicos no âmbito da administração",
+      "orgao": "Poder Executivo do Estado de Mato Grosso",
+      "tipo": "decreto",
+      "numero_ato": "Decreto nº 616/2023",
+      "formato": "HTML",
+      "url": "http://app1.sefaz.mt.gov.br/Sistema/legislacao/legislacaotribut.nsf/2b2e6c5ed54869788425671300480214/7bc9ce607cd800c704258a850049d0ce?OpenDocument",
+      "url_arquivo": null,
+      "data_publicacao": "2023-12-13",
+      "data_acesso": "2026-12-13",
+      "versao": "Texto parcial recuperado no repositório SEFAZ-MT",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": "2023-12-13",
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Integrante da legislação vigente citada na Carta de Serviços de Licença para Tratamento da Própria Saúde."
+      },
+      "servicos_relacionados": [
+        "SEP07"
+      ],
+      "finalidade": "Regulamentar a atuação de ofício da Perícia Médica da SEPLAG ou Previdenciária e os procedimentos de readequação e readaptação funcional.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Texto integral não recuperado na coleta."
+    },
+    {
+      "id": "SEP07-DOC-006",
+      "titulo": "Instrução Normativa nº 004/2024/SEPLAG — Regulamenta os procedimentos para os servidores públicos apresentarem os atestados médicos e altera a Instrução Normativa nº 016/2023/SEPLAG",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
+      "tipo": "instrucao_normativa",
+      "numero_ato": "IN nº 004/2024/SEPLAG",
+      "formato": "PDF",
+      "url": "https://www.indea.mt.gov.br/documents/d/indea/in04-24-atestados-e-afastamentos-pdf",
+      "url_arquivo": "https://www.indea.mt.gov.br/documents/d/indea/in04-24-atestados-e-afastamentos-pdf",
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Excertos recuperados em fonte oficial do INDEA-MT",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": "2024-07-01",
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Vigente com efeitos a partir de 01/07/2024 conforme registro legislativo na SEFAZ-MT; altera a IN nº 016/2023/SEPLAG."
+      },
+      "servicos_relacionados": [
+        "SEP07"
+      ],
+      "finalidade": "Disciplinar procedimentos de entrega de atestados e encaminhamento ao INSS para afastamentos superiores a 15 dias.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "estudante"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Dispositivos completos constantes apenas em cópia não oficial de sindicato foram registrados como lacuna."
+    },
+    {
+      "id": "SEP07-DOC-007",
+      "titulo": "Decreto nº 323, de 31 de maio de 2023 — Uniformiza disposições sobre avaliação de desempenho, progressão vertical e suspensão de interstício",
+      "orgao": "Poder Executivo do Estado de Mato Grosso",
+      "tipo": "decreto",
+      "numero_ato": "Decreto nº 323/2023",
+      "formato": "PDF",
+      "url": "https://www.jucemat.mt.gov.br/uploads/contract_document/contract_document/312/diario_oficial_2023-06-06_completo__1_.pdf",
+      "url_arquivo": "https://www.jucemat.mt.gov.br/uploads/contract_document/contract_document/312/diario_oficial_2023-06-06_completo__1_.pdf",
+      "data_publicacao": "2023-06-06",
+      "data_acesso": "2026-12-13",
+      "versao": "Edição completa do Diário Oficial de 06/06/2023",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": "2023-03-04",
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Efeitos retroativos a 04/03/2023 conforme art. 15."
+      },
+      "servicos_relacionados": [
+        "SEP07",
+        "SEP06"
+      ],
+      "finalidade": "Orientar sobre os reflexos de licenças e afastamentos na avaliação anual de desempenho e na contagem de interstício para progressão vertical.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP07-DOC-008",
+      "titulo": "Instrução Normativa MTPREV — Avaliação Médica Pericial Previdenciária",
+      "orgao": "Mato Grosso Previdência (MTPREV) / Imprensa Oficial (IOMAT)",
+      "tipo": "instrucao_normativa",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "https://iomat.mt.gov.br/legislacao/diario_oficial/download/36775",
+      "url_arquivo": "https://iomat.mt.gov.br/legislacao/diario_oficial/download/36775",
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Excerto recuperado no IOMAT",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Sem norma revogadora localizada na coleta."
+      },
+      "servicos_relacionados": [
+        "SEP07"
+      ],
+      "finalidade": "Definir a transição da licença para tratamento de saúde após 24 meses para o MTPREV, pedidos de reconsideração, perícia em trânsito e regras de teleavaliação.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Cabeçalho com número do ato e data exata de publicação não consta nos excertos recuperados."
+    },
+    {
+      "id": "SEP07-DOC-009",
+      "titulo": "Solicitar Licença para Tratamento da Própria Saúde",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
+      "tipo": "carta_servicos",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://portal.mt.gov.br/catalog/solicitar-licenca-para-tratamento-da-propria-saude",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Catálogo de Serviços do Governo de Mato Grosso",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Página informa atualização relativa há 6 meses."
+      },
+      "servicos_relacionados": [
+        "SEP07"
+      ],
+      "finalidade": "Fornecer etapas, documentos exigidos, prazos de publicação no IOMAT, regras por vínculo e canais de atendimento da Perícia Médica.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "estudante"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP07-DOC-010",
+      "titulo": "Solicitar Licença Prêmio",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
+      "tipo": "carta_servicos",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://portal.mt.gov.br/catalog/solicitar-licenca-premio",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Catálogo de Serviços do Governo de Mato Grosso",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Página informa atualização relativa há 7 meses."
+      },
+      "servicos_relacionados": [
+        "SEP07",
+        "SEP10"
+      ],
+      "finalidade": "Orientar o servidor sobre como solicitar alteração ou agendamento não programado de licença-prêmio e acompanhar o resultado.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP07-DOC-011",
+      "titulo": "Consultar Extrato de Licença Prêmio",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
+      "tipo": "carta_servicos",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://portal.mt.gov.br/catalog/consultar-extrato-de-licenca-premio",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Catálogo de Serviços do Governo de Mato Grosso",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Página informa atualização relativa há 4 meses."
+      },
+      "servicos_relacionados": [
+        "SEP07"
+      ],
+      "finalidade": "Explicar o passo a passo on-line no Portal do Servidor e a regra aquisitiva de 90 dias a cada 5 anos de exercício ininterrupto.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP07-DOC-012",
+      "titulo": "Manual de Cessão e Remoção de Servidores Públicos Estaduais",
+      "orgao": "Secretaria de Estado de Gestão (atual SEPLAG-MT)",
+      "tipo": "manual",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "http://www.gestao.mt.gov.br/sgp/MANUAL-DE-CESSAO-E-REMOCAO-DE-SERVIDORES-PUBLICOS-ESTADUAIS-M-2-Edicao-Dez-2018.pdf",
+      "url_arquivo": "http://www.gestao.mt.gov.br/sgp/MANUAL-DE-CESSAO-E-REMOCAO-DE-SERVIDORES-PUBLICOS-ESTADUAIS-M-2-Edicao-Dez-2018.pdf",
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "2ª Edição - Dezembro/2018",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Orientativo vigente quanto a conceitos e fluxos, ressalvadas alterações posteriores na LC nº 04/1990 sobre hipóteses e ônus da cessão."
+      },
+      "servicos_relacionados": [
+        "SEP07"
+      ],
+      "finalidade": "Detalhar definições, impedimentos e prazos de prorrogação da cessão de servidores públicos estaduais.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP07-DOC-013",
+      "titulo": "Produtos da Perícia Médica (Licenças e Perícias)",
+      "orgao": "Secretaria de Estado de Gestão (atual SEPLAG-MT)",
+      "tipo": "cartilha",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "http://www.gestao.mt.gov.br/temp/produtos-Pericia.pdf",
+      "url_arquivo": "http://www.gestao.mt.gov.br/temp/produtos-Pericia.pdf",
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Cartilha orientativa SEGES",
+      "vigencia": {
+        "situacao": "alterado",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [
+          "Decreto nº 550/2023",
+          "IN nº 004/2024/SEPLAG",
+          "Carta de Serviços Solicitar Licença para Tratamento da Própria Saúde"
+        ],
+        "observacao": "Desatualizada quanto ao atendimento exclusivamente presencial para atestados até 15 dias; mantém valor descritivo para CASS e comprovante de parentesco."
+      },
+      "servicos_relacionados": [
+        "SEP07"
+      ],
+      "finalidade": "Listar documentos complementares como a CASS em acidente de serviço e comprovante de parentesco na doença em pessoa da família.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP07-DOC-014",
+      "titulo": "Lei nº 13.709, de 14 de agosto de 2018 — Lei Geral de Proteção de Dados Pessoais (LGPD)",
+      "orgao": "Presidência da República / Congresso Nacional",
+      "tipo": "lei",
+      "numero_ato": "Lei nº 13.709/2018",
+      "formato": "HTML",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm",
+      "url_arquivo": null,
+      "data_publicacao": "2018-08-14",
+      "data_acesso": "2026-12-13",
+      "versao": "Texto oficial anotado",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": "2018-08-14",
+        "fim": null,
+        "alterado_por": [
+          "Lei nº 13.853/2019"
+        ],
+        "observacao": "Vigente em âmbito nacional para entes públicos."
+      },
+      "servicos_relacionados": [
+        "SEP07",
+        "GERAL"
+      ],
+      "finalidade": "Fundamentar a proteção e as hipóteses legais de tratamento de dados pessoais sensíveis de saúde contidos em atestados e laudos.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP07-DOC-015",
+      "titulo": "Lei nº 12.527, de 18 de novembro de 2011 — Lei de Acesso à Informação (LAI)",
+      "orgao": "Presidência da República / Congresso Nacional",
+      "tipo": "lei",
+      "numero_ato": "Lei nº 12.527/2011",
+      "formato": "HTML",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/lei/l12527.htm",
+      "url_arquivo": null,
+      "data_publicacao": "2011-11-18",
+      "data_acesso": "2026-12-13",
+      "versao": "Texto vigente",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": "2011-11-18",
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Vigente em âmbito nacional."
+      },
+      "servicos_relacionados": [
+        "SEP07",
+        "GERAL"
+      ],
+      "finalidade": "Assegurar o tratamento transparente e com respeito à intimidade e vida privada das informações pessoais em processos de licenças.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    }
+  ],
+  "fatos": [
+    {
+      "id": "SEP07-FATO-001",
+      "servico": "SEP07",
+      "tipo_fato": "base_legal",
+      "afirmacao": "O artigo 103 da Lei Complementar nº 04/1990 institui as modalidades de licença concedidas ao servidor público estadual.",
+      "trecho_literal": "Art. 103 Conceder-se-á, ao servidor, licença:",
+      "documento_id": "SEP07-DOC-001",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 103",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP07-FATO-002",
+      "servico": "SEP07",
+      "tipo_fato": "requisito",
+      "afirmacao": "Ao servidor em estágio probatório somente podem ser concedidas as licenças e os afastamentos previstos nos incisos I, II, III, IV, V e VI do art. 103 da LC nº 04/1990.",
+      "trecho_literal": "§ 2º Ao servidor em estágio probatório somente poderão ser concedidas as licenças e os afastamentos previstos nos incisos I, II, III, IV, V e VI do art. 103 da Lei Complementar nº 04, de 15 de outubro de 1990.",
+      "documento_id": "SEP07-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 3º",
+        "paragrafo": "§ 2º",
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP07-FATO-003",
+      "servico": "SEP07",
+      "tipo_fato": "prazo",
+      "afirmacao": "A licença para exercício de mandato classista prevista no art. 115 da LC nº 04/1990 tem duração igual à do mandato e pode ser prorrogada em caso de reeleição.",
+      "trecho_literal": "Parágrafo único A licença terá duração igual à do mandato, podendo ser prorrogada no caso de reeleição.",
+      "documento_id": "SEP07-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 115",
+        "paragrafo": "Parágrafo único",
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": "Redação dada pelo art. 1º da Lei Complementar publicada no DOE nº 27.750."
+    },
+    {
+      "id": "SEP07-FATO-004",
+      "servico": "SEP07",
+      "tipo_fato": "requisito",
+      "afirmacao": "O afastamento previsto no art. 119 da LC nº 04/1990 ocorre para exercício de cargo em comissão ou função de confiança, em situações de comprovado interesse público ou em casos previstos em leis específicas.",
+      "trecho_literal": "I - para exercício de cargo em comissão ou função de confiança; II - em situações de comprovado interesse público; III - em casos previstos em leis específicas.",
+      "documento_id": "SEP07-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 119",
+        "paragrafo": null,
+        "inciso": "I, II, III",
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": "Redação dada pelo art. 2º da Lei Complementar publicada no DOE nº 27.750."
+    },
+    {
+      "id": "SEP07-FATO-005",
+      "servico": "SEP07",
+      "tipo_fato": "criterio",
+      "afirmacao": "Nas cessões disciplinadas pelo art. 119 da LC nº 04/1990, o ônus da remuneração é do órgão ou entidade cessionária, salvo disposição legal em contrário.",
+      "trecho_literal": "§ 1º O ônus da remuneração será do órgão ou entidade cessionária, salvo disposição legal em contrário.",
+      "documento_id": "SEP07-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 119",
+        "paragrafo": "§ 1º",
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP07-FATO-006",
+      "servico": "SEP07",
+      "tipo_fato": "requisito",
+      "afirmacao": "O servidor público estadual não pode cumular duas licenças-prêmio.",
+      "trecho_literal": "§ 1º O servidor não poderá cumular duas licenças-prêmio.",
+      "documento_id": "SEP07-DOC-003",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 113",
+        "paragrafo": "§ 1º",
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP07-FATO-007",
+      "servico": "SEP07",
+      "tipo_fato": "canal_atendimento",
+      "afirmacao": "As unidades de perícia médica devem utilizar o Sistema Estadual de Gestão de Pessoas (SEAP) ou outro que o substitua na realização dos atendimentos.",
+      "trecho_literal": "Art. 5º As unidades de perícia médica utilizarão o Sistema Estadual de Gestão de Pessoas - SEAP ou outro que vier a substituí-lo na realização dos atendimentos,",
+      "documento_id": "SEP07-DOC-004",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 5º",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP07-FATO-008",
+      "servico": "SEP07",
+      "tipo_fato": "procedimento",
+      "afirmacao": "No âmbito do Decreto nº 616/2023, o ato médico pericial pode ser emitido de ofício pela própria Perícia Médica da SEPLAG ou pela Perícia Previdenciária no âmbito de suas competências.",
+      "trecho_literal": "II - emitido de ofício pela própria Perícia Médica da SEPLAG ou Previdenciária no âmbito de suas competências.",
+      "documento_id": "SEP07-DOC-005",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": "II",
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP07-FATO-009",
+      "servico": "SEP07",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A Instrução Normativa nº 004/2024/SEPLAG fundamenta-se nas competências para realização de perícias médicas estabelecidas pelo Decreto nº 550, de 26 de outubro de 2023.",
+      "trecho_literal": "CONSIDERANDO o disposto no Decreto nº 550, de 26 de outubro de 2023, que dispõe sobre as competências para realização de Perícias Médicas no âmbito da",
+      "documento_id": "SEP07-DOC-006",
+      "localizacao": {
+        "pagina": 1,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Preâmbulo"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP07-FATO-010",
+      "servico": "SEP07",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "Para servidores exclusivamente comissionados e contratados temporários, o afastamento por atestado médico acima de 15 dias consecutivos deve ser submetido à avaliação pelo Instituto Nacional do Seguro Social (INSS).",
+      "trecho_literal": "II - acima de 15 (quinze) dias consecutivos, deverá ser submetido à avaliação pelo Instituto",
+      "documento_id": "SEP07-DOC-006",
+      "localizacao": {
+        "pagina": 2,
+        "artigo": "Art. 3º",
+        "paragrafo": null,
+        "inciso": "II",
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP07-FATO-011",
+      "servico": "SEP07",
+      "tipo_fato": "criterio",
+      "afirmacao": "Os servidores em licença para qualificação profissional ou em exercício de mandato classista ficam dispensados do resultado das avaliações anuais de desempenho durante o período de afastamento para fins de progressão vertical.",
+      "trecho_literal": "I - licença para qualificação profissional; II - exercício de mandato classista.",
+      "documento_id": "SEP07-DOC-007",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": "§ 2º",
+        "inciso": "I, II",
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP07-FATO-012",
+      "servico": "SEP07",
+      "tipo_fato": "criterio",
+      "afirmacao": "A licença para tratar de interesse particular e a licença para tratamento de saúde superior a 2 anos consecutivos são causas de suspensão do interstício para fins de progressão vertical na carreira.",
+      "trecho_literal": "I - licença para tratar de interesse particular; II - licença para tratamento de saúde, superior a 2 (dois) anos consecutivos;",
+      "documento_id": "SEP07-DOC-007",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 7º",
+        "paragrafo": null,
+        "inciso": "I, II",
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP07-FATO-013",
+      "servico": "SEP07",
+      "tipo_fato": "base_legal",
+      "afirmacao": "O Decreto nº 323/2023 entrou em vigor na data de sua publicação, com efeitos retroativos a partir de 4 de março de 2023.",
+      "trecho_literal": "Art. 15 Este Decreto entra em vigor na data de sua publicação, retroagindo seus efeitos a partir de 04 de março de 2023.",
+      "documento_id": "SEP07-DOC-007",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 15",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP07-FATO-014",
+      "servico": "SEP07",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "Quando o servidor atingir o prazo de 24 meses de licença para tratamento de saúde, o caso é encaminhado da Perícia Médica da SEPLAG para avaliação pela Perícia Médica Previdenciária do MTPREV.",
+      "trecho_literal": "I - Quando o servidor atingir o prazo de 24 (vinte e quatro) meses de licença para tratamento de saúde.",
+      "documento_id": "SEP07-DOC-008",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": "I",
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP07-FATO-015",
+      "servico": "SEP07",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "Na esfera previdenciária do MTPREV, o servidor público civil será aposentado e o militar será reformado por incapacidade permanente para o trabalho quando for insusceptível de readaptação.",
+      "trecho_literal": "Art. 8º O servidor público civil será aposentado e o militar será reformado, por incapacidade permanente para o trabalho quando for insusceptível de readaptação.",
+      "documento_id": "SEP07-DOC-008",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 8º",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP07-FATO-016",
+      "servico": "SEP07",
+      "tipo_fato": "prazo",
+      "afirmacao": "No âmbito do MTPREV, o pedido de reconsideração da avaliação médica pericial é admitido no prazo de até 15 dias contados da publicação no Diário Oficial do Estado ou da ciência do resultado.",
+      "trecho_literal": "Art. 33 O pedido de reconsideração da avaliação médica pericial será admitido no prazo de até 15 (quinze) dias contados da publicação no Diário Oficial do Estado ou da ciência do resultado.",
+      "documento_id": "SEP07-DOC-008",
+      "localizacao": {
+        "pagina": 7,
+        "artigo": "Art. 33",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seção XI"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP07-FATO-017",
+      "servico": "SEP07",
+      "tipo_fato": "criterio",
+      "afirmacao": "Não é permitido o uso de teleavaliação para avaliação pericial no ingresso de servidores efetivos.",
+      "trecho_literal": "§3º Não será permitido o uso dessa modalidade para avaliação pericial no ingresso de servidores efetivos.",
+      "documento_id": "SEP07-DOC-008",
+      "localizacao": {
+        "pagina": 8,
+        "artigo": null,
+        "paragrafo": "§3º",
+        "inciso": null,
+        "secao": "Seção XII"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP07-FATO-018",
+      "servico": "SEP07",
+      "tipo_fato": "procedimento",
+      "afirmacao": "É expressamente proibida ao perito ou ao periciando a gravação ou filmagem da perícia médica realizada com uso de teleavaliação no MTPREV.",
+      "trecho_literal": "§4º É expressamente proibido ao perito ou ao periciando a gravação ou filmagem da perícia médica com uso da teleavaliação.",
+      "documento_id": "SEP07-DOC-008",
+      "localizacao": {
+        "pagina": 8,
+        "artigo": null,
+        "paragrafo": "§4º",
+        "inciso": null,
+        "secao": "Seção XII"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP07-FATO-019",
+      "servico": "SEP07",
+      "tipo_fato": "definicao",
+      "afirmacao": "A licença para tratamento da própria saúde é concedida ao servidor por período igual ou superior a 4 dias, sem prejuízo da remuneração, mediante atestado ou laudo médico com o código CID.",
+      "trecho_literal": "Licença concedida ao servidor, com período igual ou superior a 4 (quatro) dias, para tratamento de sua saúde, sem prejuízo da remuneração, mediante atestado ou laudo médico com o Código CID.",
+      "documento_id": "SEP07-DOC-009",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "O que é este serviço?"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP07-FATO-020",
+      "servico": "SEP07",
+      "tipo_fato": "procedimento",
+      "afirmacao": "Para atestados iguais ou inferiores a 15 dias, o servidor deve acessar a Plataforma Digital da Perícia Médica, preencher o formulário e inserir o atestado médico, exames médicos (se houver) e encaminhamento.",
+      "trecho_literal": "Atestados iguais ou inferiores a 15 dias - Acessar a Plataforma Digital da Perícia Médica, preencher o formulário e inserir o atestado médico, exames médicos (se houver) e encaminhamento.",
+      "documento_id": "SEP07-DOC-009",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Etapas"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP07-FATO-021",
+      "servico": "SEP07",
+      "tipo_fato": "prazo",
+      "afirmacao": "A publicação do ato de licença para tratamento da própria saúde no Diário Oficial (www.iomat.mt.gov.br) deve ocorrer em até 7 dias úteis após o envio dos documentos ou a avaliação médica.",
+      "trecho_literal": "Passo 3 - Acompanhar a publicação do ato em Diário Oficial, através do site www.iomat.mt.gov.br, que deverá ocorrer em até 7 dias úteis, após envio dos documentos ou avaliação médica.",
+      "documento_id": "SEP07-DOC-009",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Etapas"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP07-FATO-022",
+      "servico": "SEP07",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "Ocupantes de cargos exclusivamente comissionados e estagiários utilizam o serviço de perícia da SEPLAG apenas para licenças de até 15 dias; períodos superiores a 15 dias para comissionados são concedidos pelo INSS.",
+      "trecho_literal": "Ocupantes de cargos exclusivamente comissionados da administração publica estadual - para as licenças de até 15 (quinze) dias, o período maior que 15 (quinze) dias é concedido pelo INSS - Instituto Nacional de Seguridade Social e estagiários para licenças até 15 dias.",
+      "documento_id": "SEP07-DOC-009",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Quem pode utilizar este serviço?"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP07-FATO-023",
+      "servico": "SEP07",
+      "tipo_fato": "criterio",
+      "afirmacao": "A prioridade de atendimento da Perícia Médica segue a ordem de inserção na Plataforma Digital para atestados de 4 a 15 dias e a ordem de agendamento para atestados iguais ou superiores a 16 dias.",
+      "trecho_literal": "Atestados de 4 a 15 dias: por ordem de inserção na Plataforma Digital. Atestados iguais ou superiores a 16 dias: por ordem de agendamento.",
+      "documento_id": "SEP07-DOC-009",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Prioridade de Atendimento"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP07-FATO-024",
+      "servico": "SEP07",
+      "tipo_fato": "definicao",
+      "afirmacao": "O serviço Solicitar Licença Prêmio destina-se ao pedido de gozo de licença-prêmio pelo servidor nos casos de alteração ou agendamento não programado.",
+      "trecho_literal": "É o procedimento que o servidor deve realizar para solicitar o seu gozo de licença prêmio em caso de alteração ou agendamento não programado.",
+      "documento_id": "SEP07-DOC-010",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "O que é este serviço?"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP07-FATO-025",
+      "servico": "SEP07",
+      "tipo_fato": "procedimento",
+      "afirmacao": "Se o pedido de licença-prêmio for deferido, o registro é publicado automaticamente no Diário Oficial e integrado ao SEAP; se indeferido, o saldo retorna ao servidor.",
+      "trecho_literal": "Se deferido: o registro será publicado automaticamente no Diário Oficial do Estado e integrado ao sistema SEAP. Se indeferido: o pedido será rejeitado e o saldo retornará para o servidor.",
+      "documento_id": "SEP07-DOC-010",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Etapas"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP07-FATO-026",
+      "servico": "SEP07",
+      "tipo_fato": "requisito",
+      "afirmacao": "A cada 5 anos de efetivo exercício ininterrupto, o servidor efetivo tem direito a 90 dias de licença-prêmio por assiduidade, cujo gozo pode ser parcelado.",
+      "trecho_literal": "A cada 5 (cinco) anos de efetivo exercício ininterrupto, o servidor tem direito a 90 (noventa) dias de licença, a título de prêmio por assiduidade, podendo ser parcelado seu gozo.",
+      "documento_id": "SEP07-DOC-011",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Observações"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP07-FATO-027",
+      "servico": "SEP07",
+      "tipo_fato": "definicao",
+      "afirmacao": "A cessão é ato discricionário, autorizativo e temporário que permite ao servidor exercer suas funções em órgão diverso da sua unidade de lotação.",
+      "trecho_literal": "A cessão é ato discricionário, autorizativo e temporário que permite ao servidor o exercício de suas funções em órgão diverso da sua unidade de lotação.",
+      "documento_id": "SEP07-DOC-012",
+      "localizacao": {
+        "pagina": 4,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "2.1. CESSÃO"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP07-FATO-028",
+      "servico": "SEP07",
+      "tipo_fato": "prazo",
+      "afirmacao": "As cessões não são prorrogadas automaticamente, devendo ser instruído processo para prorrogação ou renovação durante a vigência com antecedência mínima de 60 dias.",
+      "trecho_literal": "As cessões não são prorrogadas automaticamente, devendo ser instruído processo para prorrogação ou renovação da cessão ainda durante o seu prazo de vigência, com antecedência mínima de pelo menos 60 dias.",
+      "documento_id": "SEP07-DOC-012",
+      "localizacao": {
+        "pagina": 14,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "2.1.9. PRORROGAÇÃO DA CESSÃO"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP07-FATO-029",
+      "servico": "SEP07",
+      "tipo_fato": "prazo",
+      "afirmacao": "Para converter licença médica em licença ao servidor acidentado, deve-se protocolar requerimento no prazo de 8 dias contados do evento contendo a CASS assinada, preenchida e sem rasuras.",
+      "trecho_literal": "b) protocolar requerimento para conversão da licença médica no prazo de 8 dias contados do evento contendo a CASS assinada, preenchida e sem rasuras;",
+      "documento_id": "SEP07-DOC-013",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "2.2. Como fazer?"
+      },
+      "confianca": "media",
+      "observacao": "Cartilha de referência da antiga SEGES; verificar eventual atualização procedimental pelo Decreto nº 550/2023."
+    },
+    {
+      "id": "SEP07-FATO-030",
+      "servico": "SEP07",
+      "tipo_fato": "documento_exigido",
+      "afirmacao": "Na solicitação de licença por motivo de doença em pessoa da família, é exigido comprovante de parentesco, como identidade, certidão de nascimento, casamento ou união estável.",
+      "trecho_literal": "b) Trazer também comprovante de parentesco (identidade, certidão de nascimento/casamento, certidão de união estável etc).",
+      "documento_id": "SEP07-DOC-013",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "4.2. Como fazer?"
+      },
+      "confianca": "media",
+      "observacao": null
+    },
+    {
+      "id": "SEP07-FATO-031",
+      "servico": "SEP07",
+      "tipo_fato": "base_legal",
+      "afirmacao": "Nos termos do art. 31 da Lei de Acesso à Informação (LAI), o tratamento das informações pessoais deve ser feito de forma transparente e com respeito à intimidade e à vida privada.",
+      "trecho_literal": "Art. 31. O tratamento das informações pessoais deve ser feito de forma transparente e com respeito à intimidade, vida privada",
+      "documento_id": "SEP07-DOC-015",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 31",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Das Informações Pessoais"
+      },
+      "confianca": "alta",
+      "observacao": null
+    }
+  ],
+  "regras_negocio_candidatas": [
+    {
+      "id": "SEP07-RN-001",
+      "servico": "SEP07",
+      "descricao": "SE o servidor estiver em estágio probatório ENTÃO somente poderão ser concedidas as licenças e os afastamentos previstos nos incisos I a VI do art. 103 da LC nº 04/1990.",
+      "condicao": "servidor em estágio probatório",
+      "consequencia": "restringir a concessão às hipóteses dos incisos I, II, III, IV, V e VI do art. 103 da LC nº 04/1990",
+      "documento_id": "SEP07-DOC-002",
+      "trecho_literal": "§ 2º Ao servidor em estágio probatório somente poderão ser concedidas as licenças e os afastamentos previstos nos incisos I, II, III, IV, V e VI do art. 103 da Lei Complementar nº 04, de 15 de outubro de 1990."
+    },
+    {
+      "id": "SEP07-RN-002",
+      "servico": "SEP07",
+      "descricao": "SE o atestado médico para tratamento da própria saúde for de 4 a 15 dias ENTÃO o servidor deve protocolar pela Plataforma Digital da Perícia Médica com atendimento por ordem de inserção.",
+      "condicao": "atestado médico entre 4 e 15 dias",
+      "consequencia": "orientar envio digital na Plataforma Digital da Perícia Médica com prioridade por ordem de inserção",
+      "documento_id": "SEP07-DOC-009",
+      "trecho_literal": "Atestados iguais ou inferiores a 15 dias - Acessar a Plataforma Digital da Perícia Médica, preencher o formulário e inserir o atestado médico, exames médicos (se houver) e encaminhamento."
+    },
+    {
+      "id": "SEP07-RN-003",
+      "servico": "SEP07",
+      "descricao": "SE o atestado médico for igual ou superior a 16 dias para ocupante de cargo exclusivamente comissionado ou temporário ENTÃO o servidor deve ser encaminhado à avaliação pelo INSS.",
+      "condicao": "ocupante de cargo exclusivamente comissionado ou temporário com afastamento acima de 15 dias",
+      "consequencia": "encaminhar competência de avaliação e concessão ao INSS",
+      "documento_id": "SEP07-DOC-009",
+      "trecho_literal": "Ocupantes de cargos exclusivamente comissionados da administração publica estadual - para as licenças de até 15 (quinze) dias, o período maior que 15 (quinze) dias é concedido pelo INSS - Instituto Nacional de Seguridade Social e estagiários para licenças até 15 dias."
+    },
+    {
+      "id": "SEP07-RN-004",
+      "servico": "SEP07",
+      "descricao": "SE o servidor efetivo atingir 24 meses de licença para tratamento de saúde ENTÃO o caso é encaminhado da Perícia Médica da SEPLAG para a Perícia Médica Previdenciária do MTPREV.",
+      "condicao": "alcance de 24 meses de licença para tratamento de saúde",
+      "consequencia": "transferir competência de avaliação pericial para o MTPREV",
+      "documento_id": "SEP07-DOC-008",
+      "trecho_literal": "I - Quando o servidor atingir o prazo de 24 (vinte e quatro) meses de licença para tratamento de saúde."
+    },
+    {
+      "id": "SEP07-RN-005",
+      "servico": "SEP07",
+      "descricao": "SE houver necessidade de prorrogar uma cessão vigente ENTÃO o processo de prorrogação deve ser instruído com antecedência mínima de 60 dias antes do término.",
+      "condicao": "cessão vigente próxima do vencimento",
+      "consequencia": "exigir instrução de processo com antecedência mínima de 60 dias por não haver prorrogação automática",
+      "documento_id": "SEP07-DOC-012",
+      "trecho_literal": "As cessões não são prorrogadas automaticamente, devendo ser instruído processo para prorrogação ou renovação da cessão ainda durante o seu prazo de vigência, com antecedência mínima de pelo menos 60 dias."
+    },
+    {
+      "id": "SEP07-RN-006",
+      "servico": "SEP07",
+      "descricao": "SE o servidor usufruir licença para tratar de interesse particular ou licença para tratamento de saúde superior a 2 anos consecutivos ENTÃO o interstício para progressão vertical na carreira será suspenso.",
+      "condicao": "usufruto de licença para tratar de interesse particular ou LTS superior a 2 anos consecutivos",
+      "consequencia": "suspender a contagem do interstício de progressão vertical",
+      "documento_id": "SEP07-DOC-007",
+      "trecho_literal": "I - licença para tratar de interesse particular; II - licença para tratamento de saúde, superior a 2 (dois) anos consecutivos;"
+    },
+    {
+      "id": "SEP07-RN-007",
+      "servico": "SEP07",
+      "descricao": "SE o servidor possuir duas licenças-prêmio pendentes ENTÃO não é permitida a cumulação entre elas.",
+      "condicao": "existência de duas licenças-prêmio",
+      "consequencia": "vedar a cumulação de duas licenças-prêmio",
+      "documento_id": "SEP07-DOC-003",
+      "trecho_literal": "§ 1º O servidor não poderá cumular duas licenças-prêmio."
+    }
+  ],
+  "campos_solicitacao_sugeridos": [
+    {
+      "servico": "SEP07",
+      "campo": "atestado_ou_laudo_medico_cid",
+      "obrigatorio": true,
+      "descricao": "Atestado ou laudo médico contendo o código CID.",
+      "documento_id": "SEP07-DOC-009"
+    },
+    {
+      "servico": "SEP07",
+      "campo": "encaminhamento_usgp",
+      "obrigatorio": true,
+      "descricao": "Encaminhamento emitido pela Unidade Setorial de Gestão de Pessoas do órgão de lotação.",
+      "documento_id": "SEP07-DOC-009"
+    },
+    {
+      "servico": "SEP07",
+      "campo": "exames_medicos",
+      "obrigatorio": false,
+      "descricao": "Exames médicos complementares relacionados ao afastamento, se houver.",
+      "documento_id": "SEP07-DOC-009"
+    },
+    {
+      "servico": "SEP07",
+      "campo": "cass_preenchida_e_assinada",
+      "obrigatorio": true,
+      "descricao": "Comunicação de Acidente em Serviço (CASS) assinada, preenchida e sem rasuras para conversão em licença ao servidor acidentado.",
+      "documento_id": "SEP07-DOC-013"
+    },
+    {
+      "servico": "SEP07",
+      "campo": "comprovante_parentesco",
+      "obrigatorio": true,
+      "descricao": "Documento comprobatório de vínculo familiar (identidade, certidão de nascimento, casamento ou união estável) para doença em pessoa da família.",
+      "documento_id": "SEP07-DOC-013"
+    }
+  ],
+  "faq": [
+    {
+      "pergunta": "A partir de quantos dias de atestado preciso passar pela Perícia Médica da SEPLAG?",
+      "resposta_curta": "A licença para tratamento da própria saúde pela Perícia Médica da SEPLAG é concedida para períodos iguais ou superiores a 4 dias, mediante atestado ou laudo médico com CID. Para atestados de 4 a 15 dias, o envio é feito pela Plataforma Digital da Perícia Médica, com atendimento por ordem de inserção.",
+      "fatos_ids": [
+        "SEP07-FATO-019",
+        "SEP07-FATO-020",
+        "SEP07-FATO-023"
+      ]
+    },
+    {
+      "pergunta": "Em quanto tempo sai a publicação da licença médica no Diário Oficial?",
+      "resposta_curta": "O acompanhamento deve ser feito no site do IOMAT (www.iomat.mt.gov.br), onde a publicação do ato deverá ocorrer em até 7 dias úteis após o envio dos documentos pela Plataforma Digital ou a avaliação médica presencial.",
+      "fatos_ids": [
+        "SEP07-FATO-021"
+      ]
+    },
+    {
+      "pergunta": "Como funciona a licença médica acima de 15 dias para quem tem cargo exclusivamente comissionado ou contrato temporário?",
+      "resposta_curta": "A Perícia Médica estadual atende licenças de até 15 dias para comissionados e estagiários. Acima de 15 dias consecutivos, o servidor exclusivamente comissionado ou contratado temporário deve ser submetido à avaliação e concessão pelo INSS.",
+      "fatos_ids": [
+        "SEP07-FATO-010",
+        "SEP07-FATO-022"
+      ]
+    },
+    {
+      "pergunta": "O que acontece quando a licença para tratamento de saúde completa 24 meses?",
+      "resposta_curta": "Ao atingir 24 meses de licença para tratamento de saúde, o servidor passa a ser encaminhado pela Perícia Médica da SEPLAG para avaliação pela Perícia Médica Previdenciária do MTPREV. Se for considerado incapaz de forma permanente e insusceptível de readaptação, ocorrerá aposentadoria ou reforma por incapacidade permanente.",
+      "fatos_ids": [
+        "SEP07-FATO-014",
+        "SEP07-FATO-015"
+      ]
+    },
+    {
+      "pergunta": "Quantos dias de licença-prêmio o servidor ganha?",
+      "resposta_curta": "O servidor efetivo adquire 90 dias de licença-prêmio a cada 5 anos de efetivo exercício ininterrupto, podendo parcelar o gozo, mas sem poder cumular duas licenças-prêmio.",
+      "fatos_ids": [
+        "SEP07-FATO-006",
+        "SEP07-FATO-026"
+      ]
+    },
+    {
+      "pergunta": "A cessão de servidor é prorrogada automaticamente ao final do prazo?",
+      "resposta_curta": "Não. As cessões não são prorrogadas automaticamente, sendo necessário instruir processo de prorrogação ou renovação durante a vigência com antecedência mínima de 60 dias.",
+      "fatos_ids": [
+        "SEP07-FATO-028"
+      ]
+    }
+  ],
+  "perguntas_exemplo": [
+    {
+      "pergunta": "Peguei um atestado de 10 dias com CID, preciso ir presencialmente na perícia da SEPLAG?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP07-FATO-019",
+        "SEP07-FATO-020",
+        "SEP07-FATO-023"
+      ],
+      "resposta_esperada": "Para atestados de 4 a 15 dias, o servidor deve acessar a Plataforma Digital da Perícia Médica, preencher o formulário e inserir o atestado com CID, exames (se houver) e encaminhamento, com atendimento por ordem de inserção."
+    },
+    {
+      "pergunta": "Onde eu vejo se minha licença médica foi aprovada e em quanto tempo sai?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP07-FATO-021"
+      ],
+      "resposta_esperada": "O ato deve ser acompanhado no Diário Oficial do Estado (www.iomat.mt.gov.br), com publicação prevista em até 7 dias úteis após o envio dos documentos ou a avaliação médica."
+    },
+    {
+      "pergunta": "Sou comissionado sem vínculo efetivo e o médico me deu 30 dias de atestado. Quem me atende?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP07-FATO-010",
+        "SEP07-FATO-022"
+      ],
+      "resposta_esperada": "Para ocupantes de cargo exclusivamente comissionado e contratados temporários, a perícia estadual cobre até 15 dias; afastamentos acima de 15 dias consecutivos são avaliados e concedidos pelo INSS."
+    },
+    {
+      "pergunta": "Estou em estágio probatório, posso tirar qualquer licença da LC 04/1990?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP07-FATO-002"
+      ],
+      "resposta_esperada": "Não; ao servidor em estágio probatório somente podem ser concedidas as licenças e afastamentos previstos nos incisos I, II, III, IV, V e VI do art. 103 da LC nº 04/1990."
+    },
+    {
+      "pergunta": "Quantos dias de licença-prêmio eu tenho direito a cada 5 anos?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP07-FATO-026"
+      ],
+      "resposta_esperada": "A cada 5 anos de efetivo exercício ininterrupto, o servidor tem direito a 90 dias de licença-prêmio por assiduidade, podendo parcelar o gozo."
+    },
+    {
+      "pergunta": "Pedi alteração da minha licença-prêmio, o que acontece se for aprovado ou negado?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP07-FATO-024",
+        "SEP07-FATO-025"
+      ],
+      "resposta_esperada": "Se deferido, há publicação automática no Diário Oficial e integração ao SEAP; se indeferido, o pedido é rejeitado e o saldo retorna ao servidor."
+    },
+    {
+      "pergunta": "Se eu tirar licença para interesse particular, minha progressão vertical continua contando?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP07-FATO-012"
+      ],
+      "resposta_esperada": "Não; pelo art. 7º, inciso I, do Decreto nº 323/2023, a licença para tratar de interesse particular suspende a contagem do interstício para progressão vertical."
+    },
+    {
+      "pergunta": "Sofri um acidente de trabalho e já entreguei atestado comum, qual o prazo para converter em licença por acidente em serviço?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP07-FATO-029"
+      ],
+      "resposta_esperada": "Segundo a cartilha de Perícia Médica, o requerimento de conversão deve ser protocolado no prazo de 8 dias contados do evento, contendo a CASS preenchida, assinada e sem rasuras."
+    },
+    {
+      "pergunta": "Não concordei com a perícia médica previdenciária do MTPREV, posso pedir reconsideração? Qual o prazo?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP07-FATO-016"
+      ],
+      "resposta_esperada": "Sim; o pedido de reconsideração da avaliação médica pericial no MTPREV é admitido no prazo de até 15 dias contados da publicação no Diário Oficial do Estado ou da ciência do resultado."
+    },
+    {
+      "pergunta": "Qual é o prazo exato em dias que a IN 016/2023/SEPLAG dá para entregar o atestado médico na minha USGP e agendar a perícia?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "O assistente deve informar que o texto integral da Instrução Normativa nº 016/2023/SEPLAG com os prazos específicos dos arts. 11 e 12 não foi localizado nas fontes disponíveis e orientar contato com a Unidade Setorial de Gestão de Pessoas do órgão de lotação ou com a Coordenadoria de Perícia Médica da SEPLAG pelo telefone (65) 3613-3760 ou e-mail periciamedicamt@seplag.mt.gov.br."
+    },
+    {
+      "pergunta": "Quantos dias de licença-paternidade e de licença por falecimento em família um servidor efetivo de Mato Grosso tem pela LC 04/1990?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "O assistente deve informar que não localizou nas fontes oficiais acessadas a redação literal integral dos artigos da LC nº 04/1990 referentes à licença-paternidade e ao afastamento por falecimento (luto), orientando o servidor a consultar a legislação consolidada da ALMT ou a Unidade Setorial de Gestão de Pessoas do seu órgão."
+    },
+    {
+      "pergunta": "Qual é o link direto da Plataforma Digital da Perícia Médica para eu clicar e anexar meu atestado?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "O assistente deve informar que a Carta de Serviços da SEPLAG menciona a Plataforma Digital da Perícia Médica sem exibir o endereço eletrônico direto nos trechos coletados, e orientar a verificação junto à Unidade Setorial de Gestão de Pessoas ou pelos canais da Coordenadoria de Perícia Médica pelo telefone (65) 3613-3760 e site https://www.seplag.mt.gov.br."
+    }
+  ],
+  "canais_atendimento": [
+    {
+      "nome": "SEPLAG — Coordenadoria de Perícia Médica (Cuiabá)",
+      "tipo": "presencial",
+      "endereco_ou_url": "Rua C, Bloco III, Centro Político Administrativo, CEP: 78049-005, Cuiabá-MT",
+      "horario": "8h às 17h",
+      "documento_id": "SEP07-DOC-009"
+    },
+    {
+      "nome": "SEPLAG — Coordenadoria de Perícia Médica (Telefone Cuiabá)",
+      "tipo": "telefone",
+      "endereco_ou_url": "(65) 3613-3760",
+      "horario": "8h às 17h",
+      "documento_id": "SEP07-DOC-009"
+    },
+    {
+      "nome": "SEPLAG — Coordenadoria de Perícia Médica (E-mails institucionais)",
+      "tipo": "email",
+      "endereco_ou_url": "periciamedicamt@seplag.mt.gov.br; periciacuiaba@seplag.mt.gov.br; laudopericial@seplag.mt.gov.br; publicacaolicenca@seplag.mt.gov.br",
+      "horario": null,
+      "documento_id": "SEP07-DOC-009"
+    },
+    {
+      "nome": "Polo Regional de Perícia Médica — Barra do Garças",
+      "tipo": "telefone",
+      "endereco_ou_url": "(66) 3432-0453",
+      "horario": null,
+      "documento_id": "SEP07-DOC-009"
+    },
+    {
+      "nome": "Polo Regional de Perícia Médica — Barra do Garças (E-mail)",
+      "tipo": "email",
+      "endereco_ou_url": "periciabarradogarcas@seplag.mt.gov.br",
+      "horario": null,
+      "documento_id": "SEP07-DOC-009"
+    },
+    {
+      "nome": "Polo Regional de Perícia Médica — Cáceres",
+      "tipo": "telefone",
+      "endereco_ou_url": "(65) 3221-1100 (ramal 1131)",
+      "horario": null,
+      "documento_id": "SEP07-DOC-009"
+    },
+    {
+      "nome": "Polo Regional de Perícia Médica — Cáceres (E-mail)",
+      "tipo": "email",
+      "endereco_ou_url": "periciacaceres@seplag.mt.gov.br",
+      "horario": null,
+      "documento_id": "SEP07-DOC-009"
+    },
+    {
+      "nome": "Polo Regional de Perícia Médica — Rondonópolis",
+      "tipo": "telefone",
+      "endereco_ou_url": "(66) 3439-7362",
+      "horario": null,
+      "documento_id": "SEP07-DOC-009"
+    },
+    {
+      "nome": "Polo Regional de Perícia Médica — Rondonópolis (E-mail)",
+      "tipo": "email",
+      "endereco_ou_url": "periciarondonopolis@seplag.mt.gov.br",
+      "horario": null,
+      "documento_id": "SEP07-DOC-009"
+    },
+    {
+      "nome": "Polo Regional de Perícia Médica — Sinop",
+      "tipo": "telefone",
+      "endereco_ou_url": "(66) 3511-8400 / (65) 99201-9325",
+      "horario": null,
+      "documento_id": "SEP07-DOC-009"
+    },
+    {
+      "nome": "Polo Regional de Perícia Médica — Sinop (E-mail)",
+      "tipo": "email",
+      "endereco_ou_url": "periciasinop@seplag.mt.gov.br",
+      "horario": null,
+      "documento_id": "SEP07-DOC-009"
+    },
+    {
+      "nome": "SEPLAG — Atendimento Licença Prêmio (GCCR)",
+      "tipo": "presencial",
+      "endereco_ou_url": "Rua C, Bloco III (Complexo Paiaguás), Centro Político Administrativo, CEP: 78049-005, Cuiabá - MT",
+      "horario": "8h às 17h",
+      "documento_id": "SEP07-DOC-010"
+    },
+    {
+      "nome": "SEPLAG — Atendimento Licença Prêmio (E-mail)",
+      "tipo": "email",
+      "endereco_ou_url": "gccr@seplag.mt.gov.br",
+      "horario": "8h às 17h",
+      "documento_id": "SEP07-DOC-010"
+    },
+    {
+      "nome": "Portal do Servidor de Mato Grosso",
+      "tipo": "portal",
+      "endereco_ou_url": "https://servicos.seplag.mt.gov.br/portalservidor/",
+      "horario": null,
+      "documento_id": "SEP07-DOC-011"
+    },
+    {
+      "nome": "Diário Oficial do Estado de Mato Grosso (IOMAT)",
+      "tipo": "portal",
+      "endereco_ou_url": "https://www.iomat.mt.gov.br",
+      "horario": null,
+      "documento_id": "SEP07-DOC-009"
+    },
+    {
+      "nome": "Unidades Setoriais de Gestão de Pessoas (USGP)",
+      "tipo": "presencial",
+      "endereco_ou_url": "Unidade de Gestão de Pessoas do órgão ou entidade de lotação do servidor",
+      "horario": null,
+      "documento_id": "SEP07-DOC-009"
+    }
+  ],
+  "lacunas": [
+    {
+      "descricao": "Texto integral consolidado dos arts. 103 a 123 e 229 a 242 da LC nº 04/1990 (doença em pessoa da família, afastamento do cônjuge, serviço militar, atividade política, interesse particular, mandato eletivo, paternidade, adoção, casamento e falecimento) e numeração completa das LCs alteradoras nos arquivos 386908, 386465 e 532019.",
+      "motivo": "nao_localizado",
+      "sugestao": "Consultar a compilação legislativa completa da LC nº 04/1990 no portal da Assembleia Legislativa de Mato Grosso (al.mt.gov.br) ou na Casa Civil."
+    },
+    {
+      "descricao": "Texto integral da Instrução Normativa nº 016/2023/SEPLAG (prazos dos arts. 11 e 12 para entrega de atestado e agendamento pericial) e do Decreto nº 554/2020 (gestão de assiduidade e pontualidade).",
+      "motivo": "nao_localizado",
+      "sugestao": "Pesquisar as edições originais de publicação no portal da Imprensa Oficial de Mato Grosso (iomat.mt.gov.br) e no repositório da SEFAZ/SEPLAG."
+    },
+    {
+      "descricao": "Dispositivos completos da IN nº 004/2024/SEPLAG sobre representação na USGP, prazo de 60 dias para entrega do laudo do INSS, perícia presencial para atestados com intervalo de até 10 dias e relatório de acompanhamento social na doença em pessoa da família, localizados na íntegra apenas em cópia não oficial.",
+      "motivo": "fonte_nao_oficial",
+      "sugestao": "Baixar e extrair integralmente o PDF oficial hospedado em indea.mt.gov.br ou localizar a publicação original da IN nº 004/2024/SEPLAG no IOMAT."
+    },
+    {
+      "descricao": "Texto completo dos Decretos nº 550/2023 e nº 616/2023 sobre repartição de competências da Coordenadoria de Perícia Médica e fluxos integrais de readequação e readaptação funcional.",
+      "motivo": "nao_localizado",
+      "sugestao": "Acessar diretamente o texto integral nas páginas de legislação da SEFAZ-MT ou buscar as edições originais de outubro e dezembro de 2023 no IOMAT."
+    },
+    {
+      "descricao": "Regulamentos específicos integrais da Licença para Qualificação Profissional e da Licença para Tratar de Interesses Particulares (como os Decretos nº 6.841/2005 e nº 2.347/2014 e a IN nº 08/2020/SEPLAG).",
+      "motivo": "nao_localizado",
+      "sugestao": "Consultar os manuais dos macroprocessos 5.17 e 5.18 no portal EGProcessos da SEPLAG e as respectivas publicações no IOMAT."
+    },
+    {
+      "descricao": "Cartas de Serviços detalhadas de outras licenças (servidor acidentado em serviço, doença em pessoa da família, maternidade, paternidade, adoção, atividade política e interesse particular) e URL direta da Plataforma Digital da Perícia Médica.",
+      "motivo": "nao_localizado",
+      "sugestao": "Verificar o Catálogo de Serviços completo em portal.mt.gov.br/catalog e o Portal do Servidor da SEPLAG."
+    },
+    {
+      "descricao": "Número e data de publicação da IN do MTPREV (arquivo IOMAT 36775), bem como endereços, telefones, horários e URLs oficiais de atendimento do MTPREV e do INSS.",
+      "motivo": "nao_localizado",
+      "sugestao": "Consultar a seção de legislação e canais no portal oficial do MTPREV (mtprev.mt.gov.br) e no portal oficial do INSS (gov.br/inss)."
+    }
+  ]
+}

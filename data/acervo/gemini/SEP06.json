@@ -1,0 +1,1217 @@
+{
+  "schema_version": "1.0",
+  "lote": "SEP06",
+  "data_pesquisa": "2026-12-13",
+  "pesquisador": "gemini-4-neon",
+  "resumo_cobertura": "Foram localizadas 15 fontes primárias oficiais dos domínios *.mt.gov.br que mapeiam os macroprocessos de carreira da SEPLAG-MT (EGProcessos), a Pasta Funcional Digital (IN nº 1/2023), a vigência do Decreto nº 1.303/2022 e da IN nº 15/2022/SEPLAG consolidada pela IN nº 019/2023/SEPLAG, além de regras de aproveitamento de tempo de serviço, interstício da carreira de Técnico Regulador (LC nº 66/1999) e canais oficiais da SEPLAG, Escola de Governo e MTPrev. Permanecem como lacunas os textos integrais da LC nº 04/1990, do Decreto nº 1.303/2022, das INs nº 15/2022 e nº 019/2023/SEPLAG, do Regimento Interno completo da SEPLAG e da maioria das leis específicas de carreira do Poder Executivo estadual.",
+  "documentos": [
+    {
+      "id": "SEP06-DOC-001",
+      "titulo": "Lista de Macroprocessos — Sistema EGProcessos (Gestão de Pessoas / SEPLAG-MT)",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
+      "tipo": "pagina_web",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://egprocessos.seplag.mt.gov.br/homepage/lista/sistema/1/macro-processo/",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Produção institucional vigente no portal EGProcessos",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Repositório institucional ativo no portal oficial da SEPLAG-MT."
+      },
+      "servicos_relacionados": [
+        "SEP06"
+      ],
+      "finalidade": "Identificar os macroprocessos oficiais de enquadramento na carreira, estabilidade, avaliação de desempenho e progressões horizontal e vertical sob gestão da SEPLAG-MT.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Sistema 1 na lista de macroprocessos (Gestão de Pessoas)."
+    },
+    {
+      "id": "SEP06-DOC-002",
+      "titulo": "Instrução Normativa SAD/MT nº 1/2023 — Dispõe sobre a criação da Pasta Funcional Digital (PFD) dos servidores públicos no âmbito da administração direta, autárquica e fundacional do Poder Executivo do Estado de Mato Grosso e dá outras providências",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
+      "tipo": "instrucao_normativa",
+      "numero_ato": "IN nº 1/2023",
+      "formato": "HTML",
+      "url": "https://normativa.mt.gov.br/instrucao-normativa-sad-mt-1-2023-dispoe-sobre-a-criacao-da-pasta-funcional-digital-pfd-dos-servidores-publicos-no-ambito-da-administracao-direta-autarquica-e-fundacional-do-poder-executivo-do-estado-de-mato-grosso-e-da-outras-providencias",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Texto publicado no portal Normativa MT",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Ano de referência 2023; sem marcação de revogação no portal Normativa MT."
+      },
+      "servicos_relacionados": [
+        "SEP06",
+        "SEP09"
+      ],
+      "finalidade": "Orientar sobre o arquivamento digital dos documentos de estágio probatório, promoção e progressão funcional na Pasta Funcional Digital (PFD).",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Indexada com sigla histórica SAD/MT na URL do Portal Normativa MT."
+    },
+    {
+      "id": "SEP06-DOC-003",
+      "titulo": "Solicitar Aproveitamento de Tempo de Serviço Anterior no Estado de Mato Grosso",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
+      "tipo": "carta_servicos",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://portal.mt.gov.br/catalog/solicitar-aproveitamento-de-tempo-de-servico-anterior-no-estado-de-mato-grosso",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Página vigente do catálogo oficial",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Carta de serviços vigente no Portal de Serviços MT."
+      },
+      "servicos_relacionados": [
+        "SEP06",
+        "SEP10"
+      ],
+      "finalidade": "Informar requisitos, documentação, etapas, prazo e canais da SEPLAG para aproveitamento de tempo de serviço estadual anterior com reflexo em interstício e progressão.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Apresenta os dados cadastrais padronizados da SEPLAG-MT e da GCCR."
+    },
+    {
+      "id": "SEP06-DOC-004",
+      "titulo": "Manual Técnico Oficial — Avaliação de Desempenho em Estágio Probatório (EGProcessos / SEPLAG-MT)",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
+      "tipo": "manual",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "https://egprocessos.seplag.mt.gov.br/homepage/lista/sistema/1/macro-processo/",
+      "url_arquivo": "https://egprocessos.seplag.mt.gov.br/assets/uploads/files/manual_tecnico/ef20c-manual-oficial-09-06-21.pdf",
+      "data_publicacao": "2021-06-09",
+      "data_acesso": "2026-12-13",
+      "versao": "Versão de 09/06/2021",
+      "vigencia": {
+        "situacao": "alterado",
+        "inicio": "2021-06-09",
+        "fim": null,
+        "alterado_por": [
+          "Decreto nº 1.303/2022",
+          "IN nº 15/2022/SEPLAG",
+          "IN nº 019/2023/SEPLAG"
+        ],
+        "observacao": "Documento orientativo de 2021 que referencia o Decreto nº 762/2016; procedimentos de avaliação anual passaram a observar normas supervenientes."
+      },
+      "servicos_relacionados": [
+        "SEP06"
+      ],
+      "finalidade": "Fornecer conceitos operacionais e procedimentos de avaliação de desempenho em estágio probatório, ressalvando as normas posteriores para avaliação anual.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP06-DOC-005",
+      "titulo": "Decreto nº 1.599, de 06 de agosto de 2025 — Regimento Interno da Secretaria de Estado de Meio Ambiente (SEMA)",
+      "orgao": "Governo do Estado de Mato Grosso",
+      "tipo": "decreto",
+      "numero_ato": "Decreto nº 1.599/2025",
+      "formato": "PDF",
+      "url": "https://www.seplag.mt.gov.br/documents/d/asset-library-76706404/sema-decreto-n-1-599-2025-de-06-08-2025-pdf",
+      "url_arquivo": "https://www.sema.mt.gov.br/transparencia/index.php/documentos/159/Regimento-Interno/7476/Decreto-n-1599-2025-de-06-08-2025-Regimento-Interno.pdf",
+      "data_publicacao": "2025-08-06",
+      "data_acesso": "2026-12-13",
+      "versao": "Texto original",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": "2025-08-06",
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Regimento interno setorial vigente hospedado nas bibliotecas oficiais da SEPLAG e da SEMA."
+      },
+      "servicos_relacionados": [
+        "SEP06"
+      ],
+      "finalidade": "Exemplificar e comprovar as competências das unidades setoriais de gestão de pessoas no monitoramento de enquadramento, progressões e avaliação de desempenho.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Alcance setorial (SEMA-MT) em articulação com o órgão central (SEPLAG-MT)."
+    },
+    {
+      "id": "SEP06-DOC-006",
+      "titulo": "Manual de Normas e Procedimentos Administrativos — Gestão de Pessoas (JUCEMAT)",
+      "orgao": "Junta Comercial do Estado de Mato Grosso (JUCEMAT)",
+      "tipo": "manual",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "http://ns1.jucemat.mt.gov.br/uploads/administrative_procedure_manual/document/1/manual-de-normas-e-procedimentos-administrativos-gestao-de-pessoas.pdf",
+      "url_arquivo": "http://ns1.jucemat.mt.gov.br/uploads/administrative_procedure_manual/document/1/manual-de-normas-e-procedimentos-administrativos-gestao-de-pessoas.pdf",
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Edição disponível no repositório da JUCEMAT",
+      "vigencia": {
+        "situacao": "alterado",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [
+          "Decreto nº 1.303/2022",
+          "IN nº 15/2022/SEPLAG",
+          "IN nº 1/2023"
+        ],
+        "observacao": "Manual setorial cuja aplicação deve ser compatibilizada com normas estaduais supervenientes."
+      },
+      "servicos_relacionados": [
+        "SEP06"
+      ],
+      "finalidade": "Documentar o papel operacional da SEPLAG no lançamento da progressão funcional aprovada no sistema SEAP.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP06-DOC-007",
+      "titulo": "Decreto nº 952, de 2021 — Altera dispositivos do Decreto nº 658, de 30 de setembro de 2020, que atualiza medidas excepcionais de caráter temporário para a prevenção dos riscos de disseminação do coronavírus (COVID-19) no âmbito interno do Poder Executivo do Estado de Mato Grosso",
+      "orgao": "Governo do Estado de Mato Grosso",
+      "tipo": "decreto",
+      "numero_ato": "Decreto nº 952/2021",
+      "formato": "HTML",
+      "url": "https://normativa.mt.gov.br/decreto-952-2021-altera-dispositivos-do-decreto-no-658-de-30-de-setembro-de-2020-que-atualiza-medidas-excepcionais-de-carater-temporario-para-a-prevencao-dos-riscos-de-disseminacao-do-coronavirus-covid-19-no-ambito-interno-do-poder-executivo-do-estado-de-mato-grosso-v2",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Versão v2 no portal Normativa MT",
+      "vigencia": {
+        "situacao": "desconhecida",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Norma excepcional e temporária de 2021 vinculada ao Decreto nº 658/2020; aplicabilidade atual sujeita à vigência do decreto alterado."
+      },
+      "servicos_relacionados": [
+        "SEP06"
+      ],
+      "finalidade": "Registrar previsão normativa de prioridade de análise para processos administrativos de progressão vertical ou horizontal no contexto do Decreto nº 658/2020.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Deve ser citada com a ressalva de seu caráter temporário/excepcional."
+    },
+    {
+      "id": "SEP06-DOC-008",
+      "titulo": "Lei Complementar Estadual nº 66, de 1999 (Carreira de Técnico Regulador no Estado de Mato Grosso)",
+      "orgao": "Estado de Mato Grosso / Assembleia Legislativa",
+      "tipo": "lei_complementar",
+      "numero_ato": "LC nº 66/1999",
+      "formato": "HTML",
+      "url": "https://normativa.mt.gov.br/lei-complementar-estadual-66-1999",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Texto hospedado no portal Normativa MT",
+      "vigencia": {
+        "situacao": "desconhecida",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Vigência e eventuais alterações posteriores não verificáveis integralmente nos registros obtidos."
+      },
+      "servicos_relacionados": [
+        "SEP06"
+      ],
+      "finalidade": "Informar o critério de avaliação de desempenho e o interstício de 3 anos para progressão vertical (Nível) na carreira específica de Técnico Regulador.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Aplicável exclusivamente à carreira de Técnico Regulador."
+    },
+    {
+      "id": "SEP06-DOC-009",
+      "titulo": "Publicação no Diário Oficial do Estado (IOMAT) — Portaria de Homologação de Avaliação Anual de Desempenho (referência ao Decreto nº 1.303/2022)",
+      "orgao": "Imprensa Oficial do Estado de Mato Grosso (IOMAT)",
+      "tipo": "portaria",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "https://iomat.mt.gov.br/legislacao/diario_oficial/download/97799",
+      "url_arquivo": "https://iomat.mt.gov.br/legislacao/diario_oficial/download/97799",
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Publicação oficial no IOMAT",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Comprova a aplicação e ementa do Decreto nº 1.303, de 03/03/2022, sobre Avaliação Anual de Desempenho."
+      },
+      "servicos_relacionados": [
+        "SEP06"
+      ],
+      "finalidade": "Comprovar a base legal vigente da Avaliação Anual de Desempenho dos servidores públicos civis do Poder Executivo (Decreto nº 1.303/2022).",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "O Decreto nº 1.303/2022 alterou o Decreto nº 3.006, de 05/05/2004, conforme confirmado em atos do IOMAT."
+    },
+    {
+      "id": "SEP06-DOC-010",
+      "titulo": "Diário Oficial do Estado de Mato Grosso — Edição nº 17184 (Portaria nº 021/2023/CASA CIVIL e Ato Administrativo nº 550/SEPLAG/2023)",
+      "orgao": "Imprensa Oficial do Estado de Mato Grosso (IOMAT) / Casa Civil / SEPLAG-MT",
+      "tipo": "outro",
+      "numero_ato": "Portaria nº 021/2023/CASA CIVIL; Ato Administrativo nº 550/SEPLAG/2023",
+      "formato": "PDF",
+      "url": "https://www.iomat.mt.gov.br/portal/edicoes/download/17184",
+      "url_arquivo": "https://www.iomat.mt.gov.br/portal/edicoes/download/17184",
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Edição nº 17184 do DOE/MT",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Publicação oficial de atos administrativos de 2023 no DOE/MT."
+      },
+      "servicos_relacionados": [
+        "SEP06"
+      ],
+      "finalidade": "Evidenciar a competência da Comissão Setorial de Avaliação Anual e Especial de Desempenho e a competência da Secretária Adjunta de Gestão de Pessoas da SEPLAG em atos de carreira.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Referencia a LC nº 239/2005, a Lei nº 8.515/2006 e a Portaria nº 084/2020/SEPLAG."
+    },
+    {
+      "id": "SEP06-DOC-011",
+      "titulo": "Publicação no Diário Oficial do Estado (IOMAT) — Portaria de Homologação da Avaliação Anual de Desempenho (fundamento no Art. 9º, §§ 2º e 3º da IN nº 15/2022/SEPLAG)",
+      "orgao": "Imprensa Oficial do Estado de Mato Grosso (IOMAT)",
+      "tipo": "portaria",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "https://iomat.mt.gov.br/legislacao/diario_oficial/download/2047",
+      "url_arquivo": "https://iomat.mt.gov.br/legislacao/diario_oficial/download/2047",
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Publicação oficial no IOMAT",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Aplica o Art. 9º, §§ 2º e 3º da Instrução Normativa nº 15/2022/SEPLAG."
+      },
+      "servicos_relacionados": [
+        "SEP06"
+      ],
+      "finalidade": "Comprovar o procedimento de homologação do resultado final da avaliação anual de desempenho com base no Art. 9º, §§ 2º e 3º da IN nº 15/2022/SEPLAG.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP06-DOC-012",
+      "titulo": "Extrato do Diário Oficial publicado pela JUCEMAT (Consolidação da IN nº 15/2022/SEPLAG até a IN nº 019/2023/SEPLAG)",
+      "orgao": "Junta Comercial do Estado de Mato Grosso (JUCEMAT)",
+      "tipo": "outro",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "https://ns1.jucemat.mt.gov.br/uploads/contract_document/contract_document/482/TERMO_ADITIVO_APOSTILAMENTO_%2B_EXTRATO_DOE.pdf",
+      "url_arquivo": "https://ns1.jucemat.mt.gov.br/uploads/contract_document/contract_document/482/TERMO_ADITIVO_APOSTILAMENTO_%2B_EXTRATO_DOE.pdf",
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Extrato oficial do DOE arquivado pela JUCEMAT",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Comprova a vigência da IN nº 15/2022/SEPLAG (15/12/2022) consolidada até a IN nº 019/2023/SEPLAG (23/11/2023)."
+      },
+      "servicos_relacionados": [
+        "SEP06"
+      ],
+      "finalidade": "Confirmar a vigência e a compilação normativa da Instrução Normativa nº 15/2022/SEPLAG com as alterações da Instrução Normativa nº 019/2023/SEPLAG.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP06-DOC-013",
+      "titulo": "Diário Oficial do Estado de Mato Grosso — Edição nº 17226 (Decreto de Estrutura Organizacional da SEPLAG-MT)",
+      "orgao": "Governo do Estado de Mato Grosso / IOMAT",
+      "tipo": "decreto",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "https://iomat.mt.gov.br/portal/edicoes/download/17226",
+      "url_arquivo": "https://iomat.mt.gov.br/portal/edicoes/download/17226",
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Edição nº 17226 do DOE/MT",
+      "vigencia": {
+        "situacao": "desconhecida",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Número do decreto não visível no fragmento consultado; edição contém ato adjacente de 12/04/2023."
+      },
+      "servicos_relacionados": [
+        "SEP06",
+        "GERAL"
+      ],
+      "finalidade": "Identificar as Secretarias Adjuntas internas da SEPLAG-MT responsáveis por Gestão de Pessoas, Desenvolvimento e Relações de Trabalho e por Gestão de Pagamento de Pessoal.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP06-DOC-014",
+      "titulo": "Participar dos Cursos Presenciais de Pós-Graduação — Lato Sensu oferecidos pela Escola de Governo",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT) / Escola de Governo",
+      "tipo": "carta_servicos",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://portal.mt.gov.br/catalog/participar-dos-cursos-presenciais-de-pos-graduacao-lato-sensu-oferecidos-pela-escola-de-governo",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Página vigente do catálogo oficial",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Carta de serviços vigente no Portal de Serviços MT."
+      },
+      "servicos_relacionados": [
+        "SEP06"
+      ],
+      "finalidade": "Informar a oferta de pós-graduação Lato Sensu (carga horária mínima de 360 horas) e os canais oficiais da Secretaria Adjunta da Escola de Governo (SEPLAG-MT).",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP06-DOC-015",
+      "titulo": "Emitir Holerite de Servidor Público do Poder Executivo de Mato Grosso",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
+      "tipo": "carta_servicos",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://portal.mt.gov.br/catalog/emitir-holerite-de-servidor-publico-do-poder-executivo-de-mato-grosso",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Página vigente do catálogo oficial",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Carta de serviços vigente no Portal de Serviços MT."
+      },
+      "servicos_relacionados": [
+        "SEP04",
+        "SEP06"
+      ],
+      "finalidade": "Delimitar a competência do MTPrev para atendimento presencial a aposentados e pensionistas e indicar o Portal do Servidor para acompanhamento funcional e financeiro.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    }
+  ],
+  "fatos": [
+    {
+      "id": "SEP06-FATO-001",
+      "servico": "SEP06",
+      "tipo_fato": "procedimento",
+      "afirmacao": "No repositório oficial EGProcessos da SEPLAG-MT, o macroprocesso 11 (Gestão do Enquadramento na Carreira) abrange os processos 11.4 Estabilidade, 11.5 Avaliação Anual de Desempenho e 11.6 Avaliação Especial de Desempenho.",
+      "trecho_literal": "11. Gestão do Enquadramento na Carreira ; 11.4 Estabilidade ; 11.5 Avaliação Anual de Desempenho ; 11.6 Avaliação Especial de Desempenho.",
+      "documento_id": "SEP06-DOC-001",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Página principal de macroprocessos do Sistema 1 (Gestão de Pessoas)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP06-FATO-002",
+      "servico": "SEP06",
+      "tipo_fato": "procedimento",
+      "afirmacao": "O repositório EGProcessos da SEPLAG-MT estrutura separadamente os macroprocessos 11.7 Progressão Horizontal, 11.8 Progressão Vertical e 12 Gestão da Assiduidade do Servidor.",
+      "trecho_literal": "11.7 Progressão Horizontal. 11.8 Progressão Vertical. 12. Gestão da Assiduidade do Servidor.",
+      "documento_id": "SEP06-DOC-001",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Página principal de macroprocessos do Sistema 1 (Gestão de Pessoas)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP06-FATO-003",
+      "servico": "SEP06",
+      "tipo_fato": "procedimento",
+      "afirmacao": "A Pasta Funcional Digital (PFD) dos servidores do Poder Executivo de Mato Grosso registra assentamentos relativos a Estágio Probatório, Promoção, Progressão funcional e incentivos funcionais.",
+      "trecho_literal": "Estágio Probatório e Progressão de Carreira, Estágio Probatório. Promoção e Progressão funcional. Incentivos funcionais, Elogio. Prêmio. Homenagem. Medalha.",
+      "documento_id": "SEP06-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Rol de documentos/assentamentos da Pasta Funcional Digital (PFD)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP06-FATO-004",
+      "servico": "SEP06",
+      "tipo_fato": "procedimento",
+      "afirmacao": "No pedido de aproveitamento de tempo de serviço anterior no Estado de Mato Grosso, o requerimento passa por análise do órgão/entidade de origem e da SEPLAG, cabendo ao servidor aguardar comunicação da gestão de pessoas e acompanhar a publicação do ato no Diário Oficial do Estado.",
+      "trecho_literal": "Passo 2 - Aguardar a análise pelo órgão/entidade de origem e pela SEPLAG; Passo 3- Aguardar comunicação da decisão pela gestão de pessoas e acompanhar por meio do Diário Oficial do Estado a publicação do ato administrativo.",
+      "documento_id": "SEP06-DOC-003",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Etapas do serviço"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP06-FATO-005",
+      "servico": "SEP06",
+      "tipo_fato": "documento_exigido",
+      "afirmacao": "Para solicitar aproveitamento de tempo de serviço anterior no Estado de Mato Grosso, exige-se a publicação no DOE da última progressão vertical quando a lei de carreira exigir o cumprimento de interstício.",
+      "trecho_literal": "6- Publicação do DOE da última progressão vertical, quando a lei de carreira exigir o cumprimento do interstício.",
+      "documento_id": "SEP06-DOC-003",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": "Item 6",
+        "secao": "Exigências para realizar o serviço"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP06-FATO-006",
+      "servico": "SEP06",
+      "tipo_fato": "requisito",
+      "afirmacao": "O serviço de aproveitamento de tempo de serviço anterior no Estado de Mato Grosso destina-se a servidores públicos efetivos que preencham os requisitos da respectiva lei de carreira.",
+      "trecho_literal": "Servidores públicos efetivos que preencham os requisitos da lei de carreira respectiva.",
+      "documento_id": "SEP06-DOC-003",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Quem pode utilizar este serviço?"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP06-FATO-007",
+      "servico": "SEP06",
+      "tipo_fato": "prazo",
+      "afirmacao": "O prazo estimado informado na Carta de Serviços para conclusão do pedido de aproveitamento de tempo de serviço anterior no Estado de Mato Grosso é de 150 dias corridos.",
+      "trecho_literal": "150 dias corridos.",
+      "documento_id": "SEP06-DOC-003",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Quanto tempo leva?"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP06-FATO-008",
+      "servico": "SEP06",
+      "tipo_fato": "canal_atendimento",
+      "afirmacao": "O atendimento da SEPLAG-MT para assuntos de aproveitamento de tempo de serviço e carreira (GCCR) funciona das 8h às 17h na Rua C, Bloco III, Centro Político Administrativo, CEP 78049-005, Cuiabá - MT, pelo telefone (65) 3613-3706 e e-mail gccr@seplag.mt.gov.br.",
+      "trecho_literal": "Secretaria de Estado de Planejamento e Gestão - SEPLAG. Rua C, Bloco III, Centro Político Administrativo. CEP: 78049-005. Cuiabá - MT. Horário de atendimento: das 8h às 17h. Telefones: 3613-3706. E-mail: gccr@seplag.mt.gov.br e site: http://www.seplag.mt.gov.br.",
+      "documento_id": "SEP06-DOC-003",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Canais de Comunicação"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP06-FATO-009",
+      "servico": "SEP06",
+      "tipo_fato": "definicao",
+      "afirmacao": "No Manual Técnico de Avaliação de Desempenho em Estágio Probatório da SEPLAG-MT, o follow-up é definido como etapa implementada na sequência de um processo de autoavaliação e de introdução.",
+      "trecho_literal": "FOLLOW-UP: Implementado na sequência de um processo de autoavaliação e de introdução.",
+      "documento_id": "SEP06-DOC-004",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Glossário/conceitos do Manual Técnico"
+      },
+      "confianca": "media",
+      "observacao": "Manual de 2021; verificar atualizações procedimentais na avaliação anual."
+    },
+    {
+      "id": "SEP06-FATO-010",
+      "servico": "SEP06",
+      "tipo_fato": "procedimento",
+      "afirmacao": "O Manual Técnico de 2021 da SEPLAG-MT menciona o uso da ferramenta Google Forms como procedimento formal de Avaliação de Desempenho.",
+      "trecho_literal": "ferramenta “Google Forms” como procedimento formal de Avaliação de Desempenho",
+      "documento_id": "SEP06-DOC-004",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Corpo do Manual Técnico"
+      },
+      "confianca": "media",
+      "observacao": "Procedimento registrado no manual de 2021; sujeito a atualizações normativas posteriores."
+    },
+    {
+      "id": "SEP06-FATO-011",
+      "servico": "SEP06",
+      "tipo_fato": "procedimento",
+      "afirmacao": "No âmbito dos órgãos setoriais do Poder Executivo, como disposto no Regimento Interno da SEMA (Decreto nº 1.599/2025), compete à área setorial de gestão de pessoas atuar no monitoramento de quadro de pessoal, enquadramento, progressões e avaliação de desempenho.",
+      "trecho_literal": "monitoramento de quadro de pessoal, enquadramento, progressões, avaliação de desempenho",
+      "documento_id": "SEP06-DOC-005",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Atribuições setoriais de gestão de pessoas"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP06-FATO-012",
+      "servico": "SEP06",
+      "tipo_fato": "procedimento",
+      "afirmacao": "Após a aprovação da progressão funcional, a SEPLAG-MT providencia o lançamento do ato no sistema SEAP.",
+      "trecho_literal": "Se aprovado a progressão, a Seplag providenciará o lançamento no sistema Seap",
+      "documento_id": "SEP06-DOC-006",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Fluxo de progressão funcional"
+      },
+      "confianca": "media",
+      "observacao": "Consta no Manual Administrativo da JUCEMAT; compatibilizar com normas estaduais supervenientes."
+    },
+    {
+      "id": "SEP06-FATO-013",
+      "servico": "SEP06",
+      "tipo_fato": "procedimento",
+      "afirmacao": "O Art. 9º-A introduzido pelo Decreto nº 952/2021 ao Decreto nº 658/2020 determinou prioridade de análise para processos administrativos específicos de quitação de valores e de progressão vertical ou horizontal.",
+      "trecho_literal": "Art. 9º-A Deverão ser tratados com prioridade de análise os processos administrativos específicos de quitação de valores, progressão vertical ou horizontal",
+      "documento_id": "SEP06-DOC-007",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 9º-A",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "media",
+      "observacao": "Dispositivo inserido em decreto de medidas temporárias da pandemia (Decreto nº 658/2020)."
+    },
+    {
+      "id": "SEP06-FATO-014",
+      "servico": "SEP06",
+      "tipo_fato": "criterio",
+      "afirmacao": "Na carreira de Técnico Regulador (LC nº 66/1999), a progressão vertical (mudança de Nível) obedece à avaliação de desempenho, com interstício de 3 anos.",
+      "trecho_literal": "§ 2º A progressão vertical, Nível, na carreira de Técnico Regulador, obedecerá a avaliação de desempenho, com interstício de 03 (três) anos.",
+      "documento_id": "SEP06-DOC-008",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": "§ 2º",
+        "inciso": null,
+        "secao": "Dispositivo sobre progressão na carreira"
+      },
+      "confianca": "media",
+      "observacao": "Regra específica da carreira de Técnico Regulador; vigência integral da LC nº 66/1999 não confirmada nos registros."
+    },
+    {
+      "id": "SEP06-FATO-015",
+      "servico": "SEP06",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A Avaliação Anual de Desempenho dos servidores públicos civis do Poder Executivo de Mato Grosso é disciplinada pelo Decreto nº 1.303, de 03 de março de 2022.",
+      "trecho_literal": "Considerando o Decreto nº 1.303 de 03 de março de 2022, que “Dispõe sobre a Avaliação Anual de Desempenho dos servidores públicos civis do Poder Executivo",
+      "documento_id": "SEP06-DOC-009",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Preâmbulo (Considerando)"
+      },
+      "confianca": "alta",
+      "observacao": "O texto integral do Decreto nº 1.303/2022 consta como lacuna."
+    },
+    {
+      "id": "SEP06-FATO-016",
+      "servico": "SEP06",
+      "tipo_fato": "procedimento",
+      "afirmacao": "A Comissão Setorial de Avaliação Anual e Especial de Desempenho de cada órgão fica autorizada a praticar os atos necessários e pertinentes ao desempenho de suas funções, sem prejuízo das atribuições rotineiras de seus membros.",
+      "trecho_literal": "Art. 2º A Comissão Setorial de Avaliação Anual e Especial de Desempenho, ficará desde logo autorizada a praticar todos os atos necessários e. pertinentes ao desempenho de suas funções e desenvolverão os trabalhos. sem prejuízo de suas atribuições rotineiras.",
+      "documento_id": "SEP06-DOC-010",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 2º",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Portaria nº 021/2023/CASA CIVIL"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP06-FATO-017",
+      "servico": "SEP06",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A Secretária Adjunta de Gestão de Pessoas da SEPLAG-MT edita atos administrativos relativos à vida funcional e carreira dos servidores, citando como fundamentos em atos de 2023 a LC nº 239/2005, a Portaria nº 084/2020/SEPLAG e a Lei nº 8.515/2006.",
+      "trecho_literal": "ATO ADMINISTRATIVO Nº 550/SEPLAG/2023. A SECRETÁRIA ADJUNTA DE GESTÃO DE PESSOAS DA SECRETARIA. DE ESTADO DE PLANEJAMENTO E GESTÃO, no uso de suas atribuições. legais, considerando o disposto no art. 3º, inciso II, da Lei Complementar nº 239, de 28.12.2005; considerando a Portaria nº 084/2020/SEPLAG publicada. no Diário Oficial do Estado de 17 de setembro de 2020; considerando o. disposto na Lei nº 8.515 , de 30 de junho de 2006",
+      "documento_id": "SEP06-DOC-010",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Cabeçalho do Ato Administrativo nº 550/SEPLAG/2023"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP06-FATO-018",
+      "servico": "SEP06",
+      "tipo_fato": "procedimento",
+      "afirmacao": "A homologação do resultado final da avaliação anual de desempenho nos órgãos estaduais é formalizada por portaria com fundamento no Art. 9º, §§ 2º e 3º, da Instrução Normativa nº 15/2022/SEPLAG.",
+      "trecho_literal": "Art. 1º - Homologar com fundamento no Art. 9º, § 2º e § 3º, da Instrução Normativa nº 15/2022/SEPLAG, o resultado final da avaliação anual de desempenho",
+      "documento_id": "SEP06-DOC-011",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 1º",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Portaria de homologação"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP06-FATO-019",
+      "servico": "SEP06",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A Instrução Normativa nº 15/2022/SEPLAG, de 15 de dezembro de 2022, encontra-se consolidada com as alterações e acréscimos da Instrução Normativa nº 019/2023/SEPLAG, de 23 de novembro de 2023.",
+      "trecho_literal": "Instrução Normativa nº 15/2022/SEPLAG, de 15 de dezembro de 2022, consolidada até a Instrução Normativa nº 019/2023/. SEPLAG, de 23 de novembro de 2023.",
+      "documento_id": "SEP06-DOC-012",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Preâmbulo de portaria no extrato do DOE"
+      },
+      "confianca": "alta",
+      "observacao": "O texto integral de ambas as instruções normativas consta como lacuna."
+    },
+    {
+      "id": "SEP06-FATO-020",
+      "servico": "SEP06",
+      "tipo_fato": "base_legal",
+      "afirmacao": "Na estrutura organizacional da SEPLAG-MT, unidades administrativas específicas vinculam-se hierárquica e administrativamente ao Gabinete do Secretário Adjunto de Gestão de Pessoas, Desenvolvimento e Relações de Trabalho.",
+      "trecho_literal": "Art. 9º As Unidades Administrativas dispostas nos itens 5 e 6 do. inciso VI do Artigo 3°, deste Decreto, possuem vínculo hierárquico e. administrativo com o Gabinete do Secretário Adjunto de Gestão Pessoas, Desenvolvimento e Relações de Trabalho.",
+      "documento_id": "SEP06-DOC-013",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 9º",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "media",
+      "observacao": "Número e vigência atual do decreto de estrutura não confirmados integralmente."
+    },
+    {
+      "id": "SEP06-FATO-021",
+      "servico": "SEP06",
+      "tipo_fato": "base_legal",
+      "afirmacao": "Na estrutura organizacional da SEPLAG-MT, unidades administrativas específicas vinculam-se hierárquica e administrativamente ao Gabinete da Secretaria Adjunta de Gestão de Pagamento de Pessoal.",
+      "trecho_literal": "Art.10 A Unidade Administrativa disposta no item 14 do inciso III. e itens 7, 8, 9, 10 ,11, 12 e 13 do inciso VI do Artigo 3°, deste Decreto, possuem vínculo hierárquico e administrativo com o Gabinete da Secretaria. Adjunta de Gestão de Pagamento de Pessoal.",
+      "documento_id": "SEP06-DOC-013",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 10",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "media",
+      "observacao": "Número e vigência atual do decreto de estrutura não confirmados integralmente."
+    },
+    {
+      "id": "SEP06-FATO-022",
+      "servico": "SEP06",
+      "tipo_fato": "definicao",
+      "afirmacao": "A Escola de Governo da SEPLAG-MT oferece curso presencial de pós-graduação Lato Sensu (Especialização) com carga horária mínima de 360 horas.",
+      "trecho_literal": "Curso presencial de pós-graduação - Lato Sensu - Especialização, com carga horária mínima de 360 horas.",
+      "documento_id": "SEP06-DOC-014",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Descrição do serviço"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP06-FATO-023",
+      "servico": "SEP06",
+      "tipo_fato": "canal_atendimento",
+      "afirmacao": "A Secretaria Adjunta da Escola de Governo de Mato Grosso atende das 8h às 17h na Rua C, Bloco III, Centro Político Administrativo, CEP 78049-005, Cuiabá - MT (anexo à SEPLAG), pelo telefone (65) 3613-3642 e e-mail eg@seplag.mt.gov.br.",
+      "trecho_literal": "Secretaria Adjunta da Escola de Governo do Estado de Mato Grosso Acessar site aqui. Rua C, Centro Político Administrativo, Bloco III, CEP: 78049-005 - Centro Político Administrativo, Cuiabá - MT, anexo a SEPLAG. Telefone: 3613-3642. Horário de atendimento: das 8h às 17h. E-mail: eg@seplag.mt.gov.br.",
+      "documento_id": "SEP06-DOC-014",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Canais de Comunicação"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP06-FATO-024",
+      "servico": "SEP04",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "O atendimento presencial para solicitação de holerite de servidores aposentados ou pensionistas do Estado de Mato Grosso é de competência do Mato Grosso Previdência (MTPrev), e não da SEPLAG.",
+      "trecho_literal": "Compareça à sede do MTPrev com todos os documentos do aposentado ou pensionista necessários para o solicitar o Holerite.",
+      "documento_id": "SEP06-DOC-015",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Atendimento presencial"
+      },
+      "confianca": "alta",
+      "observacao": "Aplica-se a aposentados e pensionistas sob gestão previdenciária do MTPrev."
+    }
+  ],
+  "regras_negocio_candidatas": [
+    {
+      "id": "SEP06-RN-001",
+      "servico": "SEP06",
+      "descricao": "SE o servidor solicitar aproveitamento de tempo de serviço anterior no Estado de Mato Grosso E a respectiva lei de carreira exigir cumprimento de interstício, ENTÃO exigir a apresentação da publicação no DOE da última progressão vertical.",
+      "condicao": "Solicitação de aproveitamento de tempo de serviço anterior com exigência legal de interstício na carreira",
+      "consequencia": "Orientar o servidor a anexar a publicação do Diário Oficial do Estado (DOE) referente à última progressão vertical.",
+      "documento_id": "SEP06-DOC-003",
+      "trecho_literal": "6- Publicação do DOE da última progressão vertical, quando a lei de carreira exigir o cumprimento do interstício."
+    },
+    {
+      "id": "SEP06-RN-002",
+      "servico": "SEP06",
+      "descricao": "SE o servidor efetivo protocolar pedido de aproveitamento de tempo de serviço anterior, ENTÃO informar prazo estimado de 150 dias corridos e orientar o acompanhamento da decisão junto à gestão de pessoas e no Diário Oficial do Estado.",
+      "condicao": "Protocolo de aproveitamento de tempo de serviço anterior no Estado de Mato Grosso",
+      "consequencia": "Informar prazo de 150 dias corridos, análise pelo órgão de origem e pela SEPLAG, e acompanhamento da publicação do ato administrativo no DOE.",
+      "documento_id": "SEP06-DOC-003",
+      "trecho_literal": "Passo 2 - Aguardar a análise pelo órgão/entidade de origem e pela SEPLAG; Passo 3- Aguardar comunicação da decisão pela gestão de pessoas e acompanhar por meio do Diário Oficial do Estado a publicação do ato administrativo."
+    },
+    {
+      "id": "SEP06-RN-003",
+      "servico": "SEP06",
+      "descricao": "SE a progressão funcional for aprovada, ENTÃO informar que o lançamento funcional no sistema SEAP será providenciado pela SEPLAG-MT.",
+      "condicao": "Progressão funcional aprovada no fluxo administrativo",
+      "consequencia": "Informar que a SEPLAG realizará o registro/lançamento da progressão aprovada no sistema SEAP.",
+      "documento_id": "SEP06-DOC-006",
+      "trecho_literal": "Se aprovado a progressão, a Seplag providenciará o lançamento no sistema Seap"
+    },
+    {
+      "id": "SEP06-RN-004",
+      "servico": "SEP06",
+      "descricao": "SE o servidor pertencer à carreira de Técnico Regulador (LC nº 66/1999) e consultar progressão vertical (Nível), ENTÃO informar que a progressão obedece à avaliação de desempenho com interstício de 3 anos.",
+      "condicao": "Consulta sobre progressão vertical na carreira de Técnico Regulador",
+      "consequencia": "Informar a exigência de avaliação de desempenho e interstício de 3 anos, ressalvando a confirmação de eventuais alterações posteriores na LC nº 66/1999.",
+      "documento_id": "SEP06-DOC-008",
+      "trecho_literal": "§ 2º A progressão vertical, Nível, na carreira de Técnico Regulador, obedecerá a avaliação de desempenho, com interstício de 03 (três) anos."
+    },
+    {
+      "id": "SEP06-RN-005",
+      "servico": "SEP06",
+      "descricao": "SE o órgão concluir o ciclo de Avaliação Anual de Desempenho, ENTÃO o resultado final deve ser homologado por portaria com fundamento no Art. 9º, §§ 2º e 3º, da IN nº 15/2022/SEPLAG.",
+      "condicao": "Encerramento do ciclo de Avaliação Anual de Desempenho no órgão setorial",
+      "consequencia": "Orientar que o resultado final é formalizado mediante portaria de homologação baseada no Art. 9º, §§ 2º e 3º da IN nº 15/2022/SEPLAG (consolidada até a IN nº 019/2023/SEPLAG).",
+      "documento_id": "SEP06-DOC-011",
+      "trecho_literal": "Art. 1º - Homologar com fundamento no Art. 9º, § 2º e § 3º, da Instrução Normativa nº 15/2022/SEPLAG, o resultado final da avaliação anual de desempenho"
+    },
+    {
+      "id": "SEP06-RN-006",
+      "servico": "SEP04",
+      "descricao": "SE o solicitante for aposentado ou pensionista buscando atendimento presencial para holerite ou demanda previdenciária, ENTÃO encaminhar à sede do MTPrev.",
+      "condicao": "Usuário identificado como aposentado ou pensionista estadual",
+      "consequencia": "Informar que a competência é do MTPrev e orientar comparecimento à sede do MTPrev com os documentos necessários.",
+      "documento_id": "SEP06-DOC-015",
+      "trecho_literal": "Compareça à sede do MTPrev com todos os documentos do aposentado ou pensionista necessários para o solicitar o Holerite."
+    }
+  ],
+  "campos_solicitacao_sugeridos": [
+    {
+      "servico": "SEP06",
+      "campo": "tipo_solicitacao_carreira",
+      "obrigatorio": true,
+      "descricao": "Identifica se o servidor busca informações ou solicitação de Progressão Horizontal (11.7), Progressão Vertical (11.8), Avaliação Anual de Desempenho (11.5), Avaliação Especial de Desempenho (11.6) ou Estabilidade (11.4).",
+      "documento_id": "SEP06-DOC-001"
+    },
+    {
+      "servico": "SEP06",
+      "campo": "orgao_lotacao",
+      "obrigatorio": true,
+      "descricao": "Órgão ou entidade de origem do servidor no Poder Executivo estadual, necessário para direcionar a análise inicial à unidade setorial de gestão de pessoas e à Comissão Setorial de Avaliação.",
+      "documento_id": "SEP06-DOC-003"
+    },
+    {
+      "servico": "SEP06",
+      "campo": "carreira_cargo_efetivo",
+      "obrigatorio": true,
+      "descricao": "Carreira e cargo efetivo do servidor, indispensável para verificar requisitos e interstícios previstos na respectiva lei de carreira.",
+      "documento_id": "SEP06-DOC-003"
+    },
+    {
+      "servico": "SEP06",
+      "campo": "publicacao_doe_ultima_progressao_vertical",
+      "obrigatorio": false,
+      "descricao": "Comprovante de publicação no Diário Oficial do Estado da última progressão vertical, obrigatório em pedidos de aproveitamento de tempo de serviço quando a lei de carreira exigir interstício.",
+      "documento_id": "SEP06-DOC-003"
+    }
+  ],
+  "faq": [
+    {
+      "pergunta": "Qual norma regulamenta a Avaliação Anual de Desempenho dos servidores civis do Poder Executivo de Mato Grosso?",
+      "resposta_curta": "A Avaliação Anual de Desempenho é regulamentada pelo Decreto nº 1.303, de 03 de março de 2022, e operacionalizada pela Instrução Normativa nº 15/2022/SEPLAG, consolidada até a Instrução Normativa nº 019/2023/SEPLAG.",
+      "fatos_ids": [
+        "SEP06-FATO-015",
+        "SEP06-FATO-019"
+      ]
+    },
+    {
+      "pergunta": "Onde ficam registrados os documentos de promoção, progressão funcional e estágio probatório?",
+      "resposta_curta": "Os assentamentos de Estágio Probatório, Promoção, Progressão funcional e incentivos funcionais compõem a Pasta Funcional Digital (PFD), instituída pela Instrução Normativa nº 1/2023.",
+      "fatos_ids": [
+        "SEP06-FATO-003"
+      ]
+    },
+    {
+      "pergunta": "Quem faz a análise do pedido de aproveitamento de tempo de serviço anterior e qual é o prazo?",
+      "resposta_curta": "O pedido é analisado pelo órgão/entidade de origem e pela SEPLAG-MT, com prazo estimado de 150 dias corridos. Após a decisão, o servidor deve acompanhar a publicação do ato administrativo no Diário Oficial do Estado.",
+      "fatos_ids": [
+        "SEP06-FATO-004",
+        "SEP06-FATO-007"
+      ]
+    },
+    {
+      "pergunta": "Qual é o interstício para progressão vertical na carreira de Técnico Regulador?",
+      "resposta_curta": "Conforme a Lei Complementar Estadual nº 66/1999, a progressão vertical (Nível) na carreira de Técnico Regulador obedece à avaliação de desempenho, com interstício de 3 anos.",
+      "fatos_ids": [
+        "SEP06-FATO-014"
+      ]
+    },
+    {
+      "pergunta": "Qual o papel da SEPLAG-MT e dos órgãos setoriais na progressão e avaliação de desempenho?",
+      "resposta_curta": "As unidades setoriais de gestão de pessoas e as Comissões Setoriais conduzem o monitoramento, a avaliação de desempenho e a homologação do resultado final no órgão de lotação. Aprovada a progressão, a SEPLAG-MT providencia o lançamento no sistema SEAP.",
+      "fatos_ids": [
+        "SEP06-FATO-011",
+        "SEP06-FATO-012",
+        "SEP06-FATO-016",
+        "SEP06-FATO-018"
+      ]
+    },
+    {
+      "pergunta": "Qual é o canal oficial da SEPLAG-MT para dúvidas sobre aproveitamento de tempo de serviço e carreira?",
+      "resposta_curta": "A SEPLAG-MT atende das 8h às 17h na Rua C, Bloco III, Centro Político Administrativo, CEP 78049-005, Cuiabá - MT, pelo telefone (65) 3613-3706 e pelo e-mail gccr@seplag.mt.gov.br.",
+      "fatos_ids": [
+        "SEP06-FATO-008"
+      ]
+    }
+  ],
+  "perguntas_exemplo": [
+    {
+      "pergunta": "Qual decreto vale hoje pra avaliação anual de desempenho dos servidores do Estado?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP06-FATO-015",
+        "SEP06-FATO-019"
+      ],
+      "resposta_esperada": "Informar que a Avaliação Anual de Desempenho é regida pelo Decreto nº 1.303, de 03/03/2022, e pela IN nº 15/2022/SEPLAG consolidada até a IN nº 019/2023/SEPLAG."
+    },
+    {
+      "pergunta": "Onde eu falo na SEPLAG sobre tempo de serviço anterior e carreira? Qual o telefone e e-mail?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP06-FATO-008"
+      ],
+      "resposta_esperada": "Fornecer o endereço da SEPLAG (Rua C, Bloco III, CPA, CEP 78049-005, Cuiabá - MT), horário (8h às 17h), telefone (65) 3613-3706 e e-mail gccr@seplag.mt.gov.br."
+    },
+    {
+      "pergunta": "Quanto tempo demora pra sair o aproveitamento de tempo de serviço anterior no Estado?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP06-FATO-004",
+        "SEP06-FATO-007"
+      ],
+      "resposta_esperada": "Informar o prazo estimado de 150 dias corridos, com análise pelo órgão de origem e pela SEPLAG e publicação final no Diário Oficial do Estado."
+    },
+    {
+      "pergunta": "Preciso mandar a publicação da minha última progressão vertical pra pedir aproveitamento de tempo de serviço?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP06-FATO-005"
+      ],
+      "resposta_esperada": "Confirmar que a publicação no DOE da última progressão vertical é exigida quando a lei de carreira do servidor exigir o cumprimento de interstício."
+    },
+    {
+      "pergunta": "Sou Técnico Regulador, de quantos em quantos anos tenho progressão vertical?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP06-FATO-014"
+      ],
+      "resposta_esperada": "Informar que, pela LC nº 66/1999, a progressão vertical (Nível) na carreira de Técnico Regulador depende de avaliação de desempenho com interstício de 3 anos, recomendando confirmar eventuais alterações recentes na lei de carreira."
+    },
+    {
+      "pergunta": "Depois que minha progressão é aprovada, quem lança no sistema?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP06-FATO-012"
+      ],
+      "resposta_esperada": "Explicar que, após a aprovação da progressão, a SEPLAG-MT providencia o lançamento no sistema SEAP."
+    },
+    {
+      "pergunta": "Meus documentos de progressão e promoção vão pra Pasta Funcional Digital?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP06-FATO-003"
+      ],
+      "resposta_esperada": "Confirmar que, segundo a IN nº 1/2023, documentos de Estágio Probatório, Promoção, Progressão funcional e incentivos funcionais integram a Pasta Funcional Digital (PFD)."
+    },
+    {
+      "pergunta": "Como é oficializado o resultado final da avaliação anual de desempenho no meu órgão?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP06-FATO-016",
+        "SEP06-FATO-018"
+      ],
+      "resposta_esperada": "Explicar que a Comissão Setorial conduz os trabalhos e o resultado final é homologado por portaria com fundamento no Art. 9º, §§ 2º e 3º, da IN nº 15/2022/SEPLAG."
+    },
+    {
+      "pergunta": "A Escola de Governo tem pós-graduação? Qual o contato de lá?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP06-FATO-022",
+        "SEP06-FATO-023"
+      ],
+      "resposta_esperada": "Informar que a Escola de Governo oferece pós-graduação Lato Sensu presencial com carga horária mínima de 360 horas, atendendo das 8h às 17h no CPA, Bloco III (anexo à SEPLAG), telefone (65) 3613-3642 e e-mail eg@seplag.mt.gov.br."
+    },
+    {
+      "pergunta": "Sou servidor aposentado, posso ir na SEPLAG pegar meu holerite?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP06-FATO-024"
+      ],
+      "resposta_esperada": "Esclarecer que, para aposentados e pensionistas, o atendimento presencial para solicitação de holerite é de competência do MTPrev, devendo comparecer à sede do MTPrev com a documentação necessária."
+    },
+    {
+      "pergunta": "Qual é a nota mínima na avaliação anual de desempenho para eu conseguir progressão vertical?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "O assistente deve informar que o texto integral do Decreto nº 1.303/2022 e da IN nº 15/2022/SEPLAG (com critérios de pontuação e nota mínima) não consta na base documental atual, e orientar o servidor a consultar a unidade setorial de gestão de pessoas do seu órgão ou a SEPLAG-MT pelo e-mail gccr@seplag.mt.gov.br ou telefone (65) 3613-3706."
+    },
+    {
+      "pergunta": "Se eu tirar licença médica ou licença-prêmio, a contagem do interstício da minha progressão fica suspensa?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "O assistente deve informar que o texto consolidado da Lei Complementar nº 04/1990 com as regras detalhadas de suspensão ou interrupção do interstício durante licenças não está disponível na base atual, orientando consulta à gestão de pessoas do órgão de lotação ou à SEPLAG-MT (gccr@seplag.mt.gov.br / (65) 3613-3706)."
+    },
+    {
+      "pergunta": "Sou Gestor Governamental, quantas horas de curso preciso para mudar da Classe B para a Classe C?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "O assistente deve recusar responder por ausência da lei específica da carreira de Gestor Governamental (Lei nº 9.317/2010) na base de fontes oficiais e indicar consulta à gestão de pessoas do órgão ou à SEPLAG-MT (gccr@seplag.mt.gov.br / (65) 3613-3706)."
+    }
+  ],
+  "canais_atendimento": [
+    {
+      "nome": "SEPLAG-MT — Sede e Gestão de Pessoas (GCCR)",
+      "tipo": "presencial",
+      "endereco_ou_url": "Rua C, Bloco III, Centro Político Administrativo, CEP 78049-005, Cuiabá - MT",
+      "horario": "8h às 17h",
+      "documento_id": "SEP06-DOC-003"
+    },
+    {
+      "nome": "SEPLAG-MT — Telefone GCCR",
+      "tipo": "telefone",
+      "endereco_ou_url": "(65) 3613-3706",
+      "horario": "8h às 17h",
+      "documento_id": "SEP06-DOC-003"
+    },
+    {
+      "nome": "SEPLAG-MT — E-mail GCCR",
+      "tipo": "email",
+      "endereco_ou_url": "gccr@seplag.mt.gov.br",
+      "horario": "8h às 17h",
+      "documento_id": "SEP06-DOC-003"
+    },
+    {
+      "nome": "Portal Institucional SEPLAG-MT",
+      "tipo": "portal",
+      "endereco_ou_url": "http://www.seplag.mt.gov.br",
+      "horario": null,
+      "documento_id": "SEP06-DOC-003"
+    },
+    {
+      "nome": "Portal EGProcessos (SEPLAG-MT)",
+      "tipo": "sistema",
+      "endereco_ou_url": "https://egprocessos.seplag.mt.gov.br/homepage/lista/sistema/1/macro-processo/",
+      "horario": null,
+      "documento_id": "SEP06-DOC-001"
+    },
+    {
+      "nome": "Secretaria Adjunta da Escola de Governo (SEPLAG-MT)",
+      "tipo": "presencial",
+      "endereco_ou_url": "Rua C, Bloco III, Centro Político Administrativo, CEP 78049-005, Cuiabá - MT (anexo à SEPLAG)",
+      "horario": "8h às 17h",
+      "documento_id": "SEP06-DOC-014"
+    },
+    {
+      "nome": "Escola de Governo — Telefone",
+      "tipo": "telefone",
+      "endereco_ou_url": "(65) 3613-3642",
+      "horario": "8h às 17h",
+      "documento_id": "SEP06-DOC-014"
+    },
+    {
+      "nome": "Escola de Governo — E-mail",
+      "tipo": "email",
+      "endereco_ou_url": "eg@seplag.mt.gov.br",
+      "horario": "8h às 17h",
+      "documento_id": "SEP06-DOC-014"
+    },
+    {
+      "nome": "Portal do Servidor (SEPLAG-MT)",
+      "tipo": "sistema",
+      "endereco_ou_url": "https://servicos.seplag.mt.gov.br/portalservidor",
+      "horario": null,
+      "documento_id": "SEP06-DOC-015"
+    },
+    {
+      "nome": "Mato Grosso Previdência (MTPrev) — Atendimento a Aposentados e Pensionistas",
+      "tipo": "presencial",
+      "endereco_ou_url": "Sede do MTPrev (atendimento presencial indicado no Portal de Serviços MT)",
+      "horario": null,
+      "documento_id": "SEP06-DOC-015"
+    }
+  ],
+  "lacunas": [
+    {
+      "descricao": "Texto integral consolidado da Lei Complementar nº 04, de 15 de outubro de 1990 (Estatuto dos Servidores Públicos Civis de Mato Grosso), incluindo capítulos sobre promoção, estabilidade, afastamentos (Art. 129) e contagem/suspensão de interstício.",
+      "motivo": "nao_localizado",
+      "sugestao": "Consultar o sistema de legislação consolidada da Assembleia Legislativa de Mato Grosso (al.mt.gov.br) ou solicitar cópia compilada à SEPLAG-MT."
+    },
+    {
+      "descricao": "Textos integrais do Decreto nº 1.303, de 03 de março de 2022, e dos Decretos nº 3.006/2004, nº 3.444/2004 e nº 762/2016, contendo critérios de pontuação, pesos, prazos do ciclo avaliativo e recursos administrativos.",
+      "motivo": "nao_localizado",
+      "sugestao": "Consultar as edições originais no portal do IOMAT (iomat.mt.gov.br) e a seção de legislação do portal da SEPLAG-MT."
+    },
+    {
+      "descricao": "Textos integrais da Instrução Normativa nº 15/2022/SEPLAG (15/12/2022) e da Instrução Normativa nº 019/2023/SEPLAG (23/11/2023).",
+      "motivo": "nao_localizado",
+      "sugestao": "Buscar as publicações originais no IOMAT por data (15/12/2022 e 23/11/2023) ou consultar a Secretaria Adjunta de Gestão de Pessoas da SEPLAG-MT."
+    },
+    {
+      "descricao": "Textos integrais e tabelas completas de classes, níveis, titulações, cargas horárias e interstícios das leis específicas de carreira do Poder Executivo Estadual (ex.: Gestor Governamental — Lei nº 9.317/2010, Educação, Saúde/SUS, Fazenda, Segurança Pública, Apoio Administrativo e Desenvolvimento Econômico e Social).",
+      "motivo": "nao_localizado",
+      "sugestao": "Levantar as leis de carreira individualmente no portal de legislação da ALMT (al.mt.gov.br) e na base de legislação de pessoal da SEFAZ-MT (app1.sefaz.mt.gov.br)."
+    },
+    {
+      "descricao": "Cartas de Serviços específicas e manuais passo a passo atualizados de Progressão Horizontal (11.7), Progressão Vertical (11.8) e Avaliação Anual de Desempenho (11.5) no Portal de Serviços MT e no EGProcessos após a criação da Pasta Funcional Digital (IN nº 1/2023).",
+      "motivo": "nao_localizado",
+      "sugestao": "Verificar o catálogo do Portal de Serviços MT (portal.mt.gov.br/catalog) e os fluxos internos do sistema EGProcessos da SEPLAG-MT."
+    },
+    {
+      "descricao": "Regimento Interno vigente da SEPLAG-MT em texto integral, detalhando as competências de cada coordenadoria e gerência (como a GCCR).",
+      "motivo": "nao_localizado",
+      "sugestao": "Consultar a biblioteca de decretos e regimentos internos no portal oficial da SEPLAG-MT (seplag.mt.gov.br) e no IOMAT."
+    },
+    {
+      "descricao": "Identificação normativa completa (número e ano) de dispositivos esparsos sobre progressão horizontal, vertical e vedação de reutilização de cursos indexados sem cabeçalho na base SEFAZ-MT, no IOMAT (Matérias 1028464 e 202090) e no repositório ALMT.",
+      "motivo": "nao_localizado",
+      "sugestao": "Abrir os documentos integrais diretamente nas URLs oficiais da base SEFAZ-MT, do IOMAT e do repositório da ALMT para conferência de cabeçalho e vigência."
+    }
+  ]
+}
