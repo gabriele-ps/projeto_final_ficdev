@@ -11,9 +11,11 @@ import importlib.util
 import json
 import os
 import sys
+import threading
 import uuid
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 
 import psycopg
@@ -25,6 +27,7 @@ pytestmark = pytest.mark.integration
 
 RAIZ = Path(__file__).resolve().parents[2]
 CIFRADO = b"bytes ficticios no lugar do texto cifrado"
+VERIFICADO = {"verificado": True, "similaridade": 0.95, "verificado_em": datetime.now(UTC)}
 HOJE = (datetime.now(UTC) - timedelta(hours=4)).date()  # America/Cuiaba, UTC-4 sem horário de verão
 
 _spec = importlib.util.spec_from_file_location("migrate_qualidade", RAIZ / "scripts" / "migrate.py")
@@ -259,26 +262,34 @@ def _dq01_falha(c: psycopg.Connection) -> None:
     _solicitacao(c, "em_processamento", "aguardando_revisao", "aprovada")
 
 
+def _documento_autorizado(
+    c: psycopg.Connection, numero: int = 1, conteudo: bytes | None = None, **campos: object
+) -> str:
+    doc = _documento(c, numero, **campos)
+    _autorizar(c, doc, _versao(c, doc, conteudo or f"arquivo {numero}".encode()))
+    return doc
+
+
 def _dq03_ok(c: psycopg.Connection) -> None:
-    _versao(c, _documento(c, 1), b"arquivo A")
-    _versao(c, _documento(c, 2), b"arquivo B")
+    _documento_autorizado(c, 1, b"arquivo A")
+    _documento_autorizado(c, 2, b"arquivo B")
 
 
 def _dq03_falha(c: psycopg.Connection) -> None:
-    _versao(c, _documento(c, 1), b"arquivo A")
-    _versao(c, _documento(c, 2), b"arquivo A")
+    _documento_autorizado(c, 1, b"arquivo A")
+    _documento_autorizado(c, 2, b"arquivo A")
 
 
 def _dq04_ok(c: psycopg.Connection) -> None:
     doc = _documento(c)
-    _fato(c, doc, 1, "Prazo de dez dias")
-    _fato(c, doc, 2, "Prazo de vinte dias")
+    _fato(c, doc, 1, "Prazo de dez dias", **VERIFICADO)
+    _fato(c, doc, 2, "Prazo de vinte dias", **VERIFICADO)
 
 
 def _dq04_falha(c: psycopg.Connection) -> None:
     doc = _documento(c)
-    _fato(c, doc, 1, "Prazo de dez dias")
-    _fato(c, doc, 2, "  prazo DE dez   dias ")
+    _fato(c, doc, 1, "Prazo de dez dias", **VERIFICADO)
+    _fato(c, doc, 2, "  prazo DE dez \t  dias ", **VERIFICADO)
 
 
 def _dq09_ok(c: psycopg.Connection) -> None:
@@ -347,13 +358,13 @@ CASOS: dict[
     "DQ03": (_dq03_ok, _dq03_falha, (2, 2)),
     "DQ04": (_dq04_ok, _dq04_falha, (2, 1)),
     "DQ05": (
-        lambda c: _documento(c, vigencia_fim=HOJE + timedelta(days=30)),
-        lambda c: _documento(c, vigencia_fim=HOJE - timedelta(days=1)),
+        lambda c: _documento_autorizado(c, vigencia_fim=HOJE + timedelta(days=30)),
+        lambda c: _documento_autorizado(c, vigencia_fim=HOJE - timedelta(days=1)),
         (1, 1),
     ),
     "DQ06": (
-        lambda c: _fato(c, _documento(c), verificado=True, similaridade=0.95, verificado_em=HOJE),
-        lambda c: _fato(c, _documento(c)),
+        lambda c: _fato(c, _documento(c), **VERIFICADO),
+        lambda c: _fato(c, _documento(c), verificado_em=datetime.now(UTC)),
         (1, 1),
     ),
     "DQ07": (
@@ -378,8 +389,8 @@ CASOS: dict[
         (1, 1),
     ),
     "DQ12": (
-        lambda c: _documento(c, data_acesso=HOJE - timedelta(days=10)),
-        lambda c: _documento(c, data_acesso=HOJE - timedelta(days=400)),
+        lambda c: _documento_autorizado(c, data_acesso=HOJE - timedelta(days=10)),
+        lambda c: _documento_autorizado(c, data_acesso=HOJE - timedelta(days=400)),
         (1, 1),
     ),
     "DQ13": (_dq13_ok, _dq13_falha, (1, 1)),
@@ -449,7 +460,7 @@ def test_parametros_ficam_so_na_tabela_e_sao_marcados_como_simulacao(conn: psyco
     linhas = conn.execute("SELECT codigo, simulacao FROM qualidade.parametro").fetchall()
     assert {c for c, _ in linhas} >= {"dias_acesso_documento", "minutos_execucao_presa", "dias_quarentena"}
     assert all(simulacao for _, simulacao in linhas)
-    _documento(conn, data_acesso=HOJE - timedelta(days=100))
+    _documento_autorizado(conn, data_acesso=HOJE - timedelta(days=100))
     assert _medir(conn, "DQ12") == (1, 0)
     conn.execute("UPDATE qualidade.parametro SET valor = 90 WHERE codigo = 'dias_acesso_documento'")
     assert _medir(conn, "DQ12") == (1, 1)
@@ -485,11 +496,10 @@ def test_avaliar_sem_dados_nao_da_100_por_cento(conn: psycopg.Connection) -> Non
 
 
 def test_avaliar_grava_resultado_e_t5_com_percentual(conn: psycopg.Connection) -> None:
-    doc = _documento(conn, 1, vigencia_fim=HOJE + timedelta(days=5))
-    _documento(conn, 2, vigencia_fim=HOJE - timedelta(days=1))
-    _documento(conn, 3, vigencia_fim=HOJE - timedelta(days=1))
-    _documento(conn, 4)
-    assert doc
+    _documento_autorizado(conn, 1, vigencia_fim=HOJE + timedelta(days=5))
+    _documento_autorizado(conn, 2, vigencia_fim=HOJE - timedelta(days=1))
+    _documento_autorizado(conn, 3, vigencia_fim=HOJE - timedelta(days=1))
+    _documento_autorizado(conn, 4)
     conn.execute("SELECT qualidade.avaliar()")
     t5 = {
         r[0]: r
@@ -502,7 +512,7 @@ def test_avaliar_grava_resultado_e_t5_com_percentual(conn: psycopg.Connection) -
     assert len(t5) == len(CASOS)
     assert t5["DQ05"][4:] == (4, 2, 50, "avaliada")
     assert t5["DQ05"][2:4] == ("validade", "alta")
-    assert t5["DQ03"][7] == "sem_registros" and t5["DQ03"][6] is None
+    assert t5["DQ06"][7] == "sem_registros" and t5["DQ06"][6] is None
 
 
 def test_t5_mostra_a_ultima_execucao(conn: psycopg.Connection) -> None:
@@ -511,7 +521,7 @@ def test_t5_mostra_a_ultima_execucao(conn: psycopg.Connection) -> None:
         1,
     )
     assert conn.execute("SELECT DISTINCT situacao FROM qualidade.vw_t5").fetchone()[0] == "nao_executada"
-    _documento(conn, vigencia_fim=HOJE - timedelta(days=1))
+    _documento_autorizado(conn, vigencia_fim=HOJE - timedelta(days=1))
     conn.execute("SELECT qualidade.avaliar()")
     primeira = conn.execute("SELECT conformidade_pct FROM qualidade.vw_t5 WHERE codigo = 'DQ05'").fetchone()[
         0
@@ -528,7 +538,7 @@ def test_regra_com_erro_nao_derruba_as_outras_nem_vira_100(conn: psycopg.Connect
         "INSERT INTO qualidade.regra (codigo, nome, dimensao, descricao, severidade, como_corrigir)"
         " VALUES ('DQ99', 'Sem cálculo', 'validade', 'x', 'baixa', 'x')"
     )
-    _documento(conn, vigencia_fim=HOJE - timedelta(days=1))
+    _documento_autorizado(conn, vigencia_fim=HOJE - timedelta(days=1))
     execucao = conn.execute("SELECT qualidade.avaliar()").fetchone()[0]
     status, erros = conn.execute(
         "SELECT (SELECT status FROM qualidade.execucao WHERE id = %s),"
@@ -585,7 +595,7 @@ def test_resultado_incoerente_e_recusado(conn: psycopg.Connection) -> None:
 
 
 def test_aplicacao_executa_avaliar_e_le_mas_nao_grava(conn: psycopg.Connection) -> None:
-    _documento(conn, vigencia_fim=HOJE - timedelta(days=1))
+    _documento_autorizado(conn, vigencia_fim=HOJE - timedelta(days=1))
     conn.execute("SET LOCAL ROLE seplag_app")
     execucao = conn.execute("SELECT qualidade.avaliar()").fetchone()[0]
     assert conn.execute(
@@ -618,14 +628,14 @@ def test_so_a_aplicacao_executa_avaliar(conn: psycopg.Connection) -> None:
     assert privilegios is False
 
 
-def test_funcoes_sao_definer_com_search_path_fixo(conn: psycopg.Connection) -> None:
-    for nome in ("avaliar", "medir"):
+def test_avaliar_e_definer_e_ambas_tem_search_path_fixo(conn: psycopg.Connection) -> None:
+    for nome, esperado in (("avaliar", True), ("medir", False)):
         definer, config = conn.execute(
             "SELECT prosecdef, proconfig FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace"
             " WHERE n.nspname = 'qualidade' AND proname = %s",
             (nome,),
         ).fetchone()
-        assert definer is True
+        assert definer is esperado
         assert "search_path=pg_catalog, pg_temp" in config
 
 
@@ -649,3 +659,103 @@ def test_toda_regra_esta_documentada(conn: psycopg.Connection) -> None:
     for codigo, nome in conn.execute("SELECT codigo, nome FROM qualidade.regra"):
         assert codigo in doc, codigo
         assert nome in doc, nome
+
+
+# ---------------------------------------------------------------- correções da revisão
+
+
+def test_um_falho_em_20001_nao_chega_a_100_por_cento(conn: psycopg.Connection) -> None:
+    conn.execute(
+        "INSERT INTO audit.execucao_agente (alvo) SELECT 'solicitacao' FROM generate_series(1, 20000)"
+    )
+    conn.execute(
+        "INSERT INTO audit.execucao_agente (alvo, iniciado_em)"
+        " VALUES ('solicitacao', now() - interval '2 hours')"
+    )
+    conn.execute("SELECT qualidade.avaliar()")
+    assert conn.execute(
+        "SELECT registros_avaliados, falhas, conformidade_pct FROM qualidade.vw_t5 WHERE codigo = 'DQ13'"
+    ).fetchone() == (20001, 1, Decimal("99.99"))
+    execucao = conn.execute("SELECT id FROM qualidade.execucao").fetchone()[0]
+    with pytest.raises(errors.CheckViolation):
+        conn.execute(
+            "INSERT INTO qualidade.resultado (execucao_id, regra_codigo, situacao, avaliados, falhas,"
+            " conformidade) VALUES (%s, 'DQ01', 'avaliada', 20001, 1, 100)",
+            (execucao,),
+        )
+
+
+def test_dq01_exige_aprovacao_da_versao_mais_recente(conn: psycopg.Connection) -> None:
+    id_, _ = _solicitacao(conn, "em_processamento", "aguardando_revisao", "aprovada")
+    _aprovar(conn, id_)  # versão 1 aprovada
+    assert _medir(conn, "DQ01") == (1, 0)
+    nova = conn.execute(
+        "INSERT INTO app.dicionario_resposta (solicitacao_id, versao, conteudo, origem, situacao)"
+        " VALUES (%s, 2, '{}', 'ia', 'aprovada') RETURNING id",
+        (id_,),
+    ).fetchone()[0]
+    assert _medir(conn, "DQ01") == (1, 1)  # versão 2 publicada sem revisão
+    conn.execute(
+        "INSERT INTO app.revisao (alvo_tipo, alvo_id, versao, decisao, revisor_id)"
+        " VALUES ('dicionario_resposta', %s, 2, 'aprovar', %s)",
+        (nova, _usuario(conn)),
+    )
+    assert _medir(conn, "DQ01") == (1, 0)
+
+
+def test_item_que_saiu_do_lote_nao_mantem_a_falha(conn: psycopg.Connection) -> None:
+    """Documento e fatos sem autorização ou conferência (o pipeline não os remove) ficam fora das regras."""
+    a = _documento(conn, 1, vigencia_fim=HOJE - timedelta(days=1), data_acesso=HOJE - timedelta(days=400))
+    b = _documento(conn, 2)
+    _versao(conn, a, b"A")
+    _versao(conn, b, b"A")
+    _fato(conn, a, 1, "igual")
+    _fato(conn, a, 2, "igual")
+    for codigo in ("DQ03", "DQ05", "DQ12", "DQ04", "DQ06"):
+        assert _medir(conn, codigo) == (0, 0), codigo
+
+
+def test_dq10_json_canonico_ilegivel_e_falha_e_nao_erro(conn: psycopg.Connection) -> None:
+    _dq10_ok(conn)
+    conn.execute("SET LOCAL session_replication_role = replica")
+    conn.execute("UPDATE audit.evento SET canonico = 'isto nao e json' WHERE sequencia = 2")
+    conn.execute("SET LOCAL session_replication_role = origin")
+    execucao = conn.execute("SELECT qualidade.avaliar()").fetchone()[0]
+    assert conn.execute(
+        "SELECT situacao, avaliados, falhas, amostra FROM qualidade.resultado"
+        " WHERE execucao_id = %s AND regra_codigo = 'DQ10'",
+        (execucao,),
+    ).fetchone() == ("avaliada", 2, 1, ["2"])
+
+
+def test_dq11_prazo_em_branco_e_falha(conn: psycopg.Connection) -> None:
+    _solicitacao(conn, "em_processamento", "aguardando_revisao")
+    assert _medir(conn, "DQ11") == (1, 1)
+
+
+def test_execucoes_simultaneas_terminam_sem_erro(url_banco: str) -> None:
+    erros: list[BaseException] = []
+    ids: list[uuid.UUID] = []
+
+    def rodar() -> None:
+        try:
+            with psycopg.connect(url_banco) as c:
+                ids.append(c.execute("SELECT qualidade.avaliar()").fetchone()[0])
+        except BaseException as erro:
+            erros.append(erro)
+
+    threads = [threading.Thread(target=rodar) for _ in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    try:
+        assert erros == []
+        assert len(set(ids)) == 2
+        with psycopg.connect(url_banco) as c:
+            assert c.execute(
+                "SELECT count(*) FROM qualidade.resultado WHERE execucao_id = ANY(%s)", (ids,)
+            ).fetchone()[0] == 2 * len(CASOS)
+    finally:
+        with psycopg.connect(url_banco) as c:  # limpa o que foi gravado de verdade
+            c.execute("DELETE FROM qualidade.execucao WHERE id = ANY(%s)", (ids,))

@@ -70,6 +70,7 @@ CREATE TABLE qualidade.resultado (
     CONSTRAINT ck_resultado_situacao CHECK (
         CASE situacao
             WHEN 'avaliada' THEN avaliados > 0 AND falhas <= avaliados AND conformidade IS NOT NULL AND erro_sqlstate IS NULL
+                AND (conformidade = 100) = (falhas = 0)
             WHEN 'sem_registros' THEN avaliados = 0 AND falhas = 0 AND conformidade IS NULL AND erro_sqlstate IS NULL
             ELSE avaliados IS NULL AND falhas IS NULL AND conformidade IS NULL AND erro_sqlstate IS NOT NULL
         END)
@@ -80,7 +81,7 @@ COMMENT ON COLUMN qualidade.resultado.regra_codigo IS 'Regra medida';
 COMMENT ON COLUMN qualidade.resultado.situacao IS 'avaliada, sem_registros (nada a avaliar, conformidade nula) ou erro (não foi possível medir)';
 COMMENT ON COLUMN qualidade.resultado.avaliados IS 'Registros que a regra examinou. Nulo em caso de erro';
 COMMENT ON COLUMN qualidade.resultado.falhas IS 'Registros que violam a regra. Nulo em caso de erro';
-COMMENT ON COLUMN qualidade.resultado.conformidade IS 'Percentual de registros sem falha, de 0 a 100. Nulo quando não há registros ou houve erro';
+COMMENT ON COLUMN qualidade.resultado.conformidade IS 'Percentual de registros sem falha, de 0 a 100, truncado (100 só se não há falha). Nulo quando não há registros ou houve erro';
 COMMENT ON COLUMN qualidade.resultado.amostra IS 'Até tamanho_amostra identificadores técnicos de registros com falha (id, protocolo, sequência). Nunca texto nem dado pessoal';
 COMMENT ON COLUMN qualidade.resultado.erro_sqlstate IS 'Código SQLSTATE do erro ao medir. A mensagem não é guardada, pois pode conter valores dos dados';
 COMMENT ON COLUMN qualidade.resultado.medido_em IS 'Quando a regra foi medida';
@@ -88,22 +89,22 @@ CREATE INDEX ix_resultado_regra ON qualidade.resultado (regra_codigo, medido_em 
 
 INSERT INTO qualidade.regra (codigo, nome, dimensao, descricao, severidade, como_corrigir) VALUES
     ('DQ01', 'Aprovação sem revisão registrada', 'completude',
-     'Solicitações aprovadas ou respondidas precisam ter uma decisão de aprovar em app.revisao para alguma versão do dicionário. Falha: não há nenhuma.',
+     'Solicitações aprovadas ou respondidas precisam ter uma decisão de aprovar em app.revisao para a versão mais recente do dicionário. Falha: a mais recente não foi aprovada (inclusive se só uma anterior foi).',
      'alta', 'Procurar quem mudou a situação sem passar pela revisão (audit.evento) e abrir correção com o Núcleo. Não crie a revisão depois, para não forjar a decisão.'),
     ('DQ02', 'Resposta com evidência sem citação', 'completude',
      'Respostas do assistente marcadas com evidência precisam ter ao menos uma citação. Falha: marcada com evidência e sem citação.',
      'alta', 'Verificar com o Squad IA se a gravação das citações falhou ou se a marca de evidência foi aplicada sem fonte.'),
     ('DQ03', 'Mesmo arquivo em documentos diferentes', 'unicidade',
-     'Duas versões ativas de documentos diferentes não deveriam apontar para o mesmo arquivo. Falha: o arquivo é compartilhado.',
-     'media', 'Conferir com o curador se um dos documentos é cópia do outro e desativar o duplicado.'),
+     'Entre documentos autorizados, duas versões ativas de documentos diferentes não deveriam apontar para o mesmo arquivo. Falha: o arquivo é compartilhado.',
+     'baixa', 'Conferir com o curador. A mesma lei pode constar legitimamente em vários lotes: nesse caso, aceite o caso e deixe só um documento autorizado; se for cópia, desative o duplicado.'),
     ('DQ04', 'Fatos repetidos', 'unicidade',
-     'Um documento não deve ter duas afirmações iguais (sem diferença de maiúsculas e espaços). Falha: a segunda e as seguintes.',
+     'Entre os fatos verificados, um documento não deve ter duas afirmações iguais (sem diferença de maiúsculas e espaços). Falha: a segunda e as seguintes.',
      'baixa', 'Remover a repetição no lote de pesquisa de origem e recarregar o acervo.'),
     ('DQ05', 'Documento vigente com vigência encerrada', 'validade',
-     'Documento com situação vigente deve ter o fim da vigência no futuro ou em branco. Falha: o fim da vigência já passou.',
+     'Documento autorizado com situação vigente deve ter o fim da vigência no futuro ou em branco. Falha: o fim da vigência já passou.',
      'alta', 'O curador confere a norma e muda a situação do documento no lote de pesquisa. Enquanto isso, o documento não deve embasar respostas.'),
     ('DQ06', 'Fato do acervo não verificado', 'validade',
-     'Todo fato precisa ter o trecho literal confirmado no texto do documento. Falha: ainda não verificado.',
+     'Todo fato conferido pelo pipeline precisa ter o trecho literal confirmado no texto do documento. Falha: conferido e não confirmado. Fato nunca conferido (sem data de verificação) fica de fora.',
      'media', 'Ver quarentena.registro (etapa verificacao) e corrigir o trecho ou o documento. Fato não verificado não deve ser citado.'),
     ('DQ07', 'Datas do documento impossíveis', 'validade',
      'Datas devem fazer sentido. Falha: publicação depois do acesso, acesso no futuro ou fim da vigência antes do início.',
@@ -115,31 +116,32 @@ INSERT INTO qualidade.regra (codigo, nome, dimensao, descricao, severidade, como
      'O curador autoriza uma versão. Falha: o documento está autorizado, mas a versão ativa é outra, ou não há versão ativa.',
      'alta', 'O curador revisa a versão nova e autoriza de novo, ou retira a autorização. Até lá, o documento não deve embasar respostas.'),
     ('DQ10', 'Cadeia de auditoria íntegra', 'consistencia',
-     'Cada evento de audit.evento deve continuar a cadeia de hash. Falha: eventos a partir do primeiro adulterado. Não detecta remoção dos últimos eventos.',
+     'Cada evento de audit.evento deve continuar a cadeia de hash. Falha: eventos a partir do primeiro adulterado (inclusive JSON canônico ilegível). Não detecta remoção dos últimos eventos.',
      'alta', 'Tratar como incidente de segurança: avisar o Núcleo, preservar o banco e comparar com cópia de segurança. A amostra traz a primeira sequência afetada.'),
     ('DQ11', 'Minuta parada além do SLA', 'atualidade',
-     'Solicitações aguardando revisão devem estar dentro do prazo_sla (RN04). Falha: o prazo já venceu (data em America/Cuiaba).',
+     'Solicitações aguardando revisão devem estar dentro do prazo_sla (RN04). Falha: o prazo já venceu (data em America/Cuiaba) ou não foi preenchido.',
      'media', 'A fila de revisão deve priorizar o caso e o gestor ser avisado. Conferir se a rotina diária de avisos (D-2 e vencida) rodou.'),
     ('DQ12', 'Documento com data de acesso antiga', 'atualidade',
-     'A data de acesso do documento não deve passar do limite em dias do parâmetro dias_acesso_documento. Falha: acesso mais antigo que o limite.',
-     'baixa', 'O curador reconfere a fonte e reprocessa o documento no pipeline do acervo, atualizando a data de acesso.'),
+     'A data de acesso (vem do JSON do lote de pesquisa) de documento autorizado não deve passar do limite do parâmetro dias_acesso_documento. Falha: acesso mais antigo que o limite.',
+     'baixa', 'O curador reconfere a fonte, atualiza a data de acesso no lote de pesquisa (JSON) e recarrega o acervo com o pipeline.'),
     ('DQ13', 'Execução do agente presa', 'atualidade',
      'Execuções do agente não devem ficar em andamento além do parâmetro minutos_execucao_presa. Falha: em andamento há mais que o limite.',
      'media', 'Ver audit.execucao_agente e as chamadas de ferramenta da execução. Marcar como erro e reprocessar a solicitação, se for o caso.'),
     ('DQ14', 'Item da quarentena sem tratamento', 'atualidade',
-     'Itens rejeitados na ingestão devem ser tratados dentro do parâmetro dias_quarentena. Falha: não resolvido e mais antigo que o limite.',
+     'Itens rejeitados na ingestão devem ser tratados dentro do parâmetro dias_quarentena. Falha: não resolvido e mais antigo que o limite. Item reaberto conta desde a primeira ocorrência.',
      'baixa', 'Seguir docs/dados/acervo.md: corrigir a causa em quarentena.registro e reprocessar.')
 ON CONFLICT DO NOTHING;
 
 -- Calcula uma regra. É chamada só por qualidade.avaliar(). Toda consulta é fixa (nenhum SQL montado em texto),
 -- e a amostra traz só identificadores técnicos.
 CREATE FUNCTION qualidade.medir(p_codigo text, OUT avaliados bigint, OUT falhas bigint, OUT amostra text[])
-LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+LANGUAGE plpgsql STABLE SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
     v_hoje date := (now() AT TIME ZONE 'America/Cuiaba')::date;
     v_max integer;
     v_limite integer;
     v_primeira bigint;
+    v_evento record;
 BEGIN
     SELECT valor INTO STRICT v_max FROM qualidade.parametro WHERE codigo = 'tamanho_amostra';
 
@@ -150,6 +152,8 @@ BEGIN
             SELECT s.protocolo AS id, NOT EXISTS (
                 SELECT 1 FROM app.revisao r JOIN app.dicionario_resposta d ON d.id = r.alvo_id
                 WHERE r.alvo_tipo = 'dicionario_resposta' AND r.decisao = 'aprovar' AND d.solicitacao_id = s.id
+                  AND r.versao = d.versao
+                  AND d.versao = (SELECT max(u.versao) FROM app.dicionario_resposta u WHERE u.solicitacao_id = s.id)
             ) AS falha
             FROM app.solicitacao s WHERE s.situacao IN ('aprovada', 'respondida')
         ) x;
@@ -165,30 +169,31 @@ BEGIN
         INTO avaliados, falhas, amostra
         FROM (
             SELECT v.documento_id AS id, EXISTS (
-                SELECT 1 FROM silver.documento_versao o
-                WHERE o.ativa AND o.arquivo_id = v.arquivo_id AND o.documento_id <> v.documento_id
+                SELECT 1 FROM silver.documento_versao o JOIN silver.documento od ON od.id = o.documento_id
+                WHERE o.ativa AND od.autorizado AND o.arquivo_id = v.arquivo_id AND o.documento_id <> v.documento_id
             ) AS falha
-            FROM silver.documento_versao v WHERE v.ativa
+            FROM silver.documento_versao v JOIN silver.documento vd ON vd.id = v.documento_id
+            WHERE v.ativa AND vd.autorizado
         ) x;
     ELSIF p_codigo = 'DQ04' THEN
         SELECT count(*), count(*) FILTER (WHERE falha), (array_agg(id ORDER BY id) FILTER (WHERE falha))[1:v_max]
         INTO avaliados, falhas, amostra
         FROM (
             SELECT f.id, row_number() OVER (
-                PARTITION BY f.documento_id, lower(regexp_replace(btrim(f.afirmacao), '\s+', ' ', 'g')) ORDER BY f.id
+                PARTITION BY f.documento_id, lower(btrim(regexp_replace(f.afirmacao, '\s+', ' ', 'g'))) ORDER BY f.id
             ) > 1 AS falha
-            FROM silver.fato f
+            FROM silver.fato f WHERE f.verificado
         ) x;
     ELSIF p_codigo = 'DQ05' THEN
         SELECT count(*), count(*) FILTER (WHERE falha), (array_agg(id ORDER BY id) FILTER (WHERE falha))[1:v_max]
         INTO avaliados, falhas, amostra
         FROM (
-            SELECT d.id, d.vigencia_fim < v_hoje AS falha FROM silver.documento d WHERE d.situacao = 'vigente'
+            SELECT d.id, d.vigencia_fim < v_hoje AS falha FROM silver.documento d WHERE d.situacao = 'vigente' AND d.autorizado
         ) x;
     ELSIF p_codigo = 'DQ06' THEN
         SELECT count(*), count(*) FILTER (WHERE falha), (array_agg(id ORDER BY id) FILTER (WHERE falha))[1:v_max]
         INTO avaliados, falhas, amostra
-        FROM (SELECT f.id, NOT f.verificado AS falha FROM silver.fato f) x;
+        FROM (SELECT f.id, NOT f.verificado AS falha FROM silver.fato f WHERE f.verificado_em IS NOT NULL) x;
     ELSIF p_codigo = 'DQ07' THEN
         SELECT count(*), count(*) FILTER (WHERE falha), (array_agg(id ORDER BY id) FILTER (WHERE falha))[1:v_max]
         INTO avaliados, falhas, amostra
@@ -217,7 +222,19 @@ BEGIN
             FROM silver.documento d WHERE d.autorizado
         ) x;
     ELSIF p_codigo = 'DQ10' THEN
-        v_primeira := audit.verificar_cadeia();
+        BEGIN
+            v_primeira := audit.verificar_cadeia();
+        EXCEPTION WHEN invalid_text_representation THEN
+            -- JSON canônico ilegível é adulteração: a falha é do primeiro evento nessa condição.
+            FOR v_evento IN SELECT e.sequencia, e.canonico FROM audit.evento e ORDER BY e.sequencia LOOP
+                BEGIN
+                    PERFORM v_evento.canonico::jsonb;
+                EXCEPTION WHEN invalid_text_representation THEN
+                    v_primeira := v_evento.sequencia;
+                    EXIT;
+                END;
+            END LOOP;
+        END;
         SELECT count(*), count(*) FILTER (WHERE v_primeira IS NOT NULL AND e.sequencia >= v_primeira)
         INTO avaliados, falhas FROM audit.evento e;
         amostra := CASE WHEN v_primeira IS NULL THEN '{}' ELSE ARRAY[v_primeira::text] END;
@@ -225,14 +242,14 @@ BEGIN
         SELECT count(*), count(*) FILTER (WHERE falha), (array_agg(id ORDER BY id) FILTER (WHERE falha))[1:v_max]
         INTO avaliados, falhas, amostra
         FROM (
-            SELECT s.protocolo AS id, s.prazo_sla < v_hoje AS falha
-            FROM app.solicitacao s WHERE s.situacao = 'aguardando_revisao' AND s.prazo_sla IS NOT NULL
+            SELECT s.protocolo AS id, s.prazo_sla IS NULL OR s.prazo_sla < v_hoje AS falha
+            FROM app.solicitacao s WHERE s.situacao = 'aguardando_revisao'
         ) x;
     ELSIF p_codigo = 'DQ12' THEN
         SELECT valor INTO STRICT v_limite FROM qualidade.parametro WHERE codigo = 'dias_acesso_documento';
         SELECT count(*), count(*) FILTER (WHERE falha), (array_agg(id ORDER BY id) FILTER (WHERE falha))[1:v_max]
         INTO avaliados, falhas, amostra
-        FROM (SELECT d.id, d.data_acesso < v_hoje - v_limite AS falha FROM silver.documento d) x;
+        FROM (SELECT d.id, d.data_acesso < v_hoje - v_limite AS falha FROM silver.documento d WHERE d.autorizado) x;
     ELSIF p_codigo = 'DQ13' THEN
         SELECT valor INTO STRICT v_limite FROM qualidade.parametro WHERE codigo = 'minutos_execucao_presa';
         SELECT count(*), count(*) FILTER (WHERE falha), (array_agg(id ORDER BY id) FILTER (WHERE falha))[1:v_max]
@@ -258,7 +275,7 @@ BEGIN
 END
 $$;
 COMMENT ON FUNCTION qualidade.medir(text) IS
-    'Calcula uma regra: registros avaliados, falhas e amostra de identificadores. Uso exclusivo de qualidade.avaliar()';
+    'Calcula uma regra: registros avaliados, falhas e amostra de identificadores. Uso exclusivo de qualidade.avaliar(), que a chama com os direitos do dono';
 
 -- Roda todas as regras ativas e grava o resultado. Uma regra que dá erro vira resultado "erro" e não derruba as outras.
 CREATE FUNCTION qualidade.avaliar() RETURNS uuid
@@ -281,7 +298,7 @@ BEGIN
                 CASE WHEN v_medida.avaliados = 0 THEN 'sem_registros' ELSE 'avaliada' END,
                 v_medida.avaliados, v_medida.falhas,
                 CASE WHEN v_medida.avaliados > 0
-                     THEN round(100.0 * (v_medida.avaliados - v_medida.falhas) / v_medida.avaliados, 2) END,
+                     THEN trunc(100.0 * (v_medida.avaliados - v_medida.falhas) / v_medida.avaliados, 2) END,
                 v_medida.amostra);
         EXCEPTION WHEN OTHERS THEN
             INSERT INTO qualidade.resultado (execucao_id, regra_codigo, situacao, erro_sqlstate)
@@ -297,7 +314,7 @@ BEGIN
 END
 $$;
 COMMENT ON FUNCTION qualidade.avaliar() IS
-    'Mede todas as regras ativas e devolve o id da execução. Chamada pela rotina diária com o papel seplag_app';
+    'Mede todas as regras ativas e devolve o id da execução. A rotina diária deverá chamá-la com o papel seplag_app (depende do Núcleo; ainda não chama)';
 
 REVOKE ALL ON FUNCTION qualidade.medir(text), qualidade.avaliar() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION qualidade.avaliar() TO seplag_app;
