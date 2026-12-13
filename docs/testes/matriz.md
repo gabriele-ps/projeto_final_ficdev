@@ -99,6 +99,20 @@ Todos os testes estão em `tests/integration/test_gold.py` e rodam num banco des
 | Conteúdo dos fatos e indicadores do §8.3 só com a gold | `test_solicitacao_no_fuso_de_cuiaba_com_tempo_prazo_e_canal`, `test_interacoes_do_chat`, `test_metricas_saem_so_da_gold`, `test_documento_com_versao_nova_deixa_de_contar_como_autorizado` | Passou | 2026-12-13 |
 | Mudança e exclusão na origem | `test_mudanca_de_situacao_atualiza_a_linha_e_preserva_o_prazo_da_decisao`, `test_conversa_apagada_sai_da_gold_e_a_solicitacao_fica` | Passou | 2026-12-13 |
 
+## Issue #46: indicadores e snapshot (Fase F2)
+
+Todos os testes estão em `tests/integration/test_kpis.py`. O recálculo em pandas parte das tabelas `app`, `audit` e `silver`, e não da gold.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Filtros de período, serviço e situação | `test_sql_bate_com_o_recalculo_em_pandas` (11 combinações), `test_periodo_inclui_as_duas_pontas_no_fuso_de_cuiaba`, `test_lista_vazia_e_o_mesmo_que_sem_filtro` | Passou | 2026-12-13 |
+| Recálculo em pandas igual ao SQL | `test_sql_bate_com_o_recalculo_em_pandas`, `test_totais_batem_entre_si_e_com_a_origem` | Passou | 2026-12-13 |
+| Snapshot com `versao_dados` | `test_snapshot_traz_os_mesmos_numeros_das_funcoes`, `test_versao_dados_depende_so_dos_dados_e_dos_filtros`, `test_versao_dados_e_o_sha256_do_conteudo`, `test_snapshot_recusa_filtro_invalido` | Passou | 2026-12-13 |
+| Snapshot sem protocolo, pessoa nem texto livre | `test_snapshot_nao_leva_protocolo_pessoa_nem_texto_livre` | Passou | 2026-12-13 |
+| Regras de borda: 24 horas, SLA, dias úteis, denominador zero | `test_conversa_encerra_com_24_horas_sem_mensagem`, `test_conversa_vale_pela_ultima_mensagem_e_entra_inteira`, `test_sla_vence_no_fim_do_dia_e_conta_toda_decisao`, `test_vencendo_conta_dias_uteis`, `test_sem_dados_devolve_nulo_e_nunca_zero_ou_cem` | Passou | 2026-12-13 |
+| Formato do contrato e direitos | `test_indicadores_no_formato_do_contrato`, `test_aplicacao_executa_e_public_nao` | Passou | 2026-12-13 |
+| T5 | Vem do schema `qualidade` | Pendente da #47 | 2026-12-13 |
+
 ## Issue #12: catálogo de serviços v1 (Fase F0)
 
 Todos os testes estão em `tests/unit/test_catalogo_servicos.py`.
