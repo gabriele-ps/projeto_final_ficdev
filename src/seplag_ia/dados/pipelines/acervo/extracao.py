@@ -53,6 +53,9 @@ PROFUNDIDADE_TABELAS = 20
 
 # Abaixo disto em todas as páginas, o PDF só tem numeração ou ruído sobre imagem.
 MINIMO_ALFANUMERICOS_PDF = 30
+# Abaixo disto, a página HTML só tem menu, formulário ou aviso: o conteúdo é montado por JavaScript
+# ou não existe. Nos lotes reais, essas têm até 36, e a menor página útil, 226.
+MINIMO_ALFANUMERICOS_HTML = 100
 # Célula com mais linhas que isto é diagramação da página, não dado tabular.
 MAXIMO_LINHAS_CELULA = 5
 
@@ -69,10 +72,13 @@ def extrair(conteudo: bytes, mime: str) -> TextoExtraido:
     cobre digitalizações que só têm a numeração como texto. Se ao menos uma página
     chega, todas as que têm algum texto são devolvidas.
 
+    HTML com menos de 100 letras ou números também é recusado (``pouco_texto``).
+
     Levanta ``ErroAcervo`` com etapa ``extracao`` e um destes motivos:
 
     - ``tipo_nao_suportado``: não há extrator para o MIME;
     - ``sem_texto``: arquivo vazio de texto ou PDF digitalizado;
+    - ``pouco_texto``: página HTML só com menu, formulário ou aviso;
     - ``corrompido``: o conteúdo não pôde ser lido como o tipo informado;
     - ``protegido_por_senha``: PDF, DOCX, XLSX ou ODT cifrado;
     - ``muito_grande``: passou de um dos limites de tamanho, páginas, células ou texto;
@@ -99,6 +105,8 @@ def extrair(conteudo: bytes, mime: str) -> TextoExtraido:
     minimo = MINIMO_ALFANUMERICOS_PDF if mime == MIME_PDF else 1
     if not any(_alfanumericos(p.texto) >= minimo for p in paginas):
         raise _erro("sem_texto", "Nenhum texto útil; se for digitalizado, precisa de OCR.")
+    if mime == MIME_HTML and (total := _alfanumericos(paginas[0].texto)) < MINIMO_ALFANUMERICOS_HTML:
+        raise _erro("pouco_texto", f"A página só trouxe {total} letras ou números: sem conteúdo útil.")
     return TextoExtraido(tuple(paginas), extrator)
 
 
