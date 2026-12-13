@@ -121,7 +121,7 @@ def test_campos_iguais_aos_do_contrato(conn: psycopg.Connection, contrato: dict)
     }
     relato = campos("RelatoAcessibilidade")
     assert campos("RelatoAcessibilidadeEntrada") <= relato | {"texto"}
-    # Anônimo: nada que leve à pessoa pode entrar na tabela.
+    # Nada que leve direto à pessoa pode entrar na tabela.
     assert set(_colunas(conn, "relato_acessibilidade")) == relato - {"texto_mascarado"} | {"texto_cifrado"}
 
 

@@ -303,7 +303,7 @@ Refresh tokens de cada sessão. Cada uso gera outro (rotação)
 
 ### `app.relato_acessibilidade`
 
-Problemas de acessibilidade enviados pela tela Ajuda (RF27). Anônimos: não guardar conta, sessão nem IP
+Problemas de acessibilidade enviados pela tela Ajuda (RF27). Não guardar conta, sessão nem IP
 
 | Coluna | Tipo | Pode faltar | Chave | Descrição |
 |---|---|---|---|---|
@@ -311,7 +311,7 @@ Problemas de acessibilidade enviados pela tela Ajuda (RF27). Anônimos: não gua
 | `recebido_em` | `timestamp with time zone` |  |  | Recebimento |
 | `texto_cifrado` | `bytea` |  |  | O que aconteceu. Mascarado pela aplicação e depois cifrado |
 | `pagina` | `text` |  |  | Código da tela, como S08 ou E04 |
-| `codigo_suporte` | `uuid` | sim |  | correlation_id do erro, só se a pessoa marcar a opção. Anulado em 90 dias, com o registro técnico |
+| `codigo_suporte` | `uuid` | sim |  | correlation_id do erro, só se a pessoa marcar a opção. Pode levar à conta pela auditoria, então é anulado em 90 dias |
 
 ### `app.relatorio_gerencial`
 

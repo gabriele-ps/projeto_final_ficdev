@@ -142,7 +142,7 @@ def _logs_tecnicos(conn: psycopg.Connection[Any], dias: int) -> dict[str, int]:
         " WHERE num_nonnulls(entrada, saida) > 0 AND criado_em < now() - make_interval(days => %s)",
         "execucao_agente": "UPDATE audit.execucao_agente SET erro = NULL"
         " WHERE erro IS NOT NULL AND iniciado_em < now() - make_interval(days => %s)",
-        # O relato fica. Sai só a ligação com o registro técnico do erro, que também vence agora.
+        # O relato fica. Sai o código, que pode levar à conta pela auditoria (guardada por 5 anos).
         "relato_acessibilidade": "UPDATE app.relato_acessibilidade SET codigo_suporte = NULL"
         " WHERE codigo_suporte IS NOT NULL AND recebido_em < now() - make_interval(days => %s)",
     }

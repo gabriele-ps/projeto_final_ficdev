@@ -528,8 +528,8 @@ def test_logs_tecnicos_vencem_em_90_dias_e_sessao_em_uso_fica(conn: psycopg.Conn
     assert conn.execute(consulta, (nova,)).fetchone() == (ERRO, PESSOAL, PESSOAL, "buscar_acervo")
 
 
-def test_auditoria_vencida_so_e_contada(conn: psycopg.Connection) -> None:
-    """Apagar quebraria a cadeia de hash, então o job só avisa quantos eventos venceram."""
+def _evento(c: psycopg.Connection, **trocas: object) -> None:
+    """Primeiro evento da cadeia de auditoria."""
     evento = {
         "sequencia": 1,
         "tipo": "auth.login",
@@ -539,11 +539,11 @@ def test_auditoria_vencida_so_e_contada(conn: psycopg.Connection) -> None:
         "ator_papel": "sistema",
         "dados": {},
         "correlation_id": None,
-        "ocorrido_em": _ha(conn, "1826 days").isoformat(),
-    }
+        "ocorrido_em": _ha(c, "0 days").isoformat(),
+    } | trocas
     canonico, zeros = json.dumps(evento), "0" * 64
     _inserir(
-        conn,
+        c,
         "audit.evento",
         "sequencia",
         **(evento | {"dados": Jsonb({})}),
@@ -551,6 +551,11 @@ def test_auditoria_vencida_so_e_contada(conn: psycopg.Connection) -> None:
         hash_anterior=zeros,
         hash=hashlib.sha256((zeros + canonico).encode()).hexdigest(),
     )
+
+
+def test_auditoria_vencida_so_e_contada(conn: psycopg.Connection) -> None:
+    """Apagar quebraria a cadeia de hash, então o job só avisa quantos eventos venceram."""
+    _evento(conn, ocorrido_em=_ha(conn, "1826 days").isoformat())
     assert _reter(conn)["auditoria"] == {"evento_vencido_nao_apagado": 1}
     assert _um(conn, "SELECT count(*) FROM audit.evento") == 1
 
@@ -649,6 +654,28 @@ def titular(conn: psycopg.Connection) -> SimpleNamespace:
     aceito = _convite(conn, t.equipe)
     conn.execute("UPDATE app.convite SET situacao = 'aceito', usuario_id = %s WHERE id = %s", (t.id, aceito))
     _convite(conn, t.equipe, email_hmac=_um(conn, "SELECT email_hmac FROM app.usuario WHERE id = %s", t.id))
+    # Relatos com o código de um erro que ficou nos registros do titular, e um de outra pessoa.
+    t.codigos = [uuid.uuid4() for _ in range(4)]
+    _evento(conn, ator_id=str(t.id), correlation_id=str(t.codigos[0]))
+    _inserir(
+        conn,
+        "audit.execucao_agente",
+        alvo="chat",
+        alvo_id=mensagem,
+        correlation_id=str(t.codigos[1]),
+    )
+    _inserir(
+        conn,
+        "app.historico_situacao",
+        solicitacao_id=t.solicitacoes[0],
+        de="recebida",
+        para="em_processamento",
+        ator_papel="sistema",
+        correlation_id=str(t.codigos[2]),
+    )
+    for codigo in t.codigos:
+        relato = {"texto_cifrado": b"relato", "pagina": "S08", "codigo_suporte": codigo}
+        _inserir(conn, "app.relato_acessibilidade", **relato)
     chave = {"operacao": "solicitacoes_criar", "chave": PESSOAL, "corpo_hash": PESSOAL}
     _inserir(conn, "app.idempotencia", "chave", usuario_id=t.id, **chave)
     return t
@@ -687,6 +714,11 @@ def test_nenhum_dado_do_titular_sobra(conn: psycopg.Connection, titular: SimpleN
     assert _onde_aparece(conn, PESSOAL) == []
     for tabela in ("preferencia_notificacao", "preferencia_acessibilidade", "convite"):
         assert _um(conn, f"SELECT count(*) FROM app.{tabela}") == 0
+    # Nenhum relato leva mais ao titular, e o de outra pessoa continua com o código.
+    codigos = conn.execute(
+        "SELECT codigo_suporte FROM app.relato_acessibilidade WHERE codigo_suporte IS NOT NULL"
+    )
+    assert codigos.fetchall() == [(titular.codigos[3],)]
     conn.execute("SELECT gold.carregar()")
     assert _onde_aparece(conn, str(titular.conversa)) == ["audit.execucao_agente"]
 

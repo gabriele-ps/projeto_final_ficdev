@@ -17,7 +17,7 @@ Relacionados: [RIPD](ripd.md), [política de privacidade](politica-privacidade.m
 | Preferências de acessibilidade | Tamanho do texto, contraste, leitura em voz, resposta completa | Mostrar a tela do jeito que a pessoa precisa | Podem sugerir uma deficiência, então seguem o cuidado do dado sensível: art. 11, II, "b" | Só o titular. Não vão para painel, log, auditoria nem tela da equipe |
 | Preferências de aviso | Quais avisos vão por e-mail | Respeitar a escolha da pessoa | Art. 7º, III, e art. 23 | O titular |
 | Convites da equipe | Nome e e-mail do convidado, perfis, quem convidou | Dar acesso a servidores sem autocadastro | Art. 7º, III, e art. 23 | `admin:gerenciar`, com o e-mail mascarado |
-| Relatos de acessibilidade | Texto do problema, tela e, se a pessoa quiser, o código do erro | Corrigir barreiras | Anônimo: sem conta, sessão nem IP. Se a pessoa se identificar no texto, art. 7º, III, e art. 23 | `admin:gerenciar`, com o texto mascarado |
+| Relatos de acessibilidade | Texto do problema, tela e, se a pessoa quiser, o código do erro | Corrigir barreiras | Sem conta, sessão nem IP. Mas a pessoa pode se identificar no texto, e o código do erro pode levar à conta por até 90 dias: art. 7º, III, e art. 23, e art. 11, II, "b", se ela contar algo de saúde | `admin:gerenciar`, com o texto mascarado |
 | Aceites | Documento, versão e data do aceite | Provar que o titular foi informado | Art. 7º, II (dever de transparência do art. 9º) | O titular |
 | Equipe | Quem editou, revisou e decidiu | Segregação de funções e prestação de contas | Art. 7º, II e III | Gestor e auditor. No painel, só `Revisor 01` |
 | Auditoria e logs técnicos | Identificador interno de quem agiu, ação, data, erros | Segurança e prestação de contas | Art. 7º, II (registro das operações, art. 37) | `auditoria:ver` |
@@ -56,7 +56,8 @@ Esse identificador é um pseudônimo, mas deixa de levar a uma pessoa, porque os
 - o pedido é recusado enquanto houver solicitação em andamento;
 - dado pessoal gravado por engano em `audit.evento` ou em `app.solicitacao.idempotency_key` não pode ser removido;
 - os contadores de login (`app.limite_requisicao`) não têm ligação com a conta e só saem pelo prazo de 90 dias;
-- o relato de acessibilidade é anônimo, então não há como achar o que o titular enviou;
+- o relato de acessibilidade não guarda quem enviou. A exclusão retira o código de suporte que leva aos registros do titular, mas não acha o texto;
+- convite não aceito, enviado para um e-mail que o titular já trocou, só sai pelo prazo;
 - arquivo que um servidor anexou à solicitação de outra pessoa fica com a solicitação.
 
 Para excluir uma conversa só, a API deve usar `excluir_conversa()`, que limpa também o que o agente guardou sobre ela.
@@ -85,7 +86,7 @@ Tudo que é texto, JSON ou binário no banco está em uma das duas listas abaixo
 | `app.notificacao` | `titulo`, `texto`, `chave_unica` | Aviso e protocolo |
 | `app.convite` | `nome_cifrado`, `email_cifrado`, `email_hmac`, `token_hash` | Identificação do convidado e credencial, só como hash |
 | `app.preferencia_acessibilidade` | `tamanho_texto` | Pode sugerir uma deficiência, como as outras colunas da tabela (`alto_contraste`, `leitura_automatica` e `resposta_completa`) |
-| `app.relato_acessibilidade` | `texto_cifrado` | Texto livre e anônimo, mascarado e cifrado |
+| `app.relato_acessibilidade` | `texto_cifrado` | Texto livre, sem conta, mascarado e cifrado. `codigo_suporte` pode levar à conta por até 90 dias |
 | `app.relatorio_versao` | `texto_markdown` | Texto editável pelo gestor. Não deveria ter dado pessoal |
 | `audit.evento` | `entidade_id`, `dados`, `canonico` | Identificadores internos. Não deveria ter dado pessoal direto |
 | `audit.chamada_ferramenta` | `entrada`, `saida` | Pergunta e resultado, mascarados |

@@ -11,12 +11,13 @@
 - **Das suas escolhas:** tamanho do texto, contraste, leitura em voz e quais avisos você quer por e-mail. Só você vê.
 - **Do uso:** quando você entrou e o que foi feito nas suas solicitações.
 
-Não pedimos dados de saúde, religião ou outros dados sensíveis. Se você relatar um problema de acessibilidade, o relato é anônimo: não escreva nele seu nome nem informações de saúde. Se um arquivo seu tiver esse tipo de dado, ele será usado só para analisar o seu pedido.
+Não pedimos dados de saúde, religião ou outros dados sensíveis. Suas escolhas de acessibilidade podem sugerir uma deficiência, então só servem para ajustar a sua tela. O relato de problema de acessibilidade não guarda quem enviou: não escreva nele seu nome nem informações de saúde. Se você mandar junto o código do erro, ele pode ser ligado à sua conta por até 90 dias. Se um arquivo seu tiver esse tipo de dado, ele será usado só para analisar o seu pedido.
 
 ## Para que usamos
 
 - Responder suas dúvidas e analisar suas solicitações.
 - Avisar você sobre prazos e respostas.
+- Mostrar a tela do jeito que você escolheu e corrigir barreiras de acessibilidade.
 - Proteger sua conta e registrar quem fez o quê.
 - Contar atendimentos, sem mostrar quem você é.
 

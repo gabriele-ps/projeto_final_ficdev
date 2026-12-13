@@ -31,8 +31,15 @@ _PARTES = {
     ),
 }
 
-# Na ordem: as chamadas do agente são achadas pelas mensagens, então vêm antes de apagar as conversas.
+# Na ordem: o que é achado pelas mensagens vem antes de apagar as conversas.
 _COMANDOS = {
+    # O relato não guarda a conta, mas o código de suporte pode levar a ela pelos registros do titular.
+    "relato_acessibilidade": "UPDATE app.relato_acessibilidade SET codigo_suporte = NULL"
+    " WHERE codigo_suporte::text IN ("
+    " SELECT lower(correlation_id) FROM audit.evento WHERE ator_id = %(u)s OR entidade_id = %(u)s::text"
+    " UNION ALL SELECT lower(correlation_id) FROM app.historico_situacao"
+    " WHERE ator_id = %(u)s OR solicitacao_id IN {solicitacoes}"
+    " UNION ALL SELECT lower(correlation_id) FROM audit.execucao_agente WHERE id IN {execucoes})",
     "chamada_ferramenta": "UPDATE audit.chamada_ferramenta SET entrada = NULL, saida = NULL"
     " WHERE num_nonnulls(entrada, saida) > 0 AND execucao_id IN {execucoes}",
     "execucao_agente": "UPDATE audit.execucao_agente SET erro = NULL"

@@ -119,13 +119,13 @@ CREATE TABLE app.relato_acessibilidade (
     codigo_suporte uuid
 );
 COMMENT ON TABLE app.relato_acessibilidade IS
-    'Problemas de acessibilidade enviados pela tela Ajuda (RF27). Anônimos: não guardar conta, sessão nem IP';
+    'Problemas de acessibilidade enviados pela tela Ajuda (RF27). Não guardar conta, sessão nem IP';
 COMMENT ON COLUMN app.relato_acessibilidade.id IS 'Identificador (relato_id da API)';
 COMMENT ON COLUMN app.relato_acessibilidade.recebido_em IS 'Recebimento';
 COMMENT ON COLUMN app.relato_acessibilidade.texto_cifrado IS 'O que aconteceu. Mascarado pela aplicação e depois cifrado';
 COMMENT ON COLUMN app.relato_acessibilidade.pagina IS 'Código da tela, como S08 ou E04';
 COMMENT ON COLUMN app.relato_acessibilidade.codigo_suporte IS
-    'correlation_id do erro, só se a pessoa marcar a opção. Anulado em 90 dias, com o registro técnico';
+    'correlation_id do erro, só se a pessoa marcar a opção. Pode levar à conta pela auditoria, então é anulado em 90 dias';
 CREATE INDEX ix_relato_acessibilidade_recebido ON app.relato_acessibilidade (recebido_em);
 CREATE TRIGGER tg_so_apaga_codigo BEFORE UPDATE OF codigo_suporte ON app.relato_acessibilidade
     FOR EACH ROW WHEN (NEW.codigo_suporte IS NOT NULL AND NEW.codigo_suporte IS DISTINCT FROM OLD.codigo_suporte)
