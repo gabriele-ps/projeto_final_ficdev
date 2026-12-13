@@ -126,6 +126,18 @@ def _url_com_espacos(c: dict) -> None:
     c["servicos"][0]["canais_oficiais"] = [{"nome": "Canal", "url": "https:// nao e url", "fonte": FONTE}]
 
 
+def _seis_perguntas(c: dict) -> None:
+    c["servicos"][0]["perguntas_exemplo"] = [f"Pergunta fictícia {n}?" for n in range(6)]
+
+
+def _pergunta_curta(c: dict) -> None:
+    c["servicos"][0]["perguntas_exemplo"] = ["Curta?"]
+
+
+def _pergunta_repetida(c: dict) -> None:
+    c["servicos"][0]["perguntas_exemplo"] = ["Pergunta fictícia?"] * 2
+
+
 @pytest.mark.parametrize(
     "estragar",
     [
@@ -140,6 +152,9 @@ def _url_com_espacos(c: dict) -> None:
         _opcoes_em_campo_texto,
         _nome_em_branco,
         _url_com_espacos,
+        _seis_perguntas,
+        _pergunta_curta,
+        _pergunta_repetida,
     ],
 )
 def test_schema_rejeita(
@@ -155,6 +170,7 @@ def test_servico_preenchido_atende_ao_schema_e_a_api(
 ) -> None:
     catalogo["servicos"][0].update(
         prazo_interno_simulacao=False,
+        perguntas_exemplo=["Pergunta fictícia de teste?"],
         fonte_prazo=FONTE,
         canais_oficiais=[{"nome": "Canal fictício", "url": "https://exemplo.gov.br", "fonte": FONTE}],
         campos_obrigatorios=[{"nome": "tipo", "rotulo": "Tipo", "tipo": "opcao", "opcoes": ["A"]}],
@@ -191,3 +207,38 @@ def test_script_acusa_schema_ruim(
         esquema_ruim.write_text(conteudo, encoding="utf-8")
     assert script._validar_servicos(CATALOGO, esquema_ruim) == 1
     assert "servicos.v1.json" in capsys.readouterr().out
+
+
+def test_perguntas_de_exemplo_sao_opcionais(catalogo: dict, esquema: jsonschema.Draft202012Validator) -> None:
+    del catalogo["servicos"][0]["perguntas_exemplo"]
+    assert esquema.is_valid(catalogo)
+
+
+@pytest.mark.parametrize(
+    ("lote", "mudanca", "erros"),
+    [
+        ("SEP01", {}, 0),
+        ("SEP01", {"respondivel": False}, 1),
+        ("SEP01", {"fatos_ids": []}, 1),
+        ("SEP01", {"pergunta": "Outra pergunta fictícia?"}, 1),
+        ("SEP02", {}, 1),
+        (None, {}, 1),  # sem curadoria não há pergunta
+    ],
+)
+def test_pergunta_de_exemplo_precisa_ter_resposta_no_acervo(
+    script: ModuleType, catalogo: dict, tmp_path: Path, lote: str | None, mudanca: dict, erros: int
+) -> None:
+    pergunta = "Pergunta fictícia de teste?"
+    catalogo["servicos"][0]["perguntas_exemplo"] = [pergunta]
+    arquivo = tmp_path / "servicos.json"
+    arquivo.write_text(json.dumps(catalogo), encoding="utf-8")
+    lotes = []
+    if lote:
+        item = {"pergunta": pergunta, "respondivel": True, "fatos_ids": ["SEP01-FATO-001"]} | mudanca
+        lotes = [tmp_path / "lote.json"]
+        lotes[0].write_text(json.dumps({"lote": lote, "perguntas_exemplo": [item]}), encoding="utf-8")
+    assert script._validar_perguntas(arquivo, lotes) == erros
+
+
+def test_perguntas_do_repositorio_vem_do_acervo(script: ModuleType) -> None:
+    assert script._validar_perguntas(CATALOGO, sorted(RAIZ.glob("data/acervo/gemini/*.json"))) == 0

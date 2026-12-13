@@ -256,6 +256,18 @@
         "ativo": {
           "type": "boolean"
         },
+        "perguntas_exemplo": {
+          "type": "array",
+          "maxItems": 5,
+          "uniqueItems": true,
+          "description": "Opcional (RF29). Só perguntas do acervo curado com respondivel = true. Ausente ou vazia: a web não mostra sugestões.",
+          "items": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 200,
+            "pattern": "\\S"
+          }
+        },
         "campos_obrigatorios": {
           "type": "array",
           "items": {

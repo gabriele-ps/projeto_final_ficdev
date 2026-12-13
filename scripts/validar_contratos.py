@@ -60,6 +60,32 @@ def _validar_servicos(caminho: Path, esquema: Path) -> int:
     return len(erros)
 
 
+def _validar_perguntas(catalogo: Path, lotes: list[Path]) -> int:
+    """Confere se cada pergunta de exemplo vem do lote do mesmo serviço e tem resposta no acervo (RF29).
+
+    JSON inválido é ignorado aqui: os outros validadores já o acusam.
+    """
+    respondiveis: set[tuple[str, str]] = set()
+    try:
+        servicos = json.loads(catalogo.read_text(encoding="utf-8"))["servicos"]
+        for p in lotes:
+            lote = json.loads(p.read_text(encoding="utf-8"))
+            for q in lote["perguntas_exemplo"]:
+                if q["respondivel"] is True and q["fatos_ids"]:
+                    respondiveis.add((lote["lote"], q["pergunta"]))
+        faltando = [
+            (s["codigo"], pergunta)
+            for s in servicos
+            for pergunta in s.get("perguntas_exemplo", [])
+            if (s["codigo"], pergunta) not in respondiveis
+        ]
+    except (OSError, ValueError, KeyError, TypeError):
+        return 0
+    for codigo, pergunta in faltando:
+        print(f"ERRO {_rel(catalogo)} {codigo}: pergunta sem resposta no acervo: {pergunta[:200]}")
+    return len(faltando)
+
+
 def main() -> int:
     falhas = 0
     catalogo = RAIZ / "config" / "dominio" / "servicos.json"
@@ -73,6 +99,7 @@ def main() -> int:
     falhas += _validar_openapi(RAIZ / "contracts" / "openapi.yaml")
     falhas += _validar_servicos(catalogo, RAIZ / "contracts" / "schemas" / "servicos.v1.json")
     lotes = sorted(RAIZ.glob("data/acervo/gemini/*.json"))
+    falhas += _validar_perguntas(catalogo, lotes)
     if lotes:
         import jsonschema
 
