@@ -168,6 +168,8 @@ flowchart TD
     AD --> ADM["Administração<br/>convidar usuários · papéis · serviços/tags · prazos · retenção"]
 ```
 
+Na v1 (contrato 1.3.0, #84 L09), tags e retenção ficam versionadas em `config/dominio/` e aparecem **só para leitura** na administração; o admin edita prazos e ativação dos serviços, convites e papéis.
+
 ## 5. Autenticação, cadastro e 2FA
 
 ```mermaid
@@ -247,6 +249,17 @@ stateDiagram-v2
 ```
 
 As transições são validadas em `dominio/estados.py` **e** por *trigger* no banco (`app.transicao_permitida`). Cada transição grava `app.historico_situacao` e `audit.evento`.
+
+**O solicitante vê só a situação pública** (contrato 1.3.0, ADR-006). Antes de responder nas rotas `solicitacoes_*` e na ferramenta de andamento do chat, o domínio converte o estado acima pelo mapeamento de `docs/01` §10.2: tudo o que ainda está com a equipe ou com a IA (`aguardando_revisao`, `aprovada`, `reprovada`, `em_correcao`, `erro_processamento`) aparece como `em_processamento`, e eventos seguidos com a mesma situação pública viram um só na linha do tempo.
+
+```mermaid
+flowchart LR
+    H["app.historico_situacao<br/>(estado interno)"] --> M["Domínio converte<br/>(tabela docs/01 §10.2)"]
+    M --> C["Colapsa eventos seguidos<br/>com a mesma situação pública"]
+    C --> S["SolicitacaoDetalhe / SolicitacaoResumo<br/>(SituacaoPublica)"]
+    C --> A["Ferramenta de andamento do chat (RN11)"]
+    H --> R["Mesa de revisão (equipe)<br/>estado interno"]
+```
 
 ## 7. Fluxo ponta a ponta da solicitação (PDF §8)
 

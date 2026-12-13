@@ -220,6 +220,8 @@ Regras:
 | RN12 | Perguntas fora do escopo da SEPLAG → recusa educada + canais oficiais de outros órgãos (quando houver fonte). |
 | RN13 | Ao ser perguntado, o assistente sempre se identifica como "assistente virtual" e nunca se passa por servidor humano. |
 
+**RN02 e RN03 no contrato (1.3.0, #84):** O prazo de cada pendência é **calculado pelo domínio** (data do pedido + prazo de complementação do serviço) e vai ao solicitante com a fonte ou com a marca "prazo interno da simulação"; o atendente não digita prazo. Cada prazo do serviço (complementação e SLA de revisão) pode ter fonte própria. A reabertura cria um protocolo novo com `protocolo_origem`. Decisão: `docs/adr/ADR-007-prazo-da-pendencia.md`.
+
 ## 8. Dashboard (RF07) e relatório (RF08)
 
 Filtros globais: **período** (data inicial e final), **categoria/serviço** e **situação**. Todas as métricas vêm de views em `gold`, com definição documentada em `docs/dados/metricas.md` (fórmula, numerador, denominador, tratamento de nulos e duplicidades).
@@ -301,6 +303,30 @@ aguardando_revisao → aguardando_revisao (edição pelo gestor; nova versão)
 ```
 
 `aprovado` é final. Aprovar o relatório não aprova solicitações individuais (RN09).
+
+### 10.2 Situação pública da solicitação (visão do solicitante)
+
+O solicitante nunca recebe o estado interno (RF06, RF19, RN11). O **domínio** converte cada estado do §10 na situação pública abaixo antes de qualquer resposta das rotas `solicitacoes_*`, da ferramenta de andamento do chat (SEP10) e dos 409 dessas rotas (`situacao_atual`). A web não faz esse mapeamento. Contrato: enum `SituacaoPublica` em `contracts/openapi.yaml` (1.3.0); decisão em `docs/adr/ADR-006-situacao-publica.md`.
+
+| Estado interno | Situação pública |
+|---|---|
+| `recebida` | `recebida` |
+| `em_processamento` | `em_processamento` |
+| `aguardando_revisao` | `em_processamento` |
+| `aprovada` | `em_processamento` |
+| `reprovada` | `em_processamento` |
+| `em_correcao` | `em_processamento` |
+| `erro_processamento` | `em_processamento` |
+| `aguardando_complementacao` | `aguardando_complementacao` |
+| `respondida` | `respondida` |
+| `cancelada` | `cancelada` |
+| `cancelada_por_decurso` | `cancelada_por_decurso` |
+
+Regras:
+- **Linha do tempo:** eventos seguidos com a mesma situação pública viram um só (vale o primeiro horário). Assim, `aguardando_revisao → reprovada → em_correcao → aguardando_revisao` aparece como um único "em análise", e a quantidade de eventos não revela uma reprovação.
+- **Textos:** `descricao_publica` vem de uma lista fixa do domínio; nunca da justificativa da revisão, da minuta ou do nome de servidor. A única exceção é a mensagem do pedido de complementação, escrita para o solicitante (`mensagem_complementacao`).
+- **`aprovada`** aparece como `em_processamento` porque aprovar e publicar são uma transação só; se a solicitação ficar parada em `aprovada`, a resposta ainda não foi publicada.
+- As rotas da equipe (`revisao_*`, dashboard) continuam com o estado interno.
 
 ## 11. Contrato do dicionário de resposta (PDF §9 / RF10)
 
