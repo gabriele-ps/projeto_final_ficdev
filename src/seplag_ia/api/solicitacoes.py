@@ -136,7 +136,7 @@ class SolicitacaoEntrada(BaseModel):
     @field_validator("campos")
     @classmethod
     def _campos(cls, valor: dict[str, ValorCampo]) -> dict[str, ValorCampo]:
-        # TODO(#110): espelhar estes limites no contrato.
+        # Mesmos limites de SolicitacaoEntrada.campos no contrato 1.3.1 (maxProperties, propertyNames).
         if len(valor) > MAX_CAMPOS:
             raise ErroValidacaoPublica(f"Envie no máximo {MAX_CAMPOS} campos.")
         if any(not 1 <= len(chave) <= MAX_CHAVE_CAMPO for chave in valor):

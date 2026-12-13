@@ -32,8 +32,11 @@ MSG_DESCRICAO_CURTA: Final = f"Descreva o pedido com pelo menos {DESCRICAO_MINIM
 MAX_CAMPOS: Final = 50
 MAX_CHAVE_CAMPO: Final = 64
 MAX_TEXTO_CAMPO: Final = 1000
-"""Limites de ``campos`` na borda (quantidade, tamanho da chave e do texto de cada valor)."""
-# TODO(#110): espelhar no contrato (maxProperties, propertyNames.maxLength, maxLength do valor).
+"""Limites de ``campos`` na borda (quantidade, tamanho da chave e do texto de cada valor).
+
+Espelham ``SolicitacaoEntrada.campos`` no contrato 1.3.1 (``maxProperties``,
+``propertyNames.minLength``/``maxLength`` e ``maxLength`` do valor); um teste compara os dois.
+"""
 
 MSG_NAO_ENCONTRADA: Final = "Solicitação não encontrada."
 MSG_ANEXO_NAO_ENCONTRADO: Final = "Anexo não encontrado."

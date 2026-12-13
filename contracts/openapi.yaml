@@ -1,7 +1,7 @@
 # =====================================================================================
 # Contrato da API REST — Assistente Inteligente SEPLAG-MT (protótipo acadêmico)
 #
-# Versão do contrato: 1.3.0 (caminhos com prefixo /v1; ver info.version). Dono: Squad Núcleo.
+# Versão do contrato: 1.3.1 (caminhos com prefixo /v1; ver info.version). Dono: Squad Núcleo.
 # Consumidores: Squad Experiência (web/cliente_api.py) e Squad IA (serviço de chat).
 #
 # Regra de mudança (docs/03-git-e-coordenacao.md §5):
@@ -27,7 +27,7 @@
 openapi: 3.1.0
 info:
   title: API Assistente Inteligente SEPLAG-MT
-  version: 1.3.0
+  version: 1.3.1
   summary: Contrato v1 entre a API (Squad Núcleo), a web (Squad Experiência) e a IA (Squad IA).
   description: |
     Protótipo acadêmico (projeto final FIC Dev IA). **Não é canal oficial da SEPLAG-MT.**
@@ -124,6 +124,11 @@ info:
     10. **Fases de implementação:** a 1.3.0 fecha o contrato da F1. Rotas novas de F2 e F3 já estão
         aqui para o desenho das telas, mas só são implementadas na fase indicada em
         `docs/evidencias/F1/84-lacunas-contrato.md`. Até lá, a web usa MOCK.
+    11. **Valor desconhecido é `null`, não zero (1.3.1, #110, RF11/RF12):** em `ExecucaoAgente` e
+        `ExecucaoAgenteDetalhe.chamadas_llm`, `tokens_*`, `custo_usd`, `latencia_ms` e
+        `prompt_versao` continuam presentes, mas podem vir `null` quando o valor não é conhecido
+        (mesma regra de `audit.chamada_llm` e do `RegistroExecucao` do cliente LLM). O cliente
+        mostra "desconhecido" e nunca soma `null` como 0.
   contact:
     name: Squad Núcleo (issue com label contrato)
   license:
@@ -522,6 +527,7 @@ paths:
         "409": {$ref: "#/components/responses/Conflito"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
 
   # ------------------------------------------------------------------ catálogo
   /v1/servicos:
@@ -945,10 +951,31 @@ paths:
       summary: Envia um arquivo (≤ 4 MB) para usar em solicitação, complementação ou mensagem do chat (RF02)
       description: |
         Validação: extensão e *magic bytes* da lista permitida, tamanho ≤ 4 194 304 bytes
-        (limite de corpo da Vercel: 4,5 MB), nome sanitizado. O original fica em `bronze.arquivo`
-        com SHA-256; arquivo repetido (mesmo SHA-256 e mesmo dono) devolve o anexo existente
-        (RN05). Limite: 10 uploads/h por usuário (RNF-SEG-06).
-        Tipo fora da lista → 422 com `type` `.../tipo-arquivo-nao-permitido`.
+        (limite de corpo da Vercel: 4,5 MB), nome sanitizado. Limite: 10 uploads/h por usuário
+        (RNF-SEG-06).
+
+        **Arquivo repetido (RN05; detalhado na 1.3.1, #110):** o original fica em `bronze.arquivo`,
+        guardado uma vez só por SHA-256. Se o mesmo dono já tem um anexo com o mesmo SHA-256 **ainda
+        não vinculado** a uma solicitação, a resposta devolve esse anexo (mesmo `id`; o usuário só
+        reenviou o arquivo). Se o anexo igual **já está vinculado**, a API cria um anexo novo (outro
+        `id`, `protocolo` nulo, nome do envio atual) que reaproveita o original, para que o mesmo
+        arquivo possa entrar em outra solicitação. Anexo de outro dono nunca é devolvido. Nos dois
+        casos a resposta é 201.
+
+        **Recusas (o que a API já aplica; documentado na 1.3.1, #110).** Todas as 422 usam o `type`
+        `.../tipo-arquivo-nao-permitido`, com `detail` próprio quando indicado:
+        - tipo fora da lista, extensão que não bate com o conteúdo ou arquivo vazio → 422;
+        - DOCX ou XLSX com macro ou controle ActiveX (`vbaProject*.bin`, `vbaData.xml` ou pasta
+          `activeX/` no pacote) → 422, com `detail` pedindo para salvar o arquivo sem macros;
+        - CSV fora de UTF-8 (ex.: Latin-1 do Excel) → 422, com `detail` pedindo para salvar como UTF-8;
+        - áudio MP4 (`audio/mp4`) só com a extensão `.m4a`; marcas de vídeo/QuickTime → 422.
+
+        **Multipart malformado → 400 `requisicao-invalida`:** corpo que não é `multipart/form-data`,
+        mais de 5 partes, cabeçalho de uma parte maior que 4 KiB (16 KiB somando todas as partes),
+        `Content-Type` da requisição maior que 1 KiB, `Content-Disposition` ausente ou duplicado na
+        mesma parte, ou mais de uma parte `arquivo`. Sem a parte `arquivo` → 422. Corpo acima do
+        teto → 413.
+
         O upload do chat usa esta mesma rota e a mesma permissão (`solicitacao:propria`): todo
         perfil que tem `chat:usar` também a tem (docs/01 §5), e o anexo existe para seguir para
         uma solicitação formal (ver `mensagens_enviar`, #84 L07).
@@ -3844,7 +3871,12 @@ components:
     # ------------------------------------------------ anexos
     TipoArquivo:
       type: string
-      description: "Lista permitida (RF02): PDF, imagens de documento, DOCX, XLSX, CSV, JSON e áudio."
+      description: |
+        Lista permitida (RF02): PDF, imagens de documento, DOCX, XLSX, CSV, JSON e áudio. O tipo é
+        decidido pelo conteúdo e precisa bater com a extensão do nome (1.3.1, #110, o que a API já
+        aplica): `.pdf`; `.png`; `.jpg`/`.jpeg`; `.docx` e `.xlsx` **sem macro nem ActiveX** (senão
+        422); `.csv` **só em UTF-8** (senão 422 com mensagem própria); `.json` válido; `.mp3`;
+        `.wav`; `audio/mp4` **só com `.m4a`**; `.webm`; `.ogg`/`.oga`/`.opus`.
       enum:
         - application/pdf
         - image/png
@@ -3880,8 +3912,14 @@ components:
         descricao: {type: string, minLength: 20, maxLength: 5000}
         campos:
           type: object
-          description: Campos do serviço (`Servico.campos_obrigatorios`); validação de presença no processamento (RN02).
-          additionalProperties: {type: [string, number, boolean, "null"]}
+          description: |
+            Campos do serviço (`Servico.campos_obrigatorios`); validação de presença no processamento
+            (RN02). Limites (1.3.1, #110; os mesmos que a API já aplica desde a #28, com 422): até 50
+            campos, nome de 1 a 64 caracteres, valor texto até 1000 caracteres; valor aninhado
+            (objeto ou lista) não é aceito.
+          maxProperties: 50
+          propertyNames: {minLength: 1, maxLength: 64}
+          additionalProperties: {type: [string, number, boolean, "null"], maxLength: 1000}
         anexo_ids:
           type: array
           maxItems: 10
@@ -4431,6 +4469,11 @@ components:
       description: |
         Linha de `audit.execucao_agente` com totais de `audit.chamada_llm` (RF12, RNF-QUA-04;
         1.3.0, #84 L10). Só metadados: sem prompt, sem resposta, sem dado pessoal.
+
+        **Valor desconhecido (1.3.1, #110):** `tokens_entrada`, `tokens_saida`, `custo_usd` e
+        `latencia_ms` estão sempre presentes, mas são `null` quando o valor não é conhecido. Nos
+        totais da execução, basta uma chamada desconhecida para o total ser `null` (somar com 0
+        esconderia o gasto). `null` não é 0 nem "gratuito"; o cliente mostra "desconhecido".
       required: [id, tipo, status, iniciada_em, passos, tokens_entrada, tokens_saida, custo_usd]
       properties:
         id: {type: string, format: uuid}
@@ -4442,10 +4485,10 @@ components:
         iniciada_em: {type: string, format: date-time}
         concluida_em: {type: [string, "null"], format: date-time}
         passos: {type: integer, minimum: 0, description: Chamadas de ferramenta (máximo 8, RF12).}
-        tokens_entrada: {type: integer, minimum: 0}
-        tokens_saida: {type: integer, minimum: 0}
-        custo_usd: {type: number, minimum: 0}
-        latencia_ms: {type: [integer, "null"], minimum: 0}
+        tokens_entrada: {type: [integer, "null"], minimum: 0, description: Soma das chamadas; `null` = desconhecido.}
+        tokens_saida: {type: [integer, "null"], minimum: 0, description: Soma das chamadas; `null` = desconhecido.}
+        custo_usd: {type: [number, "null"], minimum: 0, description: Soma das chamadas; `null` = desconhecido (não é 0).}
+        latencia_ms: {type: [integer, "null"], minimum: 0, description: Duração da execução; `null` = em andamento ou não medida.}
         erro:
           type: [string, "null"]
           pattern: "^[a-z0-9_.]{1,60}$"
@@ -4469,16 +4512,28 @@ components:
                   tentativa: {type: integer, minimum: 1}
             chamadas_llm:
               type: array
+              description: |
+                Uma linha de `audit.chamada_llm` por chamada. Os campos continuam obrigatórios, mas
+                podem vir `null` = desconhecido (1.3.1, #110):
+                - `prompt_versao`: `null` em chamada sem prompt versionado (embeddings);
+                - `tokens_entrada`/`tokens_saida`: `null` quando o provedor não informou o consumo
+                  (resposta sem `usage`, stream interrompido, falha antes de responder);
+                - `custo_usd`: `null` quando os tokens são desconhecidos ou o modelo não está na
+                  tabela de preços (ex.: embeddings, transcrição); nunca é 0 por falta de dado;
+                - `latencia_ms`: `null` quando a duração não foi medida.
               items:
                 type: object
                 required: [modelo, prompt_versao, tokens_entrada, tokens_saida, custo_usd, latencia_ms]
                 properties:
                   modelo: {type: string, example: gpt-5.6-luna}
-                  prompt_versao: {type: string, example: minuta_individual@1.2.0}
-                  tokens_entrada: {type: integer, minimum: 0}
-                  tokens_saida: {type: integer, minimum: 0}
-                  custo_usd: {type: number, minimum: 0}
-                  latencia_ms: {type: integer, minimum: 0}
+                  prompt_versao:
+                    type: [string, "null"]
+                    example: minuta_individual@1.2.0
+                    description: "`nome@semver`; `null` = sem prompt (embeddings)."
+                  tokens_entrada: {type: [integer, "null"], minimum: 0, description: "`null` = desconhecido."}
+                  tokens_saida: {type: [integer, "null"], minimum: 0, description: "`null` = desconhecido."}
+                  custo_usd: {type: [number, "null"], minimum: 0, description: "`null` = desconhecido (não é 0)."}
+                  latencia_ms: {type: [integer, "null"], minimum: 0, description: "`null` = não medida."}
 
     # ------------------------------------------------ acervo
     PerguntaSemEvidencia:
