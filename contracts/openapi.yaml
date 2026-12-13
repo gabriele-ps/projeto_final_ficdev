@@ -27,7 +27,7 @@
 openapi: 3.1.0
 info:
   title: API Assistente Inteligente SEPLAG-MT
-  version: 1.0.0
+  version: 1.2.0
   summary: Contrato v1 entre a API (Squad Núcleo), a web (Squad Experiência) e a IA (Squad IA).
   description: |
     Protótipo acadêmico (projeto final FIC Dev IA). **Não é canal oficial da SEPLAG-MT.**
@@ -56,7 +56,14 @@ info:
     | `admin:gerenciar` | admin | "Gerenciar usuários, papéis e configurações" |
     | `cron` | Vercel Cron (CRON_SECRET) | RNF-SEG-10 |
 
-    A atribuição papel → permissão fica em `app.papel_permissao` (seed dos 7 perfis), não no código.
+    A atribuição papel → permissão fica em `app.papel_permissao` (seed dos 7 perfis) em produção; o código
+    mantém uma cópia verificada por teste contra a seed.
+
+    Toda operação com `x-permissao` diferente de `publico` e `cron`, exceto as de `auth`, responde 401 (sem token ou sessão
+    inválida), 403 (`.../sem-permissao` com a extensão `permissao`, ou aceite pendente) e 503
+    (`.../servico-indisponivel`: autenticação sem persistência no ambiente). A permissão confere só o
+    papel; nas permissões de posse (`conta:propria`, `chat:usar`, `solicitacao:propria`) o recurso de
+    outro usuário responde 404, sem revelar que existe.
 
     **Pendente de confirmação com o professor — ver docs/perguntas-professor.md, item 1:** quem pede
     correção (`minuta:aprovar`) e quem pede complementação (`minuta:editar`) na revisão. A divisão atual
@@ -210,6 +217,7 @@ paths:
         "400": {$ref: "#/components/responses/RequisicaoInvalida"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/auth/confirmar-email:
     post:
       tags: [auth]
@@ -230,6 +238,7 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/auth/codigo/reenvio:
     post:
       tags: [auth]
@@ -262,6 +271,7 @@ paths:
         "400": {$ref: "#/components/responses/RequisicaoInvalida"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/auth/login:
     post:
       tags: [auth]
@@ -296,6 +306,7 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/auth/2fa:
     post:
       tags: [auth]
@@ -344,7 +355,7 @@ paths:
               type: object
               required: [refresh_token]
               properties:
-                refresh_token: {type: string, minLength: 32}
+                refresh_token: {type: string, minLength: 32, maxLength: 128}
       responses:
         "200":
           description: Novo par de tokens.
@@ -355,6 +366,7 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/auth/logout:
     post:
       tags: [auth]
@@ -371,6 +383,7 @@ paths:
         "204": {description: Sessão revogada.}
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/auth/eu:
     get:
       tags: [auth]
@@ -387,6 +400,7 @@ paths:
               schema: {$ref: "#/components/schemas/UsuarioSessao"}
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/auth/senha/recuperacao:
     post:
       tags: [auth]
@@ -525,6 +539,7 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
     post:
       tags: [conversas]
       operationId: conversas_criar
@@ -554,6 +569,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/conversas/{conversa_id}:
     parameters:
       - $ref: "#/components/parameters/ConversaId"
@@ -574,6 +590,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
     patch:
       tags: [conversas]
       operationId: conversas_atualizar
@@ -605,6 +622,7 @@ paths:
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
     delete:
       tags: [conversas]
       operationId: conversas_excluir
@@ -618,6 +636,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
 
   # ------------------------------------------------------------------ mensagens
   /v1/conversas/{conversa_id}/mensagens:
@@ -649,6 +668,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
     post:
       tags: [mensagens]
       operationId: mensagens_enviar
@@ -703,6 +723,7 @@ paths:
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/conversas/{conversa_id}/mensagens/{mensagem_id}/feedback:
     parameters:
       - $ref: "#/components/parameters/ConversaId"
@@ -729,6 +750,7 @@ paths:
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/audio/transcricao:
     post:
       tags: [mensagens]
@@ -764,6 +786,7 @@ paths:
         "413": {$ref: "#/components/responses/MuitoGrande"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/audio/sintese:
     post:
       tags: [mensagens]
@@ -797,6 +820,7 @@ paths:
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
 
   # ------------------------------------------------------------------ anexos
   /v1/anexos:
@@ -837,6 +861,7 @@ paths:
         "413": {$ref: "#/components/responses/MuitoGrande"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/anexos/{anexo_id}:
     parameters:
       - $ref: "#/components/parameters/AnexoId"
@@ -857,6 +882,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
     delete:
       tags: [anexos]
       operationId: anexos_excluir
@@ -871,6 +897,7 @@ paths:
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "409": {$ref: "#/components/responses/Conflito"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/anexos/{anexo_id}/conteudo:
     parameters:
       - $ref: "#/components/parameters/AnexoId"
@@ -891,6 +918,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
 
   # ------------------------------------------------------------------ solicitações
   /v1/solicitacoes:
@@ -926,6 +954,7 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
     post:
       tags: [solicitacoes]
       operationId: solicitacoes_criar
@@ -966,6 +995,7 @@ paths:
         "409": {$ref: "#/components/responses/Conflito"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/solicitacoes/{protocolo}:
     parameters:
       - $ref: "#/components/parameters/Protocolo"
@@ -990,6 +1020,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/solicitacoes/{protocolo}/complementacao:
     parameters:
       - $ref: "#/components/parameters/Protocolo"
@@ -1020,6 +1051,7 @@ paths:
         "409": {$ref: "#/components/responses/TransicaoInvalida"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/solicitacoes/{protocolo}/cancelamento:
     parameters:
       - $ref: "#/components/parameters/Protocolo"
@@ -1049,6 +1081,7 @@ paths:
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "409": {$ref: "#/components/responses/TransicaoInvalida"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/solicitacoes/{protocolo}/resposta/exportacao:
     parameters:
       - $ref: "#/components/parameters/Protocolo"
@@ -1078,6 +1111,7 @@ paths:
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "409": {$ref: "#/components/responses/Conflito"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
 
   # ------------------------------------------------------------------ revisão
   /v1/revisao/fila:
@@ -1126,6 +1160,7 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/revisao/{protocolo}:
     parameters:
       - $ref: "#/components/parameters/Protocolo"
@@ -1151,6 +1186,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/revisao/{protocolo}/atribuicao:
     parameters:
       - $ref: "#/components/parameters/Protocolo"
@@ -1180,6 +1216,7 @@ paths:
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/revisao/{protocolo}/versoes:
     parameters:
       - $ref: "#/components/parameters/Protocolo"
@@ -1202,6 +1239,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
     post:
       tags: [revisao]
       operationId: revisao_criar_versao
@@ -1237,6 +1275,7 @@ paths:
         "409": {$ref: "#/components/responses/TransicaoInvalida"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/revisao/{protocolo}/versoes/{versao}:
     parameters:
       - $ref: "#/components/parameters/Protocolo"
@@ -1259,6 +1298,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/revisao/{protocolo}/diff:
     parameters:
       - $ref: "#/components/parameters/Protocolo"
@@ -1283,6 +1323,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/revisao/{protocolo}/decisao:
     parameters:
       - $ref: "#/components/parameters/Protocolo"
@@ -1328,6 +1369,7 @@ paths:
         "409": {$ref: "#/components/responses/TransicaoInvalida"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/revisao/{protocolo}/complementacao:
     parameters:
       - $ref: "#/components/parameters/Protocolo"
@@ -1363,6 +1405,7 @@ paths:
         "409": {$ref: "#/components/responses/TransicaoInvalida"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/revisao/{protocolo}/reprocessamento:
     parameters:
       - $ref: "#/components/parameters/Protocolo"
@@ -1398,6 +1441,7 @@ paths:
         "409": {$ref: "#/components/responses/TransicaoInvalida"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/revisao/{protocolo}/anexos/{anexo_id}/conteudo:
     parameters:
       - $ref: "#/components/parameters/Protocolo"
@@ -1426,6 +1470,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/revisao/{protocolo}/solicitante/cpf:
     parameters:
       - $ref: "#/components/parameters/Protocolo"
@@ -1476,6 +1521,7 @@ paths:
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
 
   # ------------------------------------------------------------------ dashboard
   /v1/dashboard/resumo:
@@ -1501,6 +1547,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/dashboard/visualizacoes/{codigo}:
     get:
       tags: [dashboard]
@@ -1533,6 +1580,7 @@ paths:
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
 
   # ------------------------------------------------------------------ relatório gerencial
   /v1/relatorios:
@@ -1564,6 +1612,7 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
     post:
       tags: [relatorio]
       operationId: relatorios_gerar
@@ -1605,6 +1654,7 @@ paths:
         "409": {$ref: "#/components/responses/Conflito"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/relatorios/{relatorio_id}:
     parameters:
       - $ref: "#/components/parameters/RelatorioId"
@@ -1625,6 +1675,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/relatorios/{relatorio_id}/versoes:
     parameters:
       - $ref: "#/components/parameters/RelatorioId"
@@ -1647,6 +1698,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
     post:
       tags: [relatorio]
       operationId: relatorios_editar
@@ -1680,6 +1732,7 @@ paths:
         "409": {$ref: "#/components/responses/TransicaoInvalida"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/relatorios/{relatorio_id}/diff:
     parameters:
       - $ref: "#/components/parameters/RelatorioId"
@@ -1703,6 +1756,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/relatorios/{relatorio_id}/decisao:
     parameters:
       - $ref: "#/components/parameters/RelatorioId"
@@ -1737,6 +1791,7 @@ paths:
         "409": {$ref: "#/components/responses/TransicaoInvalida"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/relatorios/{relatorio_id}/regeracao:
     parameters:
       - $ref: "#/components/parameters/RelatorioId"
@@ -1759,6 +1814,7 @@ paths:
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "409": {$ref: "#/components/responses/TransicaoInvalida"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/relatorios/{relatorio_id}/exportacao:
     parameters:
       - $ref: "#/components/parameters/RelatorioId"
@@ -1788,6 +1844,7 @@ paths:
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "409": {$ref: "#/components/responses/Conflito"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
 
   # ------------------------------------------------------------------ admin
   /v1/admin/convites:
@@ -1815,6 +1872,7 @@ paths:
         "409": {$ref: "#/components/responses/Conflito"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/admin/usuarios:
     get:
       tags: [admin]
@@ -1847,6 +1905,7 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/admin/usuarios/{usuario_id}:
     parameters:
       - $ref: "#/components/parameters/UsuarioId"
@@ -1879,6 +1938,7 @@ paths:
         "409": {$ref: "#/components/responses/Conflito"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/admin/usuarios/{usuario_id}/papeis:
     parameters:
       - $ref: "#/components/parameters/UsuarioId"
@@ -1911,6 +1971,7 @@ paths:
         "409": {$ref: "#/components/responses/Conflito"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/admin/papeis:
     get:
       tags: [admin]
@@ -1935,6 +1996,7 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/admin/servicos:
     get:
       tags: [admin]
@@ -1954,6 +2016,7 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/admin/servicos/{codigo}:
     patch:
       tags: [admin]
@@ -1986,6 +2049,7 @@ paths:
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/admin/auditoria:
     get:
       tags: [admin]
@@ -2022,6 +2086,7 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
 
   # ------------------------------------------------------------------ titular (LGPD)
   /v1/meus-dados:
@@ -2044,6 +2109,7 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
     patch:
       tags: [titular]
       operationId: titular_corrigir
@@ -2081,6 +2147,7 @@ paths:
         "409": {$ref: "#/components/responses/Conflito"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/meus-dados/exportacao:
     get:
       tags: [titular]
@@ -2106,6 +2173,7 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/meus-dados/exclusao:
     post:
       tags: [titular]
@@ -2144,6 +2212,7 @@ paths:
         "409": {$ref: "#/components/responses/Conflito"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/meus-dados/consentimentos:
     get:
       tags: [titular]
@@ -2163,6 +2232,7 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
     post:
       tags: [titular]
       operationId: titular_aceitar_termos
@@ -2190,9 +2260,11 @@ paths:
                 items: {$ref: "#/components/schemas/Consentimento"}
         "400": {$ref: "#/components/responses/RequisicaoInvalida"}
         "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
         "409": {$ref: "#/components/responses/Conflito"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/meus-dados/consentimentos/{consentimento_id}/revogacao:
     post:
       tags: [titular]
@@ -2220,6 +2292,7 @@ paths:
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "409": {$ref: "#/components/responses/Conflito"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/meus-dados/acessos:
     get:
       tags: [titular]
@@ -2252,6 +2325,7 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
 
   # ------------------------------------------------------------------ notificações
   /v1/notificacoes:
@@ -2284,6 +2358,7 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/notificacoes/{notificacao_id}/leitura:
     put:
       tags: [notificacoes]
@@ -2302,6 +2377,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/notificacoes/preferencias:
     get:
       tags: [notificacoes]
@@ -2319,6 +2395,7 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
     put:
       tags: [notificacoes]
       operationId: notificacoes_definir_preferencias
@@ -2341,6 +2418,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
 
   # ------------------------------------------------------------------ jobs
   /internal/jobs/diario:
@@ -2622,6 +2700,21 @@ components:
       content:
         application/problem+json:
           schema: {$ref: "#/components/schemas/Problema"}
+    ServicoIndisponivel:
+      description: |
+        Dependência do serviço não configurada no ambiente (ex.: autenticação sem persistência em
+        preview/produção). O resto da API continua no ar. `type` `.../servico-indisponivel`.
+      headers:
+        X-Correlation-ID: {$ref: "#/components/headers/XCorrelationID"}
+      content:
+        application/problem+json:
+          schema: {$ref: "#/components/schemas/Problema"}
+          example:
+            type: https://seplag-ia.exemplo.gov.br/problemas/servico-indisponivel
+            title: Serviço indisponível
+            status: 503
+            detail: "Autenticação indisponível: persistência não configurada."
+            correlation_id: 0b8f3c2e-5d1a-4c6b-9e7f-112233445566
 
   schemas:
     # ------------------------------------------------ erros
