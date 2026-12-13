@@ -2,7 +2,7 @@
 
 Data: 2026-12-13 · Branch: `feat/nucleo/28-solicitacoes` (a partir de `origin/develop`, `5bc3307`, contrato 1.3.0) · Linux, Python 3.12. Dados fictícios: usuários criados em memória (`tests/unit/apoio_auth.py::entrar_como`), CPF de teste gerado com dígitos válidos, arquivos sintéticos.
 
-Escopo: domínio, API e testes com persistência **em memória**. O repositório Postgres (`app.solicitacao`, `app.idempotencia`, `app.anexo`, `bronze.arquivo`) depende do PR #86 do Squad Dados, ainda não mergeado (`# TODO(#28)` em `dominio/solicitacoes.py`). O PR usa "Parte de #28".
+Escopo: domínio, API e testes com persistência **em memória**. O repositório Postgres (`app.solicitacao`, `app.idempotencia`, `app.anexo`, `bronze.arquivo`) depende do PR #86 do Squad Dados, ainda não mergeado (`# TODO(#28)` em `dominio/solicitacoes_portas.py`). O PR usa "Parte de #28".
 
 ## Como reproduzir
 ```bash
@@ -76,22 +76,48 @@ Bugs achados por teste que falhava primeiro e corrigidos com o mínimo:
 | 2 | JSON com aninhamento absurdo (`[[[...]]]`, 100 mil níveis) estourava `RecursionError` em `json.loads`: 500 em vez de 422 | `test_json_profundamente_aninhado_nao_derruba_com_500` | `src/seplag_ia/dominio/anexos.py` (`_json_valido`): captura `RecursionError` |
 | 3 | Duas partes `arquivo` no mesmo envio: a primeira valia e a segunda sumia em silêncio (o usuário achava que enviou os dois) | `test_dois_arquivos_no_campo_arquivo_sao_recusados` | `src/seplag_ia/api/multipart.py` (`extrair_arquivo`): segunda parte → 400 `requisicao-invalida` |
 
-Comportamentos verificados e mantidos (documentados nos testes): o delimitador `CRLF--boundary` dentro do conteúdo encerra a parte, como manda a RFC 7578; espaço depois do boundary (LWSP) é 400, mais estrito que a RFC e sem efeito para clientes reais; PNG, JPG e áudio só têm a assinatura inicial conferida (conteúdo malicioso depois do cabeçalho válido não é detectável sem decodificar a imagem, e o arquivo nunca é executado nem servido com tipo de renderização: o download usa `application/octet-stream`, `attachment` e `nosniff`).
+Comportamentos verificados e mantidos (documentados nos testes): o delimitador `CRLF--boundary` seguido de CRLF ou `--` dentro do conteúdo encerra a parte, como manda a RFC 7578 (uma linha que só começa com o boundary não encerra); espaço ou tab depois do boundary (*transport padding*) é aceito, como na RFC; PNG, JPG e áudio só têm a assinatura inicial conferida (conteúdo malicioso depois do cabeçalho válido não é detectável sem decodificar a imagem, e o arquivo nunca é executado nem servido com tipo de renderização: o download usa `application/octet-stream`, `attachment` e `nosniff`).
+
+## Correções da revisão (revisor + segurança)
+
+| # | Item | Correção | Regressão |
+|---|---|---|---|
+| 1 | Multipart DoS | Até 5 partes, 4 KiB de cabeçalho por parte, 16 KiB no total e 1 KiB de `Content-Type`, conferidos antes do `HeaderParser`; `extrair_arquivo` e `enviar_anexo` no threadpool | `test_*_rapido` (< 0,5 s), `test_limite_de_partes_e_de_cabecalhos`, `test_upload_roda_parsing_e_validacao_no_threadpool` |
+| 2 | Reuso de anexo | Só reaproveita anexo idêntico **solto**; vinculado gera anexo novo com o nome novo e reusa o blob pelo SHA-256 (no Postgres, `bronze.arquivo` com `ON CONFLICT (sha256)`) | `test_mesmo_arquivo_em_duas_solicitacoes_*` (domínio e API, 201 nas duas) |
+| 3 | Paginação | `listar_do_usuario(usuario_id, situacoes_internas, limite, deslocamento) -> (itens, total)`; filtro público vira estados internos (mapa invertido); histórico em lote | `test_listagem_pagina_no_repositorio_e_carrega_historico_em_lote` |
+| 4 | Pedido x transição | Invariante documentada (mesma transação); o pedido exibido precisa ser posterior à última **saída** de `aguardando_complementacao` (`<=` conta como ciclo antigo) | `test_pedido_no_mesmo_instante_ou_antes_da_entrada_aparece`, `test_pedido_do_ciclo_antigo_com_horario_empatado_ou_invertido_nao_reaparece` |
+| 5 | `campos` | Até 50, chave de 1 a 64, texto até 1000; aninhado já era 422 (`TODO(#110)` para o contrato) | `test_criar_422_por_campo`, `test_campos_no_limite_passam` |
+| 6 | Arquivo grande | `solicitacoes_modelos.py`, `solicitacoes_portas.py` e `solicitacoes.py` (reexporta) | Suíte inteira sem mudança de import |
+| 7 | `anexos.py` | Regex compilada de controle; teto de 10 000 entradas no ZIP (EOCD antes do diretório central e contagem real depois); validação no threadpool | `test_zip_com_mais_de_10_mil_*`, `test_eocd_*`, `test_texto_com_controle_*` |
+| 8 | `correlation_id` | Vai de `core.correlacao` ao evento de auditoria da criação | `test_criacao_leva_o_correlation_id_ao_evento_de_auditoria` |
+| 9 | Boundary prefixo | Delimitador só com padding + CRLF/`--` depois | `test_linha_do_conteudo_que_comeca_com_o_boundary_*`, `test_upload_via_api_com_linha_parecida_com_o_boundary` |
+| 10 | Macro | `vbaProject*.bin` em DOCX/XLSX → 422 com mensagem própria | `test_office_com_macro_*` |
+| 11 | `ftyp` | Só *major brands* de áudio (`M4A `, `M4B `, `mp42`, `isom`, `dash`) e só `.m4a` | `test_m4a_so_com_marca_de_audio`, `test_mp4_de_video_ou_extensao_mp4_*` |
+| 12 | CSV fora de UTF-8 | 422 "Salve o CSV como UTF-8 e envie de novo." | `test_csv_fora_de_utf8_*`, `test_csv_latin1_via_api_*` |
+| 13 | `atualizada_em` | Maior entre último evento público, pedido exibido e resposta exibida | `test_atualizada_em_considera_pedido_e_resposta_exibidos` |
+| 14 | Idempotência no Postgres | Docstring de `criar`: `INSERT ... ON CONFLICT` em `app.idempotencia` antes do protocolo, 409 `em-andamento` com `Retry-After`, retenção ≥ 24 h (`TODO(#28)`) | Documentação |
+| 15 | `"a.PDF "` | `strip()` antes da extensão | `test_espacos_nas_pontas_nao_derrubam_a_extensao` |
+| 16 | Ambiente | `VERCEL`/`VERCEL_ENV` sem `AMBIENTE` → `ErroConfiguracao` | `test_config_na_vercel_*`, `test_criar_app_na_vercel_sem_ambiente_falha_ao_subir`; testes da #26 passando |
+| 17 | Cifrador | `seguro_para_producao` na porta (`CifradorDeTeste` = False); a API confere o atributo (ausente ou não `True` → 503) | `test_preparar_recusa_memoria_e_cifrador_de_teste_*` |
+| 18 | RN03 | Reabrir o mesmo protocolo mais de uma vez é permitido (decisão da líder); clique duplo coberto pela idempotência | `test_reabrir_o_mesmo_protocolo_mais_de_uma_vez_e_permitido` |
+| 19 | Descrição | `DESCRICAO_MINIMA_CARACTERES` no domínio, contada como o `minLength` (sem strip); só espaços é regra à parte com a mesma mensagem (`TODO(#44)`: ler de `regras.json` quando o PR #99 entrar) | `test_descricao_minima_igual_ao_min_length_do_contrato`, `test_descricao_conta_como_o_contrato_sem_strip` |
 
 ## Comandos e saídas
 ```
 $ python scripts/verificar_segredos.py --todos
-ok: 173 arquivo(s) sem segredos
+ok: 178 arquivo(s) sem segredos
 $ ruff check . && ruff format --check .
 All checks passed!
-152 files already formatted
+157 files already formatted
 $ python scripts/validar_contratos.py
 contratos ok
 $ pytest -q --cov
-dominio/solicitacoes.py 99% · dominio/solicitacoes_memoria.py 100% · dominio/situacao_publica.py 100%
-dominio/anexos.py 99% · dominio/catalogo.py 100% · core/seguranca/cifragem.py 100%
+dominio/solicitacoes*.py 100% · dominio/situacao_publica.py 100% · dominio/anexos.py 100%
+api/multipart.py 100% · api/solicitacoes.py 100% · core/config.py 100% · core/seguranca/cifragem.py 100%
 TOTAL 99%
-1508 passed, 17 skipped (cobertura total 99,75%; anexos, solicitações e memória a 100%)
+1577 passed, 17 skipped
+$ for i in 1 2 3 4 5; do pytest -q -k "rapido or simultane or corrida or threadpool or ..."; done
+12 passed (5 de 5 rodadas; 20 mil parâmetros em 0,01 s)
 ```
 
 ## Pendências

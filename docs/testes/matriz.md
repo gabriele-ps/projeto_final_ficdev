@@ -95,7 +95,8 @@ Evidências completas: [`docs/evidencias/F1/28-solicitacoes.md`](../evidencias/F
 | GET minhas/detalhe só do dono | `test_detalhe_so_do_dono*`, `test_listar_minhas_so_do_dono*` (outro dono → 404) | Passou | 2026-12-13 |
 | Situação pública (ADR-006), 409 convertido, pendências públicas (ADR-007) | `test_dominio_situacao_publica.py`, `test_nenhuma_resposta_2xx_do_solicitante_contem_estado_interno` (11 estados), `test_pendencias_*` | Passou | 2026-12-13 |
 | 401/403/503 e logs sem CPF nem texto livre | `test_401_*`, `test_403_*`, `test_503_*`, `test_cpf_e_texto_livre_nunca_vao_ao_log` | Passou | 2026-12-13 |
-| DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 1242 testes; total 99% | Passou | 2026-12-13 |
+| Correções da revisão (revisor + segurança): multipart com no máximo 5 partes e limites de cabeçalho antes do parser (400 em < 0,5 s com 20 mil parâmetros ou mil partes), boundary como prefixo de linha não corta o arquivo, upload no threadpool, anexo vinculado não é reaproveitado, paginação no repositório sem N+1, ciclo de complementação com horários empatados e invertidos, `atualizada_em`, `correlation_id` na auditoria, limites de `campos`, descrição igual ao `minLength`, macro, ZIP com mais de 10 mil entradas, M4A só de áudio, CSV fora de UTF-8, `"a.PDF "`, Vercel sem `AMBIENTE`, `seguro_para_producao` | Testes de regressão em `test_api_multipart_adversarial.py`, `test_dominio_anexos_adversarial.py`, `test_dominio_solicitacoes.py`, `test_api_solicitacoes*.py` e `test_core_config_correlacao_erros.py`; testes de tempo e corrida rodados 5 vezes | Passou | 2026-12-13 |
+| DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 1577 testes; total 99%; `dominio/anexos.py` e `api/multipart.py` 100% | Passou | 2026-12-13 |
 
 ## Issue #29: máquina de estados no domínio (Fase F1, parte sem banco)
 
