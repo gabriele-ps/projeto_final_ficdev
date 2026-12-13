@@ -19,7 +19,7 @@ import psycopg
 import pytest
 from psycopg import sql
 
-from seplag_ia.dados.ficticios.carga import carregar
+from seplag_ia.dados.ficticios.carga import PREFIXO_SEM_CIFRA, carregar
 from seplag_ia.dados.ficticios.gerador import gerar
 from seplag_ia.dados.ficticios.parametros import Parametros
 
@@ -134,6 +134,14 @@ def test_banco_sem_dado_pessoal_nem_senha_nem_efeito_colateral(conexao, lote):
     assert _um(conexao, com_dado) == 0
     assert _um(conexao, "SELECT count(*) FROM app.notificacao") == 0
     assert _um(conexao, "SELECT count(*) FROM audit.evento") == 0
+
+
+def test_texto_livre_entra_marcado_como_sem_cifra(conexao, lote):
+    carregar(lote, conexao)
+    mensagens = dict(conexao.execute("SELECT id, conteudo_cifrado FROM app.mensagem").fetchall())
+    assert mensagens == {m.id: PREFIXO_SEM_CIFRA + m.conteudo.encode() for m in lote.mensagens}
+    pedidos = dict(conexao.execute("SELECT id, descricao_cifrado FROM app.solicitacao").fetchall())
+    assert pedidos == {s.id: PREFIXO_SEM_CIFRA + s.descricao.encode() for s in lote.solicitacoes}
 
 
 def test_falha_desfaz_o_lote_inteiro(conexao):

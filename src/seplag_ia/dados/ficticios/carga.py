@@ -7,6 +7,9 @@ O que fica de fora, de propósito:
 
 - CPF, nome completo, e-mail e telefone: as colunas cifradas ficam nulas, porque a chave pertence à aplicação
   (#26). As colunas de HMAC recebem ``ficticio:<id>``, que não é HMAC de nada.
+- Cifra do texto livre: ``mensagem.conteudo_cifrado`` e ``solicitacao.descricao_cifrado`` são obrigatórias,
+  mas a forma de cifrar ainda depende de um ADR. Recebem o texto fictício legível, com o prefixo
+  ``PREFIXO_SEM_CIFRA``. Quem tentar decifrar essas linhas terá erro.
 - Senha: ``senha_hash`` fica nulo e as contas entram como ``pendente``. Ninguém entra com elas.
 - ``app.notificacao``: é a fila de e-mails; preenchê-la dispararia envios.
 - ``audit.evento``: não aceita exclusão, e registros fictícios ficariam para sempre na cadeia.
@@ -39,6 +42,7 @@ from seplag_ia.dados.ficticios.modelo import Conjunto, Solicitacao, Transicao
 AMBIENTES_PERMITIDOS = frozenset({"desenvolvimento", "teste"})
 _HOSTS_LOCAIS = frozenset({"localhost", "db"})  # "db" é o serviço do Docker Compose
 _CHAVE_LOCK = 7_300_000_043
+PREFIXO_SEM_CIFRA = b"ficticio:sem-cifra:"
 
 
 class CargaRecusada(Exception):
@@ -109,6 +113,11 @@ def _inserir(cur: psycopg.Cursor, tabela: str, colunas: str, linhas: Iterable[tu
     cur.executemany(comando, list(linhas))
 
 
+def _sem_cifra(texto: str) -> bytes:
+    """Marca o texto fictício que ocupa uma coluna cifrada sem estar cifrado."""
+    return PREFIXO_SEM_CIFRA + texto.encode("utf-8")
+
+
 def _campos(registro: object, nomes: str) -> tuple[Any, ...]:
     return tuple(getattr(registro, nome) for nome in nomes.split())
 
@@ -142,12 +151,12 @@ def _carregar_usuarios(cur: psycopg.Cursor, c: Conjunto) -> None:
 
 def _carregar_chat(cur: psycopg.Cursor, c: Conjunto) -> None:
     _inserir_direto(cur, "app.conversa", "id usuario_id titulo tags criado_em atualizado_em", c.conversas)
-    _inserir_direto(
+    colunas = "id conversa_id papel tags teve_evidencia oferta_solicitacao bloqueada_por_guardrail criado_em"
+    _inserir(
         cur,
         "app.mensagem",
-        "id conversa_id papel conteudo tags teve_evidencia oferta_solicitacao bloqueada_por_guardrail "
-        "criado_em",
-        c.mensagens,
+        f"{colunas} conteudo_cifrado",
+        ((*_campos(m, colunas), _sem_cifra(m.conteudo)) for m in c.mensagens),
     )
     _inserir_direto(
         cur, "app.citacao", "id mensagem_id indice documento_id titulo url trecho data_acesso", c.citacoes
@@ -179,15 +188,15 @@ def _carregar_solicitacoes(cur: psycopg.Cursor, c: Conjunto) -> dict[UUID, str]:
 
 
 def _inserir_solicitacao(cur: psycopg.Cursor, s: Solicitacao) -> str:
-    colunas = "id usuario_id servico_codigo descricao prazo prazo_sla responsavel_id conversa_id criado_em"
+    colunas = "id usuario_id servico_codigo prazo prazo_sla responsavel_id conversa_id criado_em"
     cur.execute(
         """
-        INSERT INTO app.solicitacao (id, usuario_id, servico_codigo, descricao, prazo, prazo_sla,
-            responsavel_id, conversa_id, criado_em, pendencias, idempotency_key)
+        INSERT INTO app.solicitacao (id, usuario_id, servico_codigo, prazo, prazo_sla,
+            responsavel_id, conversa_id, criado_em, descricao_cifrado, pendencias, idempotency_key)
         VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         RETURNING protocolo
         """,
-        (*_campos(s, colunas), Jsonb(s.pendencias), f"ficticio:{s.id}"),
+        (*_campos(s, colunas), _sem_cifra(s.descricao), Jsonb(s.pendencias), f"ficticio:{s.id}"),
     )
     linha = cur.fetchone()
     assert linha is not None

@@ -52,6 +52,7 @@ Com `--data-referencia 2026-12-12`:
 - Não rode a rotina diária (job) em banco com dados fictícios: ela pode criar notificações e reprocessar os pedidos.
 - Repetir o mesmo lote não altera nada. Parâmetros diferentes somam outro lote; para trocar, use um banco novo.
 - As contas entram como `pendente`, sem senha, e não permitem login. CPF, e-mail e telefone não são gravados: a cifra depende da #26. Telas que mostram o CPF mascarado não terão o que mostrar.
+- O texto das mensagens e a descrição dos pedidos são fictícios e entram **sem cifra** nas colunas `conteudo_cifrado` e `descricao_cifrado`, com o prefixo `ficticio:sem-cifra:`. A forma de cifrar ainda depende do ADR de criptografia. Até lá, telas e API não conseguem decifrar essas linhas.
 - `app.notificacao` e `audit.evento` ficam vazios: a primeira dispararia e-mails, a segunda não aceita exclusão.
 - Use `app.historico_situacao.ocorrido_em` para as datas do andamento. `app.solicitacao.atualizado_em` mostra a hora da carga.
 - O protocolo é numerado pelo banco. Ele só coincide com o dos arquivos se o banco não tinha solicitações.
