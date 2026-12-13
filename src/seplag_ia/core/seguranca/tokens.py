@@ -3,7 +3,8 @@
 * **Access token:** JWT HS256 (PyJWT, ADR-001) com os claims ``sub`` (usuario_id),
   ``papeis``, ``sid`` (id da sessão), ``jti``, ``iat``, ``exp``, ``iss`` e ``tipo="acesso"``.
   A validação é estrita: só HS256 (``none`` e outros algoritmos são recusados), todos os
-  claims obrigatórios, ``iss`` e ``tipo`` conferidos, sem tolerância de relógio.
+  claims obrigatórios, ``iss`` e ``tipo`` conferidos, ``exp``/``iat`` inteiros (não ``bool``),
+  ``iat`` não pode estar no futuro, sem tolerância de relógio.
 * **Refresh token:** opaco (``secrets.token_urlsafe``, 256 bits), como manda a RNF-SEG-04 e o
   schema ``Tokens`` do contrato. Só o SHA-256 dele é guardado; a rotação e a detecção de
   reuso ficam no domínio (``dominio.autenticacao``).
@@ -130,16 +131,20 @@ class EmissorTokens:
             )
         except jwt.PyJWTError as exc:
             raise TokenInvalido("token inválido") from exc
-        exp, papeis = claims["exp"], claims["papeis"]
+        exp, iat, papeis = claims["exp"], claims["iat"], claims["papeis"]
+        agora_s = int(agora.timestamp())
+        # type() is int: bool é subclasse de int e não pode passar como exp/iat.
         tipos_ok = (
-            isinstance(exp, int)
+            type(exp) is int
+            and type(iat) is int
+            and iat <= agora_s
             and isinstance(papeis, list)
             and all(isinstance(p, str) for p in papeis)
             and all(isinstance(claims[c], str) for c in ("sub", "sid", "jti"))
         )
         if not tipos_ok or claims["tipo"] != TIPO_ACESSO:
             raise TokenInvalido("token inválido")
-        if int(agora.timestamp()) >= exp:
+        if agora_s >= exp:
             raise TokenInvalido("token expirado")
         return ClaimsAcesso(
             usuario_id=claims["sub"],

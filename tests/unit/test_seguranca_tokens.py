@@ -134,6 +134,11 @@ def test_claim_obrigatorio_ausente(emissor, ausente):
         {"papeis": "admin"},
         {"papeis": [1]},
         {"sub": 123},
+        {"exp": True},  # bool é subclasse de int
+        {"iat": "x"},
+        {"iat": False},
+        {"iat": 1.5},
+        {"iat": int(AGORA.timestamp()) + 60},  # emitido no futuro
     ],
 )
 def test_claims_com_valor_ou_tipo_invalido(emissor, extra):
@@ -184,3 +189,8 @@ def test_subchaves_independentes():
     assert derivar_chave(CHAVE, "jwt-acesso") != derivar_chave(CHAVE, "codigo-email")
     assert derivar_chave(CHAVE, "jwt-acesso") == derivar_chave(CHAVE, "jwt-acesso")
     assert len(derivar_chave(CHAVE, "x")) == 32
+
+
+def test_iat_igual_a_agora_e_aceito(emissor):
+    token = jwt.encode(_claims_validos(), CHAVE, algorithm="HS256")
+    assert emissor.validar_acesso(token, AGORA).usuario_id == USUARIO

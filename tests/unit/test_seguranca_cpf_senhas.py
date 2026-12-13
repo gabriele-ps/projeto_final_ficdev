@@ -227,3 +227,38 @@ def test_hmac_do_codigo_depende_do_desafio_e_da_chave():
     assert codigo_confere(chave, "d1", "123456", esperado)
     assert not codigo_confere(chave, "d1", "123457", esperado)
     assert "123456" not in esperado
+
+
+def test_scrypt_n_2_16_r_8_verifica_com_maxmem_calculado():
+    params = ParametrosScrypt(n=2**16, r=8, p=1)  # ~64 MiB: acima do padrão do OpenSSL (32 MiB)
+    h = gerar_hash(SENHA_BOA, params)
+    assert verificar_senha(SENHA_BOA, h)
+    assert not verificar_senha(SENHA_BOA + "x", h)
+    assert precisa_rehash(h)
+
+
+@pytest.mark.parametrize(("n", "r", "p"), [(2**17, 8, 1), (2**17, 16, 1), (2**16, 16, 1), (2**14, 8, 3)])
+def test_scrypt_acima_dos_limites_de_leitura_nao_verifica_e_nao_levanta(n, r, p):
+    salt = base64.b64encode(b"s" * 16).decode()
+    derivado = base64.b64encode(b"h" * 32).decode()
+    assert verificar_senha(SENHA_BOA, f"scrypt$v1$n={n},r={r},p={p}${salt}${derivado}") is False
+
+
+def test_scrypt_que_o_openssl_recusa_vira_false(monkeypatch):
+    h = gerar_hash(SENHA_BOA)
+
+    def recusa(*args, **kwargs):
+        raise ValueError("memory limit exceeded")
+
+    monkeypatch.setattr(senhas.hashlib, "scrypt", recusa)
+    assert verificar_senha(SENHA_BOA, h) is False
+
+
+@pytest.mark.parametrize("hash_guardado", [None, 123, b"scrypt$v1"])
+def test_hash_ausente_ou_de_tipo_errado_nao_verifica(hash_guardado):
+    assert verificar_senha(SENHA_BOA, hash_guardado) is False
+
+
+def test_maxmem_cobre_o_custo_do_scrypt():
+    params = ParametrosScrypt(n=2**16, r=8, p=2)
+    assert senhas._maxmem(params) >= 128 * 8 * (2**16 + 2 + 2)

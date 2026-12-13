@@ -37,12 +37,18 @@ SCRYPT_R = 8
 SCRYPT_P = 1
 TAMANHO_SALT = 16
 TAMANHO_HASH = 32
-# 128 * r * n = 16 MiB nos parâmetros atuais; folga para rehash com n maior.
-_MAXMEM = 64 * 1024 * 1024
-# Limites ao ler um hash guardado: um valor adulterado no banco não vira DoS.
-_N_MAXIMO = 2**17
-_R_MAXIMO = 16
-_P_MAXIMO = 4
+# Limites ao ler um hash guardado: um valor adulterado no banco não vira DoS. No pior caso
+# (n=2**16, r=8, p=2) o scrypt usa ~64 MiB; os atuais (n=2**14) usam ~16 MiB.
+_N_MAXIMO = 2**16
+_R_MAXIMO = 8
+_P_MAXIMO = 2
+_FOLGA_MAXMEM = 1024 * 1024
+
+
+def _maxmem(params: ParametrosScrypt) -> int:
+    """Memória exigida pelo scrypt (128·r·(n+p+2) bytes) mais uma folga de 1 MiB."""
+    return 128 * params.r * (params.n + params.p + 2) + _FOLGA_MAXMEM
+
 
 # Lista pequena e embutida (top de vazamentos + variações locais). Comparação sem
 # acento e sem diferenciar maiúsculas, também só com as letras e com "leet" desfeito
@@ -195,7 +201,7 @@ def _derivar(senha: str, salt: bytes, params: ParametrosScrypt, tamanho: int) ->
         n=params.n,
         r=params.r,
         p=params.p,
-        maxmem=_MAXMEM,
+        maxmem=_maxmem(params),
         dklen=tamanho,
     )
 
@@ -234,15 +240,21 @@ def _ler_hash(hash_guardado: str) -> _HashLido | None:
     return _HashLido(versao, params, salt, derivado)
 
 
-def verificar_senha(senha: str, hash_guardado: str) -> bool:
+def verificar_senha(senha: str, hash_guardado: str | None) -> bool:
     """``True`` se ``senha`` corresponde a ``hash_guardado`` (comparação em tempo constante).
 
-    Hash malformado ou de formato desconhecido devolve ``False`` (nunca levanta).
+    Hash ``None`` (convidado sem senha), malformado ou de formato desconhecido devolve ``False``
+    (nunca levanta).
     """
+    if not isinstance(hash_guardado, str) or not isinstance(senha, str):
+        return False
     lido = _ler_hash(hash_guardado)
     if lido is None or len(senha) > TAMANHO_MAXIMO:
         return False
-    calculado = _derivar(senha, lido.salt, lido.params, len(lido.derivado))
+    try:
+        calculado = _derivar(senha, lido.salt, lido.params, len(lido.derivado))
+    except ValueError:  # parâmetros que o OpenSSL recusa (memória, combinação inválida)
+        return False
     return hmac.compare_digest(calculado, lido.derivado)
 
 
