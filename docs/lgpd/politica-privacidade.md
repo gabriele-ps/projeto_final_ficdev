@@ -23,7 +23,7 @@ Não vendemos seus dados nem os usamos para propaganda. O tratamento se apoia na
 
 ## Uso de inteligência artificial
 
-Um modelo de IA ajuda a responder e a escrever rascunhos. Antes do envio, o sistema esconde CPF, e-mail e telefone. Outros dados que você escrever, como nomes, podem ser enviados, então **escreva só o necessário**.
+Um modelo de IA ajuda a responder e a escrever rascunhos. Antes de enviar um texto, o sistema esconde CPF, e-mail e telefone. Outros dados que você escrever, como nomes, podem ser enviados, então **escreva só o necessário**. **Áudio, foto e documento digitalizado são enviados como estão**, porque a IA é que transforma em texto.
 
 A IA **não decide** sobre a sua solicitação. Uma pessoa da equipe revisa e aprova toda resposta formal. As respostas do chat são automáticas e mostram a fonte.
 
@@ -57,7 +57,7 @@ Você pode, sem custo:
 
 Tudo isso fica em **Meus dados**.
 
-**Se você pedir a exclusão:** apagamos seus dados pessoais, conversas e arquivos. Ficam o número do protocolo, as datas e as decisões, sem o seu nome. Se houver solicitação em andamento, conclua ou cancele antes.
+**Se você pedir a exclusão:** apagamos seus dados pessoais, conversas e arquivos. Ficam, sem o seu nome, o protocolo, o serviço, as datas e as decisões das solicitações, os aceites e os registros de auditoria. Se houver solicitação em andamento, conclua ou cancele antes.
 
 ## Como protegemos
 

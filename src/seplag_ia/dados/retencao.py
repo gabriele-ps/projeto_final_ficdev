@@ -81,6 +81,8 @@ def apagar_arquivos_sem_uso(conn: psycopg.Connection[Any], ids: Sequence[Any] | 
                 {"ids": None if ids is None else list(ids)},
             ).rowcount
     except psycopg.errors.ForeignKeyViolation:
+        # Se este aviso se repetir todo dia, há outra tabela usando bronze.arquivo: inclua-a na consulta.
+        log.warning("arquivo_reutilizado_durante_a_limpeza")
         return 0
 
 
@@ -111,7 +113,8 @@ def _conversas(conn: psycopg.Connection[Any], dias: int) -> dict[str, int]:
 
 
 def _otp(conn: psycopg.Connection[Any], dias: int) -> dict[str, int]:
-    comando = "DELETE FROM app.otp WHERE criado_em < now() - make_interval(days => %s) AND expira_em < now()"
+    # O código vale 10 minutos, então o que passou do prazo (mínimo de 30 dias) já expirou.
+    comando = "DELETE FROM app.otp WHERE criado_em < now() - make_interval(days => %s)"
     return {"otp": conn.execute(comando, (dias,)).rowcount}
 
 

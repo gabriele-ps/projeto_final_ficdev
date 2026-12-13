@@ -23,7 +23,7 @@
       "categoria": "auditoria",
       "prazo_dias": 1825,
       "acao": "excluir",
-      "base": "docs/01-requisitos-e-regras.md, RNF-LGPD-06 (auditoria: 5 anos, contados como 1825 dias)"
+      "base": "docs/01-requisitos-e-regras.md, RNF-LGPD-06 (auditoria: 5 anos, ou 1825 dias). Ainda não aplicada: a rotina só conta os registros vencidos"
     }
   ]
 }

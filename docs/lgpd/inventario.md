@@ -10,8 +10,8 @@ Relacionados: [RIPD](ripd.md), [política de privacidade](politica-privacidade.m
 
 | Tratamento | Dados | Finalidade | Base legal proposta | Quem vê |
 |---|---|---|---|---|
-| Conta e acesso | Nome, CPF, e-mail, telefone (opcional), nome de exibição, hash da senha, códigos por e-mail, sessões | Identificar quem pede e proteger a conta | Art. 7º, III, e art. 23 (atendimento de finalidade pública) | O titular. A equipe vê o CPF mascarado; o completo exige `cpf:ver_completo` e fica registrado |
-| Chat | Mensagens, título, resumo, avaliações, anexos | Responder dúvidas sobre os serviços | Art. 7º, III, e art. 23 | O titular. O modelo de IA recebe o texto mascarado |
+| Conta e acesso | Nome, CPF, e-mail, telefone (opcional), nome de exibição, hash da senha, códigos por e-mail, sessões | Identificar quem pede e proteger a conta | Art. 7º, III, e art. 23 (atendimento de finalidade pública) | O titular. A equipe vê o CPF mascarado; o completo exige `cpf:ver_completo`, com registro previsto no contrato da API |
+| Chat | Mensagens, título, resumo, avaliações, anexos | Responder dúvidas sobre os serviços | Art. 7º, III, e art. 23 | O titular. O modelo de IA recebe o texto mascarado; áudio, foto e PDF digitalizado vão como estão |
 | Solicitações | Descrição, campos, anexos, situação, histórico, minutas e revisões | Analisar e responder o pedido | Art. 7º, III, e art. 23. Dado sensível (art. 5º, II), como um laudo anexado: art. 11, II, "b" | O titular (só a parte pública) e a equipe com `solicitacao:ver_conteudo` |
 | Avisos | Destinatário, título, texto, resultado do envio | Avisar prazos e respostas | Art. 7º, III, e art. 23 | O titular ou o servidor avisado |
 | Aceites | Documento, versão e data do aceite | Provar que o titular foi informado | Art. 7º, II (dever de transparência do art. 9º) | O titular |
@@ -20,7 +20,7 @@ Relacionados: [RIPD](ripd.md), [política de privacidade](politica-privacidade.m
 | Acervo | Nomes de autoridades que aparecem em normas e páginas oficiais | Fundamentar as respostas | Art. 7º, § 3º (acesso público) | Todos, nas citações |
 | Painel e relatório | Nada direto: contagens, protocolos e pseudônimos | Gestão do serviço | Art. 7º, III, e art. 23 | `dashboard:ver` |
 
-**Com quem é compartilhado:** OpenAI (modelo de IA, só texto mascarado), Vercel (API), Neon (banco), Streamlit Community Cloud (telas) e Gmail (e-mails). Eles podem processar dados fora do Brasil, o que exige uma das garantias do art. 33. Não há compartilhamento com outros órgãos.
+**Com quem é compartilhado:** OpenAI (modelo de IA: texto mascarado, e áudio, foto e PDF digitalizado como foram enviados), Vercel (API), Neon (banco), Streamlit Community Cloud (telas) e Gmail (e-mails). Eles podem processar dados fora do Brasil, o que exige uma das garantias do art. 33. Não há compartilhamento com outros órgãos.
 
 ## Por quanto tempo
 
@@ -40,24 +40,31 @@ Os prazos vêm de [`config/dominio/retencao.json`](../../config/dominio/retencao
 - avisos, aceites e relatórios;
 - resultados de qualidade.
 
-Até lá, eles só saem quando o titular pede a exclusão da conta.
+Até lá, se o titular pedir a exclusão da conta, os avisos dele são apagados e as solicitações perdem os textos e os anexos. Aceites, relatórios e resultados de qualidade ficam sem prazo.
 
 ## Quando o titular pede a exclusão
 
 `seplag_ia.dados.titular.anonimizar_titular()` apaga as conversas, os anexos, os códigos, as sessões e os avisos do titular, e remove os textos das solicitações dele. Ficam o protocolo, o serviço, as datas, as decisões, os aceites e a auditoria, ligados só a um identificador interno.
 
-Esse identificador é um pseudônimo, mas deixa de levar a uma pessoa, porque os dados da conta são eliminados. Limites: o pedido é recusado enquanto houver solicitação em andamento, e dados pessoais gravados por engano em `audit.evento` não podem ser removidos.
+Esse identificador é um pseudônimo, mas deixa de levar a uma pessoa, porque os dados da conta são eliminados. Limites:
+
+- o pedido é recusado enquanto houver solicitação em andamento;
+- dado pessoal gravado por engano em `audit.evento` não pode ser removido;
+- os contadores de login (`app.limite_requisicao`) não têm ligação com a conta e só saem pelo prazo de 90 dias;
+- arquivo que um servidor anexou à solicitação de outra pessoa fica com a solicitação.
+
+Para excluir uma conversa só, a API deve usar `excluir_conversa()`, que limpa também o que o agente guardou sobre ela.
 
 ## Colunas com dado pessoal
 
-Tudo que é texto, JSON ou binário no banco está em uma das duas listas abaixo, e um teste (`tests/integration/test_lgpd.py`) falha quando uma coluna nova não está. A camada `gold` fica de fora porque tem a própria lista fechada de colunas, conferida em `test_gold.py`.
+Tudo que é texto, JSON ou binário no banco está em uma das duas listas abaixo, e um teste (`tests/integration/test_lgpd.py`) falha quando uma coluna nova não está. Ficam de fora as colunas com lista fechada de valores no banco (situação, serviço e papel). A camada `gold` fica de fora porque tem a própria lista fechada de colunas, conferida em `test_gold.py`.
 
 | Tabela | Colunas | O que pode ter |
 |---|---|---|
 | `app.usuario` | `nome_cifrado`, `cpf_cifrado`, `cpf_hmac`, `email_cifrado`, `email_hmac`, `telefone_cifrado`, `nome_exibicao`, `senha_hash` | Identificação e credencial. Só `nome_exibicao` fica em claro |
 | `app.otp` | `codigo_hmac` | Código por e-mail, só como HMAC |
 | `app.refresh_token` | `hash` | Credencial de sessão, só como hash |
-| `app.limite_requisicao` | `chave` | Hash da origem da requisição |
+| `app.limite_requisicao` | `chave` | Hash do CPF ou e-mail digitado no login. **Hoje é SHA-256 sem chave**, que permite descobrir o CPF por tentativa: precisa virar HMAC antes de ir para o banco |
 | `app.idempotencia` | `chave`, `corpo_hash` | Hash do pedido enviado |
 | `app.conversa` | `titulo`, `resumo` | Texto derivado do que o titular escreveu, em claro |
 | `app.mensagem` | `conteudo_cifrado` | Qualquer dado que o titular digitar |

@@ -9,6 +9,8 @@ import logging
 import os
 import re
 import sys
+import threading
+import time
 import uuid
 from collections.abc import Iterator
 from pathlib import Path
@@ -21,7 +23,7 @@ from psycopg.types.json import Jsonb
 
 from seplag_ia.core.erros import Conflito, NaoEncontrado
 from seplag_ia.dados.retencao import aplicar_retencao
-from seplag_ia.dados.titular import NOME_REMOVIDO, TEXTO_REMOVIDO, anonimizar_titular
+from seplag_ia.dados.titular import NOME_REMOVIDO, TEXTO_REMOVIDO, anonimizar_titular, excluir_conversa
 
 pytestmark = pytest.mark.integration
 
@@ -160,6 +162,7 @@ def _execucao(
 CAMINHOS = {
     "recebida": [],
     "cancelada": ["em_processamento", "aguardando_complementacao", "cancelada"],
+    "cancelada_por_decurso": ["em_processamento", "aguardando_complementacao", "cancelada_por_decurso"],
     "respondida": ["em_processamento", "aguardando_revisao", "aprovada", "respondida"],
 }
 
@@ -292,6 +295,91 @@ def test_mensagem_que_chega_durante_a_limpeza_salva_a_conversa(banco: psycopg.Co
                 assert aplicar_retencao(job)[0].contagens["conversa"] == 0
             assert _existe(preparo, "app.conversa", conversa)
         finally:
+            preparo.execute("DELETE FROM app.usuario WHERE id = %s", (u,))
+
+
+class _ConexaoComMensagemNova(psycopg.Connection):
+    """Grava uma mensagem em cada conversa como se ela chegasse durante a busca que trava."""
+
+    def execute(self, query: object, params: object = None, **kw: object) -> psycopg.Cursor:
+        cursor = super().execute(query, params, **kw)
+        if "SKIP LOCKED" in str(query):
+            super().execute(
+                "INSERT INTO app.mensagem (conversa_id, papel, conteudo_cifrado)"
+                " SELECT id, 'usuario', 'oi' FROM app.conversa"
+            )
+        return cursor
+
+
+def test_conversa_e_conferida_de_novo_depois_da_trava(banco: psycopg.Connection) -> None:
+    with _ConexaoComMensagemNova.connect(banco.info.dsn, password=banco.info.password) as c:
+        conversa = _conversa(c, _usuario(c), "200 days", criada="200 days")
+        assert _reter(c)["conversas"]["conversa"] == 0
+        assert _existe(c, "app.conversa", conversa)
+        c.rollback()
+
+
+def test_arquivo_de_anexo_que_virou_documento_do_acervo_fica(conn: psycopg.Connection) -> None:
+    compartilhado, orfao = _arquivo(conn, "norma"), _arquivo(conn, "orfao")
+    execucao = _inserir(conn, "silver.execucao_pipeline", pipeline="teste")
+    _inserir(
+        conn,
+        "silver.documento",
+        id="SEP07-DOC-001",
+        titulo="Norma fictícia",
+        orgao="Órgão fictício",
+        tipo="lei",
+        formato="pdf",
+        url="https://exemplo.invalid/norma",
+        data_acesso="2026-11-01",
+        situacao="vigente",
+        servicos=["SEP07"],
+        finalidade="teste",
+        confiabilidade="oficial_primaria",
+        id_execucao=execucao,
+    )
+    _inserir(
+        conn,
+        "silver.documento_versao",
+        documento_id="SEP07-DOC-001",
+        versao=1,
+        arquivo_id=compartilhado,
+        url_final="https://exemplo.invalid/norma.pdf",
+        status_extracao="extraido",
+        id_execucao=execucao,
+        baixado_em="2026-11-02T02:00Z",
+    )
+    assert _reter(conn)["conversas"]["arquivo"] == 1
+    assert _existe(conn, "bronze.arquivo", compartilhado)
+    assert not _existe(conn, "bronze.arquivo", orfao)
+
+
+def test_arquivo_reutilizado_durante_a_limpeza_fica(
+    banco: psycopg.Connection, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Outra sessão está anexando o mesmo arquivo: a limpeza espera, não apaga e avisa no log."""
+    with _conectar(banco, autocommit=True) as preparo:
+        u, arquivo = _usuario(preparo), _arquivo(preparo, "reutilizado")
+        contagens: list[dict[str, int]] = []
+        try:
+            with _conectar(banco) as envio, _conectar(banco, autocommit=True) as job:
+                _anexo(envio, u, arquivo)
+                limpeza = threading.Thread(
+                    target=lambda: contagens.append(aplicar_retencao(job)[0].contagens), daemon=True
+                )
+                limpeza.start()
+                prazo = time.monotonic() + 10
+                while not _um(preparo, "SELECT cardinality(pg_blocking_pids(%s))", job.info.backend_pid):
+                    assert time.monotonic() < prazo, "a limpeza não esperou o envio"
+                    time.sleep(0.02)
+                envio.commit()
+                limpeza.join(10)
+            assert contagens == [{"conversa": 0, "anexo": 0, "arquivo": 0}]
+            assert _existe(preparo, "bronze.arquivo", arquivo)
+            assert "arquivo_reutilizado_durante_a_limpeza" in caplog.text
+        finally:
+            preparo.execute("DELETE FROM app.anexo WHERE usuario_id = %s", (u,))
+            preparo.execute("DELETE FROM bronze.arquivo WHERE id = %s", (arquivo,))
             preparo.execute("DELETE FROM app.usuario WHERE id = %s", (u,))
 
 
@@ -462,7 +550,8 @@ def titular(conn: psycopg.Connection) -> SimpleNamespace:
     _execucao(conn, "mensagem", mensagem)
     _execucao(conn, "conversa", t.conversa)
     t.solicitacoes = [
-        _solicitacao(conn, t.id, situacao, conversa_id=t.conversa) for situacao in ("respondida", "cancelada")
+        _solicitacao(conn, t.id, situacao, conversa_id=t.conversa)
+        for situacao in ("respondida", "cancelada", "cancelada_por_decurso")
     ]
     _anexo(conn, t.id, _arquivo(conn, "recente", "1 minute"), solicitacao_id=t.solicitacoes[0])
     _anexo(conn, t.id, _arquivo(conn, "do chat", "1 minute"), mensagem_id=mensagem)
@@ -540,7 +629,7 @@ def test_anonimizacao_preserva_o_que_o_orgao_precisa(
     assert min(contagens.values()) >= 1, contagens  # o cenário exercita todos os comandos
     conta = "SELECT nome_exibicao, status, anonimizado_em IS NOT NULL FROM app.usuario WHERE id = %s"
     assert conn.execute(conta, (titular.id,)).fetchone() == (NOME_REMOVIDO, "desativado", True)
-    assert _um(conn, "SELECT count(*) FROM app.solicitacao WHERE descricao_cifrado = %s", CIFRADO) == 2
+    assert _um(conn, "SELECT count(*) FROM app.solicitacao WHERE descricao_cifrado = %s", CIFRADO) == 3
     textos = {t for (t,) in conn.execute("SELECT motivo FROM app.historico_situacao")}
     textos |= {t for (t,) in conn.execute("SELECT justificativa FROM app.revisao")}
     assert textos == {None, TEXTO_REMOVIDO}  # o que era nulo continua nulo
@@ -565,7 +654,9 @@ def test_outra_conta_nao_e_afetada(conn: psycopg.Connection, titular: SimpleName
     conversa = _conversa(conn, outra, "1 day", criada="1 day")
     solicitacao = _solicitacao(conn, outra, "respondida", conversa_id=conversa)
     compartilhado = _um(conn, "SELECT arquivo_id FROM app.anexo WHERE usuario_id = %s LIMIT 1", titular.id)
-    anexo = _anexo(conn, outra, compartilhado, solicitacao_id=solicitacao)
+    _anexo(conn, outra, compartilhado, solicitacao_id=solicitacao)
+    # Um servidor que pede a exclusão da conta não leva o que anexou ao pedido de outra pessoa.
+    _anexo(conn, titular.id, _arquivo(conn, "do servidor"), solicitacao_id=solicitacao)
     consultas = {
         "app.usuario": ("id", outra),
         "app.conversa": ("id", conversa),
@@ -575,7 +666,7 @@ def test_outra_conta_nao_e_afetada(conn: psycopg.Connection, titular: SimpleName
         "app.dicionario_resposta": ("solicitacao_id", solicitacao),
         "app.revisao": ("revisor_id", outra),
         "audit.execucao_agente": ("alvo_id", solicitacao),
-        "app.anexo": ("id", anexo),
+        "app.anexo": ("solicitacao_id", solicitacao),
         "bronze.arquivo": ("id", compartilhado),
     }
 
@@ -612,6 +703,50 @@ def test_anonimizar_de_novo_nao_faz_nada_e_conta_inexistente_da_erro(
     assert _anonimizar(conn, titular.id) == {}
     with pytest.raises(NaoEncontrado):
         anonimizar_titular(conn, uuid.uuid4(), CIFRADO)
+
+
+# ---------------------------------------------------------------- exclusão de uma conversa
+
+
+def test_excluir_conversa_limpa_o_que_ela_deixou(conn: psycopg.Connection) -> None:
+    u = _usuario(conn)
+    apagada, outra = (_conversa(conn, u, "1 day", criada="1 day") for _ in range(2))
+    solicitacao = _solicitacao(conn, u, "recebida", conversa_id=apagada)
+    execucoes, anexos = {}, {}
+    for conversa in (apagada, outra):
+        mensagem = _um(conn, "SELECT id FROM app.mensagem WHERE conversa_id = %s", conversa)
+        execucoes[conversa] = [
+            _execucao(conn, "mensagem", mensagem),
+            _execucao(conn, "conversa", conversa),
+        ]
+        arquivo = _arquivo(conn, str(conversa), "1 minute")
+        anexos[conversa] = (_anexo(conn, u, arquivo, mensagem_id=mensagem), arquivo)
+    mensagem = _um(conn, "SELECT id FROM app.mensagem WHERE conversa_id = %s", apagada)
+    da_solicitacao = _anexo(
+        conn, u, _arquivo(conn, "pedido"), mensagem_id=mensagem, solicitacao_id=solicitacao
+    )
+
+    conn.execute("SET LOCAL ROLE seplag_app")
+    excluir_conversa(conn, u, apagada)
+    conn.execute("RESET ROLE")
+
+    textos = (
+        "SELECT count(*) FROM audit.execucao_agente e JOIN audit.chamada_ferramenta f ON f.execucao_id = e.id"
+        " WHERE e.id = ANY(%s) AND num_nonnulls(e.erro, f.entrada, f.saida) > 0"
+    )
+    for conversa, sobra in ((apagada, False), (outra, True)):
+        assert _existe(conn, "app.conversa", conversa) == sobra
+        assert _um(conn, textos, execucoes[conversa]) == (2 if sobra else 0)
+        assert _existe(conn, "app.anexo", anexos[conversa][0]) == sobra
+        assert _existe(conn, "bronze.arquivo", anexos[conversa][1]) == sobra
+    assert _existe(conn, "app.anexo", da_solicitacao)
+
+
+def test_excluir_conversa_de_outra_pessoa_da_nao_encontrado(conn: psycopg.Connection) -> None:
+    conversa = _conversa(conn, _usuario(conn), "1 day", criada="1 day")
+    with pytest.raises(NaoEncontrado):
+        excluir_conversa(conn, _usuario(conn), conversa)
+    assert _existe(conn, "app.conversa", conversa)
 
 
 # ---------------------------------------------------------------- inventário

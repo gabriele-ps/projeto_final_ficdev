@@ -74,7 +74,9 @@ Contas com solicitações não são apagadas: anule os campos pessoais de `app.u
 
 - **Minutas:** `dicionario_resposta.conteudo` vira `{"removido": true}`, que não segue o schema do dicionário. Quem lê precisa tratar esse caso.
 - **Solicitação em andamento:** a função recusa (`Conflito`). Conclua ou cancele antes.
-- **Pedido, senha e auditoria:** são do Núcleo (#39). Grave o evento de auditoria na mesma transação, depois da chamada.
+- **Pedido, senha e auditoria:** são do Núcleo (#39). Grave o evento de auditoria na mesma transação, depois da chamada. Na rotina diária, rode antes de `gold.carregar()`.
+- **Conta removida não pode voltar a receber dado.** O banco não impede: uma solicitação que comece durante a anonimização é gravada depois dela. Por isso, toda escrita em nome do titular deve conferir `SELECT status ... FOR KEY SHARE` na mesma transação e seguir só se for `ativo`.
+- **Excluir uma conversa:** use `excluir_conversa()`, e não um `DELETE`. Sem a conversa, não há como achar o texto que o agente guardou sobre ela.
 
 Os dados, as finalidades e os prazos estão no [inventário](../lgpd/inventario.md).
 
@@ -83,9 +85,10 @@ Os dados, as finalidades e os prazos estão no [inventário](../lgpd/inventario.
 `seplag_ia.dados.retencao.aplicar_retencao(conn)` apaga o que passou dos prazos de [`config/dominio/retencao.json`](../../config/dominio/retencao.json). A rotina diária `retencao_lgpd` deve chamá-la **antes** de `gold.carregar()`, com a conexão sem transação aberta.
 
 - **Cada categoria tem a própria transação.** O resultado traz `ok` ou `erro` por categoria e quantas linhas mudaram por tabela. Se uma falhar, as outras seguem, e a próxima execução tenta de novo.
+- **Exclui em vez de anonimizar.** O RNF-LGPD-06 fala em anonimizar o que venceu. Escolhemos excluir, que protege mais e não deixa texto livre para trás. O efeito é que o painel perde o histórico do chat com mais de 180 dias. A confirmar com a líder técnica.
 - **Conversas** vencem pela última mensagem. O anexo que foi para uma solicitação fica com ela.
-- **Arquivos originais** de anexos que nada mais usa saem depois de um dia. Isso limpa também o que sobrou de anexo excluído pelo usuário.
-- **Chamadas de ferramenta:** só o texto é apagado (`entrada`, `saida`). O banco aceita apagar, mas não reescrever.
+- **Arquivos originais** de anexos que nada mais usa saem depois de um dia. Isso limpa também o que sobrou de anexo excluído pelo usuário. Ao reaproveitar um anexo antigo (RN05), crie outra linha em `app.anexo`: a antiga pode vencer antes do uso.
+- **Chamadas de ferramenta** são tratadas como log técnico: depois de 90 dias, só o texto é apagado (`entrada`, `saida`), inclusive de solicitação ainda aberta. A confirmar com a líder técnica. O banco aceita apagar, mas não reescrever.
 - **Custos e execuções do agente** ficam, porque alimentam o painel. Só o texto do erro sai.
 - **Auditoria não é apagada.** Cada evento depende do hash do anterior: sem os primeiros, `audit.verificar_cadeia()` acusa adulteração. A rotina só conta os vencidos. Para apagar, será preciso antes guardar os eventos e o último hash fora do banco e mudar a verificação para partir dele. Nada vence antes de dezembro de 2031.
 

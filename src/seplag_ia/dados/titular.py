@@ -1,4 +1,4 @@
-"""Anonimização da conta a pedido do titular (RF25, RNF-LGPD-05, #49).
+"""Exclusão a pedido do titular: uma conversa ou a conta inteira (RF16, RF25, RNF-LGPD-05, #49).
 
 O pedido, a reconfirmação da senha e o registro em auditoria são do Núcleo (#39). Aqui fica só o
 que muda no banco.
@@ -100,11 +100,15 @@ def anonimizar_titular(
             "vazio": Jsonb({}),
             "descricao": descricao_removida_cifrada,
         }
+        # Mesma ordem de travas da retenção (conversa, depois anexo), para uma não travar a outra.
+        conn.execute("SELECT 1 FROM app.conversa WHERE usuario_id = %s FOR UPDATE", (usuario_id,))
+        # O que um servidor anexou à solicitação de outra pessoa fica: pertence à solicitação.
         arquivos = [
             linha[0]
             for linha in conn.execute(
                 sql.SQL(
-                    "DELETE FROM app.anexo WHERE usuario_id = %(u)s OR solicitacao_id IN {solicitacoes}"
+                    "DELETE FROM app.anexo WHERE (usuario_id = %(u)s AND solicitacao_id IS NULL)"
+                    " OR solicitacao_id IN {solicitacoes}"
                     " RETURNING arquivo_id"
                 ).format(**_PARTES),
                 {"u": usuario_id},
@@ -115,3 +119,42 @@ def anonimizar_titular(
             contagens[tabela] = conn.execute(sql.SQL(comando).format(**_PARTES), parametros).rowcount
         contagens["arquivo"] = apagar_arquivos_sem_uso(conn, arquivos)
     return contagens
+
+
+def excluir_conversa(conn: psycopg.Connection[Any], usuario_id: UUID, conversa_id: UUID) -> None:
+    """Exclui uma conversa do titular, com tudo que ela deixa em outras tabelas.
+
+    Use no lugar de um ``DELETE`` direto: depois dele, não há mais como achar o texto que o agente
+    guardou sobre a conversa. Anexo que foi para uma solicitação fica com ela.
+
+    Entrada: conexão com o papel ``seplag_app``, o dono e a conversa. Erro: ``NaoEncontrado`` se a
+    conversa não existe ou é de outra pessoa.
+    """
+    with conn.transaction():
+        dona = conn.execute(
+            "SELECT 1 FROM app.conversa WHERE id = %s AND usuario_id = %s FOR UPDATE",
+            (conversa_id, usuario_id),
+        ).fetchone()
+        if dona is None:
+            raise NaoEncontrado("Conversa não encontrada.")
+        mensagens = [
+            linha[0]
+            for linha in conn.execute("SELECT id FROM app.mensagem WHERE conversa_id = %s", (conversa_id,))
+        ]
+        alvos = [conversa_id, *mensagens]
+        conn.execute(
+            "UPDATE audit.chamada_ferramenta SET entrada = NULL, saida = NULL"
+            " WHERE execucao_id IN (SELECT id FROM audit.execucao_agente WHERE alvo_id = ANY(%s))",
+            (alvos,),
+        )
+        conn.execute("UPDATE audit.execucao_agente SET erro = NULL WHERE alvo_id = ANY(%s)", (alvos,))
+        arquivos = [
+            linha[0]
+            for linha in conn.execute(
+                "DELETE FROM app.anexo WHERE solicitacao_id IS NULL AND mensagem_id = ANY(%s)"
+                " RETURNING arquivo_id",
+                (mensagens,),
+            )
+        ]
+        conn.execute("DELETE FROM app.conversa WHERE id = %s", (conversa_id,))
+        apagar_arquivos_sem_uso(conn, arquivos)
