@@ -88,8 +88,10 @@ from seplag_ia.api.auth import UsuarioAutenticado
 from seplag_ia.api.permissoes import exige
 from seplag_ia.dominio.permissoes import Permissao
 
+
 @router.post("/{protocolo}/decisoes", operation_id="revisao_decidir")
 def revisao_decidir(usuario: Annotated[UsuarioAutenticado, exige(Permissao.MINUTA_APROVAR)]): ...
+
 
 @router.get("/fila", operation_id="revisao_listar_fila", dependencies=[exige(Permissao.FILA_VER)])
 def revisao_listar_fila(): ...
