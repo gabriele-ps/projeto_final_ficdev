@@ -28,10 +28,10 @@ from fastapi import APIRouter, Depends, Header, Query, Request, Response, status
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, field_validator
 
-from seplag_ia.api.auth import AMBIENTES_PUBLICADOS, UsuarioAutenticado
+from seplag_ia.api.auth import UsuarioAutenticado
 from seplag_ia.api.multipart import extrair_arquivo, ler_corpo_limitado
 from seplag_ia.api.permissoes import exige
-from seplag_ia.core.config import Configuracao
+from seplag_ia.core.config import AMBIENTES_PUBLICADOS, Configuracao
 from seplag_ia.core.erros import ErroValidacaoPublica, ServicoIndisponivel
 from seplag_ia.core.seguranca.cifragem import CifradorDeTeste
 from seplag_ia.dominio.catalogo import carregar_catalogo
