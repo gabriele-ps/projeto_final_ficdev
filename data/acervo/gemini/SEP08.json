@@ -1,0 +1,1343 @@
+{
+  "schema_version": "1.0",
+  "lote": "SEP08",
+  "data_pesquisa": "2026-12-13",
+  "pesquisador": "gemini-4-neon",
+  "resumo_cobertura": "O levantamento mapeou o arcabouço jurídico vigente de consignação em folha no Poder Executivo de Mato Grosso (Lei Estadual nº 12.933/2025 e Decreto Estadual nº 1.630/2025, que revogou o Decreto nº 691/2016 e alteradores e fixou a margem em 35%), além das orientações operacionais da SEPLAG-MT para consulta de margem no Portal do Consignado e conferência de descontos no Portal do Servidor, decisões administrativas no IOMAT, a cautelar do STF na ADPF 1.306/MT, a Resolução da ALMT (restrita ao Legislativo) e normas federais (LGPD e LAI). Permanecem como lacunas o texto articulado integral da Lei nº 12.933/2025 e do Decreto nº 1.630/2025, normas complementares pós-2025, cartas de serviço em produção específicas de consignação e a comprovação normativa da implantação do novo sistema digital previsto no art. 26 do Decreto nº 1.630/2025.",
+  "documentos": [
+    {
+      "id": "SEP08-DOC-001",
+      "titulo": "Lei nº 12.933, de 18 de junho de 2025 — Dispõe sobre limites e condições para as consignações em folha de pagamento dos servidores públicos civis e militares",
+      "orgao": "Poder Legislativo do Estado de Mato Grosso",
+      "tipo": "lei",
+      "numero_ato": "Lei nº 12.933/2025",
+      "formato": "PDF",
+      "url": "https://storage.al.mt.gov.br/api/v1/download/default/779449",
+      "url_arquivo": "https://storage.al.mt.gov.br/api/v1/download/default/779449",
+      "data_publicacao": "2025-06-18",
+      "data_acesso": "2026-12-13",
+      "versao": "Texto original publicado (extração parcial disponível)",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": "2025-06-18",
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Regulamentada no Poder Executivo pelo Decreto nº 1.630/2025 e no Poder Legislativo por Resolução da ALMT. Decisões da SEPLAG-MT baseadas no art. 8º, § 2º, tiveram eficácia suspensa liminarmente pelo STF na ADPF 1.306/MT."
+      },
+      "servicos_relacionados": [
+        "SEP08"
+      ],
+      "finalidade": "Estabelecer a base legal estadual vigente sobre limites e condições das consignações em folha de pagamento dos servidores públicos civis e militares.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Há arquivo correlato no repositório da ALMT (https://storage.al.mt.gov.br/api/v1/download/default/779688) contendo o art. 1º com a mesma ementa. Extração parcial no relatório de entrada."
+    },
+    {
+      "id": "SEP08-DOC-002",
+      "titulo": "Decreto nº 1.630, de 2025 — Regulamenta a Lei nº 12.933, de 18 de junho de 2025, que estabelece limites e condições para as consignações em folha de pagamento dos servidores públicos",
+      "orgao": "Poder Executivo do Estado de Mato Grosso",
+      "tipo": "decreto",
+      "numero_ato": "Decreto nº 1.630/2025",
+      "formato": "PDF",
+      "url": "http://app1.sefaz.mt.gov.br/Sistema/Legislacao/legislacaotribut.nsf/pagWebNovidade?OpenPage&Start=227&Count=1000&ExpandView",
+      "url_arquivo": "https://iomat.mt.gov.br/portal/edicoes/download/18625",
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Texto publicado no IOMAT (extração parcial com lacunas entre artigos)",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Revogou expressamente os Decretos nº 691/2016, nº 602/2020, nº 935/2021, nº 1.530/2022, nº 257/2023 e nº 1.315/2025 (art. 34). Decisões da SEPLAG-MT de 14/01/2026 e 30/01/2026 baseadas no art. 23, §§ 2º e 4º, foram cautelarmente suspensas pelo STF na ADPF 1.306/MT."
+      },
+      "servicos_relacionados": [
+        "SEP08"
+      ],
+      "finalidade": "Regulamentar a margem consignável de 35%, a abrangência às empresas públicas no que couber e a transição para o novo sistema digital de consignações no Poder Executivo.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Publicado em agosto de 2025 (referenciado como de 20 de agosto de 2025 em fonte acadêmica externa da FGV, data exata não visível no fragmento oficial recuperado do IOMAT)."
+    },
+    {
+      "id": "SEP08-DOC-003",
+      "titulo": "Decreto nº 691, de 12 de setembro de 2016 — Disciplina as consignações em folha de pagamento no âmbito da Administração Pública Direta, Autárquica e Fundacional do Poder Executivo do Estado de Mato Grosso",
+      "orgao": "Poder Executivo do Estado de Mato Grosso",
+      "tipo": "decreto",
+      "numero_ato": "Decreto nº 691/2016",
+      "formato": "HTML",
+      "url": "https://app1.sefaz.mt.gov.br/sistema/legislacao/legislacaotribut.nsf/07fa81bed2760c6b84256710004d3940/ea506ff3bd6b6f188425802d0042c50a?OpenDocument",
+      "url_arquivo": "http://www.gestao.mt.gov.br/download.php?Op=legislacao&arquivo=DE_691-2016-166.pdf",
+      "data_publicacao": "2016-09-12",
+      "data_acesso": "2026-12-13",
+      "versao": "Texto anotado na base da SEFAZ-MT",
+      "vigencia": {
+        "situacao": "revogado",
+        "inicio": "2016-09-12",
+        "fim": null,
+        "alterado_por": [
+          "Decreto nº 602/2020",
+          "Decreto nº 650/2020",
+          "Decreto nº 935/2021",
+          "Decreto nº 1.630/2025"
+        ],
+        "observacao": "Revogado expressamente pelo art. 34 do Decreto nº 1.630/2025. Mantido apenas como referência histórica e para compreensão de atos anteriores."
+      },
+      "servicos_relacionados": [
+        "SEP08"
+      ],
+      "finalidade": "Servir apenas como referência histórica sobre a disciplina anterior de consignações no Poder Executivo, alertando o usuário que a norma está revogada.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Norma revogada; não utilizar como regra vigente para novas operações."
+    },
+    {
+      "id": "SEP08-DOC-004",
+      "titulo": "Decreto nº 602, de 18 de agosto de 2020 — Altera o Decreto nº 691, de 12 de setembro de 2016, que disciplina as consignações em folha de pagamento no âmbito da Administração Pública Direta, Autárquica e Fundacional do Poder Executivo do Estado de Mato Grosso, e dá outras providências",
+      "orgao": "Poder Executivo do Estado de Mato Grosso",
+      "tipo": "decreto",
+      "numero_ato": "Decreto nº 602/2020",
+      "formato": "HTML",
+      "url": "http://app1.sefaz.mt.gov.br/sistema/legislacao/legislacaotribut.nsf/07fa81bed2760c6b84256710004d3940/63baf42f1499d5e6042585c900684e73?OpenDocument",
+      "url_arquivo": null,
+      "data_publicacao": "2020-08-18",
+      "data_acesso": "2026-12-13",
+      "versao": "Texto informativo publicado na base de legislação SEFAZ-MT",
+      "vigencia": {
+        "situacao": "revogado",
+        "inicio": "2020-08-18",
+        "fim": null,
+        "alterado_por": [
+          "Decreto nº 1.630/2025"
+        ],
+        "observacao": "Revogado expressamente pelo art. 34 do Decreto nº 1.630/2025."
+      },
+      "servicos_relacionados": [
+        "SEP08"
+      ],
+      "finalidade": "Registrar o histórico normativo revogado sobre formalização contratual, renovação de convênios e limite anterior de parcelas.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Norma revogada; não aplicar como regra vigente."
+    },
+    {
+      "id": "SEP08-DOC-005",
+      "titulo": "Perguntas Frequentes — Secretaria de Estado de Planejamento e Gestão (SEPLAG)",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
+      "tipo": "faq",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://portal.mt.gov.br/orgao/secretaria-de-estado-de-planejamento-e-gestao?aba=perguntas-frequentes",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Conteúdo vigente publicado no portal oficial do Governo de Mato Grosso",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Possui espelho institucional em https://www.seplag.mt.gov.br/perguntas-frequentes1."
+      },
+      "servicos_relacionados": [
+        "SEP08",
+        "SEP04"
+      ],
+      "finalidade": "Orientar o servidor sobre consulta mensal da margem consignável, acompanhamento de averbações no Portal do Consignado, publicação de taxas de juros e recuperação de acesso.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP08-DOC-006",
+      "titulo": "Portal do Servidor — Informações de Acesso e Holerite Online",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
+      "tipo": "pagina_web",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://portaldoservidor.seplag.mt.gov.br/",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Sistema em produção",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Também acessível via https://servicos.seplag.mt.gov.br/portalservidor/."
+      },
+      "servicos_relacionados": [
+        "SEP08",
+        "SEP04",
+        "SEP05"
+      ],
+      "finalidade": "Fornecer instruções de acesso ao holerite mensal para conferência de descontos consignados e direcionar suporte para órgãos competentes (MTPREV, órgão de origem ou SEGES).",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP08-DOC-007",
+      "titulo": "Emitir Holerite de Servidor Público do Poder Executivo de Mato Grosso",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT) / Portal MT",
+      "tipo": "carta_servicos",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://portal.mt.gov.br/catalog/emitir-holerite-de-servidor-publico-do-poder-executivo-de-mato-grosso",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Publicada no catálogo oficial de serviços",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": null
+      },
+      "servicos_relacionados": [
+        "SEP04",
+        "SEP08"
+      ],
+      "finalidade": "Informar prazos, endereço presencial, telefone e horário oficial da SEPLAG-MT para emissão de holerite utilizado na conferência de descontos consignados.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP08-DOC-008",
+      "titulo": "Decisões Administrativas da SEPLAG-MT sobre suspensão cautelar de descontos em folha de consignatárias e apuração de irregularidades no sistema de consignações",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT) / Imprensa Oficial (IOMAT)",
+      "tipo": "outro",
+      "numero_ato": "Edição IOMAT nº 28.997 (27/05/2025) e edição de 05/06/2025",
+      "formato": "PDF",
+      "url": "https://www.iomat.mt.gov.br/portal/edicoes/download/18499",
+      "url_arquivo": "https://www.iomat.mt.gov.br/portal/edicoes/download/18499",
+      "data_publicacao": "2025-06-05",
+      "data_acesso": "2026-12-13",
+      "versao": "Publicação oficial no IOMAT",
+      "vigencia": {
+        "situacao": "alterado",
+        "inicio": "2025-05-27",
+        "fim": null,
+        "alterado_por": [
+          "Decreto nº 1.630/2025"
+        ],
+        "observacao": "Atos concretos de 2025 fundamentados no art. 61 e no art. 29 do então vigente Decreto nº 691/2016 (posteriormente revogado pelo Decreto nº 1.630/2025). Edição anterior de 27/05/2025 disponível em https://www.iomat.mt.gov.br/portal/edicoes/download/18476."
+      },
+      "servicos_relacionados": [
+        "SEP08"
+      ],
+      "finalidade": "Documentar o fluxo operacional de averbação das consignações e os órgãos de controle e proteção envolvidos em apurações de irregularidades.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Inclui referência à edição IOMAT nº 28.997 de 2025-05-27 (https://www.iomat.mt.gov.br/portal/edicoes/download/18476)."
+    },
+    {
+      "id": "SEP08-DOC-009",
+      "titulo": "Referendo na Arguição de Descumprimento de Preceito Fundamental 1.306 Mato Grosso (ADPF 1.306 REF / MT)",
+      "orgao": "Supremo Tribunal Federal (STF)",
+      "tipo": "outro",
+      "numero_ato": "ADPF 1.306/MT",
+      "formato": "PDF",
+      "url": "https://digital.stf.jus.br/decisoes-monocraticas/api/public/votos/494399/conteudo.pdf",
+      "url_arquivo": "https://digital.stf.jus.br/decisoes-monocraticas/api/public/votos/494399/conteudo.pdf",
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Documento eletrônico oficial assinado digitalmente no STF",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Medida cautelar parcialmente concedida ad referendum do Plenário suspendendo imediatamente a eficácia de decisões da SEPLAG-MT de 14/01/2026 e 30/01/2026."
+      },
+      "servicos_relacionados": [
+        "SEP08"
+      ],
+      "finalidade": "Registrar o controle judicial cautelar do STF sobre decisões sancionatórias da SEPLAG-MT relativas a consignações sob a Lei nº 12.933/2025 e o Decreto nº 1.630/2025.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Fonte judicial oficial federal externa aos domínios estaduais; posterior a 2026-01-30."
+    },
+    {
+      "id": "SEP08-DOC-010",
+      "titulo": "Resolução que regulamenta, no âmbito da Assembleia Legislativa do Estado de Mato Grosso, a aplicação da Lei nº 12.933, de 18 de junho de 2025",
+      "orgao": "Assembleia Legislativa do Estado de Mato Grosso (ALMT)",
+      "tipo": "resolucao",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://diariooficial.al.mt.gov.br/publicacoes/31992/",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Publicação oficial no Diário Oficial da ALMT",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Vigente exclusivamente no âmbito do Poder Legislativo Estadual (ALMT); não se aplica aos servidores do Poder Executivo geridos pela SEPLAG-MT. Publicação complementar em https://diariooficial.al.mt.gov.br/publicacoes/32112/."
+      },
+      "servicos_relacionados": [
+        "SEP08"
+      ],
+      "finalidade": "Delimitar a competência própria do Poder Legislativo Estadual (ALMT) na regulamentação da Lei nº 12.933/2025, evitando confusão com as normas do Poder Executivo.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Número da resolução não exibido nos fragmentos recuperados; posterior a 2025-06-18."
+    },
+    {
+      "id": "SEP08-DOC-011",
+      "titulo": "Lei Complementar nº 04, de 15 de outubro de 1990 — Dispõe sobre o Estatuto dos Servidores Públicos da Administração Pública Direta, das Autarquias e das Fundações Públicas Estaduais",
+      "orgao": "Estado de Mato Grosso",
+      "tipo": "lei_complementar",
+      "numero_ato": "LC nº 04/1990",
+      "formato": "HTML",
+      "url": "https://app1.sefaz.mt.gov.br/sistema/legislacao/LeiComplEstadual.nsf/9733a1d3f5bb1ab384256710004d4754/0bfc95051df24a44032567be006f56e2?OpenDocument",
+      "url_arquivo": "https://storage.al.mt.gov.br/api/v1/download/default/13",
+      "data_publicacao": "1990-10-15",
+      "data_acesso": "2026-12-13",
+      "versao": "Texto com alterações posteriores referenciadas em atos estaduais",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": "1990-10-15",
+        "fim": null,
+        "alterado_por": [],
+        "observacao": null
+      },
+      "servicos_relacionados": [
+        "SEP08",
+        "SEP03"
+      ],
+      "finalidade": "Fornecer a base estatutária sobre descontos legais em folha, como o limite de desconto de indenização ao Erário.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP08-DOC-012",
+      "titulo": "Lei nº 13.709, de 14 de agosto de 2018 — Lei Geral de Proteção de Dados Pessoais (LGPD)",
+      "orgao": "União (Congresso Nacional / Presidência da República)",
+      "tipo": "lei",
+      "numero_ato": "Lei nº 13.709/2018",
+      "formato": "HTML",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm",
+      "url_arquivo": null,
+      "data_publicacao": "2018-08-14",
+      "data_acesso": "2026-12-13",
+      "versao": "Texto compilado (com redação dada pela Lei nº 13.853, de 2019)",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": "2018-08-14",
+        "fim": null,
+        "alterado_por": [
+          "Lei nº 13.853/2019"
+        ],
+        "observacao": null
+      },
+      "servicos_relacionados": [
+        "SEP08",
+        "GERAL"
+      ],
+      "finalidade": "Fundamentar as regras de tratamento, direitos do titular e compartilhamento de dados pessoais pelo Poder Público com instituições consignatárias privadas.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP08-DOC-013",
+      "titulo": "Decreto nº 7.724, de 16 de maio de 2012 — Regulamenta a Lei nº 12.527, de 18 de novembro de 2011 (LAI)",
+      "orgao": "União (Presidência da República)",
+      "tipo": "decreto",
+      "numero_ato": "Decreto nº 7.724/2012",
+      "formato": "HTML",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/decreto/d7724.htm",
+      "url_arquivo": null,
+      "data_publicacao": "2012-05-16",
+      "data_acesso": "2026-12-13",
+      "versao": "Texto oficial no Portal da Legislação (atualizado até o Decreto nº 11.527, de 2023)",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": "2012-05-16",
+        "fim": null,
+        "alterado_por": [
+          "Decreto nº 11.527/2023"
+        ],
+        "observacao": "Regulamenta a Lei Federal nº 12.527/2011 (https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/lei/l12527.htm)."
+      },
+      "servicos_relacionados": [
+        "GERAL",
+        "SEP08"
+      ],
+      "finalidade": "Orientar sobre o direito e o procedimento para formular pedidos de acesso à informação junto aos órgãos e entidades públicas via SIC.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    }
+  ],
+  "fatos": [
+    {
+      "id": "SEP08-FATO-001",
+      "servico": "SEP08",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A Lei Estadual nº 12.933, de 18 de junho de 2025, de autoria do Poder Executivo, dispõe sobre limites e condições para as consignações em folha de pagamento dos servidores públicos civis e militares de Mato Grosso.",
+      "trecho_literal": "LEI Nº 12.933, DE 18 DE JUNHO DE 2025. Autor: Poder Executivo. Dispõe sobre limites e condições para as consignações em folha de pagamento dos servidores",
+      "documento_id": "SEP08-DOC-001",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Epígrafe e Ementa"
+      },
+      "confianca": "alta",
+      "observacao": "Complementado pelo art. 1º no arquivo correlato 779688."
+    },
+    {
+      "id": "SEP08-FATO-002",
+      "servico": "SEP08",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A partir da publicação da Lei Estadual nº 12.933/2025, passam a vigorar as regras nela previstas para as operações de consignações em folha de pagamento.",
+      "trecho_literal": "Art. 4º A partir da publicação desta Lei, as operações de consignações em folha de pagamento de todos",
+      "documento_id": "SEP08-DOC-001",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 4º",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "media",
+      "observacao": "Fragmento inicial disponível na extração do arquivo oficial."
+    },
+    {
+      "id": "SEP08-FATO-003",
+      "servico": "SEP08",
+      "tipo_fato": "base_legal",
+      "afirmacao": "O Decreto Estadual nº 1.630/2025 regulamenta a Lei nº 12.933, de 18 de junho de 2025, que estabelece limites e condições para as consignações em folha de pagamento dos servidores públicos.",
+      "trecho_literal": "Regulamenta a Lei nº 12.933, de 18 de junho de 2025, que estabelece limites e condições para as consignações em folha de pagamento dos servidores públicos",
+      "documento_id": "SEP08-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Ementa"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP08-FATO-004",
+      "servico": "SEP08",
+      "tipo_fato": "valor",
+      "afirmacao": "No regulamento estadual vigente (Decreto nº 1.630/2025), o valor da margem consignável equivale a 35% (trinta e cinco por cento).",
+      "trecho_literal": "valor da margem consignável, equivalente a 35% (trinta e cinco por cento)",
+      "documento_id": "SEP08-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Dispositivo sobre margem consignável"
+      },
+      "confianca": "alta",
+      "observacao": "Fragmento literal do IOMAT; base exata de cálculo no Executivo depende da íntegra do artigo (registrada nas lacunas)."
+    },
+    {
+      "id": "SEP08-FATO-005",
+      "servico": "SEP08",
+      "tipo_fato": "criterio",
+      "afirmacao": "O disposto no Decreto nº 1.630/2025 aplica-se, no que couber, às consignações em folha de pagamento realizadas no âmbito das empresas públicas estaduais.",
+      "trecho_literal": "29 O disposto neste Decreto aplica-se, no que couber, às consignações em folha de pagamento realizadas no âmbito das empresas públicas que fazem parte do",
+      "documento_id": "SEP08-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 29",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": "Fragmento disponível no IOMAT."
+    },
+    {
+      "id": "SEP08-FATO-006",
+      "servico": "SEP08",
+      "tipo_fato": "base_legal",
+      "afirmacao": "O Decreto nº 691, de 12 de setembro de 2016, disciplinava anteriormente as consignações em folha de pagamento na Administração Pública Direta, Autárquica e Fundacional do Poder Executivo de Mato Grosso, encontrando-se revogado pelo Decreto nº 1.630/2025.",
+      "trecho_literal": "Disciplina as consignações em folha de pagamento no âmbito da Administração Pública Direta, Autárquica e Fundacional do Poder Executivo do Estado de Mato Grosso",
+      "documento_id": "SEP08-DOC-003",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Ementa"
+      },
+      "confianca": "alta",
+      "observacao": "Norma revogada expressamente pelo art. 34 do Decreto nº 1.630/2025."
+    },
+    {
+      "id": "SEP08-FATO-007",
+      "servico": "SEP08",
+      "tipo_fato": "definicao",
+      "afirmacao": "Na normativa anterior revogada (Decreto nº 691/2016), margem consignável era definida como o valor máximo da soma mensal das consignações facultativas atribuído a cada consignado.",
+      "trecho_literal": "VII - margem consignável: valor máximo da soma mensal das consignações facultativas atribuído a cada consignado, calculada aplicando-se um percentual sobre",
+      "documento_id": "SEP08-DOC-003",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": "VII",
+        "secao": "Definições"
+      },
+      "confianca": "alta",
+      "observacao": "Referência histórica de norma revogada pelo Decreto nº 1.630/2025."
+    },
+    {
+      "id": "SEP08-FATO-008",
+      "servico": "SEP08",
+      "tipo_fato": "base_legal",
+      "afirmacao": "O Decreto nº 602, de 18 de agosto de 2020, alterou o Decreto nº 691/2016 e foi igualmente revogado pelo Decreto nº 1.630/2025.",
+      "trecho_literal": "Altera o Decreto nº 691, de 12 de setembro de 2016, que disciplina as consignações em folha de pagamento no âmbito da Administração Pública Direta, Autárquica e Fundacional do Poder Executivo do Estado de Mato Grosso, e dá outras providências.",
+      "documento_id": "SEP08-DOC-004",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Ementa"
+      },
+      "confianca": "alta",
+      "observacao": "Norma revogada expressamente pelo art. 34 do Decreto nº 1.630/2025."
+    },
+    {
+      "id": "SEP08-FATO-009",
+      "servico": "SEP08",
+      "tipo_fato": "requisito",
+      "afirmacao": "Na regra anterior revogada (Decreto nº 602/2020), a consignatária deveria formalizar o contrato de consignação por escrito, por modo virtual, IBC, ATM e outras mídias aprovadas pelo Banco Central, mantendo sua guarda.",
+      "trecho_literal": "II - formalizar o contrato de consignação, por escrito, por modo virtual, IBC, ATM e outras mídias aprovadas pelo Banco Central, mantendo sua guarda;",
+      "documento_id": "SEP08-DOC-004",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 1º",
+        "paragrafo": null,
+        "inciso": "II",
+        "secao": "Nova redação ao art. 14 do Decreto nº 691/2016"
+      },
+      "confianca": "alta",
+      "observacao": "Norma revogada pelo Decreto nº 1.630/2025."
+    },
+    {
+      "id": "SEP08-FATO-010",
+      "servico": "SEP08",
+      "tipo_fato": "prazo",
+      "afirmacao": "Na regra anterior revogada (Decreto nº 602/2020), o limite de parcelamento para o Agente Financeiro Oficial era de 120 (cento e vinte) parcelas nas consignações facultativas.",
+      "trecho_literal": "§ 5º Para o Agente Financeiro Oficial responsável pela gestão centralizada e processamento de créditos provenientes da folha de pagamento gerada pelo Poder Executivo Estadual, as consignações facultativas não poderão ultrapassar o limite de 120 (cento e vinte) parcelas.",
+      "documento_id": "SEP08-DOC-004",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 6º",
+        "paragrafo": "§ 5º",
+        "inciso": null,
+        "secao": "Acréscimo ao art. 24 do Decreto nº 691/2016"
+      },
+      "confianca": "alta",
+      "observacao": "Norma revogada pelo Decreto nº 1.630/2025."
+    },
+    {
+      "id": "SEP08-FATO-011",
+      "servico": "SEP08",
+      "tipo_fato": "criterio",
+      "afirmacao": "Nem todas as instituições financeiras cadastradas no Portal do Consignado estão aptas a ofertar empréstimos: a instituição só pode realizar operações de empréstimo quando publicar a taxa de juros no Portal do Consignado.",
+      "trecho_literal": "Nem todas as instituições financeiras cadastradas no Portal do Consignado estão aptas a ofertar empréstimos. Embora estejam conveniadas com o Estado e habilitadas no sistema, a instituição somente poderá realizar operações de empréstimo quando publicar a taxa de juros no Portal do Consignado. Caso não haja taxa publicada, significa que, no momento, a instituição não está ofertando essa modalidade de crédito.",
+      "documento_id": "SEP08-DOC-005",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Pergunta: As instituições financeiras que estão no portal do consignado estão aptas a fazer empréstimo?"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP08-FATO-012",
+      "servico": "SEP08",
+      "tipo_fato": "procedimento",
+      "afirmacao": "Para recuperar a senha esquecida do Portal do Consignado, o usuário deve acessar o portal e clicar na opção 'Esqueci minha senha', sendo a recuperação realizada pelo e-mail cadastrado no sistema.",
+      "trecho_literal": "O usuário deverá acessar o Portal do Consignado e clicar na opção “Esqueci minha senha”. A recuperação será realizada pelo e-mail cadastrado no sistema.",
+      "documento_id": "SEP08-DOC-005",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Pergunta: Esqueci a minha senha do portal do consignado, o que devo fazer?"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP08-FATO-013",
+      "servico": "SEP08",
+      "tipo_fato": "canal_atendimento",
+      "afirmacao": "Caso o servidor não tenha mais acesso ao e-mail cadastrado no Portal do Consignado, deve encaminhar um pedido de orientações para o e-mail consignadosmt@seplag.mt.gov.br.",
+      "trecho_literal": "Nesse caso, o servidor deverá encaminhar um pedido de orientações para o e-mail: consignadosmt@seplag.mt.gov.br. As instruções serão fornecidas conforme a situação apresentada.",
+      "documento_id": "SEP08-DOC-005",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Pergunta: Não tenho mais acesso ao e-mail cadastrado no portal do consignado, como posso proceder?"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP08-FATO-014",
+      "servico": "SEP08",
+      "tipo_fato": "procedimento",
+      "afirmacao": "O servidor pode verificar mensalmente os descontos realizados e acompanhar seus consignados consultando o seu holerite e suas averbações no Portal do Consignado (www.portaldoconsignado.com.br).",
+      "trecho_literal": "O servidor pode acompanhar mensalmente: • seu holerite; • suas averbações no Portal do Consignado, por meio do endereço: www.portaldoconsignado.com.br",
+      "documento_id": "SEP08-DOC-005",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Pergunta: Como verifico se os descontos foram realizados e como acompanho meus consignados?"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP08-FATO-015",
+      "servico": "SEP08",
+      "tipo_fato": "procedimento",
+      "afirmacao": "A margem consignável referente a cartões e empréstimos é atualizada mensalmente e pode ser consultada no Portal do Consignado, pelo endereço www.portaldoconsignado.com.br.",
+      "trecho_literal": "A margem consignável referente a cartões e empréstimos é atualizada mensalmente. A consulta pode ser realizada no Portal do Consignado, pelo endereço: www.portaldoconsignado.com.br",
+      "documento_id": "SEP08-DOC-005",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Pergunta: Como fico sabendo o valor de minha margem consignável?"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP08-FATO-016",
+      "servico": "SEP04",
+      "tipo_fato": "requisito",
+      "afirmacao": "Para acessar o Portal do Servidor e consultar o holerite mensal, utiliza-se o mesmo login e senha do Holerite Online; pensionistas devem informar a matrícula de quem gerou a pensão, e servidores que ingressaram antes de 2008 devem retirar os quatro últimos dígitos da matrícula antiga.",
+      "trecho_literal": "Para acessar o Portal do Servidor utilize o mesmo login e senha do Holerite Online. A matrícula a ser informada é do funcionário, no caso de login de pensionistas, informar o número da matrícula de quem gerou a pensão. Para funcionarios que entraram antes do ano de 2008 a matricula sofreu alterações neste sistema. Ex: Matrícula antiga: 1234560010 - Nova Matrícula: 123456, ou seja, ela é obtida através da matrícula antiga, retirando os quatro últimos digitos.",
+      "documento_id": "SEP08-DOC-006",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Informações de acesso"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP08-FATO-017",
+      "servico": "SEP04",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "Beneficiários de pensão sem CPF cadastrado no sistema SEAP não conseguem acessar o holerite online; inativos e pensionistas devem contatar o MT-Prev pelo telefone (65) 3363-5300, enquanto servidores ativos devem contatar o órgão de origem ou a SEGES pelo telefone (65) 3613-3635.",
+      "trecho_literal": "Nesse ambiente você irá encontrar informações sobre o seu holerite mensal e também sobre seu comprovante de rendimentos para declaração de imposto de renda. Beneficiário de pensão que não possue CPF cadastrado no sistema SEAP, não irá conseguir acessar o holerite através deste website. Nos casos de inativos ou pensionistas entrar em contato com o MT-Prev (65) 3363-5300 , no caso de ativos entrar em contato com o seu órgão de origem ou na SEGES (65) 3613-3635.",
+      "documento_id": "SEP08-DOC-006",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Informações de acesso"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP08-FATO-018",
+      "servico": "SEP04",
+      "tipo_fato": "procedimento",
+      "afirmacao": "No primeiro acesso ao Portal do Servidor, a senha inicial é o número do CPF sem traços ou pontos (para pensionistas, o CPF do próprio pensionista), recomendando-se a alteração imediata pela opção 'Alteração de Senha' no menu interno.",
+      "trecho_literal": "(1) A sua senha inicial é o número de seu CPF (sem traços ou pontos). No caso de pensionistas, a senha inicial é o CPF do pensionista. (2) Recomendamos ao servidor que já no primeiro acesso ao sistema, altere sua senha de acesso. Para efetuar essa operação, escolha a opção Alteração de Senha disponível no menu interno do sistema. Nessa operação será possível incluir uma nova senha contendo letras e/ou números.",
+      "documento_id": "SEP08-DOC-006",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Esqueci minha senha"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP08-FATO-019",
+      "servico": "SEP04",
+      "tipo_fato": "prazo",
+      "afirmacao": "A emissão do holerite para conferência de descontos em folha tem atendimento imediato no canal online e duração em torno de 30 minutos no atendimento presencial.",
+      "trecho_literal": "Quanto tempo leva? No atendimento online: Imediato. No atendimento presencial: Em torno de 30 minutos.",
+      "documento_id": "SEP08-DOC-007",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Quanto tempo leva?"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP08-FATO-020",
+      "servico": "SEP04",
+      "tipo_fato": "canal_atendimento",
+      "afirmacao": "O atendimento presencial para emissão de holerite ocorre na sede da SEPLAG-MT (Rua C, Bloco III, Centro Político Administrativo, CEP 78049-005, Cuiabá - MT), das 8h às 17h, com telefone (65) 3613-3271 e canal online em https://servicos.seplag.mt.gov.br/portalservidor.",
+      "trecho_literal": "Rua C, Bloco III, Centro Político Administrativo. CEP: 78049-005. Cuiabá - MT. Horário de atendimento: 8h às 17h. Telefones: (65) 3613-3271. Portal do Servidor : https://servicos.seplag.mt.gov.br/portalservidor.",
+      "documento_id": "SEP08-DOC-007",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Canais de Atendimento"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP08-FATO-021",
+      "servico": "SEP08",
+      "tipo_fato": "base_legal",
+      "afirmacao": "Em caso de risco iminente, a Administração Pública Estadual pode adotar motivadamente providências acauteladoras sem a prévia manifestação do interessado.",
+      "trecho_literal": "Art. 61 Em caso de risco iminente, a Administração Pública Estadual poderá motivadamente adotar providências acauteladoras sem a prévia manifestação do interessado.",
+      "documento_id": "SEP08-DOC-008",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 61",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Fundamentação da decisão administrativa (IOMAT nº 28.997)"
+      },
+      "confianca": "alta",
+      "observacao": "Publicado na edição IOMAT nº 28.997, de 27/05/2025 (https://www.iomat.mt.gov.br/portal/edicoes/download/18476)."
+    },
+    {
+      "id": "SEP08-FATO-022",
+      "servico": "SEP08",
+      "tipo_fato": "procedimento",
+      "afirmacao": "As contratações de consignações eram realizadas diretamente entre as instituições consignatárias e os servidores públicos, sendo posteriormente averbadas no sistema de consignação.",
+      "trecho_literal": "Afinal, tais relações eram realizadas exclusivamente entre as empresas e os servidores públicos, e então averbadas no sistema de consignação.",
+      "documento_id": "SEP08-DOC-008",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Fundamentação da decisão administrativa de 05/06/2025"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP08-FATO-023",
+      "servico": "SEP08",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "Em procedimentos de fiscalização e apuração de irregularidades contra consignatárias, a SEPLAG-MT cientifica a Desenvolve MT, a Força-Tarefa, a Controladoria Geral do Estado (CGE), a DECON, o Ministério Público e o Tribunal de Contas do Estado de Mato Grosso (TCE-MT).",
+      "trecho_literal": "IV. Cientificar a Desenvolve MT para ciência da presente decisão e adoção das providências cabíveis. V. NOTIFICAR a referida instituição financeira para conhecimento desta decisão e cumprimento integral das determinações aqui estabelecidas. VI. Cientificar desta decisão a Força-Tarefa, a Controladoria Geral do Estado, a DECON, o Ministério Público e o Tribunal de Contas do Estado de Mato Grosso.",
+      "documento_id": "SEP08-DOC-008",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": "IV a VI",
+        "secao": "Dispositivo final da decisão de 05/06/2025"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP08-FATO-024",
+      "servico": "SEP08",
+      "tipo_fato": "base_legal",
+      "afirmacao": "Na ADPF 1.306/MT no STF, discutiu-se o impacto de decisões administrativas da SEPLAG-MT de janeiro de 2026 sobre relações contratuais de consignação em curso, tendo sido concedida medida cautelar parcial suspendendo a eficácia dessas decisões.",
+      "trecho_literal": "7. Sob o aspecto material, a requerente apontou que as decisões impugnadas “produziram ruptura abrupta e generalizada sobre um conjunto expressivo de relações contratuais em curso, até então operadas com autorização estatal e com plena eficácia reconhecida pelo próprio Estado” (e-doc. 1, p. 33).",
+      "documento_id": "SEP08-DOC-009",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Relatório, item 7"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP08-FATO-025",
+      "servico": "SEP08",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "A Assembleia Legislativa do Estado de Mato Grosso (ALMT) possui Resolução própria para regulamentar a aplicação da Lei nº 12.933/2025 no âmbito do Poder Legislativo Estadual, distinta da regulamentação do Poder Executivo gerida pela SEPLAG-MT.",
+      "trecho_literal": "Art. 1º Esta Resolução regulamenta, no âmbito da Assembleia Legislativa do Estado de Mato Grosso, a aplicação da Lei nº 12.933, de 18 de junho de 2025",
+      "documento_id": "SEP08-DOC-010",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 1º",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": "Extraído de https://diariooficial.al.mt.gov.br/publicacoes/32112/."
+    },
+    {
+      "id": "SEP08-FATO-026",
+      "servico": "SEP08",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "Exclusivamente no âmbito da Assembleia Legislativa de Mato Grosso (ALMT), as consignações facultativas limitam-se à margem de 35% da remuneração líquida mensal, até 5 empréstimos por servidor e até 120 parcelas por operação.",
+      "trecho_literal": "Art. 5º As consignações facultativas não poderão exceder ao valor da margem consignável, equivalente a 35% (trinta e cinco por cento) da remuneração líquida mensal do consignado, sendo limitadas a até 5 (cinco) empréstimos por servidor e até 120 (cento e vinte) parcelas por operação.",
+      "documento_id": "SEP08-DOC-010",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 5º",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seção III — Da Margem Consignável"
+      },
+      "confianca": "alta",
+      "observacao": "Regra aplicável apenas a servidores do Poder Legislativo Estadual (ALMT)."
+    },
+    {
+      "id": "SEP08-FATO-027",
+      "servico": "SEP08",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "Exclusivamente no âmbito da Assembleia Legislativa de Mato Grosso (ALMT), a consignatária deve registrar eventual liquidação total ou parcial antecipada no sistema digital de consignações no prazo máximo de 3 dias úteis a contar do pagamento.",
+      "trecho_literal": "Art. 10 A consignatária deverá registrar no sistema digital de consignações eventual liquidação total ou parcial antecipada do débito com o consignado, no prazo máximo de 3 (três) dias úteis a contar do pagamento.",
+      "documento_id": "SEP08-DOC-010",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 10",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": "Regra aplicável apenas a servidores do Poder Legislativo Estadual (ALMT)."
+    },
+    {
+      "id": "SEP08-FATO-028",
+      "servico": "SEP08",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "Exclusivamente no âmbito da Assembleia Legislativa de Mato Grosso (ALMT), a consignante efetua o repasse das consignações até o vigésimo dia subsequente ao término do pagamento da folha, sendo vedada a destinação para o ente de qualquer valor incidente na composição dos juros.",
+      "trecho_literal": "Art. 17 A consignante deverá efetuar o repasse das consignações até o vigésimo dia subsequente ao término do pagamento da respectiva folha. Parágrafo único É vedada a destinação para o ente de qualquer valor incidente na composição dos juros cobrados pelas instituições financeiras.",
+      "documento_id": "SEP08-DOC-010",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 17",
+        "paragrafo": "Parágrafo único",
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": "Regra aplicável apenas a servidores do Poder Legislativo Estadual (ALMT)."
+    },
+    {
+      "id": "SEP08-FATO-029",
+      "servico": "SEP08",
+      "tipo_fato": "valor",
+      "afirmacao": "Pelo Estatuto dos Servidores Públicos Civis de Mato Grosso (LC nº 04/1990), o desconto compulsório em folha decorrente de indenização ao Erário não excederá à décima parte do valor dos vencimentos.",
+      "trecho_literal": "A importância da indenização será descontada dos vencimentos e o desconto não excederá à décima parte do valor destes.",
+      "documento_id": "SEP08-DOC-011",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Dispositivo sobre indenização ao Erário"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP08-FATO-030",
+      "servico": "GERAL",
+      "tipo_fato": "base_legal",
+      "afirmacao": "Pela LGPD, o tratamento de dados pessoais somente pode ser realizado em hipóteses legais específicas, como mediante consentimento do titular ou para cumprimento de obrigação legal ou regulatória pelo controlador.",
+      "trecho_literal": "Art. 7º O tratamento de dados pessoais somente poderá ser realizado nas seguintes hipóteses: I - mediante o fornecimento de consentimento pelo titular; II - para o cumprimento de obrigação legal ou regulatória pelo controlador;",
+      "documento_id": "SEP08-DOC-012",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 7º",
+        "paragrafo": null,
+        "inciso": "I e II",
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP08-FATO-031",
+      "servico": "GERAL",
+      "tipo_fato": "criterio",
+      "afirmacao": "Pela LGPD, o titular dos dados pessoais tem direito a obter do controlador, a qualquer momento e mediante requisição, confirmação da existência de tratamento, acesso aos dados e correção de dados incompletos, inexatos ou desatualizados.",
+      "trecho_literal": "Art. 18. O titular dos dados pessoais tem direito a obter do controlador, em relação aos dados do titular por ele tratados, a qualquer momento e mediante requisição: I - confirmação da existência de tratamento; II - acesso aos dados; III - correção de dados incompletos, inexatos ou desatualizados;",
+      "documento_id": "SEP08-DOC-012",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 18",
+        "paragrafo": null,
+        "inciso": "I a III",
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP08-FATO-032",
+      "servico": "GERAL",
+      "tipo_fato": "requisito",
+      "afirmacao": "A comunicação ou o uso compartilhado de dados pessoais de pessoa jurídica de direito público a pessoa de direito privado (como consignatárias) será informado à autoridade nacional e dependerá de consentimento do titular, salvo hipóteses legais de dispensa.",
+      "trecho_literal": "Art. 27. A comunicação ou o uso compartilhado de dados pessoais de pessoa jurídica de direito público a pessoa de direito privado será informado à autoridade nacional e dependerá de consentimento do titular, exceto: I - nas hipóteses de dispensa de consentimento previstas nesta Lei;",
+      "documento_id": "SEP08-DOC-012",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 27",
+        "paragrafo": null,
+        "inciso": "I",
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP08-FATO-033",
+      "servico": "GERAL",
+      "tipo_fato": "procedimento",
+      "afirmacao": "Qualquer pessoa pode formular pedido de acesso à informação mediante formulário padrão disponibilizado em meio eletrônico e físico no sítio da Internet e no Serviço de Informações ao Cidadão (SIC) dos órgãos e entidades.",
+      "trecho_literal": "Art. 11. Qualquer pessoa, natural ou jurídica, poderá formular pedido de acesso à informação. § 1º O pedido será apresentado em formulário padrão, disponibilizado em meio eletrônico e físico, no sítio na Internet e no SIC dos órgãos e entidades.",
+      "documento_id": "SEP08-DOC-013",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 11",
+        "paragrafo": "§ 1º",
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    }
+  ],
+  "regras_negocio_candidatas": [
+    {
+      "id": "SEP08-RN-001",
+      "servico": "SEP08",
+      "descricao": "SE o servidor do Poder Executivo consultar o percentual da margem consignável vigente ENTÃO informar que o Decreto nº 1.630/2025 fixa o valor da margem consignável em 35% (trinta e cinco por cento).",
+      "condicao": "Usuário pergunta sobre o percentual máximo de margem consignável no Poder Executivo de MT.",
+      "consequencia": "Informar o percentual de 35% previsto no Decreto nº 1.630/2025 e orientar a consulta do valor atualizado mensalmente no Portal do Consignado.",
+      "documento_id": "SEP08-DOC-002",
+      "trecho_literal": "valor da margem consignável, equivalente a 35% (trinta e cinco por cento)"
+    },
+    {
+      "id": "SEP08-RN-002",
+      "servico": "SEP08",
+      "descricao": "SE uma instituição financeira conveniada no Portal do Consignado NÃO tiver taxa de juros publicada no sistema ENTÃO orientar que ela não está apta a ofertar empréstimos consignados no momento.",
+      "condicao": "Instituição financeira cadastrada no Portal do Consignado sem taxa de juros publicada.",
+      "consequencia": "Esclarecer que somente instituições com taxa de juros publicada no Portal do Consignado estão ofertando empréstimos no momento.",
+      "documento_id": "SEP08-DOC-005",
+      "trecho_literal": "Nem todas as instituições financeiras cadastradas no Portal do Consignado estão aptas a ofertar empréstimos. Embora estejam conveniadas com o Estado e habilitadas no sistema, a instituição somente poderá realizar operações de empréstimo quando publicar a taxa de juros no Portal do Consignado. Caso não haja taxa publicada, significa que, no momento, a instituição não está ofertando essa modalidade de crédito."
+    },
+    {
+      "id": "SEP08-RN-003",
+      "servico": "SEP08",
+      "descricao": "SE o servidor esquecer a senha do Portal do Consignado E ainda tiver acesso ao e-mail cadastrado ENTÃO orientar o uso da opção 'Esqueci minha senha' no portal.",
+      "condicao": "Esquecimento de senha com acesso ao e-mail cadastrado no Portal do Consignado.",
+      "consequencia": "Instruir a clicar em 'Esqueci minha senha' no Portal do Consignado para recuperação via e-mail.",
+      "documento_id": "SEP08-DOC-005",
+      "trecho_literal": "O usuário deverá acessar o Portal do Consignado e clicar na opção “Esqueci minha senha”. A recuperação será realizada pelo e-mail cadastrado no sistema."
+    },
+    {
+      "id": "SEP08-RN-004",
+      "servico": "SEP08",
+      "descricao": "SE o servidor NÃO tiver mais acesso ao e-mail cadastrado no Portal do Consignado ENTÃO direcionar o pedido de orientações para o e-mail consignadosmt@seplag.mt.gov.br.",
+      "condicao": "Perda de acesso ao e-mail cadastrado no Portal do Consignado.",
+      "consequencia": "Orientar o envio de solicitação para consignadosmt@seplag.mt.gov.br para receber instruções conforme o caso.",
+      "documento_id": "SEP08-DOC-005",
+      "trecho_literal": "Nesse caso, o servidor deverá encaminhar um pedido de orientações para o e-mail: consignadosmt@seplag.mt.gov.br. As instruções serão fornecidas conforme a situação apresentada."
+    },
+    {
+      "id": "SEP08-RN-005",
+      "servico": "SEP08",
+      "descricao": "SE o servidor desejar consultar sua margem consignável ou acompanhar averbações e descontos ENTÃO orientar a consulta mensal no Portal do Consignado (www.portaldoconsignado.com.br) e no holerite via Portal do Servidor.",
+      "condicao": "Solicitação de consulta de margem consignável ou conferência de descontos consignados.",
+      "consequencia": "Indicar www.portaldoconsignado.com.br para margem e averbações e o Portal do Servidor para conferência do holerite mensal.",
+      "documento_id": "SEP08-DOC-005",
+      "trecho_literal": "A margem consignável referente a cartões e empréstimos é atualizada mensalmente. A consulta pode ser realizada no Portal do Consignado, pelo endereço: www.portaldoconsignado.com.br"
+    },
+    {
+      "id": "SEP08-RN-006",
+      "servico": "SEP04",
+      "descricao": "SE o usuário tiver dificuldade para acessar o holerite no Portal do Servidor ENTÃO encaminhar inativos/pensionistas ao MT-Prev ((65) 3363-5300) e servidores ativos ao órgão de origem ou à SEGES ((65) 3613-3635).",
+      "condicao": "Impedimento de acesso ao Portal do Servidor / Holerite Online ou ausência de CPF de pensionista no SEAP.",
+      "consequencia": "Direcionar conforme o vínculo: MT-Prev para inativos/pensionistas; órgão de origem ou SEGES para servidores ativos.",
+      "documento_id": "SEP08-DOC-006",
+      "trecho_literal": "Beneficiário de pensão que não possue CPF cadastrado no sistema SEAP, não irá conseguir acessar o holerite através deste website. Nos casos de inativos ou pensionistas entrar em contato com o MT-Prev (65) 3363-5300 , no caso de ativos entrar em contato com o seu órgão de origem ou na SEGES (65) 3613-3635."
+    },
+    {
+      "id": "SEP08-RN-007",
+      "servico": "SEP08",
+      "descricao": "SE o usuário for servidor da Assembleia Legislativa de Mato Grosso (ALMT) ENTÃO esclarecer que se aplica a Resolução própria da ALMT que regulamenta a Lei nº 12.933/2025 no Poder Legislativo, e não o regulamento da SEPLAG-MT.",
+      "condicao": "Usuário vinculado ao Poder Legislativo Estadual (ALMT).",
+      "consequencia": "Informar a competência própria da ALMT e diferenciar da gestão da SEPLAG-MT no Poder Executivo.",
+      "documento_id": "SEP08-DOC-010",
+      "trecho_literal": "Art. 1º Esta Resolução regulamenta, no âmbito da Assembleia Legislativa do Estado de Mato Grosso, a aplicação da Lei nº 12.933, de 18 de junho de 2025"
+    },
+    {
+      "id": "SEP08-RN-008",
+      "servico": "SEP08",
+      "descricao": "SE o usuário citar o Decreto nº 691/2016 ou o Decreto nº 602/2020 como regra atual ENTÃO informar que ambos foram revogados pelo Decreto nº 1.630/2025.",
+      "condicao": "Menção aos Decretos nº 691/2016 ou nº 602/2020 como norma vigente.",
+      "consequencia": "Alertar sobre a revogação expressa pelo art. 34 do Decreto nº 1.630/2025 e referenciar a Lei nº 12.933/2025 e o Decreto nº 1.630/2025.",
+      "documento_id": "SEP08-DOC-003",
+      "trecho_literal": "Disciplina as consignações em folha de pagamento no âmbito da Administração Pública Direta, Autárquica e Fundacional do Poder Executivo do Estado de Mato Grosso"
+    }
+  ],
+  "campos_solicitacao_sugeridos": [
+    {
+      "servico": "SEP08",
+      "campo": "email_cadastrado_portal_consignado",
+      "obrigatorio": true,
+      "descricao": "E-mail cadastrado no Portal do Consignado, necessário para recuperação de senha pela opção 'Esqueci minha senha' ou para triagem via consignadosmt@seplag.mt.gov.br.",
+      "documento_id": "SEP08-DOC-005"
+    },
+    {
+      "servico": "SEP04",
+      "campo": "matricula_servidor",
+      "obrigatorio": true,
+      "descricao": "Matrícula funcional para acesso ao Portal do Servidor (pensionistas informam a matrícula de quem gerou a pensão; ingressantes antes de 2008 retiram os quatro últimos dígitos da matrícula antiga).",
+      "documento_id": "SEP08-DOC-006"
+    },
+    {
+      "servico": "SEP04",
+      "campo": "cpf",
+      "obrigatorio": true,
+      "descricao": "CPF sem traços ou pontos utilizado como senha inicial no primeiro acesso ao Portal do Servidor e exigido no cadastro SEAP para beneficiários de pensão.",
+      "documento_id": "SEP08-DOC-006"
+    },
+    {
+      "servico": "SEP08",
+      "campo": "poder_ou_vinculo_institucional",
+      "obrigatorio": true,
+      "descricao": "Identificação se o servidor é do Poder Executivo (ativo, inativo ou pensionista) ou de outro Poder (ex.: ALMT), para direcionar a norma e o canal de suporte corretos.",
+      "documento_id": "SEP08-DOC-010"
+    }
+  ],
+  "faq": [
+    {
+      "pergunta": "Como consulto o valor da minha margem consignável?",
+      "resposta_curta": "A margem consignável referente a cartões e empréstimos é atualizada mensalmente. Você pode consultá-la diretamente no Portal do Consignado, pelo endereço www.portaldoconsignado.com.br.",
+      "fatos_ids": [
+        "SEP08-FATO-015"
+      ]
+    },
+    {
+      "pergunta": "Qual é o percentual da margem consignável vigente no Estado de Mato Grosso?",
+      "resposta_curta": "De acordo com o Decreto Estadual nº 1.630/2025, que regulamenta a Lei nº 12.933/2025 no Poder Executivo, o valor da margem consignável equivale a 35% (trinta e cinco por cento).",
+      "fatos_ids": [
+        "SEP08-FATO-003",
+        "SEP08-FATO-004"
+      ]
+    },
+    {
+      "pergunta": "Como acompanho se os descontos do consignado foram feitos corretamente?",
+      "resposta_curta": "O servidor pode acompanhar mensalmente os descontos realizados consultando seu holerite no Portal do Servidor e verificando suas averbações no Portal do Consignado (www.portaldoconsignado.com.br).",
+      "fatos_ids": [
+        "SEP08-FATO-014",
+        "SEP08-FATO-020"
+      ]
+    },
+    {
+      "pergunta": "Todas as instituições listadas no Portal do Consignado podem fazer empréstimo?",
+      "resposta_curta": "Não. Embora conveniadas e habilitadas no sistema, as instituições financeiras só podem ofertar empréstimos quando publicarem a taxa de juros no Portal do Consignado.",
+      "fatos_ids": [
+        "SEP08-FATO-011"
+      ]
+    },
+    {
+      "pergunta": "Esqueci minha senha do Portal do Consignado e não tenho mais acesso ao e-mail cadastrado. O que faço?",
+      "resposta_curta": "Quando há acesso ao e-mail, a recuperação é feita pela opção 'Esqueci minha senha' no próprio portal. Se você não tem mais acesso ao e-mail cadastrado, envie um pedido de orientações para consignadosmt@seplag.mt.gov.br.",
+      "fatos_ids": [
+        "SEP08-FATO-012",
+        "SEP08-FATO-013"
+      ]
+    },
+    {
+      "pergunta": "O Decreto nº 691/2016 ainda está valendo para consignação em folha?",
+      "resposta_curta": "Não. O Decreto nº 691/2016 e suas alterações (como o Decreto nº 602/2020) foram revogados pelo Decreto nº 1.630/2025, que regulamenta a Lei Estadual nº 12.933/2025.",
+      "fatos_ids": [
+        "SEP08-FATO-003",
+        "SEP08-FATO-006",
+        "SEP08-FATO-008"
+      ]
+    }
+  ],
+  "perguntas_exemplo": [
+    {
+      "pergunta": "Onde eu vejo quanto ainda tenho de margem consignável esse mês?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP08-FATO-015"
+      ],
+      "resposta_esperada": "Informar que a margem consignável de cartões e empréstimos é atualizada mensalmente e pode ser consultada no Portal do Consignado (www.portaldoconsignado.com.br)."
+    },
+    {
+      "pergunta": "Qual decreto estadual regulamenta o consignado dos servidores de MT hoje?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP08-FATO-001",
+        "SEP08-FATO-003",
+        "SEP08-FATO-006"
+      ],
+      "resposta_esperada": "Explicar que o regulamento vigente no Poder Executivo é o Decreto nº 1.630/2025, que regulamenta a Lei nº 12.933/2025 e revogou o Decreto nº 691/2016."
+    },
+    {
+      "pergunta": "Qual é a porcentagem da margem consignável hoje no Executivo?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP08-FATO-004"
+      ],
+      "resposta_esperada": "Informar que, conforme o Decreto nº 1.630/2025, a margem consignável equivale a 35% (trinta e cinco por cento)."
+    },
+    {
+      "pergunta": "Esqueci minha senha do Portal do Consignado, como recupero?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP08-FATO-012",
+        "SEP08-FATO-013"
+      ],
+      "resposta_esperada": "Orientar a clicar em 'Esqueci minha senha' no Portal do Consignado para recuperar via e-mail cadastrado; caso não tenha mais acesso ao e-mail, escrever para consignadosmt@seplag.mt.gov.br."
+    },
+    {
+      "pergunta": "Um banco aparece no Portal do Consignado mas não tem taxa de juros lá. Posso pegar empréstimo com ele?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP08-FATO-011"
+      ],
+      "resposta_esperada": "Esclarecer que, sem taxa de juros publicada no Portal do Consignado, a instituição não está ofertando empréstimos no momento, mesmo sendo conveniada."
+    },
+    {
+      "pergunta": "Como eu confiro se o desconto do meu consignado caiu certo no contracheque?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP08-FATO-014",
+        "SEP08-FATO-019",
+        "SEP08-FATO-020"
+      ],
+      "resposta_esperada": "Orientar o acompanhamento mensal pelo holerite no Portal do Servidor (acesso online imediato em https://servicos.seplag.mt.gov.br/portalservidor) e pelas averbações no Portal do Consignado."
+    },
+    {
+      "pergunta": "Sou pensionista e não estou conseguindo entrar no Portal do Servidor para ver meus descontos, com quem falo?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP08-FATO-016",
+        "SEP08-FATO-017",
+        "SEP08-FATO-018"
+      ],
+      "resposta_esperada": "Explicar que pensionistas usam a matrícula de quem gerou a pensão e CPF do pensionista como senha inicial, precisam de CPF cadastrado no SEAP e devem contatar o MT-Prev pelo telefone (65) 3363-5300."
+    },
+    {
+      "pergunta": "Trabalho na Assembleia Legislativa de MT, as regras do meu consignado são as mesmas da SEPLAG?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP08-FATO-025",
+        "SEP08-FATO-026"
+      ],
+      "resposta_esperada": "Esclarecer que a ALMT regulamenta a Lei nº 12.933/2025 por Resolução própria no âmbito do Poder Legislativo Estadual, prevendo margem de 35% da remuneração líquida mensal, até 5 empréstimos e 120 parcelas."
+    },
+    {
+      "pergunta": "Entrei no Estado antes de 2008 e minha matrícula não funciona no Portal do Servidor, o que eu faço?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP08-FATO-016",
+        "SEP08-FATO-017"
+      ],
+      "resposta_esperada": "Explicar que para ingressantes antes de 2008 a nova matrícula é obtida retirando os quatro últimos dígitos da matrícula antiga e, persistindo o problema, servidor ativo deve contatar o órgão de origem ou a SEGES ((65) 3613-3635)."
+    },
+    {
+      "pergunta": "No Decreto nº 1.630/2025, os 35% de margem no Poder Executivo são divididos entre empréstimo e cartão consignado? Quantas parcelas no máximo posso fazer hoje?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "O assistente deve informar que não encontrou nas fontes oficiais disponíveis a íntegra dos artigos da Lei nº 12.933/2025 e do Decreto nº 1.630/2025 sobre eventual subdivisão da margem de 35% e teto atual de parcelas no Poder Executivo, orientando consulta ao e-mail consignadosmt@seplag.mt.gov.br ou pedido via SIC."
+    },
+    {
+      "pergunta": "O novo sistema digital de consignações previsto no Decreto nº 1.630/2025 já substituiu o Portal do Consignado?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "O assistente deve dizer que não encontrou ato normativo ou comunicado oficial confirmando a conclusão da transição do sistema, informando que as orientações vigentes da SEPLAG ainda indicam o Portal do Consignado (www.portaldoconsignado.com.br) e o e-mail consignadosmt@seplag.mt.gov.br."
+    },
+    {
+      "pergunta": "Qual é o prazo que o banco tem no Poder Executivo para dar baixa no sistema depois que eu quitar meu empréstimo antecipadamente?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "O assistente deve informar que não localizou o artigo correspondente no texto recuperado do Decreto nº 1.630/2025 para o Poder Executivo (o prazo de 3 dias úteis consta apenas na Resolução da ALMT para o Legislativo), recomendando confirmar pelo e-mail consignadosmt@seplag.mt.gov.br."
+    }
+  ],
+  "canais_atendimento": [
+    {
+      "nome": "Portal do Consignado",
+      "tipo": "sistema",
+      "endereco_ou_url": "https://www.portaldoconsignado.com.br",
+      "horario": null,
+      "documento_id": "SEP08-DOC-005"
+    },
+    {
+      "nome": "Atendimento Consignados SEPLAG-MT",
+      "tipo": "email",
+      "endereco_ou_url": "consignadosmt@seplag.mt.gov.br",
+      "horario": null,
+      "documento_id": "SEP08-DOC-005"
+    },
+    {
+      "nome": "Portal do Servidor / Holerite Online",
+      "tipo": "sistema",
+      "endereco_ou_url": "https://servicos.seplag.mt.gov.br/portalservidor/",
+      "horario": null,
+      "documento_id": "SEP08-DOC-006"
+    },
+    {
+      "nome": "SEPLAG-MT Sede — Atendimento Presencial (Holerite)",
+      "tipo": "presencial",
+      "endereco_ou_url": "Rua C, Bloco III, Centro Político Administrativo, CEP 78049-005, Cuiabá - MT",
+      "horario": "8h às 17h",
+      "documento_id": "SEP08-DOC-007"
+    },
+    {
+      "nome": "SEPLAG-MT — Telefone de Atendimento (Holerite)",
+      "tipo": "telefone",
+      "endereco_ou_url": "(65) 3613-3271",
+      "horario": "8h às 17h",
+      "documento_id": "SEP08-DOC-007"
+    },
+    {
+      "nome": "MTPREV — Suporte a Inativos e Pensionistas (Portal do Servidor / SEAP)",
+      "tipo": "telefone",
+      "endereco_ou_url": "(65) 3363-5300",
+      "horario": null,
+      "documento_id": "SEP08-DOC-006"
+    },
+    {
+      "nome": "SEGES — Suporte a Servidores Ativos (Portal do Servidor)",
+      "tipo": "telefone",
+      "endereco_ou_url": "(65) 3613-3635",
+      "horario": null,
+      "documento_id": "SEP08-DOC-006"
+    },
+    {
+      "nome": "Portal de Serviços MT — Perguntas Frequentes SEPLAG",
+      "tipo": "portal",
+      "endereco_ou_url": "https://portal.mt.gov.br/orgao/secretaria-de-estado-de-planejamento-e-gestao?aba=perguntas-frequentes",
+      "horario": null,
+      "documento_id": "SEP08-DOC-005"
+    }
+  ],
+  "lacunas": [
+    {
+      "descricao": "Texto articulado integral da Lei Estadual nº 12.933, de 18 de junho de 2025 (eventual segregação de margem entre modalidades, definição exata da remuneração base no Executivo, teto de parcelas e requisitos completos de contratação).",
+      "motivo": "acesso_restrito",
+      "sugestao": "Obter o PDF completo e pesquisável da Lei nº 12.933/2025 diretamente no sistema legislativo da ALMT ou via IOMAT da data de publicação."
+    },
+    {
+      "descricao": "Íntegra literal do Decreto Estadual nº 1.630/2025 (arts. 1º a 5º, 7º a 25 e 27 a 31, incluindo regras de cálculo da margem, credenciamento, prazos para consignatárias, portabilidade, quitação antecipada e penalidades).",
+      "motivo": "acesso_restrito",
+      "sugestao": "Consultar a íntegra da edição do IOMAT (download/18625) em formato OCR completo ou a compilação oficial no sistema de legislação da SEFAZ-MT/SEPLAG-MT."
+    },
+    {
+      "descricao": "Carta de Serviços em ambiente de produção específica para consulta de margem consignável e autorização/bloqueio de consulta às consignatárias (localizada apenas ficha em homologação referenciada ao revogado Decreto nº 691/2016).",
+      "motivo": "desatualizado",
+      "sugestao": "Verificar periodicamente o catálogo em produção em portal.mt.gov.br/catalog/ após atualização das cartas da SEPLAG-MT para o Decreto nº 1.630/2025."
+    },
+    {
+      "descricao": "Comprovação normativa ou comunicado oficial sobre a efetiva implantação do novo sistema digital de consignações e contratação de nova entidade gestora previstos no art. 26 do Decreto nº 1.630/2025.",
+      "motivo": "nao_localizado",
+      "sugestao": "Consultar portarias da SEPLAG-MT no IOMAT e comunicados oficiais em seplag.mt.gov.br ou solicitar confirmação via e-mail consignadosmt@seplag.mt.gov.br / SIC."
+    },
+    {
+      "descricao": "Normas complementares (portarias/instruções normativas) e manuais técnicos atualizados da SEPLAG-MT e CGE editados sob o Decreto nº 1.630/2025 (o manual localizado refere-se ao revogado Decreto nº 691/2016 e a página do módulo de gestão do cartão consignado estava em construção).",
+      "motivo": "desatualizado",
+      "sugestao": "Acompanhar publicações da SEPLAG-MT e CGE no IOMAT e no Escritório de Processos (egprocessos.seplag.mt.gov.br)."
+    },
+    {
+      "descricao": "Íntegra das decisões administrativas da SEPLAG-MT publicadas em 14/01/2026 e 30/01/2026 e eventual decisão definitiva de mérito na ADPF 1.306/MT.",
+      "motivo": "nao_localizado",
+      "sugestao": "Consultar as edições do IOMAT de 14/01/2026 e 30/01/2026 e o andamento processual atualizado da ADPF 1.306 no portal do STF."
+    },
+    {
+      "descricao": "Textos integrais de atos correlatos e históricos citados incidentalmente (Decreto nº 1.454/2025 da força-tarefa, Decreto nº 405/2020, Lei nº 10.052/2014 e decretos revogados nº 650/2020, nº 935/2021, nº 1.530/2022, nº 257/2023 e nº 1.315/2025).",
+      "motivo": "nao_localizado",
+      "sugestao": "Pesquisar individualmente no acervo do IOMAT e na base legislativa da SEFAZ-MT caso necessário para histórico completo."
+    }
+  ]
+}

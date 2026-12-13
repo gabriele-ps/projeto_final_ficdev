@@ -243,7 +243,7 @@ BEGIN
     LEFT JOIN (
         SELECT e.alvo_id, sum(l.custo_usd) AS custo
         FROM audit.execucao_agente e JOIN audit.chamada_llm l ON l.execucao_id = e.id
-        WHERE e.alvo = 'solicitacao' GROUP BY 1
+        WHERE e.alvo = 'processar_solicitacao' GROUP BY 1
     ) c ON c.alvo_id = s.id
     ON CONFLICT (protocolo) DO UPDATE SET
         servico_codigo = excluded.servico_codigo,
@@ -303,7 +303,7 @@ BEGIN
     ), custo AS (
         SELECT e.alvo_id, sum(l.custo_usd) AS custo
         FROM audit.execucao_agente e JOIN audit.chamada_llm l ON l.execucao_id = e.id
-        WHERE e.alvo = 'mensagem' GROUP BY 1
+        WHERE e.alvo = 'chat' GROUP BY 1
     ), interacao AS (
         SELECT m.conversa_id, m.numero, max(m.criado_em) AS ocorrida_em,
                bool_or(m.teve_evidencia) FILTER (WHERE m.papel = 'assistente' AND NOT m.bloqueada_por_guardrail) AS teve_evidencia,

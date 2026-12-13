@@ -1,0 +1,1458 @@
+{
+  "schema_version": "1.0",
+  "lote": "GERAL",
+  "data_pesquisa": "2026-12-12",
+  "pesquisador": "gemini-4-neon",
+  "resumo_cobertura": "Foram validadas 14 fontes oficiais federais e estaduais cobrindo a criação e competências centrais da SEPLAG-MT, estrutura organizacional básica de 2019, Carta de Serviços digital no Portal de Serviços de Mato Grosso (com 56 serviços catalogados e 6 fichas detalhadas), Portal do Servidor, Recadastramento 2026, Rede de Ouvidorias e LAI coordenados pela CGE-MT, além das leis federais de LAI, LGPD e Governo Digital. Ficaram pendentes de coleta integral o texto compilado da LC nº 612/2019, o Regimento Interno vigente (Decreto nº 1.490/2022 referenciado indiretamente), o texto articulado dos Decretos Estaduais nº 806/2021, nº 1.427/2025 e nº 1.428/2025, o conteúdo interno da Cartilha LGPD da CGE-MT, a Política de Privacidade dos portais estaduais e as 50 fichas restantes do catálogo de serviços.",
+  "documentos": [
+    {
+      "id": "GERAL-DOC-001",
+      "titulo": "Lei Complementar nº 612, de 28 de janeiro de 2019 (referenciada) e Leis Complementares Alteradoras (LC nº 676/2020, LC nº 683/2021, LC nº 836/2026 e atos modificativos do art. 34 e Anexo I)",
+      "orgao": "Governo do Estado de Mato Grosso / Assembleia Legislativa do Estado de Mato Grosso (AL-MT)",
+      "tipo": "lei_complementar",
+      "numero_ato": "LC nº 612/2019",
+      "formato": "PDF",
+      "url": "https://storage.al.mt.gov.br/api/v1/download/default/1039042",
+      "url_arquivo": "https://storage.al.mt.gov.br/api/v1/download/default/1039042",
+      "data_publicacao": "2019-01-28",
+      "data_acesso": "2026-12-12",
+      "versao": "Atos alteradores avulsos localizados (texto compilado integral da LC nº 612/2019 não obtido)",
+      "vigencia": {
+        "situacao": "alterado",
+        "inicio": "2019-01-28",
+        "fim": null,
+        "alterado_por": [
+          "LC nº 676/2020",
+          "LC nº 683/2021",
+          "LC nº 836/2026",
+          "Atos modificativos do art. 34 e Anexo I"
+        ],
+        "observacao": "Vigente com sucessivas alterações; texto integral consolidado pendente de coleta."
+      },
+      "servicos_relacionados": [
+        "GERAL"
+      ],
+      "finalidade": "Fundamentar a criação legal da SEPLAG-MT e a organização administrativa do Poder Executivo Estadual.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "cidadao",
+        "estudante"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "URLs adicionais verificadas na AL-MT: LC nº 836/2026 (https://storage.al.mt.gov.br/api/v1/download/default/866082), LC nº 683/2021 (https://storage.al.mt.gov.br/api/v1/download/default/395963), LC nº 676/2020 (https://storage.al.mt.gov.br/api/v1/download/default/387495) e Alteração do Anexo I (https://storage.al.mt.gov.br/api/v1/download/default/723899)."
+    },
+    {
+      "id": "GERAL-DOC-002",
+      "titulo": "Decreto nº 23, de 06 de fevereiro de 2019 - Dispõe sobre a estrutura organizacional da Secretaria de Estado de Planejamento e Gestão - SEPLAG, a redistribuição de cargos em comissão e funções de confiança",
+      "orgao": "Governador do Estado de Mato Grosso (Diário Oficial do Estado - IOMAT)",
+      "tipo": "decreto",
+      "numero_ato": "Decreto nº 23/2019",
+      "formato": "PDF",
+      "url": "https://iomat.mt.gov.br/portal/edicoes/download/15448",
+      "url_arquivo": "https://iomat.mt.gov.br/portal/edicoes/download/15448",
+      "data_publicacao": "2019-02-06",
+      "data_acesso": "2026-12-12",
+      "versao": "Publicação original no Diário Oficial",
+      "vigencia": {
+        "situacao": "desconhecida",
+        "inicio": "2019-02-06",
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Revogou os Decretos nº 1.652/2018 e nº 1.614/2018; vigência atual integral não confirmada diante de remissão indireta em edital ao Decreto Estadual nº 1.490/2022 (Regimento Interno)."
+      },
+      "servicos_relacionados": [
+        "GERAL"
+      ],
+      "finalidade": "Detalhar a estrutura organizacional básica da SEPLAG-MT, incluindo secretarias adjuntas, UNISECI e Ouvidoria Setorial, com ressalva quanto à confirmação de alterações posteriores.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Edital de pregão eletrônico (https://aquisicoes.seplag.mt.gov.br/home/images/files/10082026163519.EDITAL_P.E_0292023SEPLAG.pdf) menciona indiretamente o Decreto Estadual nº 1.490/2022 como Regimento Interno."
+    },
+    {
+      "id": "GERAL-DOC-003",
+      "titulo": "Manuais Técnicos Oficiais da SEPLAG-MT (Manual Oficial 09/06/2021, Manual Oficial SEPLAG e Manual de Atualização 2025 - e-GProcessos)",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
+      "tipo": "manual",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "https://egprocessos.seplag.mt.gov.br/assets/uploads/files/manual_tecnico/ef20c-manual-oficial-09-06-21.pdf",
+      "url_arquivo": "https://egprocessos.seplag.mt.gov.br/assets/uploads/files/manual_tecnico/ef20c-manual-oficial-09-06-21.pdf",
+      "data_publicacao": "2021-06-09",
+      "data_acesso": "2026-12-12",
+      "versao": "Versões de 2021 e atualização de 2025",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": "2021-06-09",
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Documentos técnicos orientativos vigentes no repositório oficial e-GProcessos."
+      },
+      "servicos_relacionados": [
+        "GERAL"
+      ],
+      "finalidade": "Apresentar a identidade organizacional, missão, valores, síntese de competências da SEPLAG-MT e disponibilização de serviços no MT Cidadão e Carta de Serviços.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Inclui também os arquivos: https://egprocessos.seplag.mt.gov.br/assets/uploads/files/manual_tecnico/4c2d6-manual-oficial-_-seplag.pdf e http://egprocessos.seplag.mt.gov.br/assets/uploads/files/manual_tecnico/6eb7a-manual-atualizacao-2025.pdf."
+    },
+    {
+      "id": "GERAL-DOC-004",
+      "titulo": "Decreto nº 324, de 31 de maio de 2023 (dispõe sobre a composição do Decreto de Estrutura Organizacional no Poder Executivo Estadual)",
+      "orgao": "Poder Executivo do Estado de Mato Grosso (base legislativa SEFAZ-MT)",
+      "tipo": "decreto",
+      "numero_ato": "Decreto nº 324/2023",
+      "formato": "HTML",
+      "url": "https://app1.sefaz.mt.gov.br/Sistema/LEGISLACAO/LEGISLACAOtribut.nsf/c83fc8b160f5810b032567550064fd41/fb59efb82b714512042589c2007244bc?OpenDocument",
+      "url_arquivo": null,
+      "data_publicacao": "2023-05-31",
+      "data_acesso": "2026-12-12",
+      "versao": "Texto indexado no sistema de legislação da SEFAZ-MT",
+      "vigencia": {
+        "situacao": "desconhecida",
+        "inicio": "2023-05-31",
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Sem registro de revogação nos documentos consultados; vigência integral não verificada além dos trechos disponíveis."
+      },
+      "servicos_relacionados": [
+        "GERAL"
+      ],
+      "finalidade": "Confirmar o papel da SEPLAG-MT como órgão central na padronização de decretos de estrutura organizacional e regimentos internos do Poder Executivo Estadual.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Publicado originalmente em Edição Extra do DOE."
+    },
+    {
+      "id": "GERAL-DOC-005",
+      "titulo": "Instrução Normativa nº 12/2020/SEPLAG - Dispõe sobre os procedimentos para contratação de serviços de fornecimento de passagens aéreas pelos órgãos e entidades da Administração Pública Direta, Autárquica e Fundacional do Poder Executivo do Estado de Mato Grosso",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
+      "tipo": "instrucao_normativa",
+      "numero_ato": "IN nº 12/2020/SEPLAG",
+      "formato": "PDF",
+      "url": "https://www.seplag.mt.gov.br/documents/d/asset-library-76706404/in_passagens_1226102021115219-2020_publicada-pdf",
+      "url_arquivo": "https://www.seplag.mt.gov.br/documents/d/asset-library-76706404/in_passagens_1226102021115219-2020_publicada-pdf",
+      "data_publicacao": "2020-05-26",
+      "data_acesso": "2026-12-12",
+      "versao": "Publicação original do IOMAT (DOE nº 27758)",
+      "vigencia": {
+        "situacao": "desconhecida",
+        "inicio": "2020-05-26",
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Disponível na biblioteca oficial da SEPLAG-MT; eventuais alterações posteriores não verificadas integralmente."
+      },
+      "servicos_relacionados": [
+        "GERAL"
+      ],
+      "finalidade": "Exemplificar a competência exclusiva da SEPLAG-MT em licitações centralizadas para registro de preços de passagens aéreas no Poder Executivo Estadual.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Cópia integral do IOMAT também consultada em repositório da autarquia estadual UNEMAT (fora de *.mt.gov.br): https://cms.unemat.br/storage/documentos/bloco-documento-arquivo/9SsXg0JYjzll7AoUPVJvFDmz0GSYfLd3MvmAf7qE.pdf."
+    },
+    {
+      "id": "GERAL-DOC-006",
+      "titulo": "Página do Órgão SEPLAG - Secretaria de Estado de Planejamento e Gestão e Fichas de Serviços do Catálogo Oficial de Mato Grosso",
+      "orgao": "Governo do Estado de Mato Grosso / Secretaria de Estado de Planejamento e Gestão (SEPLAG-MT)",
+      "tipo": "carta_servicos",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://portal.mt.gov.br/orgao/secretaria-de-estado-de-planejamento-e-gestao",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-12",
+      "versao": "Versão corrente do catálogo digital (56 serviços catalogados)",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Catálogo oficial em atualização contínua no Portal de Serviços de Mato Grosso."
+      },
+      "servicos_relacionados": [
+        "GERAL",
+        "SEP04",
+        "SEP09"
+      ],
+      "finalidade": "Fornecer a apresentação institucional, endereços, telefones, horários, requisitos, prazos e links de serviços da Carta de Serviços digital da SEPLAG-MT.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista",
+        "cidadao",
+        "responsavel_legal"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Fichas individuais extraídas: https://portal.mt.gov.br/catalog/emitir-holerite-de-servidor-publico-do-poder-executivo-de-mato-grosso; https://portal.mt.gov.br/catalog/solicitar-aproveitamento-de-tempo-de-servico-anterior-no-estado-de-mato-grosso; https://portal.mt.gov.br/catalog/apresentar-declaracao-anual-de-bens-e-valores; https://portal.mt.gov.br/catalog/cadastrar-proposta-para-participar-das-contratacoes-publicas; https://portal.mt.gov.br/catalog/acessar-boletim-de-indicadores-de-pessoal; https://portal.mt.gov.br/catalog/participar-de-visitas-guiadas-ou-tecnicas-nas-dependencias-do-arquivo-publico."
+    },
+    {
+      "id": "GERAL-DOC-007",
+      "titulo": "Guia de Identificação de Serviços Públicos - Como se constrói esta tal Carta de Serviços?",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
+      "tipo": "cartilha",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "https://www.seplag.mt.gov.br/documents/d/asset-library-76706404/guia-identificacao-de-servicos-publicos-pdf",
+      "url_arquivo": "https://www.seplag.mt.gov.br/documents/d/asset-library-76706404/guia-identificacao-de-servicos-publicos-pdf",
+      "data_publicacao": null,
+      "data_acesso": "2026-12-12",
+      "versao": "Edição integral em PDF",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Documento orientativo disponível na biblioteca oficial da SEPLAG-MT."
+      },
+      "servicos_relacionados": [
+        "GERAL"
+      ],
+      "finalidade": "Definir oficialmente o conceito e o conteúdo da Carta de Serviços ao Cidadão adotado como referência metodológica pela SEPLAG-MT.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Versão de origem federal correspondente: https://www.gov.br/economia/pt-br/assuntos/planejamento/cidadania-digital/arquivos/guia-de-identificacao-servicos_pcd.pdf."
+    },
+    {
+      "id": "GERAL-DOC-008",
+      "titulo": "Portal do Servidor (SEPLAG-MT) e Portal de Recadastramento 2026",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
+      "tipo": "pagina_web",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://portaldoservidor.seplag.mt.gov.br/",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-12",
+      "versao": "Portal do Servidor 1.0.10; Recadastramento 2026",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Sistemas oficiais ativos e em operação em 2026."
+      },
+      "servicos_relacionados": [
+        "GERAL",
+        "SEP04",
+        "SEP05",
+        "SEP09"
+      ],
+      "finalidade": "Orientar o acesso ao Portal do Servidor (matrícula, senha inicial, suporte) e as regras do Recadastramento 2026, delimitando a competência do MTPrev sobre aposentados e pensionistas.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "URLs oficiais complementares: Portal do Servidor no catálogo atual (https://servicos.seplag.mt.gov.br/portalservidor/) e Portal de Recadastramento 2026 (https://servicos.seplag.mt.gov.br/recadastramento/)."
+    },
+    {
+      "id": "GERAL-DOC-009",
+      "titulo": "Saiba mais sobre a Ouvidoria - Portal da Ouvidoria do Governo de Mato Grosso",
+      "orgao": "Controladoria-Geral do Estado de Mato Grosso (CGE-MT) - Secretaria Adjunta de Ouvidoria-Geral e Transparência",
+      "tipo": "pagina_web",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://ouvidoria.cge.mt.gov.br/saiba-mais-sobre-a-ouvidoria",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-12",
+      "versao": "Versão vigente no portal da CGE-MT (atualizada em 2026)",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Página oficial vigente com prazos, canais e instâncias recursais da Rede de Ouvidorias e LAI."
+      },
+      "servicos_relacionados": [
+        "GERAL"
+      ],
+      "finalidade": "Informar canais, prazos de resposta e procedimentos recursais para manifestações de ouvidoria e pedidos de acesso à informação (LAI) no Estado de Mato Grosso.",
+      "publico_alvo": [
+        "cidadao",
+        "servidor_ativo",
+        "aposentado",
+        "pensionista",
+        "candidato",
+        "estudante",
+        "responsavel_legal"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "GERAL-DOC-010",
+      "titulo": "Normativos Estaduais de LAI e Ouvidoria na Base de Conhecimento da CGE-MT (Decreto nº 806/2021, Decreto nº 195/2019 e IN nº 01/2026/CGE)",
+      "orgao": "Poder Executivo do Estado de Mato Grosso / Controladoria-Geral do Estado (CGE-MT)",
+      "tipo": "decreto",
+      "numero_ato": "Decreto nº 806/2021",
+      "formato": "HTML",
+      "url": "https://conhecimento.cge.mt.gov.br/books/normas-e-orientacoes/page/decreto-8062021",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-12",
+      "versao": "Páginas de síntese normativa na Base de Conhecimento da CGE-MT",
+      "vigencia": {
+        "situacao": "desconhecida",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Listados no livro Normas e Orientações da CGE-MT; texto articulado integral e histórico de alterações não constam nos extratos."
+      },
+      "servicos_relacionados": [
+        "GERAL"
+      ],
+      "finalidade": "Indicar o marco normativo estadual da Lei de Acesso à Informação (LAI), proteção de dados sensíveis e salvaguardas a denunciantes no Poder Executivo de Mato Grosso.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "URLs complementares na Base de Conhecimento da CGE-MT: Decreto nº 195/2019 (https://conhecimento.cge.mt.gov.br/books/normas-e-orientacoes/page/decreto-1952019) e IN nº 01/2026 (https://conhecimento.cge.mt.gov.br/books/normas-e-orientacoes/page/in-012026)."
+    },
+    {
+      "id": "GERAL-DOC-011",
+      "titulo": "Cartilha LGPD - Guia Simplificado para a Proteção de Dados Pessoais (CGE-MT) e Decretos Estaduais nº 1.427/2025 e nº 1.428/2025 (referenciados)",
+      "orgao": "Controladoria-Geral do Estado de Mato Grosso (CGE-MT) / Governador do Estado de Mato Grosso",
+      "tipo": "cartilha",
+      "numero_ato": "Decreto nº 1.427/2025",
+      "formato": "PDF",
+      "url": "https://conhecimento.cge.mt.gov.br/books/manuais/page/cartilha-lgpd",
+      "url_arquivo": "https://conhecimento.cge.mt.gov.br/books/manuais/page/cartilha-lgpd/export/pdf",
+      "data_publicacao": "2026-04-06",
+      "data_acesso": "2026-12-12",
+      "versao": "Revisão nº 1 da Cartilha LGPD (Decretos nº 1.427 e nº 1.428 de 30/04/2025)",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": "2025-04-30",
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Decretos nº 1.427/2025 e nº 1.428/2025 aplicados como marco estadual vigente em atos de 2025 e 2026; textos integrais pendentes de coleta."
+      },
+      "servicos_relacionados": [
+        "GERAL"
+      ],
+      "finalidade": "Referenciar a regulamentação estadual de proteção de dados pessoais (Decreto nº 1.427/2025), a Política de Segurança da Informação (Decreto nº 1.428/2025) e a Cartilha LGPD da CGE-MT.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Remissões oficiais aos Decretos nº 1.427/2025 e nº 1.428/2025 na base legislativa da SEFAZ-MT: http://app1.sefaz.mt.gov.br/sistema/legislacao/legislacaotribut.nsf/173e6c0d2202fdcb03258b1700659f1e/7f50ae151d5a10c603258cf9006a0391?OpenDocument e http://app1.sefaz.mt.gov.br/Sistema/Legislacao/legislacaotribut.nsf/2b2e6c5ed54869788425671300480214/a6ff1c95ddb1153903258d170051d17d?OpenDocument."
+    },
+    {
+      "id": "GERAL-DOC-012",
+      "titulo": "Lei nº 12.527, de 18 de novembro de 2011 (Lei de Acesso à Informação) e Decreto Federal nº 7.724, de 16 de maio de 2012",
+      "orgao": "Presidência da República / Congresso Nacional (Portal da Legislação - Planalto)",
+      "tipo": "lei",
+      "numero_ato": "Lei nº 12.527/2011",
+      "formato": "HTML",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/lei/l12527.htm",
+      "url_arquivo": null,
+      "data_publicacao": "2011-11-18",
+      "data_acesso": "2026-12-12",
+      "versao": "Texto vigente compilado no Planalto",
+      "vigencia": {
+        "situacao": "alterado",
+        "inicio": "2011-11-18",
+        "fim": null,
+        "alterado_por": [
+          "Lei nº 14.129/2021 (alterou art. 12 da Lei nº 12.527/2011)",
+          "Decreto nº 9.690/2019 e Decreto nº 11.527/2023 (alteraram o Decreto nº 7.724/2012)"
+        ],
+        "observacao": "Lei nº 12.527/2011 vigente em âmbito nacional; Decreto nº 7.724/2012 aplicável diretamente à esfera federal e utilizado como referência técnica."
+      },
+      "servicos_relacionados": [
+        "GERAL"
+      ],
+      "finalidade": "Embasar as regras gerais de acesso à informação pública e o papel do Serviço de Informações ao Cidadão (SIC).",
+      "publico_alvo": [
+        "cidadao",
+        "servidor_ativo",
+        "estudante"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "URL do Decreto Federal nº 7.724/2012: https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/decreto/d7724.htm."
+    },
+    {
+      "id": "GERAL-DOC-013",
+      "titulo": "Lei nº 13.709, de 14 de agosto de 2018 - Lei Geral de Proteção de Dados Pessoais (LGPD)",
+      "orgao": "Presidência da República / Congresso Nacional (Portal da Legislação - Planalto)",
+      "tipo": "lei",
+      "numero_ato": "Lei nº 13.709/2018",
+      "formato": "HTML",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm",
+      "url_arquivo": null,
+      "data_publicacao": "2018-08-14",
+      "data_acesso": "2026-12-12",
+      "versao": "Texto compilado (alterado pela Lei nº 13.853/2019)",
+      "vigencia": {
+        "situacao": "alterado",
+        "inicio": "2018-08-14",
+        "fim": null,
+        "alterado_por": [
+          "Lei nº 13.853/2019"
+        ],
+        "observacao": "Vigente em todo o território nacional."
+      },
+      "servicos_relacionados": [
+        "GERAL"
+      ],
+      "finalidade": "Fundamentar os direitos dos titulares de dados pessoais perante os órgãos públicos controladores.",
+      "publico_alvo": [
+        "cidadao",
+        "servidor_ativo",
+        "aposentado",
+        "pensionista",
+        "candidato",
+        "estudante",
+        "responsavel_legal"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Publicada no DOU em 15 de agosto de 2018."
+    },
+    {
+      "id": "GERAL-DOC-014",
+      "titulo": "Lei nº 14.129, de 2021 - Lei do Governo Digital",
+      "orgao": "Presidência da República / Congresso Nacional (Portal da Legislação - Planalto)",
+      "tipo": "lei",
+      "numero_ato": "Lei nº 14.129/2021",
+      "formato": "HTML",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2021/lei/l14129.htm",
+      "url_arquivo": "https://planalto.gov.br/ccivil_03/_ato2019-2022/2021/Ret/L14129-rep.doc",
+      "data_publicacao": null,
+      "data_acesso": "2026-12-12",
+      "versao": "Texto vigente no Planalto",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Data completa de dia e mês não consta no recorte textual extraído do Planalto."
+      },
+      "servicos_relacionados": [
+        "GERAL"
+      ],
+      "finalidade": "Embasar os princípios nacionais de transformação digital, desburocratização e participação do cidadão na prestação de serviços públicos.",
+      "publico_alvo": [
+        "cidadao",
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Altera o art. 12 da Lei nº 12.527/2011 (LAI)."
+    }
+  ],
+  "fatos": [
+    {
+      "id": "GERAL-FATO-001",
+      "servico": "GERAL",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A Lei Complementar Estadual nº 612, de 28 de janeiro de 2019, dispõe sobre a organização administrativa do Poder Executivo de Mato Grosso.",
+      "trecho_literal": "Lei Complementar nº 612, de 28 de janeiro de 2019, que dispõe sobre a organização administrativa do Poder Executivo Estadual e dá outras providências",
+      "documento_id": "GERAL-DOC-003",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seção de Base Legal / Competências (ef20c-manual-oficial-09-06-21.pdf)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "GERAL-FATO-002",
+      "servico": "GERAL",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A Lei Complementar nº 612/2019 sofreu alterações legislativas posteriores, inclusive em seu art. 34 sobre vinculação de entidades aos órgãos estaduais.",
+      "trecho_literal": "Altera e acrescenta dispositivos à Lei. Complementar nº 111, de 1º de julho de 2002, à Lei Complementar nº 612, de 28 de janeiro de 2019, e dá outras",
+      "documento_id": "GERAL-DOC-001",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Ementa (storage.al.mt.gov.br/api/v1/download/default/1039042)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "GERAL-FATO-003",
+      "servico": "GERAL",
+      "tipo_fato": "definicao",
+      "afirmacao": "A SEPLAG-MT é um órgão do Poder Executivo Estadual cuja missão é desenvolver políticas de planejamento e gestão com soluções inovadoras e eficientes na prestação de serviços públicos.",
+      "trecho_literal": "A Secretaria de Estado de Planejamento e Gestão - SEPLAG é um órgão do Poder Executivo Estadual com a missão de desenvolver as políticas de planejamento e gestão, implementando soluções inovadoras e eficientes na prestação de serviços públicos.",
+      "documento_id": "GERAL-DOC-006",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seção \"O que é SEPLAG?\""
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "GERAL-FATO-004",
+      "servico": "GERAL",
+      "tipo_fato": "definicao",
+      "afirmacao": "Compete à SEPLAG-MT elaborar as diretrizes e implementar o modelo de gestão de políticas públicas do Estado de Mato Grosso.",
+      "trecho_literal": "À Secretaria de Estado de Planejamento e Gestão compete: - Elaborar as diretrizes e implementar o modelo de gestão de políticas públicas do Estado",
+      "documento_id": "GERAL-DOC-003",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seção de Competências (ef20c-manual-oficial-09-06-21.pdf)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "GERAL-FATO-005",
+      "servico": "GERAL",
+      "tipo_fato": "definicao",
+      "afirmacao": "O Manual Oficial da SEPLAG-MT define como missão institucional promover a racionalização e a eficiência da máquina pública estadual por meio das políticas de administração.",
+      "trecho_literal": "Promover a racionalização e a eficiência da máquina pública estadual, por meio das políticas de administração",
+      "documento_id": "GERAL-DOC-003",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seção de Identidade Organizacional - Missão (ef20c-manual-oficial-09-06-21.pdf)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "GERAL-FATO-006",
+      "servico": "GERAL",
+      "tipo_fato": "base_legal",
+      "afirmacao": "O Decreto Estadual nº 23, de 06 de fevereiro de 2019, dispôs sobre a estrutura organizacional da SEPLAG-MT e a redistribuição de cargos em comissão e funções de confiança.",
+      "trecho_literal": "DECRETO Nº 23, DE 06 DE FEVEREIRO DE 2019. Dispõe sobre a estrutura organizacional da Secretaria de Estado de Planejamento e Gestão - SEPLAG, a redistribuição de cargos em comissão e funções de confiança.",
+      "documento_id": "GERAL-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Epígrafe e Ementa (IOMAT, ed. 15448)"
+      },
+      "confianca": "media",
+      "observacao": "Vigência atual integral sujeita à verificação do Decreto nº 1.490/2022."
+    },
+    {
+      "id": "GERAL-FATO-007",
+      "servico": "GERAL",
+      "tipo_fato": "definicao",
+      "afirmacao": "Na estrutura definida pelo Decreto nº 23/2019, o Nível de Direção Superior da SEPLAG-MT compreende o Gabinete do Secretário, a Unidade de Eficiência do Gasto Público, o Gabinete do Secretário Adjunto de Planejamento e Gestão de Políticas Públicas e o Gabinete do Secretário Adjunto de Gestão de Pessoas (com a Unidade de Estudos e Planejamento da Despesa com Pessoal).",
+      "trecho_literal": "II - NÍVEL DE DIREÇÃO SUPERIOR. 1. Gabinete do Secretário de Estado de Planejamento e Gestão. 1.1. Unidade de Eficiência do Gasto Público. 1.2. Gabinete do Secretário Adjunto de Planejamento e Gestão de Políticas Públicas. 1.3.Gabinete do Secretário Adjunto de Gestão de Pessoas. 1.3.1. Unidade de Estudos e Planejamento da Despesa com Pessoal.",
+      "documento_id": "GERAL-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 3º",
+        "paragrafo": null,
+        "inciso": "II",
+        "secao": "Itens 1 a 1.3.1"
+      },
+      "confianca": "media",
+      "observacao": "Estrutura conforme publicação original de 2019."
+    },
+    {
+      "id": "GERAL-FATO-008",
+      "servico": "GERAL",
+      "tipo_fato": "definicao",
+      "afirmacao": "A estrutura organizacional da SEPLAG-MT prevista no Decreto nº 23/2019 inclui a Unidade Setorial de Controle Interno (UNISECI) e a Ouvidoria Setorial no Nível de Apoio Estratégico e Especializado.",
+      "trecho_literal": "2. Unidade Setorial de Controle Interno - UNISECI. 3. Ouvidoria Setorial.",
+      "documento_id": "GERAL-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 3º",
+        "paragrafo": null,
+        "inciso": "III",
+        "secao": "Nível de Apoio Estratégico e Especializado, itens 2 e 3"
+      },
+      "confianca": "media",
+      "observacao": null
+    },
+    {
+      "id": "GERAL-FATO-009",
+      "servico": "GERAL",
+      "tipo_fato": "base_legal",
+      "afirmacao": "O Decreto nº 23/2019 revogou os Decretos nº 1.652, de 03 de setembro de 2018, e nº 1.614, de 1º de agosto de 2018.",
+      "trecho_literal": "Revoga-se o Decreto nº 1.652, de 03 de setembro de 2018 e o Decreto nº 1.614 de 1º agosto de 2018.",
+      "documento_id": "GERAL-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 12",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Dispositivo revogatório final"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "GERAL-FATO-010",
+      "servico": "GERAL",
+      "tipo_fato": "definicao",
+      "afirmacao": "Nos manuais técnicos da SEPLAG-MT, Regimento Interno é definido como o conjunto de normas internas onde se encontram estabelecidas as competências.",
+      "trecho_literal": "REGIMENTO INTERNO: Normas internas onde se encontram estabelecidas as competências.",
+      "documento_id": "GERAL-DOC-003",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seção conceitual / Glossário (ef20c-manual-oficial-09-06-21.pdf)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "GERAL-FATO-011",
+      "servico": "GERAL",
+      "tipo_fato": "canal_atendimento",
+      "afirmacao": "Os serviços estaduais catalogados estão disponíveis no aplicativo MT Cidadão e na Carta de Serviços de Mato Grosso.",
+      "trecho_literal": "Está disponível no aplicativo MT Cidadão e na Carta de Serviços de Mato Grosso.",
+      "documento_id": "GERAL-DOC-003",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seção de disponibilização de serviços (6eb7a-manual-atualizacao-2025.pdf)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "GERAL-FATO-012",
+      "servico": "GERAL",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A SEPLAG-MT detém competência exclusiva, nos termos do Decreto nº 840/2017 citado na IN nº 12/2020/SEPLAG, para realizar licitação para registro de preços destinada à contratação de serviço de fornecimento de passagens aéreas no Poder Executivo Estadual.",
+      "trecho_literal": "Considerando as disposições do Decreto nº 840, de 10 de fevereiro de 2017, que define a competência. exclusiva da Secretaria de Estado de Planejamento e Gestão para realizar licitação para registro de. preços para contratação de serviço de fornecimento de passagens aéreas;",
+      "documento_id": "GERAL-DOC-005",
+      "localizacao": {
+        "pagina": 1,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Preâmbulo - Considerandos (DOE nº 27758)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "GERAL-FATO-013",
+      "servico": "GERAL",
+      "tipo_fato": "procedimento",
+      "afirmacao": "Os órgãos e entidades do Poder Executivo Estadual devem celebrar contratos de fornecimento de passagens aéreas conforme o novo modelo a partir da disponibilização de Ata de Registro de Preços pela SEPLAG.",
+      "trecho_literal": "Art. 11 Os órgãos e entidades do Poder Executivo Estadual deverão celebrar contratos de acordo com o novo modelo de contratação a partir da disponibilização de Ata de Registro de Preços pela SEPLAG.",
+      "documento_id": "GERAL-DOC-005",
+      "localizacao": {
+        "pagina": 4,
+        "artigo": "Art. 11",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Art. 11, caput (DOE nº 27758)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "GERAL-FATO-014",
+      "servico": "GERAL",
+      "tipo_fato": "definicao",
+      "afirmacao": "A Carta de Serviços ao Cidadão é um documento, página ou portal onde a entidade pública apresenta informações básicas e lista todos os serviços públicos prestados, com etapas, públicos-alvo, locais, horários e formas de acesso.",
+      "trecho_literal": "A Carta de Serviços ao Cidadão é um documento, página ou portal onde a entidade pública insere suas informações básicas e lista todos os serviços públicos por ela prestados, especificando as etapas, os públicos-alvo, assim como os locais, horários e formas como os cidadãos podem ter acesso e eles.",
+      "documento_id": "GERAL-DOC-007",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Módulo Introdutório"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "GERAL-FATO-015",
+      "servico": "GERAL",
+      "tipo_fato": "canal_atendimento",
+      "afirmacao": "A sede da SEPLAG-MT localiza-se na Rua C, Bloco III, Complexo Paiaguás, Centro Político Administrativo, CEP 78049-005, Cuiabá - MT.",
+      "trecho_literal": "Secretaria de Estado de Planejamento e Gestão. Rua C - Bloco III - Complexo Paiaguás. Centro Político Administrativo, Cuiabá - MT, 78049-005.",
+      "documento_id": "GERAL-DOC-006",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seção \"Canais de Comunicação\" (apresentar-declaracao-anual-de-bens-e-valores)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "GERAL-FATO-016",
+      "servico": "GERAL",
+      "tipo_fato": "contato",
+      "afirmacao": "O atendimento presencial da SEPLAG-MT na sede do Centro Político Administrativo funciona das 8h às 17h, com contato para aproveitamento de tempo de serviço pelo telefone (65) 3613-3706 e e-mail gccr@seplag.mt.gov.br.",
+      "trecho_literal": "Secretaria de Estado de Planejamento e Gestão - SEPLAG. Rua C, Bloco III, Centro Político Administrativo. CEP: 78049-005. Cuiabá - MT. Horário de atendimento: das 8h às 17h. Telefones: 3613-3706. E-mail: gccr@seplag.mt.gov.br e site: http://www.seplag.mt.gov.br.",
+      "documento_id": "GERAL-DOC-006",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seção \"Canais de Comunicação\" (solicitar-aproveitamento-de-tempo-de-servico-anterior-no-estado-de-mato-grosso)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "GERAL-FATO-017",
+      "servico": "GERAL",
+      "tipo_fato": "prazo",
+      "afirmacao": "O serviço de solicitação de aproveitamento de tempo de serviço anterior destina-se a servidores públicos efetivos que preencham os requisitos da lei de carreira, tem prazo de 150 dias corridos e observa a Lei nº 10.048/2000 e a ordem de chegada dos processos.",
+      "trecho_literal": "Quem pode utilizar este serviço? Servidores públicos efetivos que preencham os requisitos da lei de carreira respectiva. * Quanto tempo leva? 150 dias corridos. * Prioridade de Atendimento. Lei nº 10.048/2000 (Lei de prioridade de atendimento) e ordem de chegada dos processos no setor.",
+      "documento_id": "GERAL-DOC-006",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seções \"Quem pode utilizar este serviço?\", \"Quanto tempo leva?\" e \"Prioridade de Atendimento\""
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "GERAL-FATO-018",
+      "servico": "GERAL",
+      "tipo_fato": "definicao",
+      "afirmacao": "A SEPLAG-MT disponibiliza no Portal de Serviços o Boletim de Indicadores de Pessoal, com dados sobre o perfil do quadro de servidores ativos e inativos do Poder Executivo Estadual.",
+      "trecho_literal": "Consultar Boletim de Indicadores de Pessoal, que apresenta dados sobre o perfil do quadro de servidores ativos e inativos do Poder Executivo Estadual.",
+      "documento_id": "GERAL-DOC-006",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Descrição do serviço \"Acessar Boletim de Indicadores de Pessoal\""
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "GERAL-FATO-019",
+      "servico": "GERAL",
+      "tipo_fato": "requisito",
+      "afirmacao": "Pessoas físicas ou jurídicas cadastradas no módulo e-Fornecedor podem cadastrar propostas para participar das contratações públicas do Poder Executivo Estadual, com atendimento imediato.",
+      "trecho_literal": "Quem pode utilizar este serviço? Pessoa física ou jurídica, cadastrada no módulo e-Fornecedor, interessada em participar dos processos de aquisições promovidos pelo Poder Executivo Estadual. * Quanto tempo leva? Imediato.",
+      "documento_id": "GERAL-DOC-006",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seções \"Quem pode utilizar este serviço?\" e \"Quanto tempo leva?\" (cadastrar-proposta-para-participar-das-contratacoes-publicas)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "GERAL-FATO-020",
+      "servico": "GERAL",
+      "tipo_fato": "contato",
+      "afirmacao": "A Secretaria Adjunta de Aquisições Governamentais da SEPLAG-MT atende o cadastro de fornecedores na Rua C, Bloco III, CPA, Cuiabá/MT, pelos telefones (65) 3613-3616 e (65) 99339-9207 e pelo e-mail portalaquisicoes@seplag.mt.gov.br.",
+      "trecho_literal": "Secretaria Adjunta de Aquisições Governamentais - SEPLAG/MT Acesse aqui. Rua C Bloco III Centro Político Administrativo, CPA. CUIABA/MT - 78049-005. Telefone Cadastro Fornecedor: (65) 3613-3616/(65) 99339-9207. E-mail: portalaquisicoes@seplag.mt.gov.br.",
+      "documento_id": "GERAL-DOC-006",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seção \"Canais de Comunicação\" (cadastrar-proposta-para-participar-das-contratacoes-publicas)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "GERAL-FATO-021",
+      "servico": "SEP04",
+      "tipo_fato": "documento_exigido",
+      "afirmacao": "Para emitir holerite online utiliza-se o Portal do Servidor; para atendimento presencial exigem-se CPF, documento de identificação e, para representante legal, certidão de nascimento do beneficiário menor, comprovação de tutela/curatela ou procuração, conforme o caso.",
+      "trecho_literal": "Para o atendimento online: Acesso ao Portal do Servidor. Para o atendimento presencial: CPF e documento de identificação. No caso de representante legal, conforme o caso: * Certidão de nascimento do beneficiário menor; * Documento de comprovação da representação tutela ou curatela; * Procuração.",
+      "documento_id": "GERAL-DOC-006",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seção \"Exigências para realizar o serviço?\" (emitir-holerite-de-servidor-publico-do-poder-executivo-de-mato-grosso)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "GERAL-FATO-022",
+      "servico": "SEP04",
+      "tipo_fato": "canal_atendimento",
+      "afirmacao": "O atendimento da SEPLAG-MT para emissão de holerite ocorre das 8h às 17h, pelo telefone (65) 3613-3271 e pelo Portal do Servidor em https://servicos.seplag.mt.gov.br/portalservidor.",
+      "trecho_literal": "Cuiabá - MT. Horário de atendimento: 8h às 17h. Telefones: (65) 3613-3271. Portal do Servidor: https://servicos.seplag.mt.gov.br/portalservidor.",
+      "documento_id": "GERAL-DOC-006",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seção de Atendimento / Canais (emitir-holerite-de-servidor-publico-do-poder-executivo-de-mato-grosso)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "GERAL-FATO-023",
+      "servico": "GERAL",
+      "tipo_fato": "procedimento",
+      "afirmacao": "O acesso ao Portal do Servidor utiliza o mesmo login e senha do Holerite Online, informando a matrícula do servidor (ou do instituidor, para pensionistas); quem ingressou antes de 2008 deve retirar os quatro últimos dígitos da matrícula antiga.",
+      "trecho_literal": "Para acessar o Portal do Servidor utilize o mesmo login e senha do Holerite Online. A matrícula a ser informada é do funcionário, no caso de login de pensionistas, informar o número da matrícula de quem gerou a pensão. Para funcionarios que entraram antes do ano de 2008 a matricula sofreu alterações neste sistema. Ex: Matrícula antiga 1234560010 - Nova Matrícula: 123456, ou seja, ela é obtida através da matrícula antiga, retirando os quatro últimos digitos.",
+      "documento_id": "GERAL-DOC-008",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seção \"Informações de acesso\" (portaldoservidor.seplag.mt.gov.br)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "GERAL-FATO-024",
+      "servico": "GERAL",
+      "tipo_fato": "procedimento",
+      "afirmacao": "A senha inicial de acesso ao Portal do Servidor é o número do CPF sem traços ou pontos (do próprio pensionista, no caso de pensão), recomendando-se alterá-la no primeiro acesso.",
+      "trecho_literal": "(1) A sua senha inicial é o número de seu CPF (sem traços ou pontos). No caso de pensionistas, a senha inicial é o CPF do pensionista. (2) Recomendamos ao servidor que já no primeiro acesso ao sistema, altere sua senha de acesso.",
+      "documento_id": "GERAL-DOC-008",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seção \"Esqueci minha senha\" (portaldoservidor.seplag.mt.gov.br)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "GERAL-FATO-025",
+      "servico": "SEP04",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "Pensionistas sem CPF cadastrado no sistema SEAP não conseguem acessar o holerite no Portal do Servidor; inativos e pensionistas devem contatar o MTPrev pelo telefone (65) 3363-5300, enquanto servidores ativos devem procurar o órgão de origem ou a SEGES pelo telefone (65) 3613-3635.",
+      "trecho_literal": "Beneficiário de pensão que não possue CPF cadastrado no sistema SEAP, não irá conseguir acessar o holerite através deste website. Nos casos de inativos ou pensionistas entrar em contato com o MT-Prev (65) 3363-5300, no caso de ativos entrar em contato com o seu órgão de origem ou na SEGES (65) 3613-3635.",
+      "documento_id": "GERAL-DOC-008",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seção \"Informações de acesso\" (portaldoservidor.seplag.mt.gov.br)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "GERAL-FATO-026",
+      "servico": "SEP09",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "Estão dispensados do Recadastramento 2026 da SEPLAG-MT os servidores que ingressarem a partir da data de início do recadastramento, os aposentados e os pensionistas, pois o recadastramento de aposentados e pensionistas é responsabilidade do MTPrev.",
+      "trecho_literal": "Ficam dispensados do recadastramento relativo ao ano de 2026, os servidores que ingressarem a partir da data de início do recadastramento, os aposentados e os pensionistas. O recadastramento de aposentados e pensionistas é de responsabilidade do Mato Grosso Previdência - MT PREV.",
+      "documento_id": "GERAL-DOC-008",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Tela inicial - Orientações do Recadastramento 2026 (servicos.seplag.mt.gov.br/recadastramento/)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "GERAL-FATO-027",
+      "servico": "GERAL",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "As Ouvidorias do Governo de Mato Grosso atuam em Rede coordenada pela Secretaria Adjunta de Ouvidoria-Geral e Transparência da Controladoria-Geral do Estado (CGE-MT).",
+      "trecho_literal": "As Ouvidorias do Governo de Mato Grosso são organizadas em Rede, coordenada pela Secretaria Adjunta de Ouvidoria-Geral e Transparência, da Controladoria Geral do Estado.",
+      "documento_id": "GERAL-DOC-009",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Texto introdutório"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "GERAL-FATO-028",
+      "servico": "GERAL",
+      "tipo_fato": "prazo",
+      "afirmacao": "O prazo geral de resposta da Ouvidoria para reclamações, sugestões, elogios, solicitações e simplificações é de até 30 dias (prorrogável por mais 30 dias), e para pedidos de informação pela LAI é de até 20 dias (prorrogável por mais 10 dias mediante justificativa expressa).",
+      "trecho_literal": "Prazo geral. Até 30 dias. Para reclamações, sugestões, elogios, solicitações e simplificações. O prazo pode ser prorrogado por mais 30 dias. Pedidos de informação (LAI) Até 20 dias. O prazo pode ser prorrogado por mais 10 dias, mediante justificativa expressa.",
+      "documento_id": "GERAL-DOC-009",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seção de Prazos de resposta"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "GERAL-FATO-029",
+      "servico": "GERAL",
+      "tipo_fato": "procedimento",
+      "afirmacao": "Em caso de negativa de pedido de acesso à informação (LAI), o requerente pode interpor recurso sucessivamente à autoridade do órgão ou entidade, ao Secretário Controlador-Geral do Estado e à CMRI.",
+      "trecho_literal": "Como apresentar recurso em caso de negativa? Caso a informação solicitada seja negada, você pode apresentar recurso na seguinte ordem: * Recurso à autoridade do órgão ou entidade. * Recurso ao Secretário Controlador-Geral do Estado. * Recurso à CMRI.",
+      "documento_id": "GERAL-DOC-009",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seção \"Como apresentar recurso em caso de negativa?\""
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "GERAL-FATO-030",
+      "servico": "GERAL",
+      "tipo_fato": "contato",
+      "afirmacao": "Dúvidas sobre o sistema Fale Cidadão e o funcionamento da Ouvidoria podem ser esclarecidas pelo WhatsApp (Ouv-Zap) (65) 98476-6548 ou pelo e-mail ouvidoria@cge.mt.gov.br.",
+      "trecho_literal": "Quais são os outros canais de atendimento? Tire dúvidas sobre o uso do sistema Fale Cidadão e sobre o funcionamento da Ouvidoria: WhatsApp (Ouv-Zap): (65) 98476-6548(abre em nova aba) ouvidoria@cge.mt.gov.br.",
+      "documento_id": "GERAL-DOC-009",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seção \"Quais são os outros canais de atendimento?\""
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "GERAL-FATO-031",
+      "servico": "GERAL",
+      "tipo_fato": "base_legal",
+      "afirmacao": "O Decreto Estadual nº 806/2021 regulamenta a aplicação da Lei Federal nº 12.527/2011 (LAI) no Poder Executivo de Mato Grosso, disciplina a proteção de dados pessoais sensíveis e prevê salvaguardas à identidade dos denunciantes.",
+      "trecho_literal": "Regulamenta a aplicação da Lei Federal nº 12.527, de 18 de novembro de 2011, no âmbito do Poder Executivo, disciplina a proteção de dados pessoais sensíveis e prevê salvaguardas à identidade dos denunciantes.",
+      "documento_id": "GERAL-DOC-010",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Ementa oficial na página decreto-8062021 (Base de Conhecimento da CGE-MT)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "GERAL-FATO-032",
+      "servico": "GERAL",
+      "tipo_fato": "base_legal",
+      "afirmacao": "O Decreto Estadual nº 1.427/2025 regulamenta a Proteção de Dados Pessoais no âmbito do Poder Executivo do Estado de Mato Grosso.",
+      "trecho_literal": "Decreto 1.427/2025: Regulamenta a Proteção de Dados Pessoais no âmbito do Poder Executivo do Estado de Mato Grosso",
+      "documento_id": "GERAL-DOC-011",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Remissão normativa na página indexada no Sistema de Legislação da SEFAZ-MT"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "GERAL-FATO-033",
+      "servico": "GERAL",
+      "tipo_fato": "base_legal",
+      "afirmacao": "O Decreto Estadual nº 1.428, de 30 de abril de 2025, institui a Política de Segurança da Informação do Poder Executivo do Estado de Mato Grosso.",
+      "trecho_literal": "CONSIDERANDO o Decreto Estadual nº 1.428, de 30 de abril 2025, que institui a Política de Segurança da Informação do Poder Executivo do Estado de Mato Grosso;",
+      "documento_id": "GERAL-DOC-011",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Preâmbulo de ato estadual indexado no Sistema de Legislação da SEFAZ-MT"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "GERAL-FATO-034",
+      "servico": "GERAL",
+      "tipo_fato": "definicao",
+      "afirmacao": "O Decreto Federal nº 7.724/2012 estabelece que os órgãos e entidades devem criar Serviço de Informações ao Cidadão (SIC) para atender e orientar o público quanto ao acesso à informação e informar sobre a tramitação de documentos nas unidades.",
+      "trecho_literal": "Art. 9º Os órgãos e entidades deverão criar Serviço de Informações ao Cidadão - SIC, com o objetivo de: I - atender e orientar o público quanto ao acesso à informação; II - informar sobre a tramitação de documentos nas unidades; e",
+      "documento_id": "GERAL-DOC-012",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 9º",
+        "paragrafo": null,
+        "inciso": "I e II",
+        "secao": "Do Serviço de Informação ao Cidadão"
+      },
+      "confianca": "alta",
+      "observacao": "Norma federal utilizada como referência técnica para o SIC."
+    },
+    {
+      "id": "GERAL-FATO-035",
+      "servico": "GERAL",
+      "tipo_fato": "base_legal",
+      "afirmacao": "Pela LGPD (Lei nº 13.709/2018), o titular dos dados pessoais tem direito de obter do controlador, a qualquer momento e mediante requisição, a confirmação da existência de tratamento, o acesso aos dados e a correção de dados incompletos, inexatos ou desatualizados.",
+      "trecho_literal": "Art. 18. O titular dos dados pessoais tem direito a obter do controlador, em relação aos dados do titular por ele tratados, a qualquer momento e mediante requisição: I - confirmação da existência de tratamento; II - acesso aos dados; III - correção de dados incompletos, inexatos ou desatualizados;",
+      "documento_id": "GERAL-DOC-013",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 18",
+        "paragrafo": null,
+        "inciso": "I a III",
+        "secao": "Capítulo III (DOS DIREITOS DO TITULAR)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "GERAL-FATO-036",
+      "servico": "GERAL",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A Lei Federal nº 14.129/2021 (Lei do Governo Digital) estabelece princípios, regras e instrumentos para aumentar a eficiência da administração pública por meio da desburocratização, inovação, transformação digital e participação do cidadão.",
+      "trecho_literal": "Art. 1º Esta Lei dispõe sobre princípios, regras e instrumentos para o aumento da eficiência da administração pública, especialmente por meio da desburocratização, da inovação, da transformação digital e da participação do cidadão.",
+      "documento_id": "GERAL-DOC-014",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 1º",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Capítulo I (DISPOSIÇÕES GERAIS)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    }
+  ],
+  "regras_negocio_candidatas": [
+    {
+      "id": "GERAL-RN-001",
+      "servico": "GERAL",
+      "descricao": "SE o servidor ingressou no serviço público estadual antes de 2008 e tenta acessar o Portal do Servidor ENTÃO orientar a retirar os quatro últimos dígitos da matrícula antiga.",
+      "condicao": "usuario.tipo == 'servidor' AND usuario.ano_ingresso < 2008",
+      "consequencia": "Instruir a informar a nova matrícula composta pela matrícula antiga sem os quatro últimos dígitos (ex.: 1234560010 -> 123456).",
+      "documento_id": "GERAL-DOC-008",
+      "trecho_literal": "Para funcionarios que entraram antes do ano de 2008 a matricula sofreu alterações neste sistema. Ex: Matrícula antiga 1234560010 - Nova Matrícula: 123456, ou seja, ela é obtida através da matrícula antiga, retirando os quatro últimos digitos."
+    },
+    {
+      "id": "GERAL-RN-002",
+      "servico": "SEP04",
+      "descricao": "SE o usuário é pensionista tentando acessar o Portal do Servidor ENTÃO orientar a informar a matrícula de quem gerou a pensão e usar o CPF do pensionista (sem traços ou pontos) como senha inicial.",
+      "condicao": "usuario.tipo == 'pensionista' AND acao == 'primeiro_acesso_portal_servidor'",
+      "consequencia": "Orientar uso da matrícula do instituidor da pensão como login e do CPF do pensionista (apenas números) como senha inicial, recomendando a troca no primeiro acesso.",
+      "documento_id": "GERAL-DOC-008",
+      "trecho_literal": "A matrícula a ser informada é do funcionário, no caso de login de pensionistas, informar o número da matrícula de quem gerou a pensão."
+    },
+    {
+      "id": "GERAL-RN-003",
+      "servico": "SEP04",
+      "descricao": "SE o usuário é inativo ou pensionista com problema de acesso ao holerite (ou sem CPF cadastrado no SEAP) ENTÃO redirecionar para o MTPrev pelo telefone (65) 3363-5300.",
+      "condicao": "usuario.tipo IN ['aposentado', 'pensionista'] AND problema == 'acesso_holerite'",
+      "consequencia": "Informar a competência do MTPrev e fornecer o telefone (65) 3363-5300.",
+      "documento_id": "GERAL-DOC-008",
+      "trecho_literal": "Beneficiário de pensão que não possue CPF cadastrado no sistema SEAP, não irá conseguir acessar o holerite através deste website. Nos casos de inativos ou pensionistas entrar em contato com o MT-Prev (65) 3363-5300, no caso de ativos entrar em contato com o seu órgão de origem ou na SEGES (65) 3613-3635."
+    },
+    {
+      "id": "GERAL-RN-004",
+      "servico": "SEP09",
+      "descricao": "SE o usuário é aposentado, pensionista ou servidor que ingressou a partir da data de início do Recadastramento 2026 ENTÃO informar a dispensa do recadastramento na SEPLAG-MT e, para aposentados e pensionistas, redirecionar ao MTPrev.",
+      "condicao": "servico == 'recadastramento_2026' AND (usuario.tipo IN ['aposentado', 'pensionista'] OR usuario.ingresso >= data_inicio_recadastramento_2026)",
+      "consequencia": "Informar dispensa do recadastramento 2026 na SEPLAG-MT; para aposentados e pensionistas, orientar que a responsabilidade é do MTPrev.",
+      "documento_id": "GERAL-DOC-008",
+      "trecho_literal": "Ficam dispensados do recadastramento relativo ao ano de 2026, os servidores que ingressarem a partir da data de início do recadastramento, os aposentados e os pensionistas. O recadastramento de aposentados e pensionistas é de responsabilidade do Mato Grosso Previdência - MT PREV."
+    },
+    {
+      "id": "GERAL-RN-005",
+      "servico": "SEP04",
+      "descricao": "SE o atendimento para emissão de holerite for presencial e solicitado por representante legal ENTÃO exigir documento de comprovação da representação (certidão de nascimento de menor, tutela/curatela ou procuração), além de CPF e documento de identificação.",
+      "condicao": "servico == 'emitir_holerite' AND canal == 'presencial' AND solicitante == 'representante_legal'",
+      "consequencia": "Listar os documentos obrigatórios conforme o tipo de representação.",
+      "documento_id": "GERAL-DOC-006",
+      "trecho_literal": "Para o atendimento presencial: CPF e documento de identificação. No caso de representante legal, conforme o caso: * Certidão de nascimento do beneficiário menor; * Documento de comprovação da representação tutela ou curatela; * Procuração."
+    },
+    {
+      "id": "GERAL-RN-006",
+      "servico": "GERAL",
+      "descricao": "SE o cidadão registrar manifestação de ouvidoria ou pedido de acesso à informação (LAI) ENTÃO informar o prazo de resposta correspondente (até 30 dias + 30 dias para ouvidoria geral; até 20 dias + 10 dias justificados para LAI).",
+      "condicao": "canal == 'ouvidoria_ou_lai'",
+      "consequencia": "Diferenciar o prazo de 30+30 dias (reclamações, sugestões, elogios, solicitações e simplificações) do prazo de 20+10 dias (pedidos LAI).",
+      "documento_id": "GERAL-DOC-009",
+      "trecho_literal": "Prazo geral. Até 30 dias. Para reclamações, sugestões, elogios, solicitações e simplificações. O prazo pode ser prorrogado por mais 30 dias. Pedidos de informação (LAI) Até 20 dias. O prazo pode ser prorrogado por mais 10 dias, mediante justificativa expressa."
+    },
+    {
+      "id": "GERAL-RN-007",
+      "servico": "GERAL",
+      "descricao": "SE um pedido de acesso à informação (LAI) for negado ENTÃO orientar a interposição de recursos na ordem hierárquica: autoridade do órgão/entidade, Secretário Controlador-Geral do Estado e CMRI.",
+      "condicao": "pedido_lai.status == 'negado'",
+      "consequencia": "Apresentar as três instâncias recursais na ordem obrigatória.",
+      "documento_id": "GERAL-DOC-009",
+      "trecho_literal": "Caso a informação solicitada seja negada, você pode apresentar recurso na seguinte ordem: * Recurso à autoridade do órgão ou entidade. * Recurso ao Secretário Controlador-Geral do Estado. * Recurso à CMRI."
+    }
+  ],
+  "campos_solicitacao_sugeridos": [
+    {
+      "servico": "SEP04",
+      "campo": "matricula",
+      "obrigatorio": true,
+      "descricao": "Número da matrícula do servidor (ou do instituidor da pensão; sem os 4 últimos dígitos para ingressantes antes de 2008).",
+      "documento_id": "GERAL-DOC-008"
+    },
+    {
+      "servico": "SEP04",
+      "campo": "cpf",
+      "obrigatorio": true,
+      "descricao": "CPF do servidor ou do pensionista (sem traços ou pontos, usado como senha inicial e obrigatório no atendimento presencial e no sistema SEAP).",
+      "documento_id": "GERAL-DOC-008"
+    },
+    {
+      "servico": "SEP04",
+      "campo": "comprovacao_representacao_legal",
+      "obrigatorio": false,
+      "descricao": "Certidão de nascimento do menor, documento de tutela/curatela ou procuração, exigido quando o atendimento presencial de holerite for feito por representante legal.",
+      "documento_id": "GERAL-DOC-006"
+    },
+    {
+      "servico": "GERAL",
+      "campo": "tipo_manifestacao_ouvidoria",
+      "obrigatorio": true,
+      "descricao": "Classificação da demanda na Rede de Ouvidorias (reclamação, sugestão, elogio, solicitação, simplificação, denúncia ou pedido de informação LAI) para definir prazo e fluxo.",
+      "documento_id": "GERAL-DOC-009"
+    },
+    {
+      "servico": "GERAL",
+      "campo": "tipo_requerimento_lgpd",
+      "obrigatorio": true,
+      "descricao": "Direito exercido pelo titular de dados conforme o art. 18 da LGPD (confirmação de tratamento, acesso aos dados ou correção de dados incompletos, inexatos ou desatualizados).",
+      "documento_id": "GERAL-DOC-013"
+    }
+  ],
+  "faq": [
+    {
+      "pergunta": "Qual é o endereço e o horário de atendimento presencial da SEPLAG-MT?",
+      "resposta_curta": "A sede da SEPLAG-MT fica na Rua C, Bloco III, Complexo Paiaguás, Centro Político Administrativo (CPA), CEP 78049-005, Cuiabá - MT. O horário de atendimento presencial informado nas fichas de serviços consultadas é das 8h às 17h.",
+      "fatos_ids": [
+        "GERAL-FATO-015",
+        "GERAL-FATO-016",
+        "GERAL-FATO-022"
+      ]
+    },
+    {
+      "pergunta": "Como faço o primeiro acesso ao Portal do Servidor de Mato Grosso?",
+      "resposta_curta": "Use o mesmo login e senha do Holerite Online, informando a matrícula do servidor (ou de quem gerou a pensão, se for pensionista). A senha inicial é o CPF sem traços ou pontos (do próprio pensionista, no caso de pensão), recomendando-se alterá-la no primeiro acesso. Quem entrou antes de 2008 deve retirar os quatro últimos dígitos da matrícula antiga.",
+      "fatos_ids": [
+        "GERAL-FATO-023",
+        "GERAL-FATO-024"
+      ]
+    },
+    {
+      "pergunta": "Aposentados e pensionistas devem fazer o Recadastramento 2026 no portal da SEPLAG-MT?",
+      "resposta_curta": "Não. Aposentados, pensionistas e servidores que ingressarem a partir da data de início do recadastramento estão dispensados do recadastramento da SEPLAG-MT, pois o recadastramento de aposentados e pensionistas é de responsabilidade do Mato Grosso Previdência (MTPrev).",
+      "fatos_ids": [
+        "GERAL-FATO-026"
+      ]
+    },
+    {
+      "pergunta": "Qual é o prazo para resposta de manifestações na Ouvidoria e pedidos pela LAI em Mato Grosso?",
+      "resposta_curta": "Para reclamações, sugestões, elogios, solicitações e simplificações, o prazo geral é de até 30 dias, prorrogável por mais 30 dias. Para pedidos de acesso à informação (LAI), o prazo é de até 20 dias, prorrogável por mais 10 dias mediante justificativa expressa.",
+      "fatos_ids": [
+        "GERAL-FATO-028"
+      ]
+    },
+    {
+      "pergunta": "O que fazer se um pedido de informação pela LAI for negado?",
+      "resposta_curta": "Em caso de negativa, é possível apresentar recurso na seguinte ordem: primeiro à autoridade do órgão ou entidade, depois ao Secretário Controlador-Geral do Estado e, por fim, à CMRI.",
+      "fatos_ids": [
+        "GERAL-FATO-029"
+      ]
+    },
+    {
+      "pergunta": "Quais direitos básicos a LGPD garante ao cidadão em relação aos seus dados pessoais?",
+      "resposta_curta": "Pelo art. 18 da Lei nº 13.709/2018 (LGPD), o titular pode requisitar ao controlador, a qualquer momento, a confirmação da existência de tratamento, o acesso aos dados e a correção de dados incompletos, inexatos ou desatualizados.",
+      "fatos_ids": [
+        "GERAL-FATO-035"
+      ]
+    }
+  ],
+  "perguntas_exemplo": [
+    {
+      "pergunta": "Onde fica a sede da SEPLAG em Cuiabá e que horas funciona?",
+      "respondivel": true,
+      "fatos_ids": [
+        "GERAL-FATO-015",
+        "GERAL-FATO-016"
+      ],
+      "resposta_esperada": "Informar o endereço na Rua C, Bloco III, Complexo Paiaguás, Centro Político Administrativo (CPA), CEP 78049-005, Cuiabá - MT, com horário de atendimento das 8h às 17h."
+    },
+    {
+      "pergunta": "Entrei no Estado antes de 2008 e minha matrícula não entra no Portal do Servidor, o que eu faço?",
+      "respondivel": true,
+      "fatos_ids": [
+        "GERAL-FATO-023"
+      ],
+      "resposta_esperada": "Explicar que para servidores que ingressaram antes de 2008 a matrícula foi alterada, devendo-se retirar os quatro últimos dígitos da matrícula antiga (ex.: 1234560010 vira 123456)."
+    },
+    {
+      "pergunta": "Sou pensionista e nunca acessei o Portal do Servidor, qual é o meu login e senha inicial?",
+      "respondivel": true,
+      "fatos_ids": [
+        "GERAL-FATO-023",
+        "GERAL-FATO-024"
+      ],
+      "resposta_esperada": "Orientar a informar a matrícula de quem gerou a pensão e usar o CPF do próprio pensionista (sem pontos ou traços) como senha inicial, alterando a senha no primeiro acesso."
+    },
+    {
+      "pergunta": "Não tô conseguindo ver meu holerite de pensão no site da SEPLAG, com quem eu falo?",
+      "respondivel": true,
+      "fatos_ids": [
+        "GERAL-FATO-025"
+      ],
+      "resposta_esperada": "Explicar que pensionistas sem CPF cadastrado no SEAP não conseguem acessar o holerite pelo site e orientar inativos e pensionistas a contatarem o MTPrev pelo telefone (65) 3363-5300."
+    },
+    {
+      "pergunta": "Sou aposentado, preciso fazer o Recadastramento 2026 no site da SEPLAG?",
+      "respondivel": true,
+      "fatos_ids": [
+        "GERAL-FATO-026"
+      ],
+      "resposta_esperada": "Esclarecer que aposentados e pensionistas estão dispensados do Recadastramento 2026 da SEPLAG-MT, pois a responsabilidade é do Mato Grosso Previdência (MTPrev)."
+    },
+    {
+      "pergunta": "Posso ir presencialmente pegar o holerite do meu pai com procuração? O que preciso levar?",
+      "respondivel": true,
+      "fatos_ids": [
+        "GERAL-FATO-021",
+        "GERAL-FATO-022"
+      ],
+      "resposta_esperada": "Informar que no atendimento presencial (das 8h às 17h, telefone (65) 3613-3271) são exigidos CPF, documento de identificação e, para representante legal, a procuração (ou tutela/curatela ou certidão de nascimento se menor)."
+    },
+    {
+      "pergunta": "Fiz um pedido pela Lei de Acesso à Informação e demoraram pra responder, qual é o prazo deles?",
+      "respondivel": true,
+      "fatos_ids": [
+        "GERAL-FATO-028"
+      ],
+      "resposta_esperada": "Informar que o prazo para pedidos de informação pela LAI é de até 20 dias, prorrogável por mais 10 dias mediante justificativa expressa."
+    },
+    {
+      "pergunta": "A Ouvidoria tem WhatsApp pra tirar dúvida sobre o Fale Cidadão?",
+      "respondivel": true,
+      "fatos_ids": [
+        "GERAL-FATO-030"
+      ],
+      "resposta_esperada": "Informar o WhatsApp (Ouv-Zap) (65) 98476-6548 e o e-mail ouvidoria@cge.mt.gov.br."
+    },
+    {
+      "pergunta": "Negaram meu pedido de acesso à informação no Estado, como posso recorrer?",
+      "respondivel": true,
+      "fatos_ids": [
+        "GERAL-FATO-029"
+      ],
+      "resposta_esperada": "Explicar a ordem recursal: primeiro à autoridade do órgão ou entidade, depois ao Secretário Controlador-Geral do Estado e, em terceiro lugar, à CMRI."
+    },
+    {
+      "pergunta": "Quero me cadastrar pra participar de licitação do Governo de MT, onde falo com o pessoal de fornecedores?",
+      "respondivel": true,
+      "fatos_ids": [
+        "GERAL-FATO-019",
+        "GERAL-FATO-020"
+      ],
+      "resposta_esperada": "Informar que é preciso cadastro no módulo e-Fornecedor e fornecer os contatos da Secretaria Adjunta de Aquisições Governamentais: telefones (65) 3613-3616 / (65) 99339-9207 e e-mail portalaquisicoes@seplag.mt.gov.br."
+    },
+    {
+      "pergunta": "Quem é o Encarregado de Dados (DPO) da SEPLAG-MT e qual o e-mail dele para pedido de LGPD?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "O assistente deve informar que as fontes oficiais disponíveis não contêm a designação ou o contato específico do Encarregado pelo Tratamento de Dados Pessoais (DPO) da SEPLAG-MT, orientando o usuário a consultar a Rede de Ouvidorias da CGE-MT (Ouv-Zap (65) 98476-6548 ou ouvidoria@cge.mt.gov.br) ou o portal oficial seplag.mt.gov.br."
+    },
+    {
+      "pergunta": "Quais são exatamente as atribuições do meu setor segundo o Regimento Interno de 2022 da SEPLAG?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "O assistente deve declarar que o texto integral do Regimento Interno vigente (Decreto Estadual nº 1.490/2022) não consta na base documental atual, indicando a consulta ao Diário Oficial do Estado (IOMAT) ou pedido via Fale Cidadão / LAI."
+    },
+    {
+      "pergunta": "Qual o prazo estadual previsto no Decreto nº 1.427/2025 para o governo responder um pedido de correção de dados pessoais?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "O assistente deve informar que, embora conste a referência ao Decreto Estadual nº 1.427/2025 como regulamento da LGPD em Mato Grosso e o direito previsto no art. 18 da Lei nº 13.709/2018, o texto articulado completo do decreto estadual com prazos específicos não foi localizado na base, orientando consulta à CGE-MT (ouvidoria@cge.mt.gov.br) ou ao IOMAT."
+    }
+  ],
+  "canais_atendimento": [
+    {
+      "nome": "Sede Administrativa SEPLAG-MT (Complexo Paiaguás)",
+      "tipo": "presencial",
+      "endereco_ou_url": "Rua C, Bloco III, Complexo Paiaguás, Centro Político Administrativo (CPA), CEP 78049-005, Cuiabá - MT",
+      "horario": "8h às 17h",
+      "documento_id": "GERAL-DOC-006"
+    },
+    {
+      "nome": "Atendimento Holerite (SEPLAG-MT)",
+      "tipo": "telefone",
+      "endereco_ou_url": "(65) 3613-3271",
+      "horario": "8h às 17h",
+      "documento_id": "GERAL-DOC-006"
+    },
+    {
+      "nome": "Atendimento de Aproveitamento de Tempo de Serviço (GCCR/SEPLAG-MT)",
+      "tipo": "email",
+      "endereco_ou_url": "gccr@seplag.mt.gov.br (Telefone: (65) 3613-3706)",
+      "horario": "8h às 17h",
+      "documento_id": "GERAL-DOC-006"
+    },
+    {
+      "nome": "Secretaria Adjunta de Aquisições Governamentais (Cadastro de Fornecedor)",
+      "tipo": "email",
+      "endereco_ou_url": "portalaquisicoes@seplag.mt.gov.br (Telefones: (65) 3613-3616 / (65) 99339-9207; Rua C, Bloco III, CPA, Cuiabá - MT)",
+      "horario": null,
+      "documento_id": "GERAL-DOC-006"
+    },
+    {
+      "nome": "Suporte Técnico SIAG e e-Fornecedor",
+      "tipo": "telefone",
+      "endereco_ou_url": "0800-7222701 / (67) 3303-2730 / (67) 3303-2702 (E-mail: servicecenter@azi.com.br)",
+      "horario": null,
+      "documento_id": "GERAL-DOC-006"
+    },
+    {
+      "nome": "Catálogo Oficial da SEPLAG no Portal de Serviços MT (Carta de Serviços Digital)",
+      "tipo": "portal",
+      "endereco_ou_url": "https://portal.mt.gov.br/orgao/secretaria-de-estado-de-planejamento-e-gestao",
+      "horario": null,
+      "documento_id": "GERAL-DOC-006"
+    },
+    {
+      "nome": "Portal do Servidor MT (Holerite Online)",
+      "tipo": "sistema",
+      "endereco_ou_url": "https://servicos.seplag.mt.gov.br/portalservidor/ e https://portaldoservidor.seplag.mt.gov.br/",
+      "horario": null,
+      "documento_id": "GERAL-DOC-008"
+    },
+    {
+      "nome": "Suporte Portal do Servidor para Ativos (SEGES)",
+      "tipo": "telefone",
+      "endereco_ou_url": "(65) 3613-3635",
+      "horario": null,
+      "documento_id": "GERAL-DOC-008"
+    },
+    {
+      "nome": "Portal de Recadastramento 2026",
+      "tipo": "sistema",
+      "endereco_ou_url": "https://servicos.seplag.mt.gov.br/recadastramento/",
+      "horario": null,
+      "documento_id": "GERAL-DOC-008"
+    },
+    {
+      "nome": "Declaração Anual de Bens e Valores",
+      "tipo": "sistema",
+      "endereco_ou_url": "https://servicos.seplag.mt.gov.br/declaracaobens",
+      "horario": null,
+      "documento_id": "GERAL-DOC-006"
+    },
+    {
+      "nome": "Mato Grosso Previdência (MTPrev - inativos e pensionistas)",
+      "tipo": "telefone",
+      "endereco_ou_url": "(65) 3363-5300",
+      "horario": null,
+      "documento_id": "GERAL-DOC-008"
+    },
+    {
+      "nome": "Portal da Ouvidoria do Governo de Mato Grosso (CGE-MT / Fale Cidadão)",
+      "tipo": "ouvidoria",
+      "endereco_ou_url": "https://ouvidoria.cge.mt.gov.br/saiba-mais-sobre-a-ouvidoria",
+      "horario": null,
+      "documento_id": "GERAL-DOC-009"
+    },
+    {
+      "nome": "Ouv-Zap (WhatsApp da Ouvidoria CGE-MT)",
+      "tipo": "whatsapp",
+      "endereco_ou_url": "(65) 98476-6548",
+      "horario": null,
+      "documento_id": "GERAL-DOC-009"
+    },
+    {
+      "nome": "E-mail da Ouvidoria CGE-MT",
+      "tipo": "email",
+      "endereco_ou_url": "ouvidoria@cge.mt.gov.br",
+      "horario": null,
+      "documento_id": "GERAL-DOC-009"
+    }
+  ],
+  "lacunas": [
+    {
+      "descricao": "Texto integral consolidado da Lei Complementar Estadual nº 612/2019 (especialmente o artigo com todos os incisos vigentes de competências da SEPLAG-MT).",
+      "motivo": "nao_localizado",
+      "sugestao": "Consultar a legislação compilada no portal da Assembleia Legislativa de Mato Grosso (al.mt.gov.br) ou no IOMAT."
+    },
+    {
+      "descricao": "Texto integral do Regimento Interno vigente da SEPLAG-MT (Decreto Estadual nº 1.490/2022 mencionado indiretamente em edital) e confirmação de eventuais alterações ou revogação do Decreto nº 23/2019.",
+      "motivo": "nao_localizado",
+      "sugestao": "Buscar o Decreto Estadual nº 1.490/2022 e decretos de estrutura posteriores no IOMAT (iomat.mt.gov.br) e no portal seplag.mt.gov.br."
+    },
+    {
+      "descricao": "Texto integral dos Decretos Estaduais nº 1.427/2025 (LGPD no Poder Executivo Estadual) e nº 1.428/2025 (Política de Segurança da Informação), incluindo regras sobre Encarregado (DPO), comitês e prazos estaduais.",
+      "motivo": "nao_localizado",
+      "sugestao": "Recuperar as edições do IOMAT de 30 de abril de 2025 (iomat.mt.gov.br) e a base normativa da CGE-MT."
+    },
+    {
+      "descricao": "Conteúdo textual interno da Cartilha LGPD da CGE-MT e texto integral da Política de Privacidade e Termos de Uso aplicáveis aos portais da SEPLAG-MT e portal.mt.gov.br.",
+      "motivo": "acesso_restrito",
+      "sugestao": "Baixar diretamente o PDF em https://conhecimento.cge.mt.gov.br/books/manuais/page/cartilha-lgpd/export/pdf e extrair a página de Política de Privacidade do portal.mt.gov.br."
+    },
+    {
+      "descricao": "Texto articulado completo do Decreto Estadual nº 806/2021 (LAI Estadual), Decreto nº 195/2019 e IN nº 01/2026/CGE sobre fluxos internos do SIC e classificação da informação.",
+      "motivo": "nao_localizado",
+      "sugestao": "Coletar as publicações integrais no IOMAT (iomat.mt.gov.br) ou anexos na Base de Conhecimento da CGE-MT (conhecimento.cge.mt.gov.br)."
+    },
+    {
+      "descricao": "Páginas institucionais diretas em seplag.mt.gov.br (Quem é Quem, Fale Conosco, contato direto da Ouvidoria Setorial e ato de designação do DPO da SEPLAG), as 50 fichas restantes do catálogo portal.mt.gov.br e fonte oficial delimitando a competência da Receita Federal sobre declaração de Imposto de Renda.",
+      "motivo": "nao_localizado",
+      "sugestao": "Realizar coleta dirigida nas páginas institucionais de seplag.mt.gov.br, nas 50 fichas remanescentes de portal.mt.gov.br e em orientações oficiais da Receita Federal/SEPLAG."
+    }
+  ]
+}

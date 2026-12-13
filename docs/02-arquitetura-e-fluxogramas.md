@@ -568,6 +568,7 @@ erDiagram
     USUARIO ||--o{ SOLICITACAO : abre
     SOLICITACAO ||--o{ ANEXO : tem
     SOLICITACAO ||--o{ HISTORICO_SITUACAO : registra
+    SOLICITACAO ||--o{ PEDIDO_COMPLEMENTACAO : pede
     SOLICITACAO ||--o{ DICIONARIO_RESPOSTA : versoes
     DICIONARIO_RESPOSTA ||--o{ REVISAO : recebe
     SOLICITACAO ||--o{ NOTIFICACAO : gera
@@ -595,6 +596,7 @@ erDiagram
         bytea descricao_cifrado
         text situacao
         date prazo
+        uuid protocolo_origem FK
         text idempotency_key UK
         timestamptz criado_em
     }
