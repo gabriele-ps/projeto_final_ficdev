@@ -8,14 +8,16 @@ COMMENT ON TABLE app.protocolo_sequencia IS 'Sequência de protocolos por ano (R
 COMMENT ON COLUMN app.protocolo_sequencia.ano IS 'Ano do protocolo';
 COMMENT ON COLUMN app.protocolo_sequencia.ultimo IS 'Último número emitido no ano';
 
+-- Roda com os direitos do dono: a aplicação emite protocolos, mas não escreve na sequência.
 CREATE FUNCTION app.proximo_protocolo(p_ano integer) RETURNS text
-LANGUAGE sql AS $$
+LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
     INSERT INTO app.protocolo_sequencia AS s (ano, ultimo) VALUES (p_ano, 1)
     ON CONFLICT (ano) DO UPDATE SET ultimo = s.ultimo + 1
     RETURNING format('SEPLAG-%s-%s', ano, lpad(ultimo::text, 6, '0'));
 $$;
 COMMENT ON FUNCTION app.proximo_protocolo(integer) IS
     'Próximo protocolo do ano. A linha do ano fica travada até o fim da transação: não há colisão nem número pulado';
+REVOKE ALL ON FUNCTION app.proximo_protocolo(integer) FROM PUBLIC;
 
 CREATE TABLE app.transicao_permitida (
     de        app.situacao_solicitacao NOT NULL,
@@ -64,11 +66,13 @@ CREATE TABLE app.solicitacao (
     prazo_sla       date,
     responsavel_id  uuid REFERENCES app.usuario,
     conversa_id     uuid REFERENCES app.conversa ON DELETE SET NULL,
+    protocolo_origem uuid REFERENCES app.solicitacao,
     idempotency_key text,
     versao          integer NOT NULL DEFAULT 1 CHECK (versao >= 1),
     criado_em       timestamptz NOT NULL DEFAULT now(),
     atualizado_em   timestamptz NOT NULL DEFAULT now(),
-    UNIQUE (usuario_id, idempotency_key)
+    UNIQUE (usuario_id, idempotency_key),
+    CONSTRAINT ck_solicitacao_origem CHECK (protocolo_origem <> id)
 );
 COMMENT ON TABLE app.solicitacao IS 'Solicitações formais (RF01)';
 COMMENT ON COLUMN app.solicitacao.id IS 'Identificador interno';
@@ -78,12 +82,13 @@ COMMENT ON COLUMN app.solicitacao.servico_codigo IS 'Serviço pedido';
 COMMENT ON COLUMN app.solicitacao.descricao_cifrado IS 'Pedido do solicitante, cifrado (ver ADR de criptografia). O mínimo de 20 caracteres é conferido na aplicação';
 COMMENT ON COLUMN app.solicitacao.campos IS 'Campos do serviço com valor controlado (data, número, opção de lista). Nunca texto livre nem dado pessoal';
 COMMENT ON COLUMN app.solicitacao.campos_cifrado IS 'Objeto JSON com os campos de texto livre do serviço, cifrado (ver ADR de criptografia). Nulo quando não há';
-COMMENT ON COLUMN app.solicitacao.pendencias IS 'O que falta o solicitante enviar';
+COMMENT ON COLUMN app.solicitacao.pendencias IS 'O que falta o solicitante enviar agora. O histórico dos pedidos fica em app.pedido_complementacao';
 COMMENT ON COLUMN app.solicitacao.situacao IS 'Situação atual. Mudança conferida por trigger';
 COMMENT ON COLUMN app.solicitacao.prazo IS 'Prazo de complementação do solicitante (America/Cuiaba)';
 COMMENT ON COLUMN app.solicitacao.prazo_sla IS 'Vencimento da revisão (RN04, America/Cuiaba)';
 COMMENT ON COLUMN app.solicitacao.responsavel_id IS 'Servidor responsável pela análise';
 COMMENT ON COLUMN app.solicitacao.conversa_id IS 'Conversa de origem';
+COMMENT ON COLUMN app.solicitacao.protocolo_origem IS 'Solicitação reaberta por esta (RN03). Guarda o id, e não o texto do protocolo. A API confere se é do mesmo usuário e se foi cancelada por decurso';
 COMMENT ON COLUMN app.solicitacao.idempotency_key IS 'Idempotency-Key da criação. Única por usuário';
 COMMENT ON COLUMN app.solicitacao.versao IS 'Concorrência otimista: UPDATE ... SET versao = versao + 1 WHERE versao = :esperada';
 COMMENT ON COLUMN app.solicitacao.criado_em IS 'Recebimento';
@@ -113,6 +118,12 @@ BEGIN
     IF NEW.protocolo IS DISTINCT FROM OLD.protocolo THEN
         RAISE EXCEPTION 'o protocolo não pode ser alterado' USING ERRCODE = 'check_violation';
     END IF;
+    IF (NEW.usuario_id, NEW.servico_codigo, NEW.criado_em, NEW.protocolo_origem, NEW.idempotency_key)
+        IS DISTINCT FROM (OLD.usuario_id, OLD.servico_codigo, OLD.criado_em, OLD.protocolo_origem, OLD.idempotency_key)
+    THEN
+        RAISE EXCEPTION 'dono, serviço, data, origem e chave da solicitação não podem ser alterados'
+            USING ERRCODE = 'check_violation';
+    END IF;
     IF NEW.situacao IS DISTINCT FROM OLD.situacao AND NOT EXISTS (
         SELECT 1 FROM app.transicao_permitida t WHERE t.de = OLD.situacao AND t.para = NEW.situacao
     ) THEN
@@ -123,7 +134,7 @@ BEGIN
 END
 $$;
 COMMENT ON FUNCTION app.validar_alteracao_solicitacao() IS
-    'Trigger: recusa transição fora de app.transicao_permitida e mudança de protocolo';
+    'Trigger: recusa transição fora de app.transicao_permitida e mudança nos dados que identificam a solicitação';
 
 CREATE TRIGGER tg_preparar BEFORE INSERT ON app.solicitacao
     FOR EACH ROW EXECUTE FUNCTION app.preparar_solicitacao();
@@ -166,29 +177,54 @@ CREATE TRIGGER tg_imutavel BEFORE DELETE OR UPDATE OF solicitacao_id, de, para, 
     correlation_id, ocorrido_em ON app.historico_situacao
     FOR EACH ROW EXECUTE FUNCTION audit.bloquear_alteracao();
 
+CREATE TABLE app.pedido_complementacao (
+    id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    solicitacao_id   uuid NOT NULL REFERENCES app.solicitacao,
+    pendencias       jsonb NOT NULL CHECK (jsonb_typeof(pendencias) = 'array'),
+    mensagem_cifrado bytea CHECK (octet_length(mensagem_cifrado) > 0),
+    ator_id          uuid REFERENCES app.usuario,
+    registrado_em    timestamptz NOT NULL DEFAULT now(),
+    resposta_cifrado bytea CHECK (octet_length(resposta_cifrado) > 0),
+    respondido_em    timestamptz,
+    CONSTRAINT ck_pedido_resposta CHECK (resposta_cifrado IS NULL OR respondido_em IS NOT NULL)
+);
+COMMENT ON TABLE app.pedido_complementacao IS 'Pedidos de complementação e respostas do solicitante (RN02, RF19). Grave na mesma transação da mudança para aguardando_complementacao';
+COMMENT ON COLUMN app.pedido_complementacao.id IS 'Identificador';
+COMMENT ON COLUMN app.pedido_complementacao.solicitacao_id IS 'Solicitação';
+COMMENT ON COLUMN app.pedido_complementacao.pendencias IS 'O que foi pedido. Sem dado pessoal';
+COMMENT ON COLUMN app.pedido_complementacao.mensagem_cifrado IS 'Texto da equipe ao solicitante (mensagem_complementacao no contrato), cifrado (ver ADR de criptografia)';
+COMMENT ON COLUMN app.pedido_complementacao.ator_id IS 'Quem pediu. Nulo quando foi o sistema: esse pedido não é mostrado ao solicitante';
+COMMENT ON COLUMN app.pedido_complementacao.registrado_em IS 'Quando foi pedido';
+COMMENT ON COLUMN app.pedido_complementacao.resposta_cifrado IS 'Texto do solicitante (ComplementacaoEntrada.texto), cifrado (ver ADR de criptografia). Nulo se ele só mandou campos ou anexos';
+COMMENT ON COLUMN app.pedido_complementacao.respondido_em IS 'Quando o solicitante complementou';
+CREATE INDEX ix_pedido_complementacao ON app.pedido_complementacao (solicitacao_id, registrado_em);
+
 CREATE TABLE bronze.arquivo (
     id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    sha256        text NOT NULL UNIQUE,
+    sha256        text NOT NULL,
     mime          text NOT NULL,
     tamanho_bytes integer NOT NULL CHECK (tamanho_bytes >= 1),
     conteudo      bytea NOT NULL,
     origem_dado   text NOT NULL CHECK (origem_dado IN ('anexo', 'acervo')),
     id_execucao   uuid,
     data_ingestao timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT uq_arquivo UNIQUE (sha256, origem_dado),
     CONSTRAINT ck_arquivo_tamanho CHECK (tamanho_bytes = octet_length(conteudo)),
     CONSTRAINT ck_arquivo_sha256 CHECK (sha256 = encode(sha256(conteudo), 'hex'))
 );
 COMMENT ON TABLE bronze.arquivo IS 'Arquivos originais, sem alteração (anexos e documentos do acervo)';
 COMMENT ON COLUMN bronze.arquivo.id IS 'Identificador';
-COMMENT ON COLUMN bronze.arquivo.sha256 IS 'SHA-256 do conteúdo. Arquivo repetido não é gravado de novo (RN05)';
+COMMENT ON COLUMN bronze.arquivo.sha256 IS 'SHA-256 do conteúdo. Arquivo repetido na mesma origem não é gravado de novo (RN05)';
 COMMENT ON COLUMN bronze.arquivo.mime IS 'Tipo verificado pelo conteúdo';
 COMMENT ON COLUMN bronze.arquivo.tamanho_bytes IS 'Tamanho';
 COMMENT ON COLUMN bronze.arquivo.conteudo IS 'Conteúdo original. Anexos podem conter dado pessoal';
-COMMENT ON COLUMN bronze.arquivo.origem_dado IS 'De onde veio na primeira gravação';
+COMMENT ON COLUMN bronze.arquivo.origem_dado IS 'Anexo ou acervo. O mesmo arquivo nas duas origens ocupa duas linhas: assim, apagar o anexo (LGPD) não afeta o acervo';
 COMMENT ON COLUMN bronze.arquivo.id_execucao IS 'Execução do pipeline que gravou. Nulo em anexos';
 COMMENT ON COLUMN bronze.arquivo.data_ingestao IS 'Gravação';
 CREATE TRIGGER tg_imutavel BEFORE UPDATE ON bronze.arquivo
     FOR EACH ROW EXECUTE FUNCTION audit.bloquear_alteracao();
+CREATE TRIGGER tg_preservar_acervo BEFORE DELETE ON bronze.arquivo
+    FOR EACH ROW WHEN (OLD.origem_dado = 'acervo') EXECUTE FUNCTION audit.bloquear_alteracao();
 
 CREATE TABLE app.anexo (
     id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -256,6 +292,26 @@ COMMENT ON COLUMN app.dicionario_resposta.situacao IS 'Situação registrada par
 COMMENT ON COLUMN app.dicionario_resposta.publicado_em IS 'Quando foi publicada ao solicitante. Só a versão aprovada';
 COMMENT ON COLUMN app.dicionario_resposta.criado_em IS 'Criação da versão';
 
+-- Versão gravada não muda: correção é versão nova, que passa por outra revisão (RN08, RN10). A única troca aceita é a
+-- da anonimização (LGPD), por um conteúdo fixo, e só o dono do banco tem direito a ela.
+CREATE FUNCTION app.proteger_dicionario() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF (NEW.id, NEW.solicitacao_id, NEW.versao, NEW.origem, NEW.editado_por, NEW.criado_em)
+        IS DISTINCT FROM (OLD.id, OLD.solicitacao_id, OLD.versao, OLD.origem, OLD.editado_por, OLD.criado_em)
+        OR (NEW.conteudo IS DISTINCT FROM OLD.conteudo AND NEW.conteudo <> '{"removido": true}')
+    THEN
+        RAISE EXCEPTION 'versão de resposta gravada não pode ser alterada; crie outra versão'
+            USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END
+$$;
+COMMENT ON FUNCTION app.proteger_dicionario() IS
+    'Trigger: versão do dicionário só muda de situação e de data de publicação';
+CREATE TRIGGER tg_proteger BEFORE UPDATE ON app.dicionario_resposta
+    FOR EACH ROW EXECUTE FUNCTION app.proteger_dicionario();
+
 CREATE TABLE app.transicao_relatorio_permitida (
     de        app.situacao_relatorio NOT NULL,
     para      app.situacao_relatorio NOT NULL,
@@ -302,13 +358,20 @@ COMMENT ON COLUMN app.relatorio_gerencial.criado_em IS 'Pedido';
 COMMENT ON COLUMN app.relatorio_gerencial.atualizado_em IS 'Última alteração';
 CREATE FUNCTION app.validar_situacao_relatorio() RETURNS trigger
 LANGUAGE plpgsql AS $$
+DECLARE
+    mudou_conteudo boolean := TG_OP = 'UPDATE'
+        AND (NEW.versao_atual, NEW.filtros, NEW.periodo_inicio, NEW.periodo_fim)
+            IS DISTINCT FROM (OLD.versao_atual, OLD.filtros, OLD.periodo_inicio, OLD.periodo_fim);
 BEGIN
     IF TG_OP = 'INSERT' THEN
         IF NEW.situacao <> 'aguardando_revisao' THEN
             RAISE EXCEPTION 'relatório deve começar como aguardando_revisao, e não %', NEW.situacao
                 USING ERRCODE = 'check_violation';
         END IF;
-    ELSIF NEW.situacao IS DISTINCT FROM OLD.situacao AND NOT EXISTS (
+    ELSIF mudou_conteudo AND NEW.situacao <> 'aguardando_revisao' THEN
+        RAISE EXCEPTION 'texto, filtros e período do relatório só mudam com nova revisão, e não em %', NEW.situacao
+            USING ERRCODE = 'check_violation';
+    ELSIF (NEW.situacao IS DISTINCT FROM OLD.situacao OR mudou_conteudo) AND NOT EXISTS (
         SELECT 1 FROM app.transicao_relatorio_permitida t WHERE t.de = OLD.situacao AND t.para = NEW.situacao
     ) THEN
         RAISE EXCEPTION 'transição não permitida: % para %', OLD.situacao, NEW.situacao
@@ -318,7 +381,7 @@ BEGIN
 END
 $$;
 COMMENT ON FUNCTION app.validar_situacao_relatorio() IS
-    'Trigger: exige a situação inicial aguardando_revisao e recusa transição fora de app.transicao_relatorio_permitida';
+    'Trigger: exige a situação inicial aguardando_revisao, recusa transição fora de app.transicao_relatorio_permitida e mudança de conteúdo sem nova revisão';
 CREATE TRIGGER tg_validar_situacao BEFORE INSERT OR UPDATE ON app.relatorio_gerencial
     FOR EACH ROW EXECUTE FUNCTION app.validar_situacao_relatorio();
 CREATE TRIGGER tg_atualizado_em BEFORE UPDATE ON app.relatorio_gerencial
@@ -353,6 +416,24 @@ COMMENT ON COLUMN app.relatorio_versao.alertas IS 'Alertas do validador (ex.: nu
 COMMENT ON COLUMN app.relatorio_versao.modelo IS 'Modelo de IA usado';
 COMMENT ON COLUMN app.relatorio_versao.prompt_versao IS 'Versão do prompt';
 COMMENT ON COLUMN app.relatorio_versao.criado_em IS 'Criação da versão';
+
+CREATE FUNCTION app.validar_versao_relatorio() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+    situacao_atual text;
+BEGIN
+    -- A trava impede que o relatório seja aprovado enquanto a versão é gravada.
+    SELECT r.situacao INTO situacao_atual FROM app.relatorio_gerencial r
+    WHERE r.id = NEW.relatorio_id FOR NO KEY UPDATE;
+    IF situacao_atual = 'aprovado' THEN
+        RAISE EXCEPTION 'relatório aprovado não aceita nova versão' USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END
+$$;
+COMMENT ON FUNCTION app.validar_versao_relatorio() IS 'Trigger: recusa versão nova em relatório aprovado';
+CREATE TRIGGER tg_validar_versao BEFORE INSERT ON app.relatorio_versao
+    FOR EACH ROW EXECUTE FUNCTION app.validar_versao_relatorio();
 
 CREATE TABLE app.revisao (
     id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),

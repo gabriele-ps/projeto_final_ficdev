@@ -9,7 +9,7 @@ Guia para quem vai ler ou gravar nas tabelas dos schemas `app` e `audit` (e em `
 | `..1800__dados_schemas_e_funcoes` | 8 schemas, domínios e funções comuns |
 | `..1801__dados_identidade` | usuário, papéis, sessões, refresh tokens, códigos por e-mail, limite de requisições, consentimentos |
 | `..1802__dados_conversas` | conversas, mensagens, citações, feedback |
-| `..1803__dados_solicitacoes` | protocolo, transições, solicitações, histórico, anexos, respostas, relatórios, revisões, notificações, idempotência |
+| `..1803__dados_solicitacoes` | protocolo, transições, solicitações, histórico, pedidos de complementação, anexos, respostas, relatórios, revisões, notificações, idempotência |
 | `..1804__dados_auditoria` | eventos com cadeia de hash, execuções do agente, chamadas de ferramenta e de LLM |
 | `..1805__dados_papeis_permissoes` | papéis e permissões de `docs/01` §5 |
 | `..1806__dados_papel_aplicacao` | papel `seplag_app` e os direitos dele |
@@ -21,11 +21,13 @@ As tabelas de `rag`, `silver`, `gold`, `quarentena` e `qualidade` virão com as 
 | Regra | Como usar |
 |---|---|
 | **Protocolo (RN01)** | Não informe `protocolo` no `INSERT`: o banco gera e devolve com `RETURNING protocolo`. O ano segue o fuso America/Cuiaba. Criações simultâneas no mesmo ano esperam umas pelas outras até o fim da transação, então mantenha essa transação curta. |
+| **Identificação da solicitação** | Protocolo, dono, serviço, data de criação, origem da reabertura e `idempotency_key` não mudam depois do `INSERT` (erro 23514). |
+| **Resposta gravada** | Em `app.dicionario_resposta`, só `situacao` e `publicado_em` mudam. Para corrigir o conteúdo, grave outra versão, que passa por nova revisão (RN08, RN10). |
 | **Situação da solicitação** | Começa em `recebida`. Mudança fora de `app.transicao_permitida` dá erro `check_violation` (23514). |
-| **Situação do relatório** | Começa em `aguardando_revisao`. Mudança fora de `app.transicao_relatorio_permitida` dá erro 23514. |
+| **Situação do relatório** | Começa em `aguardando_revisao`. Mudança fora de `app.transicao_relatorio_permitida` dá erro 23514. `versao_atual`, `filtros` e período só mudam se o relatório ficar em `aguardando_revisao`, e relatório aprovado não aceita versão nova. Grave a versão antes de mudar a situação. |
 | **Auditoria** | O domínio calcula `sequencia`, `canonico`, `hash_anterior` e `hash`; o banco confere tudo e recusa com erro 23000 o evento que não continua a cadeia. `UPDATE`, `DELETE` e `TRUNCATE` dão erro 42501. `SELECT audit.verificar_cadeia()` devolve nulo se a cadeia está íntegra. |
 | **Histórico** | `app.historico_situacao` não aceita `DELETE`, e o único campo que pode mudar é `motivo`, para anonimização. |
-| **Arquivo original** | `bronze.arquivo` confere tamanho e SHA-256 e não aceita `UPDATE`. Se o hash já existir, reaproveite a linha. |
+| **Arquivo original** | `bronze.arquivo` confere tamanho e SHA-256 e não aceita `UPDATE`. O hash é único **por origem** (`anexo` ou `acervo`): use `ON CONFLICT (sha256, origem_dado) DO NOTHING` e, ao reaproveitar, filtre pela origem. Original do acervo não pode ser apagado. |
 | **`atualizado_em`** | Atualizado por trigger. |
 
 ## Com que papel a API se conecta
@@ -37,6 +39,8 @@ A API deve usar o papel `seplag_app`, que não é dono das tabelas. Em `audit.ev
 ```sql
 GRANT seplag_app TO <usuario_de_login>;
 ```
+
+Em várias tabelas, `seplag_app` só altera as colunas que mudam de fato (lista em `..1806`). Um `UPDATE` que cite outra coluna, mesmo sem mudar o valor, dá erro 42501. A sequência de protocolos também é só leitura: o número sai de `app.proximo_protocolo`, chamada pelo trigger.
 
 Tabela nova que a API use precisa de `GRANT` na própria migração, e schema novo, de `GRANT USAGE`: sem eles, a API recebe erro 42501. `REFRESH MATERIALIZED VIEW` só funciona para o dono. Enquanto a API se conectar com o dono do banco, esta proteção não vale.
 
@@ -53,13 +57,19 @@ Tabela nova que a API use precisa de `GRANT` na própria migração, e schema no
   - com orientação humana, grave quem orientou;
   - **sem orientação, copie o valor da versão anterior.** Senão, quem editou uma versão poderia regerar e aprovar a seguinte;
   - nulo significa que ninguém editou nenhuma versão.
+- **Complementação:** cada pedido é uma linha de `app.pedido_complementacao`, gravada na mesma transação da mudança para `aguardando_complementacao`. `ator_id` nulo significa pedido do sistema, que não vai ao solicitante. A resposta dele vai para `resposta_cifrado` do mesmo pedido.
+- **Reabertura (RN03):** `app.solicitacao.protocolo_origem` guarda o **id** da solicitação de origem, não o texto do protocolo. Conferir dono e situação da origem é da aplicação.
 - **Ordem das mensagens:** ordene `app.mensagem` por `ordem`, não por `criado_em`.
 - **Idempotência (RF12):** `app.idempotencia` guarda o hash do corpo. `app.solicitacao.idempotency_key` é a última barreira contra solicitação duplicada.
 - **Dados pessoais:** grave cifrados, com os HMAC para busca. Em `motivo`, `justificativa`, `dados`, `entrada`, `saida` e `erro`, grave só texto mascarado. Em `dicionario_resposta.conteudo`, CPF, e-mail e telefone vão mascarados. O texto livre do usuário também é cifrado:
   - `app.mensagem.conteudo_cifrado` e `app.solicitacao.descricao_cifrado`;
+  - `app.conversa.titulo_cifrado` e `resumo_cifrado`. Título nulo: mostre "Nova conversa";
+  - `app.feedback.comentario_cifrado`, com o máximo de 500 caracteres conferido na aplicação;
+  - `app.pedido_complementacao.mensagem_cifrado` (texto da equipe) e `resposta_cifrado` (texto do solicitante);
   - `app.solicitacao.campos_cifrado`, um objeto JSON com os campos de texto livre do serviço. Em `campos` ficam só datas, números e opções de lista.
 
   Se a cifragem é feita na aplicação ou no banco será decidido no ADR de criptografia do Núcleo. Depois de decifrar, mascare antes de enviar ao LLM e nunca copie o texto para logs ou para `gold`.
+- **Execuções do agente:** em `audit.execucao_agente`, `alvo` é o tipo do contrato (`chat`, `processar_solicitacao` ou `relatorio_gerencial`) e `alvo_id` é o id da mensagem, da solicitação ou do relatório. `erro` aceita só o código (`^[a-z0-9_.]{1,60}$`), nunca a mensagem. Tempo esgotado é `timeout`, em ferramenta e em LLM.
 - **Chamadas de LLM:** em `audit.chamada_llm`, custo e tokens desconhecidos ficam nulos, nunca zero. Ao somar, avise quantas chamadas estão sem custo, porque `sum()` ignora nulos. `erro` aceita só o nome da classe, e `prompt_versao`, só `nome@1.2.3`.
 - **Tamanho da descrição:** o banco não lê o texto cifrado. Confira na aplicação o mínimo de 20 caracteres, sem contar espaços nas pontas.
 
@@ -68,13 +78,13 @@ Tabela nova que a API use precisa de `GRANT` na própria migração, e schema no
 Contas com solicitações não são apagadas: anule os campos pessoais de `app.usuario`, preencha `anonimizado_em` e use o status `desativado`. O banco recusa a marcação se sobrar algum dado cifrado, HMAC ou hash de senha. Troque também o `nome_exibicao`, que é obrigatório e o banco não confere.
 
 - **Descrição da solicitação:** é obrigatória. Na anonimização, grave cifrado um texto como `[conteúdo removido a pedido do titular]` e anule `campos_cifrado`.
+- **Resposta:** o conteúdo só pode virar `{"removido": true}`, e só pelo dono do banco. A função que a API chamará vem com a #49.
 - **Anexos:** excluir uma conversa não apaga os anexos dela. Apague antes as linhas de `app.anexo` sem solicitação e, depois, os arquivos de `bronze.arquivo` que ficaram sem uso.
 
 ## Limitações conhecidas
 
 - **O dono das tabelas ainda pode desligar os triggers** e apagar a auditoria. Por isso a API deve usar o `seplag_app`. O RLS fica para a #37.
-- **Ainda há texto em claro:** `conversa.titulo` e `resumo`, `feedback.comentario`, `anexo.nome_arquivo`, `usuario.nome_exibicao`, `revisao.justificativa`, `solicitacao.pendencias`, `dicionario_resposta.conteudo` e os originais em `bronze.arquivo`. Quais serão cifrados depende do ADR de criptografia.
-- **O texto da complementação** (`ComplementacaoEntrada.texto` no contrato) ainda não tem coluna. Não o grave em `historico_situacao.motivo`, que fica em claro.
+- **Ainda há texto em claro:** `anexo.nome_arquivo`, `usuario.nome_exibicao`, `revisao.justificativa`, `solicitacao.pendencias`, `pedido_complementacao.pendencias`, `dicionario_resposta.conteudo` e os originais em `bronze.arquivo`. Quais serão cifrados depende do ADR de criptografia.
 - `audit.verificar_cadeia()` não percebe a remoção dos últimos eventos. Para isso, guarde o último hash fora do banco.
 - A retenção de 5 anos da auditoria ainda não tem rotina: o bloqueio de `DELETE` também vale para ela (#49).
-- Ainda não há tabelas para convites, troca de e-mail pendente, pedidos de exclusão e preferências de notificação.
+- Ainda não há tabelas para convites, troca de e-mail pendente, pedidos de exclusão, preferências de notificação e de acessibilidade e relatos de acessibilidade.
