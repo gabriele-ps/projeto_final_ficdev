@@ -23,6 +23,8 @@ import pytest
 from psycopg import errors, sql
 from psycopg.types.json import Jsonb
 
+from seplag_ia.dados.pipelines.acervo.carga import CHAVE_LOCK
+
 pytestmark = pytest.mark.integration
 
 RAIZ = Path(__file__).resolve().parents[2]
@@ -483,6 +485,24 @@ def test_interacoes_do_chat(conn: psycopg.Connection, origem: SimpleNamespace) -
         (1, "SEP07-DOC-001"),
         (2, "FORA_DO_ACERVO"),
     ]
+
+
+def test_resposta_bloqueada_nao_conta_como_sem_evidencia(conn: psycopg.Connection) -> None:
+    conversa = _inserir(conn, "app.conversa", usuario_id=_usuario(conn))
+    _mensagem(conn, conversa, "usuario")
+    _mensagem(conn, conversa, "assistente", teve_evidencia=False, bloqueada_por_guardrail=True)
+    _mensagem(conn, conversa, "usuario")
+    _mensagem(conn, conversa, "assistente", teve_evidencia=False)
+    _carregar(conn)
+    consulta = "SELECT teve_evidencia FROM gold.fato_interacao_chat WHERE conversa_id = %s ORDER BY numero"
+    assert conn.execute(consulta, (conversa,)).fetchall() == [(None,), (False,)]
+
+
+def test_carga_nao_espera_o_pipeline_do_acervo(conn: psycopg.Connection, url_banco: str) -> None:
+    with psycopg.connect(url_banco, autocommit=True) as acervo:
+        acervo.execute("SELECT pg_advisory_lock(%s)", (CHAVE_LOCK,))
+        conn.execute("SET LOCAL lock_timeout = '2s'")
+        _carregar(conn)
 
 
 def test_metricas_saem_so_da_gold(conn: psycopg.Connection, origem: SimpleNamespace) -> None:

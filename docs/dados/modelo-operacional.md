@@ -69,6 +69,19 @@ Contas com solicitações não são apagadas: anule os campos pessoais de `app.u
 - **Descrição da solicitação:** é obrigatória. Na anonimização, grave cifrado um texto como `[conteúdo removido a pedido do titular]` e anule `campos_cifrado`.
 - **Anexos:** excluir uma conversa não apaga os anexos dela. Apague antes as linhas de `app.anexo` sem solicitação e, depois, os arquivos de `bronze.arquivo` que ficaram sem uso.
 
+## Travas do banco (advisory locks)
+
+Cada trava precisa de um número próprio: dois processos com o mesmo número bloqueiam um ao outro. Para uma trava nova, use `73000000` + o número da issue.
+
+| Número | Quem usa |
+|---|---|
+| 7300000001 | `scripts/migrate.py` |
+| 7300000002 | gravação em `audit.evento` |
+| 7300000003 | pipeline do acervo |
+| 7300000043 | carga dos dados fictícios |
+| 7300000045 | `gold.carregar()` |
+| 7300000047 | `qualidade.avaliar()` |
+
 ## Limitações conhecidas
 
 - **O dono das tabelas ainda pode desligar os triggers** e apagar a auditoria. Por isso a API deve usar o `seplag_app`. O RLS fica para a #37.

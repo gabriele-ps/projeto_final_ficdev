@@ -173,12 +173,12 @@ CREATE TABLE gold.fato_interacao_chat (
     PRIMARY KEY (conversa_id, numero)
 );
 COMMENT ON TABLE gold.fato_interacao_chat IS 'Uma linha por pergunta do chat com a resposta. Mensagens seguidas do usuário contam como uma pergunta. Conversa apagada sai daqui na carga seguinte';
-COMMENT ON COLUMN gold.fato_interacao_chat.conversa_id IS 'Conversa, sem vínculo com a conta. Serve para contar conversas';
+COMMENT ON COLUMN gold.fato_interacao_chat.conversa_id IS 'Conversa, para contar conversas. É pseudônimo: quem lê app.conversa chega à conta';
 COMMENT ON COLUMN gold.fato_interacao_chat.numero IS 'Ordem na conversa, a partir de 1';
 COMMENT ON COLUMN gold.fato_interacao_chat.data IS 'Dia da última mensagem da interação (America/Cuiaba)';
 COMMENT ON COLUMN gold.fato_interacao_chat.ocorrida_em IS 'Horário da última mensagem da interação';
 COMMENT ON COLUMN gold.fato_interacao_chat.servicos IS 'Serviços da pergunta; sem eles, os da conversa; sem nenhum, NAO_INFORMADO. Pode ter mais de um: a soma por serviço passa do total';
-COMMENT ON COLUMN gold.fato_interacao_chat.teve_evidencia IS 'Se a resposta teve fonte no acervo. Nulo se ainda não houve resposta';
+COMMENT ON COLUMN gold.fato_interacao_chat.teve_evidencia IS 'Se a resposta teve fonte no acervo. Nulo sem resposta ou com resposta bloqueada por guardrail';
 COMMENT ON COLUMN gold.fato_interacao_chat.avaliacao IS 'positivo ou negativo. Nula sem feedback';
 COMMENT ON COLUMN gold.fato_interacao_chat.conversa_com_solicitacao IS 'Se a conversa gerou solicitação. Repete em todas as linhas da conversa';
 COMMENT ON COLUMN gold.fato_interacao_chat.custo_usd IS 'Custo das chamadas de IA ligadas às mensagens, em dólares';
@@ -210,7 +210,7 @@ DECLARE
     contagens jsonb;
 BEGIN
     -- Uma carga por vez: a segunda espera a primeira terminar e refaz o trabalho.
-    PERFORM pg_advisory_xact_lock(7300000003);
+    PERFORM pg_advisory_xact_lock(7300000045);
 
     -- Revisores. A ordem aleatória evita que o número revele quem entrou antes na mesma carga.
     INSERT INTO silver.revisor_pseudonimo (usuario_id)
@@ -306,7 +306,7 @@ BEGIN
         WHERE e.alvo = 'mensagem' GROUP BY 1
     ), interacao AS (
         SELECT m.conversa_id, m.numero, max(m.criado_em) AS ocorrida_em,
-               bool_or(m.teve_evidencia) FILTER (WHERE m.papel = 'assistente') AS teve_evidencia,
+               bool_or(m.teve_evidencia) FILTER (WHERE m.papel = 'assistente' AND NOT m.bloqueada_por_guardrail) AS teve_evidencia,
                max(a.avaliacao) AS avaliacao, coalesce(sum(c.custo), 0) AS custo_usd
         FROM msg m
         LEFT JOIN app.feedback a ON a.mensagem_id = m.id AND m.papel = 'assistente'
