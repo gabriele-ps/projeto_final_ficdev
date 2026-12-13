@@ -14,7 +14,7 @@ Todos os dados são fictícios. O banco foi criado só para esta medição e apa
 
 ## Como repetir
 
-O gerador de dados fictícios está no PR #88 (#43). Antes do merge dele, junte `origin/feat/dados/43-dados-ficticios` a esta branch numa cópia temporária.
+O gerador de dados fictícios está no PR #88 (#43). Antes do merge dele, junte `origin/feat/dados/43-dados-ficticios` a esta branch numa cópia temporária. Há conflito só em `CHANGELOG.md` e `docs/testes/matriz.md`: mantenha os dois lados.
 
 Use um banco novo e local. `DATABASE_URL` aponta para ele, e `AMBIENTE` é `desenvolvimento` ou `teste`.
 
@@ -30,7 +30,7 @@ SELECT qualidade.avaliar();
 SELECT * FROM qualidade.vw_t5;
 ```
 
-O lote gerado foi o `3636cf3c-a0fb-557d-bf6c-86eb5edd4f1d`, e o mesmo comando gera sempre o mesmo lote. A carga da gold levou cerca de 0,2 s. Os números que dependem do dia da carga estão avisados em [`exemplos-kpis.md`](../../dados/exemplos-kpis.md).
+O lote gerado foi o `3636cf3c-a0fb-557d-bf6c-86eb5edd4f1d`, e o mesmo comando gera sempre o mesmo lote. A carga da gold levou cerca de 0,2 s. Os números que mudam conforme o dia estão avisados em [`exemplos-kpis.md`](../../dados/exemplos-kpis.md).
 
 ## Conferência dos indicadores
 
@@ -63,12 +63,12 @@ SLA, resolução sem escalonamento e custo não entraram nesta conferência. Ele
 | DQ13 Execução do agente presa | média | 2.478 | 0 | 100,00% |
 | DQ03, DQ04, DQ05, DQ06, DQ07, DQ09, DQ10, DQ12 e DQ14 | | 0 | 0 | sem dados |
 
-- **A falha da DQ11 é esperada.** A solicitação `SEPLAG-2026-000391` tinha prazo em 11/12 e a medição foi em 13/12. Ela também aparece como vencida na T3.
+- **A falha da DQ11 é esperada.** A solicitação `SEPLAG-2026-000391` tinha prazo em 11/12 e a medição foi em 13/12. Quem repetir depois verá mais falhas nesta regra, porque outros prazos terão vencido. Ela também aparece como vencida na T3.
 - **"Sem dados" não é 100%.** Oito dessas regras avaliam o acervo e a quarentena, que estão vazios (#14). A DQ10 avalia `audit.evento`, que o gerador não preenche.
 
 ### Lote com quatro falhas plantadas
 
-Para mostrar que as regras acusam erro, e não só que dão 100%, quatro registros foram estragados de propósito. **Use só em banco descartável:**
+Para mostrar que as regras acusam erro, e não só que dão 100%, quatro registros foram estragados de propósito. **Use só em banco descartável.** Rode tudo na mesma sessão, com um superusuário (o `seplag` do Docker Compose é):
 
 ```sql
 SET session_replication_role = replica;  -- desliga gatilhos e chaves só nesta sessão
@@ -85,6 +85,9 @@ UPDATE audit.execucao_agente SET status = 'em_andamento', concluido_em = NULL
  WHERE id = (SELECT min(id::text)::uuid FROM audit.execucao_agente);
 RESET session_replication_role;
 SELECT qualidade.avaliar();
+SELECT * FROM qualidade.vw_t5;
+SELECT regra_codigo, amostra FROM qualidade.resultado
+ WHERE falhas > 0 AND execucao_id = (SELECT id FROM qualidade.execucao ORDER BY iniciada_em DESC LIMIT 1);
 ```
 
 | Regra | Avaliados | Falhas | Conformidade | Amostra devolvida |

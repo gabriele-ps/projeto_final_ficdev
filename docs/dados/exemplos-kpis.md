@@ -4,7 +4,7 @@ Saída real das funções de [`metricas.md`](metricas.md), calculada sobre o lot
 
 - **Lote:** 450 solicitações e 900 conversas, de 90 dias, até 11/12/2026.
 - **Carga da gold:** 13/12/2026. Como repetir: [evidências da #51](../evidencias/F4/51-documentacao-dados.md).
-- **O que muda se você repetir em outro dia:** dias em aberto, prazos vencendo e vencidos, porque dependem do dia da carga. A numeração dos revisores (`Revisor 01`...) também muda a cada banco novo.
+- **O que muda se você repetir em outro dia:** dias em aberto, prazos vencendo e vencidos, porque dependem do dia da carga. As falhas da DQ11, na T5, também aumentam com o tempo, porque ela compara o prazo com a data da medição. A numeração dos revisores (`Revisor 01`...) também muda a cada banco novo.
 
 ## Indicadores
 
@@ -119,12 +119,12 @@ As reprovadas somam 46, e não 48: aqui se contam solicitações, e duas delas f
 SELECT gold.snapshot_indicadores('{"inicio": "2026-11-12", "fim": "2026-12-11"}');
 ```
 
-Trecho da saída (o snapshot traz os 12 indicadores e as visualizações):
+Trecho da saída (o snapshot completo traz também `data_referencia`, `versao_dados`, os 12 indicadores e as visualizações):
 
 ```json
 {
   "filtros": {"fim": "2026-12-11", "inicio": "2026-11-12"},
-  "gerado_em": "2026-12-13T19:34:00.08535+00:00",
+  "gerado_em": "2026-12-13T19:34:59.769257+00:00",
   "indicadores": [
     {"nome": "Solicitações recebidas", "valor": 144, "codigo": "solicitacoes_recebidas", "unidade": "contagem",
      "definicao": "Solicitações recebidas no período.", "numerador": null, "denominador": null}
