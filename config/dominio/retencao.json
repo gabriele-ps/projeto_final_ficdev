@@ -11,7 +11,7 @@
       "categoria": "otp",
       "prazo_dias": 90,
       "acao": "excluir",
-      "base": "docs/01-requisitos-e-regras.md, RNF-LGPD-06 (OTP: 90 dias)"
+      "base": "docs/01-requisitos-e-regras.md, RNF-LGPD-06 (OTP: 90 dias). Vale também para os convites da equipe, por proposta do Squad Dados"
     },
     {
       "categoria": "logs_tecnicos",

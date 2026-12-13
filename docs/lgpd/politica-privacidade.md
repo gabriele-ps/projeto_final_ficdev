@@ -8,9 +8,10 @@
 
 - **Da sua conta:** nome, CPF, e-mail, telefone (se você quiser informar) e senha. A senha é guardada de um jeito que nem nós conseguimos ler.
 - **Do que você escreve e envia:** perguntas, solicitações, avaliações e arquivos.
+- **Das suas escolhas:** tamanho do texto, contraste, leitura em voz e quais avisos você quer por e-mail. Só você vê.
 - **Do uso:** quando você entrou e o que foi feito nas suas solicitações.
 
-Não pedimos dados de saúde, religião ou outros dados sensíveis. Se um arquivo seu tiver esse tipo de dado, ele será usado só para analisar o seu pedido.
+Não pedimos dados de saúde, religião ou outros dados sensíveis. Se você relatar um problema de acessibilidade, o relato é anônimo: não escreva nele seu nome nem informações de saúde. Se um arquivo seu tiver esse tipo de dado, ele será usado só para analisar o seu pedido.
 
 ## Para que usamos
 
@@ -41,7 +42,9 @@ Na equipe, só vê sua solicitação quem tem permissão para analisá-la. Quem 
 | Códigos enviados por e-mail | 90 dias |
 | Registros técnicos de uso | 90 dias |
 | Registros de auditoria | 5 anos |
-| Conta e solicitações | Até você pedir a exclusão |
+| Convites para a equipe | 90 dias depois de vencerem |
+| Conta, escolhas e solicitações | Até você pedir a exclusão |
+| Relatos de acessibilidade | Prazo ainda não definido |
 
 A exclusão dos registros de auditoria depois dos 5 anos ainda não é automática neste protótipo.
 

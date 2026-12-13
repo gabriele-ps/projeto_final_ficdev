@@ -43,6 +43,11 @@ _COMANDOS = {
     "idempotencia": "DELETE FROM app.idempotencia WHERE usuario_id = %(u)s",
     "usuario_papel": "DELETE FROM app.usuario_papel WHERE usuario_id = %(u)s",
     "notificacao": "DELETE FROM app.notificacao WHERE usuario_id = %(u)s",
+    "preferencia_notificacao": "DELETE FROM app.preferencia_notificacao WHERE usuario_id = %(u)s",
+    "preferencia_acessibilidade": "DELETE FROM app.preferencia_acessibilidade WHERE usuario_id = %(u)s",
+    # Pelo e-mail também, porque só o convite aceito aponta para a conta. Vem antes de anular o HMAC dela.
+    "convite": "DELETE FROM app.convite WHERE usuario_id = %(u)s"
+    " OR email_hmac = (SELECT email_hmac FROM app.usuario WHERE id = %(u)s)",
     # Avisos da equipe sobre solicitações do titular continuam, sem o texto.
     "notificacao_da_equipe": "UPDATE app.notificacao SET texto = NULL, email_erro = NULL"
     " WHERE solicitacao_id IN {solicitacoes}",

@@ -114,8 +114,16 @@ def _conversas(conn: psycopg.Connection[Any], dias: int) -> dict[str, int]:
 
 def _otp(conn: psycopg.Connection[Any], dias: int) -> dict[str, int]:
     # O código vale 10 minutos, então o que passou do prazo (mínimo de 30 dias) já expirou.
-    comando = "DELETE FROM app.otp WHERE criado_em < now() - make_interval(days => %s)"
-    return {"otp": conn.execute(comando, (dias,)).rowcount}
+    # O convite é uma credencial de uso único enviada por e-mail, como o código: segue o mesmo prazo.
+    comandos = {
+        "otp": "DELETE FROM app.otp WHERE criado_em < now() - make_interval(days => %s)",
+        "convite": "DELETE FROM app.convite WHERE expira_em < now() - make_interval(days => %s)",
+    }
+    contagens = {tabela: conn.execute(comando, (dias,)).rowcount for tabela, comando in comandos.items()}
+    contagens["convite_expirado"] = conn.execute(
+        "UPDATE app.convite SET situacao = 'expirado' WHERE situacao = 'pendente' AND expira_em <= now()"
+    ).rowcount
+    return contagens
 
 
 def _logs_tecnicos(conn: psycopg.Connection[Any], dias: int) -> dict[str, int]:
@@ -134,6 +142,9 @@ def _logs_tecnicos(conn: psycopg.Connection[Any], dias: int) -> dict[str, int]:
         " WHERE num_nonnulls(entrada, saida) > 0 AND criado_em < now() - make_interval(days => %s)",
         "execucao_agente": "UPDATE audit.execucao_agente SET erro = NULL"
         " WHERE erro IS NOT NULL AND iniciado_em < now() - make_interval(days => %s)",
+        # O relato fica. Sai só a ligação com o registro técnico do erro, que também vence agora.
+        "relato_acessibilidade": "UPDATE app.relato_acessibilidade SET codigo_suporte = NULL"
+        " WHERE codigo_suporte IS NOT NULL AND recebido_em < now() - make_interval(days => %s)",
     }
     return {tabela: conn.execute(comando, (dias,)).rowcount for tabela, comando in comandos.items()}
 

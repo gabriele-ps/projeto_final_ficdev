@@ -240,6 +240,17 @@ def _solicitacao(c: psycopg.Connection, usuario: uuid.UUID, situacao: str, **dad
     return id_
 
 
+def _convite(c: psycopg.Connection, convidado_por: uuid.UUID, **dados: object) -> uuid.UUID:
+    fixos = {
+        "nome_cifrado": PESSOAL.encode(),
+        "email_cifrado": PESSOAL.encode(),
+        "email_hmac": uuid.uuid4().hex,
+        "papeis": ["atendente"],
+        "token_hash": hashlib.sha256(uuid.uuid4().bytes).hexdigest(),
+    }
+    return _inserir(c, "app.convite", convidado_por=convidado_por, **(fixos | dados))
+
+
 def _reter(c: psycopg.Connection) -> dict[str, dict[str, int]]:
     """Roda a retenção com o papel da API e devolve as contagens por categoria."""
     c.execute("SET LOCAL ROLE seplag_app")
@@ -421,8 +432,40 @@ def test_codigos_por_email_vencem_em_90_dias(conn: psycopg.Connection) -> None:
         )
         for idade in ("91 days", "90 days")
     )
-    assert _reter(conn)["otp"] == {"otp": 1}
+    assert _reter(conn)["otp"] == {"otp": 1, "convite": 0, "convite_expirado": 0}
     assert (_existe(conn, "app.otp", vencido), _existe(conn, "app.otp", no_prazo)) == (False, True)
+
+
+def test_convite_vence_90_dias_depois_do_fim_da_validade(conn: psycopg.Connection) -> None:
+    u = _usuario(conn)
+
+    def convite(expira: str) -> uuid.UUID:
+        inicio = _ha(conn, f"{expira} 72 hours")
+        return _convite(conn, u, criado_em=inicio, enviado_em=inicio, expira_em=_ha(conn, expira))
+
+    vencido, no_limite, expirado = convite("90 days 1 minute"), convite("90 days"), convite("0 days")
+    valido = _convite(conn, u)
+    assert _reter(conn)["otp"] == {"otp": 0, "convite": 1, "convite_expirado": 2}
+    assert not _existe(conn, "app.convite", vencido)
+    situacoes = dict(conn.execute("SELECT id, situacao FROM app.convite").fetchall())
+    assert situacoes == {no_limite: "expirado", expirado: "expirado", valido: "pendente"}
+
+
+def test_relato_perde_so_o_codigo_de_suporte_em_90_dias(conn: psycopg.Connection) -> None:
+    antigo, recente = (
+        _inserir(
+            conn,
+            "app.relato_acessibilidade",
+            texto_cifrado=b"relato",
+            pagina="S08",
+            codigo_suporte=uuid.uuid4(),
+            recebido_em=_ha(conn, idade),
+        )
+        for idade in ("91 days", "90 days")
+    )
+    assert _reter(conn)["logs_tecnicos"]["relato_acessibilidade"] == 1
+    consulta = "SELECT codigo_suporte IS NULL FROM app.relato_acessibilidade WHERE id = %s"
+    assert (_um(conn, consulta, antigo), _um(conn, consulta, recente)) == (True, False)
 
 
 def test_logs_tecnicos_vencem_em_90_dias_e_sessao_em_uso_fica(conn: psycopg.Connection) -> None:
@@ -472,6 +515,7 @@ def test_logs_tecnicos_vencem_em_90_dias_e_sessao_em_uso_fica(conn: psycopg.Conn
         "idempotencia": 1,
         "chamada_ferramenta": 1,
         "execucao_agente": 1,
+        "relato_acessibilidade": 0,
     }
     ficaram = [nome for nome, id_ in sessoes.items() if _existe(conn, "app.sessao", id_)]
     assert ficaram == ["antiga em uso", "recente", "revogada ha pouco"]
@@ -598,6 +642,13 @@ def titular(conn: psycopg.Connection) -> SimpleNamespace:
     _inserir(conn, "app.sessao", usuario_id=t.id)
     _inserir(conn, "app.usuario_papel", "papel", usuario_id=t.id, papel="solicitante")
     _inserir(conn, "app.consentimento", usuario_id=t.id, tipo="termo_uso", versao="1.0")
+    aviso = {"tipo": "resposta_aprovada", "enviar_email": False}
+    _inserir(conn, "app.preferencia_notificacao", "tipo", usuario_id=t.id, **aviso)
+    _inserir(conn, "app.preferencia_acessibilidade", "usuario_id", usuario_id=t.id, tamanho_texto="grande")
+    # Um convite aceito, ligado à conta, e outro que só tem o mesmo e-mail.
+    aceito = _convite(conn, t.equipe)
+    conn.execute("UPDATE app.convite SET situacao = 'aceito', usuario_id = %s WHERE id = %s", (t.id, aceito))
+    _convite(conn, t.equipe, email_hmac=_um(conn, "SELECT email_hmac FROM app.usuario WHERE id = %s", t.id))
     chave = {"operacao": "solicitacoes_criar", "chave": PESSOAL, "corpo_hash": PESSOAL}
     _inserir(conn, "app.idempotencia", "chave", usuario_id=t.id, **chave)
     return t
@@ -631,9 +682,11 @@ def _anonimizar(c: psycopg.Connection, usuario: uuid.UUID) -> dict[str, int]:
 
 def test_nenhum_dado_do_titular_sobra(conn: psycopg.Connection, titular: SimpleNamespace) -> None:
     conn.execute("SELECT gold.carregar()")
-    assert len(_onde_aparece(conn, PESSOAL)) == 15  # o cenário cobre as tabelas do inventário
+    assert len(_onde_aparece(conn, PESSOAL)) == 16  # o cenário cobre as tabelas do inventário
     _anonimizar(conn, titular.id)
     assert _onde_aparece(conn, PESSOAL) == []
+    for tabela in ("preferencia_notificacao", "preferencia_acessibilidade", "convite"):
+        assert _um(conn, f"SELECT count(*) FROM app.{tabela}") == 0
     conn.execute("SELECT gold.carregar()")
     assert _onde_aparece(conn, str(titular.conversa)) == ["audit.execucao_agente"]
 
@@ -684,8 +737,21 @@ def test_outra_conta_nao_e_afetada(conn: psycopg.Connection, titular: SimpleName
     _anexo(conn, outra, compartilhado, solicitacao_id=solicitacao)
     # Um servidor que pede a exclusão da conta não leva o que anexou ao pedido de outra pessoa.
     _anexo(conn, titular.id, _arquivo(conn, "do servidor"), solicitacao_id=solicitacao)
+    _inserir(
+        conn,
+        "app.preferencia_notificacao",
+        "tipo",
+        usuario_id=outra,
+        tipo="minuta_sla_d2",
+        enviar_email=False,
+    )
+    _inserir(conn, "app.preferencia_acessibilidade", "usuario_id", usuario_id=outra)
+    convite = _convite(conn, titular.id)  # convidado pelo titular, para outra pessoa
     consultas = {
         "app.usuario": ("id", outra),
+        "app.preferencia_notificacao": ("usuario_id", outra),
+        "app.preferencia_acessibilidade": ("usuario_id", outra),
+        "app.convite": ("id", convite),
         "app.conversa": ("id", conversa),
         "app.mensagem": ("conversa_id", conversa),
         "app.solicitacao": ("id", solicitacao),
@@ -702,7 +768,7 @@ def test_outra_conta_nao_e_afetada(conn: psycopg.Connection, titular: SimpleName
         return [
             _um(
                 conn,
-                f"SELECT jsonb_agg(to_jsonb(t) ORDER BY t.id) FROM {tabela} t WHERE {coluna} = %s",
+                f"SELECT jsonb_agg(to_jsonb(t) ORDER BY t::text) FROM {tabela} t WHERE {coluna} = %s",
                 valor,
             )
             for tabela, (coluna, valor) in consultas.items()
