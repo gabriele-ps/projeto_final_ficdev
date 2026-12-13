@@ -75,6 +75,20 @@ Testes em `tests/unit/test_seguranca_*.py`, `test_dominio_autenticacao.py` e `te
 | `refresh_token` ≤ 128 caracteres na API e no contrato 1.1.0 | `test_contrato_limita_refresh_token_a_128`, `test_refresh_acima_de_128_caracteres_422` | Passou | 2026-12-12 |
 | DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 555 testes; `core/seguranca` 100%, `dominio/autenticacao.py` 99% | Passou | 2026-12-12 |
 | Repositório Postgres, 2FA, SMTP, rate limit por tabela | Dependem da #11 / #36 / RF21 | Pendente | 2026-12-12 |
+## Issue #28: solicitações, protocolo, idempotência, anexos e consulta (Fase F1, parte sem banco)
+
+Evidências completas: [`docs/evidencias/F1/28-solicitacoes.md`](../evidencias/F1/28-solicitacoes.md).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| POST cria protocolo `SEPLAG-AAAA-NNNNNN` com `idempotency_key` | `test_dominio_solicitacoes.py` (formato, sequência, virada de ano em Cuiabá, 40 threads, repetição, corpo divergente, 30 threads com a mesma chave) e `test_api_solicitacoes.py` (201/200/409/400) | Passou (em memória) | 2026-12-13 |
+| Upload validado (≤ 4 MB, *magic bytes*) | `test_dominio_anexos.py` e `test_api_solicitacoes.py` (limite exato, +1 byte → 413, conteúdo falso → 422, nome malicioso) | Passou | 2026-12-13 |
+| Original em `bronze.arquivo` | Repositório Postgres (`TODO(#28)`) depende do PR #86 | Pendente | 2026-12-13 |
+| GET minhas/detalhe só do dono | `test_detalhe_so_do_dono*`, `test_listar_minhas_so_do_dono*` (outro dono → 404) | Passou | 2026-12-13 |
+| Situação pública (ADR-006), 409 convertido, pendências públicas (ADR-007) | `test_dominio_situacao_publica.py`, `test_nenhuma_resposta_2xx_do_solicitante_contem_estado_interno` (11 estados), `test_pendencias_*` | Passou | 2026-12-13 |
+| 401/403/503 e logs sem CPF nem texto livre | `test_401_*`, `test_403_*`, `test_503_*`, `test_cpf_e_texto_livre_nunca_vao_ao_log` | Passou | 2026-12-13 |
+| DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 1242 testes; total 99% | Passou | 2026-12-13 |
+
 ## Issue #29: máquina de estados no domínio (Fase F1, parte sem banco)
 
 Evidências completas: [`docs/evidencias/F1/29-maquina-estados.md`](../evidencias/F1/29-maquina-estados.md).
