@@ -21,7 +21,7 @@ NOME_REMOVIDO = "Conta removida"
 
 _PARTES = {
     "solicitacoes": sql.SQL("(SELECT id FROM app.solicitacao WHERE usuario_id = %(u)s)"),
-    # alvo é texto livre, então a busca é só pelo identificador, que não se repete entre as tabelas.
+    # alvo_id pode ser de três tabelas. A busca é só pelo identificador, que não se repete entre elas.
     "execucoes": sql.SQL(
         "(SELECT id FROM audit.execucao_agente WHERE alvo_id IN ("
         " SELECT id FROM app.solicitacao WHERE usuario_id = %(u)s"
@@ -51,10 +51,10 @@ _COMANDOS = {
     "revisao": "UPDATE app.revisao SET justificativa = %(texto)s"
     " WHERE justificativa IS NOT NULL AND alvo_tipo = 'dicionario_resposta'"
     " AND alvo_id IN (SELECT id FROM app.dicionario_resposta WHERE solicitacao_id IN {solicitacoes})",
-    "dicionario_resposta": "UPDATE app.dicionario_resposta SET conteudo = %(removido)s"
-    " WHERE solicitacao_id IN {solicitacoes}",
+    "pedido_complementacao": "UPDATE app.pedido_complementacao SET pendencias = '[]',"
+    " mensagem_cifrado = NULL, resposta_cifrado = NULL WHERE solicitacao_id IN {solicitacoes}",
     "solicitacao": "UPDATE app.solicitacao SET descricao_cifrado = %(descricao)s, campos = %(vazio)s,"
-    " campos_cifrado = NULL, pendencias = '[]', idempotency_key = NULL WHERE usuario_id = %(u)s",
+    " campos_cifrado = NULL, pendencias = '[]' WHERE usuario_id = %(u)s",
     "usuario": "UPDATE app.usuario SET nome_cifrado = NULL, cpf_cifrado = NULL, cpf_hmac = NULL,"
     " email_cifrado = NULL, email_hmac = NULL, telefone_cifrado = NULL, senha_hash = NULL,"
     " nome_exibicao = %(nome)s, status = 'desativado', falhas_login = 0, bloqueado_ate = NULL,"
@@ -96,7 +96,6 @@ def anonimizar_titular(
             "u": usuario_id,
             "texto": TEXTO_REMOVIDO,
             "nome": NOME_REMOVIDO,
-            "removido": Jsonb({"removido": True}),
             "vazio": Jsonb({}),
             "descricao": descricao_removida_cifrada,
         }
@@ -117,6 +116,9 @@ def anonimizar_titular(
         contagens = {"anexo": len(arquivos)}
         for tabela, comando in _COMANDOS.items():
             contagens[tabela] = conn.execute(sql.SQL(comando).format(**_PARTES), parametros).rowcount
+        # Só o banco troca o conteúdo da resposta, e só depois de a conta estar anonimizada.
+        respostas = conn.execute("SELECT app.remover_respostas_do_titular(%s)", (usuario_id,)).fetchone()
+        contagens["dicionario_resposta"] = respostas[0] if respostas else 0
         contagens["arquivo"] = apagar_arquivos_sem_uso(conn, arquivos)
     return contagens
 
