@@ -12,7 +12,7 @@ A 1.3.1 só acrescenta ou documenta. Ela alinha o contrato ao banco (`audit.cham
 | 2 | `SolicitacaoEntrada.campos`: `maxProperties: 50`, `propertyNames: {minLength: 1, maxLength: 64}`, `maxLength: 1000` no valor | `SolicitacaoEntrada.properties.campos` | Restrição de entrada usada só em `solicitacoes_criar`, que já recusa esses mesmos casos com 422 desde a #28. Os `TODO(#110)` de `dominio/solicitacoes_modelos.py` e `api/solicitacoes.py` viraram referência ao contrato | `test_limites_de_campos_iguais_as_constantes_do_dominio`, `test_contrato_e_api_concordam_nos_limites_de_campos` (12 casos: 50/51 campos, chave 64/65, chave acentuada, chave vazia, texto 1000/1001, número/bool/nulo, lista, objeto), `test_restricao_de_campos_so_na_rota_ja_protegida` |
 | 3 | Reuso do anexo só se ainda não vinculado; se vinculado, anexo novo que reaproveita o original | `anexos_enviar.description` | Só documentação do comportamento de `RepositorioAnexos.salvar` (#28) | `test_anexos_enviar_documenta_reuso_so_se_nao_vinculado` (o comportamento já é coberto por `test_anexo_repetido_do_mesmo_dono_devolve_o_existente` e `test_mesmo_arquivo_em_duas_solicitacoes_cria_anexo_novo_reusando_o_blob`) |
 | 4 | 422 para macro/ActiveX, 422 com mensagem própria para CSV fora de UTF-8, `audio/mp4` só com `.m4a`, 400 para multipart com mais de 5 partes, cabeçalho de parte acima de 4 KiB ou `Content-Disposition` duplicado | `anexos_enviar.description`, `TipoArquivo.description` | Só documentação; todos os status já estavam na lista de respostas | `test_anexos_enviar_documenta_recusas_com_os_limites_do_codigo` (compara com `MAXIMO_PARTES`, `MAXIMO_CABECALHO_PARTE`, `MAXIMO_CABECALHOS`, `MAXIMO_CONTENT_TYPE`), `test_tipo_arquivo_documenta_extensoes_do_codigo` (compara com `EXTENSOES`) |
-| 5 | `auth_aceitar_convite` com 503 `servico-indisponivel` | `auth_aceitar_convite.responses` | Resposta nova documentada (como nas outras `auth_*`); a rota é da F2 (#35) | `test_aceitar_convite_documenta_503_como_as_outras_auth` |
+| 5 | 503 `servico-indisponivel` em toda `auth_*`: entram `auth_aceitar_convite`, `auth_verificar_2fa`, `auth_iniciar_recuperacao_senha` e `auth_redefinir_senha` | `responses` dessas quatro operações | Resposta nova só documentada (a mesma `ServicoIndisponivel` das outras `auth_*`); nenhuma das quatro está implementada na API ainda | `test_todas_as_operacoes_auth_documentam_503` (percorre todas as 11 operações `auth_*`) |
 
 `info.version` e o cabeçalho do arquivo passaram para 1.3.1 (`test_versao_1_3_1`).
 
@@ -30,6 +30,9 @@ MUDANÇAS (todas aditivas/documentação):
   + maxProperties: SolicitacaoEntrada/properties/campos None -> 50
   + propertyNames: SolicitacaoEntrada/properties/campos None -> {'minLength': 1, 'maxLength': 64}
   + resposta nova (documentação): auth_aceitar_convite 503
+  + resposta nova (documentação): auth_iniciar_recuperacao_senha 503
+  + resposta nova (documentação): auth_redefinir_senha 503
+  + resposta nova (documentação): auth_verificar_2fa 503
   + tipo ampliado: ExecucaoAgente/properties/custo_usd ['number'] -> ['null', 'number']
   + tipo ampliado: ExecucaoAgente/properties/tokens_entrada ['integer'] -> ['integer', 'null']
   + tipo ampliado: ExecucaoAgente/properties/tokens_saida ['integer'] -> ['integer', 'null']
@@ -51,9 +54,9 @@ Rodadas no worktree com `PYTHONPATH=<worktree>/src`:
 | Comando | Resultado |
 |---|---|
 | `ruff check .` | All checks passed |
-| `ruff format --check .` | 160 arquivos já formatados |
+| `ruff format --check .` | 161 arquivos já formatados |
 | `python scripts/validar_contratos.py` | contratos ok |
-| `python scripts/verificar_segredos.py --todos` | sem segredos |
+| `python scripts/verificar_segredos.py --todos` | ok: 193 arquivos sem segredos |
 | `pytest -q --cov` | 1673 passaram, 17 pulados (banco e seed do PR #86); cobertura total 99,76% |
 
 ## Consumidores a marcar no PR
@@ -64,5 +67,4 @@ Rodadas no worktree com `PYTHONPATH=<worktree>/src`:
 
 ## Pendências e riscos
 
-- `auth_verificar_2fa`, `auth_iniciar_recuperacao_senha` e `auth_redefinir_senha` também não documentam o 503 na 1.3.x. Ficaram fora do escopo da #110; sugerido incluir numa próxima versão compatível.
 - `RegistroExecucao.latencia_ms` (PR #103) é `int` com padrão 0; o contrato aceita `null` para "não medida". Se o cliente LLM não medir, o ideal é mandar `null` em vez de 0.

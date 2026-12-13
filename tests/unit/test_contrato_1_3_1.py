@@ -4,7 +4,8 @@
    ``RegistroExecucao``), sem tirar nenhum campo de ``required``.
 2. ``SolicitacaoEntrada.campos`` com os mesmos limites que a API já aplica (constantes do domínio).
 3. e 4. ``anexos_enviar`` e ``TipoArquivo`` documentam o reuso do anexo e as recusas da API.
-5. ``auth_aceitar_convite`` documenta o 503 ``servico-indisponivel``.
+5. Todas as operações ``auth_*`` documentam o 503 ``servico-indisponivel`` (convite, 2FA,
+   recuperação e redefinição de senha entraram na 1.3.1).
 """
 
 from __future__ import annotations
@@ -239,9 +240,22 @@ def test_tipo_arquivo_documenta_extensoes_do_codigo(schemas: dict[str, Any]) -> 
             assert f"`{extensao}`" in descricao, extensao
 
 
-# ------------------------------------------------------------------ 5. 503 no convite
-def test_aceitar_convite_documenta_503_como_as_outras_auth(por_id: dict[str, Any]) -> None:
-    respostas = por_id["auth_aceitar_convite"]["responses"]
-    assert respostas["503"] == {"$ref": "#/components/responses/ServicoIndisponivel"}
-    for operation_id in ("auth_cadastrar", "auth_login", "auth_refresh"):
-        assert respostas["503"] == por_id[operation_id]["responses"]["503"], operation_id
+# ------------------------------------------------------------------ 5. 503 em toda auth_*
+AUTH_COM_503_NA_1_3_1 = (
+    "auth_aceitar_convite",
+    "auth_verificar_2fa",
+    "auth_iniciar_recuperacao_senha",
+    "auth_redefinir_senha",
+)
+
+
+def test_todas_as_operacoes_auth_documentam_503(por_id: dict[str, Any]) -> None:
+    """Autenticação sem persistência → 503 em qualquer rota de auth (mesma resposta em todas)."""
+    auth = {operation_id: op for operation_id, op in por_id.items() if operation_id.startswith("auth_")}
+    assert len(auth) >= 11 and set(AUTH_COM_503_NA_1_3_1) <= set(auth)
+    sem_503 = sorted(
+        operation_id
+        for operation_id, op in auth.items()
+        if op["responses"].get("503") != {"$ref": "#/components/responses/ServicoIndisponivel"}
+    )
+    assert sem_503 == []

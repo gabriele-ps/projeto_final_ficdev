@@ -362,6 +362,7 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/auth/refresh:
     post:
       tags: [auth]
@@ -458,6 +459,7 @@ paths:
         "400": {$ref: "#/components/responses/RequisicaoInvalida"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/auth/senha/redefinicao:
     post:
       tags: [auth]
@@ -484,6 +486,7 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/auth/convite/aceite:
     post:
       tags: [auth]
