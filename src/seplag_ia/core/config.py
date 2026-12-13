@@ -5,7 +5,11 @@ Este módulo **não** carrega ``.env``: em desenvolvimento use ``uvicorn --env-f
 na Vercel as variáveis vêm do painel do projeto.
 
 Variáveis:
-    AMBIENTE: ``desenvolvimento`` (padrão), ``teste``, ``preview`` ou ``producao``.
+    AMBIENTE: ``desenvolvimento`` (padrão), ``teste``, ``preview`` ou ``producao``. Na Vercel
+        é **derivada** de ``VERCEL_ENV`` (``production`` → ``producao``, ``preview`` →
+        ``preview``, ``development`` → ``desenvolvimento``) e não precisa ser configurada.
+        Fail-closed: ``AMBIENTE`` definida e diferente da derivada, ``VERCEL_ENV`` com valor
+        desconhecido ou ``VERCEL`` sem ``VERCEL_ENV`` → :class:`ErroConfiguracao` (a API não sobe).
     WEB_ORIGEM: origens permitidas no CORS, separadas por vírgula
         (padrão ``http://localhost:8501``). ``*`` é recusado.
     NIVEL_LOG: nível do log (padrão ``INFO``).
@@ -25,6 +29,14 @@ from pydantic import BaseModel, ConfigDict, SecretStr, field_validator
 Ambiente = Literal["desenvolvimento", "teste", "preview", "producao"]
 
 ORIGEM_PADRAO = "http://localhost:8501"
+AMBIENTES_PUBLICADOS = frozenset({"preview", "producao"})
+"""Ambientes acessíveis de fora: exigem persistência e segredos de verdade."""
+AMBIENTE_DA_VERCEL = {"production": "producao", "preview": "preview", "development": "desenvolvimento"}
+"""``VERCEL_ENV`` → ``AMBIENTE``."""
+
+
+class ErroConfiguracao(ValueError):
+    """Configuração que não permite subir a API com segurança."""
 
 
 class Configuracao(BaseModel):
@@ -52,15 +64,38 @@ def _separar_origens(valor: str) -> tuple[str, ...]:
     return tuple(o.strip().rstrip("/") for o in valor.split(",") if o.strip())
 
 
+def resolver_ambiente(env: Mapping[str, str]) -> str:
+    """``AMBIENTE`` efetivo: derivado de ``VERCEL_ENV`` na Vercel; fora dela, ``AMBIENTE`` ou o padrão.
+
+    Raises:
+        ErroConfiguracao: ver :func:`carregar_configuracao`.
+    """
+    declarado = env.get("AMBIENTE", "").strip().lower()
+    vercel_env = env.get("VERCEL_ENV", "").strip().lower()
+    na_vercel = bool(env.get("VERCEL", "").strip())
+    if not vercel_env:
+        if na_vercel:
+            raise ErroConfiguracao("VERCEL presente sem VERCEL_ENV: ambiente indefinido.")
+        return declarado or "desenvolvimento"
+    derivado = AMBIENTE_DA_VERCEL.get(vercel_env)
+    if derivado is None:
+        raise ErroConfiguracao("VERCEL_ENV desconhecido (use production, preview ou development).")
+    if declarado and declarado != derivado:
+        raise ErroConfiguracao("AMBIENTE contradiz o VERCEL_ENV: remova AMBIENTE ou corrija o valor.")
+    return derivado
+
+
 def carregar_configuracao(ambiente: Mapping[str, str] | None = None) -> Configuracao:
     """Monta a :class:`Configuracao` a partir de um mapeamento (padrão: ``os.environ``).
 
     Raises:
         pydantic.ValidationError: valor inválido (ex.: ``WEB_ORIGEM=*``).
+        ErroConfiguracao: na Vercel, ``VERCEL_ENV`` ausente ou desconhecido, ou ``AMBIENTE``
+            que contradiz o ``VERCEL_ENV``.
     """
     env = os.environ if ambiente is None else ambiente
     return Configuracao(
-        ambiente=env.get("AMBIENTE", "desenvolvimento").strip().lower(),
+        ambiente=resolver_ambiente(env),
         web_origens=_separar_origens(env.get("WEB_ORIGEM", ORIGEM_PADRAO)),
         nivel_log=env.get("NIVEL_LOG", "INFO").strip().upper(),
         jwt_segredo=env.get("JWT_SEGREDO", "").strip() or None,
