@@ -30,6 +30,7 @@ pytestmark = pytest.mark.integration
 RAIZ = Path(__file__).resolve().parents[2]
 INVENTARIO = RAIZ / "docs" / "lgpd" / "inventario.md"
 PESSOAL = "MARCADOR_PESSOAL"  # vai em todo campo que pode ter dado do titular
+ERRO = "tempo_esgotado"  # as colunas de erro só aceitam código
 CIFRADO = b"texto removido, cifrado"
 
 _spec = importlib.util.spec_from_file_location("dicionario_lgpd", RAIZ / "scripts" / "gerar_dicionario.py")
@@ -108,7 +109,14 @@ def _usuario(c: psycopg.Connection) -> uuid.UUID:
 def _conversa(c: psycopg.Connection, usuario: uuid.UUID, *mensagens: str, criada: str) -> uuid.UUID:
     """Conversa com uma mensagem para cada intervalo de ``mensagens`` ("181 days" atrás)."""
     criado_em = _ha(c, criada)
-    id_ = _inserir(c, "app.conversa", usuario_id=usuario, titulo=PESSOAL, resumo=PESSOAL, criado_em=criado_em)
+    id_ = _inserir(
+        c,
+        "app.conversa",
+        usuario_id=usuario,
+        titulo_cifrado=PESSOAL.encode(),
+        resumo_cifrado=PESSOAL.encode(),
+        criado_em=criado_em,
+    )
     for intervalo in mensagens:
         _inserir(
             c,
@@ -145,7 +153,7 @@ def _execucao(
 ) -> uuid.UUID:
     """Execução do agente com uma chamada de ferramenta."""
     em = _ha(c, idade)
-    id_ = _inserir(c, "audit.execucao_agente", alvo=alvo, alvo_id=alvo_id, erro=PESSOAL, iniciado_em=em)
+    id_ = _inserir(c, "audit.execucao_agente", alvo=alvo, alvo_id=alvo_id, erro=ERRO, iniciado_em=em)
     _inserir(
         c,
         "audit.chamada_ferramenta",
@@ -178,7 +186,7 @@ def _solicitacao(c: psycopg.Connection, usuario: uuid.UUID, situacao: str, **dad
         campos=Jsonb({"campo": PESSOAL}),
         campos_cifrado=PESSOAL.encode(),
         pendencias=Jsonb([PESSOAL]),
-        idempotency_key=f"{PESSOAL}-{uuid.uuid4()}",
+        idempotency_key=str(uuid.uuid4()),
         **dados,
     )
     anterior = None
@@ -195,6 +203,15 @@ def _solicitacao(c: psycopg.Connection, usuario: uuid.UUID, situacao: str, **dad
             motivo=PESSOAL if anterior else None,
         )
         anterior = passo
+    _inserir(
+        c,
+        "app.pedido_complementacao",
+        solicitacao_id=id_,
+        pendencias=Jsonb([PESSOAL]),
+        mensagem_cifrado=PESSOAL.encode(),
+        resposta_cifrado=PESSOAL.encode(),
+        respondido_em=_ha(c, "0 days"),
+    )
     minuta = _inserir(
         c,
         "app.dicionario_resposta",
@@ -215,7 +232,7 @@ def _solicitacao(c: psycopg.Connection, usuario: uuid.UUID, situacao: str, **dad
             revisor_id=usuario,
             justificativa=texto,
         )
-    _execucao(c, "solicitacao", id_)
+    _execucao(c, "processar_solicitacao", id_)
     return id_
 
 
@@ -239,7 +256,7 @@ def test_conversa_vence_180_dias_depois_da_ultima_mensagem(conn: psycopg.Connect
     _conversa(conn, u, criada="181 days")  # vazia e antiga: também vence
     vazia_nova = _conversa(conn, u, criada="179 days")
     # Renomear hoje não prorroga o prazo.
-    conn.execute("UPDATE app.conversa SET titulo = 'Outro título' WHERE id = %s", (vencida,))
+    conn.execute("UPDATE app.conversa SET titulo_cifrado = 'Outro' WHERE id = %s", (vencida,))
 
     assert _reter(conn)["conversas"] == {"conversa": 2, "anexo": 0, "arquivo": 0}
     assert {i for (i,) in conn.execute("SELECT id FROM app.conversa")} == {no_limite, retomada, vazia_nova}
@@ -442,7 +459,7 @@ def test_logs_tecnicos_vencem_em_90_dias_e_sessao_em_uso_fica(conn: psycopg.Conn
             corpo_hash="x",
             criado_em=em,
         )
-    antiga, nova = (_execucao(conn, "mensagem", None, idade) for idade in ("91 days", "89 days"))
+    antiga, nova = (_execucao(conn, "chat", None, idade) for idade in ("91 days", "89 days"))
 
     assert _reter(conn)["logs_tecnicos"] == {
         "refresh_token": 2,
@@ -460,7 +477,7 @@ def test_logs_tecnicos_vencem_em_90_dias_e_sessao_em_uso_fica(conn: psycopg.Conn
         " WHERE e.id = %s"
     )
     assert conn.execute(consulta, (antiga,)).fetchone() == (None, None, None, "buscar_acervo")
-    assert conn.execute(consulta, (nova,)).fetchone() == (PESSOAL, PESSOAL, PESSOAL, "buscar_acervo")
+    assert conn.execute(consulta, (nova,)).fetchone() == (ERRO, PESSOAL, PESSOAL, "buscar_acervo")
 
 
 def test_auditoria_vencida_so_e_contada(conn: psycopg.Connection) -> None:
@@ -496,7 +513,7 @@ def test_auditoria_vencida_so_e_contada(conn: psycopg.Connection) -> None:
 def test_repetir_a_retencao_nao_muda_nada(conn: psycopg.Connection) -> None:
     u = _usuario(conn)
     _conversa(conn, u, "200 days", criada="200 days")
-    _execucao(conn, "mensagem", None, "91 days")
+    _execucao(conn, "chat", None, "91 days")
     assert sum(sum(c.values()) for c in _reter(conn).values()) == 3
     assert sum(sum(c.values()) for c in _reter(conn).values()) == 0
 
@@ -506,7 +523,7 @@ def test_erro_numa_categoria_nao_impede_as_outras_nem_vaza_a_mensagem(
 ) -> None:
     u = _usuario(conn)
     conversa = _conversa(conn, u, "200 days", criada="200 days")
-    _execucao(conn, "mensagem", None, "91 days")
+    _execucao(conn, "chat", None, "91 days")
     conn.execute(
         "CREATE FUNCTION app.falhar() RETURNS trigger LANGUAGE plpgsql AS"
         f" $$BEGIN RAISE EXCEPTION '{PESSOAL}'; END$$"
@@ -526,7 +543,7 @@ def test_erro_numa_categoria_nao_impede_as_outras_nem_vaza_a_mensagem(
 
 
 def test_texto_da_ferramenta_so_pode_ser_apagado(conn: psycopg.Connection) -> None:
-    execucao = _execucao(conn, "mensagem", None)
+    execucao = _execucao(conn, "chat", None)
     conn.execute("SET LOCAL ROLE seplag_app")
     comando = "UPDATE audit.chamada_ferramenta SET {} WHERE execucao_id = %s"
     for mudanca in ("entrada = '[]'", "saida = '{}'", "entrada = NULL, saida = '{}'", "status = 'erro'"):
@@ -545,10 +562,15 @@ def titular(conn: psycopg.Connection) -> SimpleNamespace:
     t.conversa = _conversa(conn, t.id, "1 day", criada="1 day")
     mensagem = _um(conn, "SELECT id FROM app.mensagem WHERE conversa_id = %s", t.conversa)
     _inserir(
-        conn, "app.feedback", "mensagem_id", mensagem_id=mensagem, avaliacao="negativo", comentario=PESSOAL
+        conn,
+        "app.feedback",
+        "mensagem_id",
+        mensagem_id=mensagem,
+        avaliacao="negativo",
+        comentario_cifrado=PESSOAL.encode(),
     )
-    _execucao(conn, "mensagem", mensagem)
-    _execucao(conn, "conversa", t.conversa)
+    _execucao(conn, "chat", mensagem)
+    _execucao(conn, "chat", t.conversa)
     t.solicitacoes = [
         _solicitacao(conn, t.id, situacao, conversa_id=t.conversa)
         for situacao in ("respondida", "cancelada", "cancelada_por_decurso")
@@ -565,7 +587,7 @@ def titular(conn: psycopg.Connection) -> SimpleNamespace:
             solicitacao_id=t.solicitacoes[0],
             titulo="Resposta pronta",
             texto=PESSOAL,
-            email_erro=PESSOAL,
+            email_erro=ERRO,
         )
     expira_em = _ha(conn, "-10 minutes")
     _inserir(conn, "app.otp", usuario_id=t.id, finalidade="2fa", codigo_hmac=PESSOAL, expira_em=expira_em)
@@ -664,6 +686,7 @@ def test_outra_conta_nao_e_afetada(conn: psycopg.Connection, titular: SimpleName
         "app.solicitacao": ("id", solicitacao),
         "app.historico_situacao": ("solicitacao_id", solicitacao),
         "app.dicionario_resposta": ("solicitacao_id", solicitacao),
+        "app.pedido_complementacao": ("solicitacao_id", solicitacao),
         "app.revisao": ("revisor_id", outra),
         "audit.execucao_agente": ("alvo_id", solicitacao),
         "app.anexo": ("solicitacao_id", solicitacao),
@@ -684,6 +707,17 @@ def test_outra_conta_nao_e_afetada(conn: psycopg.Connection, titular: SimpleName
     assert None not in antes
     _anonimizar(conn, titular.id)
     assert retrato() == antes
+
+
+def test_resposta_de_conta_ativa_nao_pode_ser_removida(
+    conn: psycopg.Connection, titular: SimpleNamespace
+) -> None:
+    """Nem pela função, nem por UPDATE: a aplicação só remove respostas na anonimização."""
+    conn.execute("SET LOCAL ROLE seplag_app")
+    with pytest.raises(errors.CheckViolation), conn.transaction():
+        conn.execute("SELECT app.remover_respostas_do_titular(%s)", (titular.id,))
+    with pytest.raises(errors.InsufficientPrivilege), conn.transaction():
+        conn.execute("UPDATE app.dicionario_resposta SET conteudo = '{\"removido\": true}'")
 
 
 def test_anonimizar_recusa_solicitacao_em_andamento(
@@ -716,8 +750,8 @@ def test_excluir_conversa_limpa_o_que_ela_deixou(conn: psycopg.Connection) -> No
     for conversa in (apagada, outra):
         mensagem = _um(conn, "SELECT id FROM app.mensagem WHERE conversa_id = %s", conversa)
         execucoes[conversa] = [
-            _execucao(conn, "mensagem", mensagem),
-            _execucao(conn, "conversa", conversa),
+            _execucao(conn, "chat", mensagem),
+            _execucao(conn, "chat", conversa),
         ]
         arquivo = _arquivo(conn, str(conversa), "1 minute")
         anexos[conversa] = (_anexo(conn, u, arquivo, mensagem_id=mensagem), arquivo)

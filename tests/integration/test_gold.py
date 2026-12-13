@@ -172,7 +172,7 @@ def _mensagem(c: psycopg.Connection, conversa: uuid.UUID, papel: str, **campos: 
 
 
 def _custo(c: psycopg.Connection, alvo: str, alvo_id: uuid.UUID | None, *valores: str | None) -> None:
-    execucao = _inserir(c, "audit.execucao_agente", alvo=alvo, alvo_id=alvo_id, erro=PESSOAL)
+    execucao = _inserir(c, "audit.execucao_agente", alvo=alvo, alvo_id=alvo_id, erro="codigo.do_erro")
     for valor in valores:
         chamada = {"operacao": "completar", "modelo": "ficticio", "custo_usd": valor}
         _inserir(c, "audit.chamada_llm", execucao_id=execucao, **chamada)
@@ -254,7 +254,13 @@ def origem(conn: psycopg.Connection) -> SimpleNamespace:
     o.docs = [_documento(conn, o.execucao, o.revisora, n) for n in (1, 2, 3)]
 
     # Conversa com duas interações, que virou solicitação.
-    o.conversa = _inserir(conn, "app.conversa", usuario_id=o.cidadao, titulo=PESSOAL, resumo=PESSOAL)
+    o.conversa = _inserir(
+        conn,
+        "app.conversa",
+        usuario_id=o.cidadao,
+        titulo_cifrado=PESSOAL.encode(),
+        resumo_cifrado=PESSOAL.encode(),
+    )
     o.pergunta = _mensagem(conn, o.conversa, "usuario", tags=["SEP07", "SEP06"])
     o.resposta = _mensagem(conn, o.conversa, "assistente", teve_evidencia=True)
     _citacao(conn, o.resposta, 1, o.docs[0])
@@ -265,13 +271,13 @@ def origem(conn: psycopg.Connection) -> SimpleNamespace:
         "mensagem_id",
         mensagem_id=o.resposta,
         avaliacao="positivo",
-        comentario=PESSOAL,
+        comentario_cifrado=PESSOAL.encode(),
     )
     _mensagem(conn, o.conversa, "usuario")
     _mensagem(conn, o.conversa, "usuario")  # duas mensagens seguidas são uma pergunta só
     _mensagem(conn, o.conversa, "assistente", teve_evidencia=False, criado_em="2026-11-06T02:00Z")
-    _custo(conn, "mensagem", o.pergunta, "0.001")
-    _custo(conn, "mensagem", o.resposta, "0.002", "0.0005")
+    _custo(conn, "chat", o.pergunta, "0.001")
+    _custo(conn, "chat", o.resposta, "0.002", "0.0005")
 
     # Conversa com serviço marcado só na conversa e pergunta ainda sem resposta.
     o.sem_resposta = _inserir(conn, "app.conversa", usuario_id=o.cidadao, tags=["SEP01"])
@@ -293,7 +299,7 @@ def origem(conn: psycopg.Connection) -> SimpleNamespace:
     )
     _revisao(conn, o.respondida, o.revisora, "reprovar", "2026-11-04T12:00Z")
     _revisao(conn, o.respondida, o.revisora, "aprovar", "2026-11-05T12:00Z")
-    _custo(conn, "solicitacao", o.respondida, "0.02")
+    _custo(conn, "processar_solicitacao", o.respondida, "0.02")
 
     # Aberta, recebida às 23h do dia 2 em Cuiabá.
     o.aberta = _solicitacao(
@@ -322,7 +328,7 @@ def origem(conn: psycopg.Connection) -> SimpleNamespace:
         decisao="aprovar",
         revisor_id=_usuario(conn),
     )
-    _custo(conn, "relatorio", relatorio, "0.3")
+    _custo(conn, "relatorio_gerencial", relatorio, "0.3")
     return o
 
 
@@ -491,7 +497,7 @@ def test_interacoes_do_chat(conn: psycopg.Connection, origem: SimpleNamespace) -
 def test_custo_desconhecido_e_avisado(conn: psycopg.Connection, origem: SimpleNamespace) -> None:
     """Custo nulo não vira zero em silêncio: a soma traz o conhecido e o retorno conta o que faltou."""
     assert _carregar(conn)["chamadas_sem_custo"] == 0
-    _custo(conn, "solicitacao", origem.respondida, None, "0.00000001")
+    _custo(conn, "processar_solicitacao", origem.respondida, None, "0.00000001")
     assert _carregar(conn)["chamadas_sem_custo"] == 1
     assert float(_um(conn, "SELECT sum(custo_usd) FROM gold.fato_solicitacao")) == 0.02000001
 

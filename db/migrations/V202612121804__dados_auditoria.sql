@@ -89,22 +89,24 @@ CREATE TABLE audit.execucao_agente (
     id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     alvo           text NOT NULL,
     alvo_id        uuid,
-    status         text NOT NULL DEFAULT 'em_andamento' CHECK (status IN ('em_andamento', 'concluida', 'erro')),
+    status         text NOT NULL DEFAULT 'em_andamento',
     passos         integer NOT NULL DEFAULT 0 CHECK (passos >= 0),
     custo_usd      numeric(14,8) CHECK (custo_usd >= 0),
-    erro           text,
+    erro           text CHECK (erro ~ '^[a-z0-9_.]{1,60}$'),
     correlation_id text,
     iniciado_em    timestamptz NOT NULL DEFAULT now(),
-    concluido_em   timestamptz
+    concluido_em   timestamptz,
+    CONSTRAINT ck_execucao_alvo CHECK (alvo IN ('chat', 'processar_solicitacao', 'relatorio_gerencial')),
+    CONSTRAINT ck_execucao_status CHECK (status IN ('em_andamento', 'concluida', 'erro', 'interrompida'))
 );
 COMMENT ON TABLE audit.execucao_agente IS 'Execuções do agente e do workflow (RF12)';
 COMMENT ON COLUMN audit.execucao_agente.id IS 'Identificador';
-COMMENT ON COLUMN audit.execucao_agente.alvo IS 'O que foi processado (ex.: solicitacao, mensagem, relatorio)';
-COMMENT ON COLUMN audit.execucao_agente.alvo_id IS 'Identificador do alvo';
-COMMENT ON COLUMN audit.execucao_agente.status IS 'Andamento';
+COMMENT ON COLUMN audit.execucao_agente.alvo IS 'Tipo da execução (TipoExecucaoAgente no contrato)';
+COMMENT ON COLUMN audit.execucao_agente.alvo_id IS 'O que foi processado: id da mensagem (chat), da solicitação ou do relatório, conforme alvo';
+COMMENT ON COLUMN audit.execucao_agente.status IS 'Andamento. interrompida: encerrada no meio (tempo limite da hospedagem, deploy ou queda)';
 COMMENT ON COLUMN audit.execucao_agente.passos IS 'Etapas executadas';
 COMMENT ON COLUMN audit.execucao_agente.custo_usd IS 'Custo total em dólares. Nulo se o custo de alguma chamada for desconhecido';
-COMMENT ON COLUMN audit.execucao_agente.erro IS 'Erro, sem dado pessoal';
+COMMENT ON COLUMN audit.execucao_agente.erro IS 'Só o código do erro (ex.: timeout.ferramenta), nunca a mensagem';
 COMMENT ON COLUMN audit.execucao_agente.correlation_id IS 'Liga a execução aos logs da requisição';
 COMMENT ON COLUMN audit.execucao_agente.iniciado_em IS 'Início';
 COMMENT ON COLUMN audit.execucao_agente.concluido_em IS 'Fim';
@@ -116,10 +118,11 @@ CREATE TABLE audit.chamada_ferramenta (
     ferramenta  text NOT NULL,
     entrada     jsonb,
     saida       jsonb,
-    status      text NOT NULL CHECK (status IN ('ok', 'erro', 'tempo_esgotado')),
+    status      text NOT NULL,
     tentativa   smallint NOT NULL DEFAULT 1 CHECK (tentativa >= 1),
     latencia_ms integer CHECK (latencia_ms >= 0),
-    criado_em   timestamptz NOT NULL DEFAULT now()
+    criado_em   timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT ck_chamada_ferramenta_status CHECK (status IN ('ok', 'erro', 'timeout'))
 );
 COMMENT ON TABLE audit.chamada_ferramenta IS 'Ferramentas chamadas em cada execução';
 COMMENT ON COLUMN audit.chamada_ferramenta.id IS 'Identificador';
@@ -149,7 +152,7 @@ CREATE TABLE audit.chamada_llm (
     latencia_ms          integer CHECK (latencia_ms >= 0),
     primeiro_token_ms    integer CHECK (primeiro_token_ms >= 0),
     tentativas           smallint NOT NULL DEFAULT 1 CHECK (tentativas >= 1),
-    status               text NOT NULL DEFAULT 'ok' CHECK (status IN ('ok', 'erro', 'tempo_esgotado')),
+    status               text NOT NULL DEFAULT 'ok' CHECK (status IN ('ok', 'erro', 'timeout')),
     erro                 text CHECK (erro ~ '^[A-Za-z_][A-Za-z0-9_.]*$'),
     correlation_id       text,
     criado_em            timestamptz NOT NULL DEFAULT now(),

@@ -12,4 +12,25 @@ COMMENT ON COLUMN audit.chamada_ferramenta.entrada IS
 COMMENT ON COLUMN audit.chamada_ferramenta.saida IS
     'Resultado resumido, com dados pessoais mascarados. Anulado pela retenção ou pela anonimização do titular';
 COMMENT ON COLUMN audit.execucao_agente.erro IS
-    'Erro, sem dado pessoal. Anulado pela retenção ou pela anonimização do titular';
+    'Código do erro. Anulado pela retenção ou pela anonimização do titular';
+
+-- A aplicação não altera o conteúdo de uma resposta gravada. A exceção é o pedido de exclusão do titular, e só depois
+-- de a conta estar anonimizada: assim a função não serve para apagar a resposta de quem continua usando o serviço.
+CREATE FUNCTION app.remover_respostas_do_titular(p_usuario_id uuid) RETURNS integer
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    v_linhas integer;
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM app.usuario WHERE id = p_usuario_id AND anonimizado_em IS NOT NULL) THEN
+        RAISE EXCEPTION 'só é possível remover as respostas de uma conta anonimizada' USING ERRCODE = 'check_violation';
+    END IF;
+    UPDATE app.dicionario_resposta SET conteudo = '{"removido": true}'
+        WHERE solicitacao_id IN (SELECT id FROM app.solicitacao WHERE usuario_id = p_usuario_id);
+    GET DIAGNOSTICS v_linhas = ROW_COUNT;
+    RETURN v_linhas;
+END
+$$;
+COMMENT ON FUNCTION app.remover_respostas_do_titular(uuid) IS
+    'Troca por {"removido": true} o conteúdo das respostas de uma conta já anonimizada e devolve quantas mudou';
+REVOKE ALL ON FUNCTION app.remover_respostas_do_titular(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION app.remover_respostas_do_titular(uuid) TO seplag_app;

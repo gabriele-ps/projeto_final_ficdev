@@ -93,9 +93,9 @@ VOLUME = (
        SELECT usuario_id, 'resposta_aprovada', id, 'Aviso', 'texto', 'enviada', criado_em
        FROM app.solicitacao""",
     """INSERT INTO audit.execucao_agente (id, alvo, alvo_id, status, iniciado_em)
-       SELECT md5('e' || id)::uuid, 'solicitacao', id, 'concluida', criado_em FROM app.solicitacao
+       SELECT md5('e' || id)::uuid, 'processar_solicitacao', id, 'concluida', criado_em FROM app.solicitacao
        UNION ALL
-       SELECT md5('e' || id)::uuid, 'mensagem', id, 'concluida', criado_em
+       SELECT md5('e' || id)::uuid, 'chat', id, 'concluida', criado_em
        FROM app.mensagem WHERE papel = 'assistente'""",
     """INSERT INTO audit.chamada_llm (execucao_id, operacao, modelo, custo_usd, criado_em)
        SELECT id, 'completar', 'ficticio', 0.001, iniciado_em
