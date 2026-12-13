@@ -137,7 +137,7 @@ def _criar_cenario(conn: psycopg.Connection) -> None:
         for _ in range(sorteio.randint(1, 3)):
             momento = min(momento + timedelta(minutes=5), AGORA)
             pergunta = base._mensagem(conn, conversa, "usuario", tags=tags, criado_em=momento)
-            base._custo(conn, "mensagem", pergunta, "0.0013")
+            base._custo(conn, "chat", pergunta, "0.0013")
             if sorteio.random() < 0.1:
                 continue  # sem resposta
             evidencia = sorteio.random() < 0.6
@@ -181,7 +181,7 @@ def _criar_cenario(conn: psycopg.Connection) -> None:
             prazo=prazo_sla + timedelta(days=3),
             conversa_id=conversas[n // 5] if n % 5 == 0 else None,
         )
-        base._custo(conn, "solicitacao", solicitacao, "0.02", None if n % 7 == 0 else "0.005")
+        base._custo(conn, "processar_solicitacao", solicitacao, "0.02", None if n % 7 == 0 else "0.005")
         for decisao, em in decisoes:
             base._revisao(conn, solicitacao, sorteio.choice(equipe), decisao, em.isoformat())
     _carregar(conn)
@@ -545,15 +545,15 @@ def test_sla_vence_no_fim_do_dia_e_conta_toda_decisao(conn: psycopg.Connection) 
 def test_custo_desconhecido_nao_aparece_como_zero(conn: psycopg.Connection) -> None:
     usuario = base._usuario(conn)
     solicitacao = base._solicitacao(conn, usuario)
-    base._custo(conn, "solicitacao", solicitacao, "0")
+    base._custo(conn, "processar_solicitacao", solicitacao, "0")
     _carregar(conn)
     assert _indicadores(conn, {})["custo_medio_atendimento"] == (0, 0, 1)  # zero conhecido
-    base._custo(conn, "solicitacao", solicitacao, None, None)
+    base._custo(conn, "processar_solicitacao", solicitacao, None, None)
     _carregar(conn)
     indicadores = _indicadores(conn, {})
     assert indicadores["custo_medio_atendimento"] == (None, None, 1)
     assert indicadores["chamadas_sem_custo"] == (2, None, None)
-    base._custo(conn, "solicitacao", solicitacao, "0.03")
+    base._custo(conn, "processar_solicitacao", solicitacao, "0.03")
     _carregar(conn)
     assert [float(v) for v in _indicadores(conn, {})["custo_medio_atendimento"]] == [0.03, 0.03, 1]
     # A contagem é geral: não muda com filtro que exclui a solicitação.
