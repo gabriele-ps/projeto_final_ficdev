@@ -1,0 +1,660 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gabriele-ps/projeto_final_ficdev/contracts/schemas/dicionario_resposta.v1.json",
+  "title": "DicionarioResposta v1 — dicionário de resposta da solicitação (RF10)",
+  "description": "Gerado de seplag_ia.dominio.contratos.DicionarioResposta por scripts/gerar_schemas.py; não edite à mão. Donos: Squad IA + Núcleo. Só os campos de campos_publicos (lista de permissão em x-campos-publicos-permitidos) vão ao solicitante, e só na versão aprovada.",
+  "x-campos-publicos-permitidos": [
+    "protocolo",
+    "categoria",
+    "minuta_resposta",
+    "fontes",
+    "pendencias"
+  ],
+  "x-campos-publicos-obrigatorios": [
+    "protocolo",
+    "categoria",
+    "minuta_resposta",
+    "fontes"
+  ],
+  "$defs": {
+    "CampoPublico": {
+      "description": "Campos do dicionário que podem ir ao solicitante (lista de permissão, RF10).\n\n``protocolo``, ``categoria``, ``minuta_resposta`` e ``fontes`` são sempre publicados;\n``pendencias`` é opcional. Qualquer outro campo nunca é público.",
+      "enum": [
+        "protocolo",
+        "categoria",
+        "minuta_resposta",
+        "fontes",
+        "pendencias"
+      ],
+      "title": "CampoPublico",
+      "type": "string"
+    },
+    "Citacao": {
+      "additionalProperties": false,
+      "description": "Fonte citada na minuta; mesmas chaves de ``Citacao`` do OpenAPI.",
+      "properties": {
+        "indice": {
+          "description": "Número [n] usado no texto.",
+          "minimum": 1,
+          "title": "Indice",
+          "type": "integer"
+        },
+        "documento_id": {
+          "minLength": 1,
+          "title": "Documento Id",
+          "type": "string"
+        },
+        "chunk_id": {
+          "minLength": 1,
+          "title": "Chunk Id",
+          "type": "string"
+        },
+        "titulo": {
+          "minLength": 1,
+          "title": "Titulo",
+          "type": "string"
+        },
+        "url": {
+          "format": "uri",
+          "pattern": "^https?://",
+          "title": "Url",
+          "type": "string"
+        },
+        "trecho": {
+          "minLength": 1,
+          "title": "Trecho",
+          "type": "string"
+        },
+        "pagina": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pagina"
+        },
+        "data_acesso": {
+          "description": "Data de acesso à fonte (fuso America/Cuiaba).",
+          "format": "date",
+          "title": "Data Acesso",
+          "type": "string"
+        },
+        "revogado": {
+          "default": false,
+          "description": "RN07: norma revogada, contexto histórico.",
+          "title": "Revogado",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "indice",
+        "documento_id",
+        "chunk_id",
+        "titulo",
+        "url",
+        "trecho",
+        "data_acesso"
+      ],
+      "title": "Citacao",
+      "type": "object"
+    },
+    "CodigoServico": {
+      "description": "Serviços do catálogo (docs/01 §2); igual a ``CodigoServico`` do OpenAPI.",
+      "enum": [
+        "GERAL",
+        "SEP01",
+        "SEP02",
+        "SEP03",
+        "SEP04",
+        "SEP05",
+        "SEP06",
+        "SEP07",
+        "SEP08",
+        "SEP09",
+        "SEP10"
+      ],
+      "title": "CodigoServico",
+      "type": "string"
+    },
+    "DecisaoRevisao": {
+      "description": "Decisão registrada pelo revisor humano (docs/01 §11).",
+      "enum": [
+        "aprovada",
+        "reprovada",
+        "correcao"
+      ],
+      "title": "DecisaoRevisao",
+      "type": "string"
+    },
+    "Execucao": {
+      "additionalProperties": false,
+      "description": "Metadados da execução da IA que gerou a versão (RF12); a auditoria completa fica em ``audit``.",
+      "properties": {
+        "execucao_id": {
+          "minLength": 1,
+          "title": "Execucao Id",
+          "type": "string"
+        },
+        "modelo": {
+          "minLength": 1,
+          "title": "Modelo",
+          "type": "string"
+        },
+        "prompt_versao": {
+          "description": "nome@semver, ex.: minuta_individual@1.2.0",
+          "pattern": "^[a-z][a-z0-9_]*@\\d+\\.\\d+\\.\\d+$",
+          "title": "Prompt Versao",
+          "type": "string"
+        },
+        "tokens_entrada": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tokens Entrada"
+        },
+        "tokens_saida": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tokens Saida"
+        },
+        "custo_usd": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Custo Usd"
+        },
+        "latencia_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Latencia Ms"
+        }
+      },
+      "required": [
+        "execucao_id",
+        "modelo",
+        "prompt_versao"
+      ],
+      "title": "Execucao",
+      "type": "object"
+    },
+    "Origem": {
+      "additionalProperties": false,
+      "description": "De onde veio um valor extraído (RF02/RF03).\n\n``arquivo_id`` nulo indica valor informado no formulário ou na descrição da solicitação.",
+      "properties": {
+        "arquivo_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Arquivo Id"
+        },
+        "pagina": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pagina"
+        },
+        "linha": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Linha"
+        },
+        "celula": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Ex.: B7 (planilhas).",
+          "title": "Celula"
+        },
+        "trecho": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Trecho de apoio, já mascarado.",
+          "title": "Trecho"
+        }
+      },
+      "title": "Origem",
+      "type": "object"
+    },
+    "Pendencia": {
+      "additionalProperties": false,
+      "description": "Algo que ainda falta para concluir o atendimento (pode ser publicado).",
+      "properties": {
+        "codigo": {
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "title": "Codigo",
+          "type": "string"
+        },
+        "descricao": {
+          "minLength": 1,
+          "title": "Descricao",
+          "type": "string"
+        },
+        "prazo": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Data limite em America/Cuiaba.",
+          "title": "Prazo"
+        }
+      },
+      "required": [
+        "codigo",
+        "descricao"
+      ],
+      "title": "Pendencia",
+      "type": "object"
+    },
+    "ResultadoProposto": {
+      "description": "Resultado que a IA propõe; quem decide é o revisor humano.",
+      "enum": [
+        "orientacao_fornecida",
+        "complementacao_necessaria",
+        "encaminhar_humano",
+        "fora_de_competencia"
+      ],
+      "title": "ResultadoProposto",
+      "type": "string"
+    },
+    "Revisao": {
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "decisao": {
+                "const": "aprovada"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "versao_aprovada": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "versao_aprovada"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "decisao": {
+                "enum": [
+                  "reprovada",
+                  "correcao"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "justificativa": {
+                "minLength": 5,
+                "type": "string"
+              }
+            },
+            "required": [
+              "justificativa"
+            ]
+          }
+        }
+      ],
+      "description": "Última decisão humana sobre o dicionário. Nunca é preenchida pelo agente.",
+      "properties": {
+        "decisao": {
+          "$ref": "#/$defs/DecisaoRevisao"
+        },
+        "revisor_id": {
+          "minLength": 1,
+          "title": "Revisor Id",
+          "type": "string"
+        },
+        "data": {
+          "format": "date-time",
+          "title": "Data",
+          "type": "string"
+        },
+        "justificativa": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Justificativa"
+        },
+        "versao_aprovada": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Versao Aprovada"
+        }
+      },
+      "required": [
+        "decisao",
+        "revisor_id",
+        "data"
+      ],
+      "title": "Revisao",
+      "type": "object"
+    },
+    "SituacaoSolicitacao": {
+      "description": "Estados da solicitação (docs/01 §10); igual a ``SituacaoSolicitacao`` do OpenAPI.",
+      "enum": [
+        "recebida",
+        "em_processamento",
+        "aguardando_revisao",
+        "aprovada",
+        "respondida",
+        "aguardando_complementacao",
+        "erro_processamento",
+        "reprovada",
+        "em_correcao",
+        "cancelada_por_decurso",
+        "cancelada"
+      ],
+      "title": "SituacaoSolicitacao",
+      "type": "string"
+    },
+    "SituacaoVerificacao": {
+      "description": "Resultado de uma verificação de regra feita por código (não pelo LLM).",
+      "enum": [
+        "atende",
+        "nao_atende",
+        "nao_verificado"
+      ],
+      "title": "SituacaoVerificacao",
+      "type": "string"
+    },
+    "ValorExtraido": {
+      "additionalProperties": false,
+      "description": "Valor de um campo extraído, com a origem. CPF, e-mail e telefone chegam sempre mascarados.",
+      "properties": {
+        "valor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Valor"
+        },
+        "origem": {
+          "$ref": "#/$defs/Origem"
+        }
+      },
+      "required": [
+        "valor",
+        "origem"
+      ],
+      "title": "ValorExtraido",
+      "type": "object"
+    },
+    "Verificacao": {
+      "additionalProperties": false,
+      "description": "Verificação de uma regra de negócio (ex.: RN02), executada pelo domínio.",
+      "properties": {
+        "regra": {
+          "minLength": 1,
+          "title": "Regra",
+          "type": "string"
+        },
+        "situacao": {
+          "$ref": "#/$defs/SituacaoVerificacao"
+        },
+        "detalhe": {
+          "default": "",
+          "title": "Detalhe",
+          "type": "string"
+        }
+      },
+      "required": [
+        "regra",
+        "situacao"
+      ],
+      "title": "Verificacao",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "protocolo": {
+      "pattern": "^SEPLAG-\\d{4}-\\d{6}$",
+      "title": "Protocolo",
+      "type": "string"
+    },
+    "categoria": {
+      "$ref": "#/$defs/CodigoServico"
+    },
+    "dados_extraidos": {
+      "additionalProperties": false,
+      "description": "Interno. CPF, e-mail e telefone sempre mascarados (ex.: ***.230.123-**).",
+      "patternProperties": {
+        "^[a-z][a-z0-9_]*$": {
+          "$ref": "#/$defs/ValorExtraido"
+        }
+      },
+      "title": "Dados Extraidos",
+      "type": "object"
+    },
+    "verificacoes": {
+      "items": {
+        "$ref": "#/$defs/Verificacao"
+      },
+      "title": "Verificacoes",
+      "type": "array"
+    },
+    "fontes": {
+      "items": {
+        "$ref": "#/$defs/Citacao"
+      },
+      "title": "Fontes",
+      "type": "array"
+    },
+    "pendencias": {
+      "items": {
+        "$ref": "#/$defs/Pendencia"
+      },
+      "title": "Pendencias",
+      "type": "array"
+    },
+    "alertas": {
+      "description": "Interno. Ex.: possivel_injecao_prompt, duplicidade.",
+      "items": {
+        "pattern": "^[a-z][a-z0-9_]*$",
+        "type": "string"
+      },
+      "title": "Alertas",
+      "type": "array"
+    },
+    "resultado_proposto": {
+      "$ref": "#/$defs/ResultadoProposto"
+    },
+    "minuta_resposta": {
+      "minLength": 1,
+      "title": "Minuta Resposta",
+      "type": "string"
+    },
+    "campos_publicos": {
+      "allOf": [
+        {
+          "contains": {
+            "const": "protocolo"
+          }
+        },
+        {
+          "contains": {
+            "const": "categoria"
+          }
+        },
+        {
+          "contains": {
+            "const": "minuta_resposta"
+          }
+        },
+        {
+          "contains": {
+            "const": "fontes"
+          }
+        }
+      ],
+      "description": "Lista de permissão do que vai ao solicitante. Sempre contém protocolo, categoria, minuta_resposta e fontes; pendencias é opcional.",
+      "items": {
+        "$ref": "#/$defs/CampoPublico"
+      },
+      "title": "Campos Publicos",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "versao": {
+      "minimum": 1,
+      "title": "Versao",
+      "type": "integer"
+    },
+    "situacao": {
+      "$ref": "#/$defs/SituacaoSolicitacao"
+    },
+    "revisao": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Revisao"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "execucao": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Execucao"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "schema_version",
+    "protocolo",
+    "categoria",
+    "verificacoes",
+    "fontes",
+    "pendencias",
+    "resultado_proposto",
+    "minuta_resposta",
+    "campos_publicos",
+    "versao",
+    "situacao"
+  ],
+  "type": "object"
+}
