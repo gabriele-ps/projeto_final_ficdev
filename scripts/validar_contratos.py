@@ -1,4 +1,6 @@
-"""Valida os contratos: JSON Schemas e JSONs de config são JSON válidos, o
+"""Valida os contratos: JSON Schemas e JSONs de config são JSON válidos, cada
+`contracts/schemas/*.json` segue o metaschema draft 2020-12, cada
+`contracts/exemplos/<nome>.exemplo*.json` valida contra `contracts/schemas/<nome>.json`, o
 `contracts/openapi.yaml` segue o OpenAPI 3.1 (ADR-005) e, se houver lotes do acervo em
 data/acervo/gemini, valida-os contra o schema."""
 
@@ -34,6 +36,42 @@ def _validar_openapi(caminho: Path) -> int:
     return 0
 
 
+def _validar_schemas_e_exemplos(contratos: Path) -> int:
+    """Metaschema de cada `schemas/*.json` e cada `exemplos/<nome>.exemplo*.json` contra o seu schema."""
+    import jsonschema
+
+    falhas = 0
+    for p in sorted(contratos.glob("schemas/*.json")):
+        try:
+            jsonschema.Draft202012Validator.check_schema(json.loads(p.read_text(encoding="utf-8")))
+        except ValueError:
+            continue  # JSON inválido: já reportado no laço de sintaxe do main()
+        except jsonschema.SchemaError as e:
+            print(f"ERRO {_rel(p)}: schema inválido: {e.message}")
+            falhas += 1
+    for p in sorted(contratos.glob("exemplos/*.exemplo*.json")):
+        schema_p = contratos / "schemas" / f"{p.name.split('.exemplo')[0]}.json"
+        if not schema_p.exists():
+            print(f"ERRO {_rel(p)}: schema {_rel(schema_p)} ausente")
+            falhas += 1
+            continue
+        try:
+            schema = json.loads(schema_p.read_text(encoding="utf-8"))
+            dados = json.loads(p.read_text(encoding="utf-8"))
+            validador = jsonschema.Draft202012Validator(
+                schema, format_checker=jsonschema.Draft202012Validator.FORMAT_CHECKER
+            )
+            erros = sorted(validador.iter_errors(dados), key=lambda e: list(e.path))
+        except (ValueError, jsonschema.SchemaError) as e:
+            print(f"ERRO {_rel(p)}: {type(e).__name__}")
+            falhas += 1
+            continue
+        for e in erros[:20]:
+            print(f"ERRO {p.name} {'/'.join(map(str, e.path))}: {e.message}")
+        falhas += len(erros)
+    return falhas
+
+
 def main() -> int:
     falhas = 0
     for p in [*RAIZ.glob("contracts/schemas/*.json"), *RAIZ.glob("config/dominio/*.json")]:
@@ -42,6 +80,7 @@ def main() -> int:
         except ValueError as e:
             print(f"ERRO {p.relative_to(RAIZ)}: {e}")
             falhas += 1
+    falhas += _validar_schemas_e_exemplos(RAIZ / "contracts")
     falhas += _validar_openapi(RAIZ / "contracts" / "openapi.yaml")
     lotes = sorted(RAIZ.glob("data/acervo/gemini/*.json"))
     if lotes:
