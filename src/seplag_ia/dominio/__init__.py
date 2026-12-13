@@ -6,7 +6,8 @@ router (CLAUDE.md, regra 5). Módulos:
 - :mod:`~seplag_ia.dominio.estados`: enums ``SituacaoSolicitacao`` e ``SituacaoRelatorio``
   (iguais ao contrato) e as tabelas imutáveis de transições do §10 e §10.1, com quem pode
   dispará-las e quais são automáticas.
-- :mod:`~seplag_ia.dominio.permissoes`: catálogo ``Permissao`` (igual ao contrato).
+- :mod:`~seplag_ia.dominio.permissoes`: enums ``Permissao`` e ``Papel`` (iguais ao contrato) e a
+  matriz única ``PERMISSOES_POR_PAPEL`` do §5 (RBAC, #27).
 - :mod:`~seplag_ia.dominio.maquina_estados`: ``MaquinaEstados.transicionar()``, que valida a
   transição e o ator, grava situação, histórico e auditoria numa só unidade de trabalho e
   dispara as automáticas (``reprovada → em_correcao``; publicar e ``aprovada → respondida``).

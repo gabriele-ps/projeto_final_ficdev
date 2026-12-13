@@ -62,6 +62,7 @@ from seplag_ia.core.seguranca.tokens import (
     gerar_refresh,
     hash_refresh,
 )
+from seplag_ia.dominio.permissoes import permissoes_dos_papeis
 
 log = logging.getLogger("seplag_ia.dominio.autenticacao")
 
@@ -285,33 +286,6 @@ class Notificador(Protocol):
 
 
 # --------------------------------------------------------------------------- memória
-# Cópia da matriz de perfis (docs/01 §5) só para a demo em memória. No Postgres, a fonte é
-# app.papel_permissao (seed dos 7 perfis), nunca o código.
-_PERMISSOES_BASE = ["conta:propria", "chat:usar", "solicitacao:propria"]
-_PERMISSOES_POR_PAPEL: dict[str, list[str]] = {
-    "solicitante": [],
-    "atendente": ["fila:ver", "solicitacao:ver_conteudo", "minuta:editar", "dashboard:ver"],
-    "revisor": [
-        "fila:ver",
-        "solicitacao:ver_conteudo",
-        "minuta:editar",
-        "minuta:aprovar",
-        "cpf:ver_completo",
-        "dashboard:ver",
-    ],
-    "gestor": [
-        "fila:ver",
-        "solicitacao:ver_conteudo",
-        "minuta:aprovar",
-        "dashboard:ver",
-        "relatorio:gerar",
-        "relatorio:aprovar",
-    ],
-    "curador_acervo": ["acervo:gerenciar"],
-    "auditor": ["fila:ver", "dashboard:ver", "auditoria:ver"],
-    "admin": ["fila:ver", "dashboard:ver", "acervo:gerenciar", "auditoria:ver", "admin:gerenciar"],
-}
-
 MAX_JANELAS_MEMORIA = 10_000
 
 
@@ -396,10 +370,8 @@ class RepositorioMemoria:
             return True
 
     def permissoes_dos_papeis(self, papeis: list[str]) -> list[str]:
-        permissoes = list(_PERMISSOES_BASE) if papeis else []
-        for papel in papeis:
-            permissoes += [p for p in _PERMISSOES_POR_PAPEL.get(papel, []) if p not in permissoes]
-        return permissoes
+        # No Postgres a fonte é app.papel_permissao; aqui, a matriz única do domínio (§5).
+        return [str(p) for p in permissoes_dos_papeis(papeis)]
 
     # sessões e refresh
     def criar_sessao(self, sessao: Sessao) -> None:
@@ -816,6 +788,20 @@ class ServicoAutenticacao:
             permissoes=self.repo.permissoes_dos_papeis(usuario.papeis),
             aceites_pendentes=aceites_pendentes(usuario),
         )
+
+    def permissoes_do_usuario(self, usuario_id: str) -> frozenset[str]:
+        """Permissões efetivas pelos papéis **atuais** do usuário (não os do token).
+
+        Ler do repositório faz a retirada de um papel valer na próxima requisição, sem esperar
+        o access token expirar.
+
+        Raises:
+            NaoAutenticado: usuário removido ou inativo.
+        """
+        usuario = self.repo.usuario_por_id(usuario_id)
+        if usuario is None or usuario.status != "ativo":
+            raise NaoAutenticado(MSG_SESSAO_INVALIDA)
+        return frozenset(self.repo.permissoes_dos_papeis(list(usuario.papeis)))
 
     def exigir_aceites_em_dia(self, usuario_id: str) -> None:
         """Para operações fora de ``auth_*``, ``titular_*`` e ``catalogo_*`` (contrato).
