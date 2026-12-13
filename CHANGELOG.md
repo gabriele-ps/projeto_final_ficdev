@@ -4,6 +4,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · Versiona
 
 ## [Não lançado]
 ### Adicionado
+- ADR-008: uso da marca do Governo de MT e da logo SEPLAG no protótipo, só com foco na SEPLAG-MT e sempre com a faixa de protótipo (#122).
 - Piso de cobertura de 80% em `dominio/`, `core/` e `ia/` (exceto prompts): `fail_under = 80` no `pyproject.toml` e passo `coverage report --fail-under=80` no CI, fixado por teste (#22).
 - Extra `web` passa a exigir `streamlit>=1.68` (`st.badge`, `st.html`, chaves de tema e `st.navigation(position="hidden")`) (#90).
 - Grupo `dev` declara `referencing>=0.35`, importado direto pelos testes de contrato e da web (antes só vinha como dependência transitiva do `jsonschema`; ADR-005) (#90).
