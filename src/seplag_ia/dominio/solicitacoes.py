@@ -38,6 +38,7 @@ from datetime import UTC, date, datetime
 from types import MappingProxyType
 from uuid import UUID, uuid4
 
+from seplag_ia.core.correlacao import correlation_id_atual
 from seplag_ia.core.erros import Conflito, DadosInvalidos, NaoEncontrado
 from seplag_ia.core.seguranca.cifragem import Cifrador
 from seplag_ia.dominio.anexos import validar_arquivo
@@ -46,6 +47,7 @@ from seplag_ia.dominio.estados import SituacaoSolicitacao
 from seplag_ia.dominio.situacao_publica import (
     EventoPublico,
     SituacaoPublica,
+    estados_internos_de,
     linha_do_tempo_publica,
     situacao_publica,
 )
@@ -78,6 +80,7 @@ from seplag_ia.dominio.solicitacoes_modelos import (
     RespostaPublicadaRegistro,
     ResultadoCriacao,
     ResumoPublico,
+    SolicitacaoCompleta,
     ValorCampo,
     formatar_protocolo,
 )
@@ -121,6 +124,7 @@ __all__ = [
     "ResultadoCriacao",
     "ResumoPublico",
     "ServicoSolicitacoes",
+    "SolicitacaoCompleta",
     "ValorCampo",
     "formatar_protocolo",
 ]
@@ -178,6 +182,9 @@ class ServicoSolicitacoes:
         Saída: :class:`CriacaoSolicitacao` (``repetida=True`` quando a chave já tinha sido usada
         com o mesmo corpo; a API responde 200 em vez de 201).
 
+        Reabertura (RN03): o mesmo ``protocolo_origem`` pode ser reaberto mais de uma vez
+        (decisão da líder técnica, 13/12/2026); o clique duplo já é coberto pela idempotência.
+
         Erros: ``Conflito`` (409, chave com outro corpo); ``DadosInvalidos`` (422: serviço que
         não aceita solicitação formal, ``protocolo_origem`` inválido, anexo indisponível).
         """
@@ -189,7 +196,7 @@ class ServicoSolicitacoes:
             registro = self.repositorio.obter(anterior.recurso_id)
             if registro is None:  # pragma: no cover - chave sem recurso é erro de persistência
                 raise RuntimeError("chave de idempotência sem solicitação")
-            return CriacaoSolicitacao(self._detalhe(registro), repetida=True)
+            return CriacaoSolicitacao(self._detalhe(self._completa(registro)), repetida=True)
 
         self._validar_criacao(usuario_id, entrada)
         nova = NovaSolicitacao(
@@ -206,6 +213,7 @@ class ServicoSolicitacoes:
             conversa_id=entrada.conversa_id,
             protocolo_origem=entrada.protocolo_origem,
             criada_em=self._agora(),
+            correlation_id=correlation_id_atual.get(),
         )
         try:
             resultado = self.repositorio.criar(nova, chave)
@@ -223,7 +231,7 @@ class ServicoSolicitacoes:
                 }
             },
         )
-        return CriacaoSolicitacao(self._detalhe(resultado.solicitacao), resultado.repetida)
+        return CriacaoSolicitacao(self._detalhe(self._completa(resultado.solicitacao)), resultado.repetida)
 
     def _validar_criacao(self, usuario_id: UUID, entrada: EntradaSolicitacao) -> None:
         # TODO(#30): conferir que conversa_id é uma conversa do próprio usuário (rotas de conversas).
@@ -257,15 +265,15 @@ class ServicoSolicitacoes:
         """
         if pagina < 1 or not 1 <= por_pagina <= 100:
             raise ValueError("paginação fora do intervalo")
-        resumos = [self._resumo(r) for r in self.repositorio.listar_do_usuario(usuario_id)]
-        if situacoes:
-            resumos = [r for r in resumos if r.situacao in situacoes]
-        inicio = (pagina - 1) * por_pagina
-        return PaginaResumos(tuple(resumos[inicio : inicio + por_pagina]), len(resumos), pagina, por_pagina)
+        internos = estados_internos_de(situacoes) if situacoes else None
+        itens, total = self.repositorio.listar_do_usuario(
+            usuario_id, internos, por_pagina, (pagina - 1) * por_pagina
+        )
+        return PaginaResumos(tuple(self._resumo(c) for c in itens), total, pagina, por_pagina)
 
     def obter(self, usuario_id: UUID, protocolo: str) -> DetalhePublico:
         """Detalhe do protocolo (``solicitacoes_obter``). De outro dono ou inexistente → 404."""
-        return self._detalhe(self._do_dono(usuario_id, protocolo))
+        return self._detalhe(self._completa(self._do_dono(usuario_id, protocolo)))
 
     def _do_dono(self, usuario_id: UUID, protocolo: str) -> RegistroSolicitacao:
         registro = self.repositorio.obter_por_protocolo(protocolo)
@@ -332,59 +340,84 @@ class ServicoSolicitacoes:
             raise ValueError("o relógio precisa devolver data e hora com fuso")
         return agora.astimezone(UTC)
 
-    def _linha(self, registro: RegistroSolicitacao) -> list[EventoPublico]:
-        eventos = [(SituacaoSolicitacao.RECEBIDA, registro.criada_em)]
-        eventos += [(h.para, h.ocorrido_em) for h in self.repositorio.historico(registro.id)]
+    def _completa(self, registro: RegistroSolicitacao) -> SolicitacaoCompleta:
+        return SolicitacaoCompleta(
+            registro,
+            tuple(self.repositorio.historico(registro.id)),
+            tuple(self.repositorio.pedidos_complementacao(registro.id)),
+            self.repositorio.resposta_publicada(registro.id),
+        )
+
+    @staticmethod
+    def _linha(c: SolicitacaoCompleta) -> list[EventoPublico]:
+        eventos = [(SituacaoSolicitacao.RECEBIDA, c.registro.criada_em)]
+        eventos += [(h.para, h.ocorrido_em) for h in c.historico]
         return linha_do_tempo_publica(eventos)
 
-    def _entrada_na_complementacao(self, registro: RegistroSolicitacao) -> datetime | None:
-        if registro.situacao is not SituacaoSolicitacao.AGUARDANDO_COMPLEMENTACAO:
+    @staticmethod
+    def _entrada_na_complementacao(c: SolicitacaoCompleta) -> datetime | None:
+        if c.registro.situacao is not SituacaoSolicitacao.AGUARDANDO_COMPLEMENTACAO:
             return None
         entradas = [
-            h.ocorrido_em
-            for h in self.repositorio.historico(registro.id)
-            if h.para is SituacaoSolicitacao.AGUARDANDO_COMPLEMENTACAO
+            h.ocorrido_em for h in c.historico if h.para is SituacaoSolicitacao.AGUARDANDO_COMPLEMENTACAO
         ]
         return entradas[-1] if entradas else None
 
-    def _prazo(self, registro: RegistroSolicitacao) -> tuple[date | None, PrazoComplementacao | None]:
-        entrada = self._entrada_na_complementacao(registro)
-        regra = self.catalogo.prazo_complementacao(registro.servico)
+    @staticmethod
+    def _pedido_exibido(c: SolicitacaoCompleta) -> PedidoComplementacaoRegistrado | None:
+        """Último pedido **humano** do ciclo atual de complementação, ou ``None``.
+
+        O ciclo atual começa depois da última saída de ``aguardando_complementacao``. Compara com
+        a saída (e não com a entrada) porque o pedido é gravado na mesma transação da entrada e
+        o horário dele pode ser igual ou um pouco anterior ao da transição.
+        """
+        if c.registro.situacao is not SituacaoSolicitacao.AGUARDANDO_COMPLEMENTACAO:
+            return None
+        humanos = [p for p in c.pedidos if p.humano]
+        if not humanos:
+            return None
+        saidas = [h.ocorrido_em for h in c.historico if h.de is SituacaoSolicitacao.AGUARDANDO_COMPLEMENTACAO]
+        if saidas and humanos[-1].registrado_em <= saidas[-1]:
+            return None
+        return humanos[-1]
+
+    def _prazo(self, c: SolicitacaoCompleta) -> tuple[date | None, PrazoComplementacao | None]:
+        entrada = self._entrada_na_complementacao(c)
+        regra = self.catalogo.prazo_complementacao(c.registro.servico)
         if entrada is None or regra is None:
             return None, regra
         return regra.vencimento(entrada), regra
 
-    def _resumo(
-        self, registro: RegistroSolicitacao, linha: Sequence[EventoPublico] | None = None
-    ) -> ResumoPublico:
-        linha = linha if linha is not None else self._linha(registro)
+    def _resumo(self, c: SolicitacaoCompleta, linha: Sequence[EventoPublico] | None = None) -> ResumoPublico:
+        """``atualizada_em``: o mais recente entre o último evento público, o pedido exibido e a
+        resposta publicada exibida (dados visíveis ao solicitante, docs/01 §10.2)."""
+        linha = linha if linha is not None else self._linha(c)
+        momentos = [linha[-1].quando]
+        if (pedido := self._pedido_exibido(c)) is not None:
+            momentos.append(pedido.registrado_em)
+        if (resposta := self._resposta(c)) is not None:
+            momentos.append(resposta.publicada_em)
+        registro = c.registro
         return ResumoPublico(
             protocolo=registro.protocolo,
             servico=registro.servico,
             situacao=situacao_publica(registro.situacao),
-            prazo=self._prazo(registro)[0],
+            prazo=self._prazo(c)[0],
             criada_em=registro.criada_em.astimezone(UTC),
-            atualizada_em=linha[-1].quando.astimezone(UTC),
+            atualizada_em=max(m.astimezone(UTC) for m in momentos),
         )
 
-    def _pendencias_publicas(
-        self, registro: RegistroSolicitacao
-    ) -> tuple[tuple[PendenciaPublica, ...], str | None]:
-        entrada = self._entrada_na_complementacao(registro)
-        if entrada is None:
+    def _pendencias_publicas(self, c: SolicitacaoCompleta) -> tuple[tuple[PendenciaPublica, ...], str | None]:
+        pedido = self._pedido_exibido(c)
+        if pedido is None:
             return (), None
-        humanos = [p for p in self.repositorio.pedidos_complementacao(registro.id) if p.humano]
-        if not humanos or humanos[-1].registrado_em < entrada:
-            return (), None
-        pedido = humanos[-1]
-        prazo, regra = self._prazo(registro)
+        prazo, regra = self._prazo(c)
         return _filtrar_pendencias(pedido.pendencias, prazo, regra), pedido.mensagem_ao_solicitante
 
-    def _resposta(self, registro: RegistroSolicitacao) -> RespostaPublica | None:
-        if registro.situacao is not SituacaoSolicitacao.RESPONDIDA:
-            return None
-        publicada = self.repositorio.resposta_publicada(registro.id)
-        if publicada is None:
+    @staticmethod
+    def _resposta(c: SolicitacaoCompleta) -> RespostaPublica | None:
+        registro, publicada = c.registro, c.resposta
+        if registro.situacao is not SituacaoSolicitacao.RESPONDIDA or publicada is None:
             return None
         return RespostaPublica(
             protocolo=registro.protocolo,
@@ -396,14 +429,15 @@ class ServicoSolicitacoes:
             publicada_em=publicada.publicada_em.astimezone(UTC),
         )
 
-    def _detalhe(self, registro: RegistroSolicitacao) -> DetalhePublico:
-        linha = self._linha(registro)
-        pendencias, mensagem = self._pendencias_publicas(registro)
+    def _detalhe(self, c: SolicitacaoCompleta) -> DetalhePublico:
+        registro = c.registro
+        linha = self._linha(c)
+        pendencias, mensagem = self._pendencias_publicas(c)
         campos: Mapping[str, ValorCampo] = (
             json.loads(self.cifrador.decifrar(registro.campos_cifrados)) if registro.campos_cifrados else {}
         )
         return DetalhePublico(
-            resumo=self._resumo(registro, linha),
+            resumo=self._resumo(c, linha),
             descricao=self.cifrador.decifrar(registro.descricao_cifrada),
             campos=MappingProxyType(campos),
             anexos=tuple(self.anexos.listar_da_solicitacao(registro.id)),
@@ -411,7 +445,7 @@ class ServicoSolicitacoes:
             pendencias=pendencias,
             mensagem_complementacao=mensagem,
             protocolo_origem=registro.protocolo_origem,
-            resposta=self._resposta(registro),
+            resposta=self._resposta(c),
         )
 
 

@@ -17,6 +17,7 @@ from uuid import UUID
 
 from seplag_ia.dominio.anexos import TipoArquivo
 from seplag_ia.dominio.estados import SituacaoSolicitacao
+from seplag_ia.dominio.repositorios import RegistroHistorico
 from seplag_ia.dominio.situacao_publica import EventoPublico, SituacaoPublica
 
 OPERACAO_CRIAR: Final = "solicitacoes_criar"
@@ -125,6 +126,8 @@ class NovaSolicitacao:
     conversa_id: UUID | None
     protocolo_origem: str | None
     criada_em: datetime
+    correlation_id: str | None = None
+    """Correlação da requisição (``core.correlacao``), gravada no evento de auditoria da criação."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -182,6 +185,11 @@ class PedidoComplementacaoRegistrado:
 
     ``ator_id`` é ``None`` quando o pedido foi do sistema (Workflow, RN02); só os pedidos de uma
     pessoa (``ator_id`` preenchido) vão ao solicitante.
+
+    Invariante (quem grava, #31): o pedido é gravado **na mesma transação** da transição para
+    ``aguardando_complementacao``. ``registrado_em`` pode ser igual ou até um pouco anterior ao
+    ``ocorrido_em`` dessa transição (relógio lido antes); o domínio só exige que seja **posterior
+    à última saída** de ``aguardando_complementacao``, o que separa um ciclo do outro.
     """
 
     solicitacao_id: UUID
@@ -265,6 +273,16 @@ class CriacaoSolicitacao:
 
     detalhe: DetalhePublico
     repetida: bool
+
+
+@dataclass(frozen=True, slots=True)
+class SolicitacaoCompleta:
+    """Solicitação com tudo o que a projeção pública precisa, lido junto (sem N+1 na listagem)."""
+
+    registro: RegistroSolicitacao
+    historico: tuple[RegistroHistorico, ...]
+    pedidos: tuple[PedidoComplementacaoRegistrado, ...]
+    resposta: RespostaPublicadaRegistro | None
 
 
 @dataclass(frozen=True, slots=True)

@@ -7,8 +7,8 @@ armazenamento, como uma transação, e imita o que o Postgres fará (PR #86):
 
 * protocolo pela sequência do ano em America/Cuiaba (``app.proximo_protocolo``);
 * chave de idempotência única por ``(usuario_id, operacao, chave)`` (``app.idempotencia``);
-* anexo vinculado a uma solicitação só uma vez; original deduplicado por SHA-256
-  (``bronze.arquivo``);
+* anexo vinculado a uma solicitação só uma vez; reenvio do mesmo arquivo devolve o anexo ainda
+  não vinculado; o original é guardado uma vez por SHA-256 (``bronze.arquivo``);
 * evento ``solicitacao.transicao`` (``de = null``, ``para = recebida``) na cadeia de auditoria.
 
 Nada persiste entre reinícios: em ``preview``/``producao`` a API recusa esta implementação (503).
@@ -41,6 +41,7 @@ from seplag_ia.dominio.solicitacoes_modelos import (
     RegistroSolicitacao,
     RespostaPublicadaRegistro,
     ResultadoCriacao,
+    SolicitacaoCompleta,
     formatar_protocolo,
 )
 from seplag_ia.dominio.solicitacoes_portas import AnexoIndisponivel, RepositorioAnexos
@@ -130,7 +131,7 @@ class PersistenciaSolicitacoesEmMemoria:
                     ator_id=str(nova.usuario_id),
                     ator_papel=Papel.SOLICITANTE.value,
                     dados={"de": None, "para": SituacaoSolicitacao.RECEBIDA.value, "automatica": False},
-                    correlation_id=None,
+                    correlation_id=nova.correlation_id,
                     ocorrido_em=nova.criada_em.isoformat(),
                 )
             )
@@ -162,14 +163,38 @@ class PersistenciaSolicitacoesEmMemoria:
             sid = self._por_protocolo.get(protocolo)
             return self._registro(sid) if sid else None
 
-    def listar_do_usuario(self, usuario_id: UUID) -> list[RegistroSolicitacao]:
+    def listar_do_usuario(
+        self,
+        usuario_id: UUID,
+        situacoes_internas: frozenset[SituacaoSolicitacao] | None,
+        limite: int,
+        deslocamento: int,
+    ) -> tuple[list[SolicitacaoCompleta], int]:
         with self._trava:
-            registros = [
-                self._registro(sid)
+            estados = self.armazenamento.solicitacoes
+            ids = [
+                sid
                 for sid in self._dados
-                if self.armazenamento.solicitacoes[sid].usuario_id == usuario_id
+                if estados[sid].usuario_id == usuario_id
+                and (situacoes_internas is None or estados[sid].situacao in situacoes_internas)
             ]
-        return sorted(registros, key=lambda r: (r.criada_em, r.protocolo), reverse=True)
+            ids.sort(key=lambda sid: (self._dados[sid].criada_em, self._dados[sid].protocolo), reverse=True)
+            pagina = ids[deslocamento : deslocamento + limite]
+            # Uma passada no histórico para a página inteira (o Postgres faz ``= ANY(:ids)``).
+            historicos: dict[UUID, list[RegistroHistorico]] = {sid: [] for sid in pagina}
+            for registro in self.armazenamento.historico:
+                if registro.solicitacao_id in historicos:
+                    historicos[registro.solicitacao_id].append(registro)
+            itens = [
+                SolicitacaoCompleta(
+                    self._registro(sid),
+                    tuple(historicos[sid]),
+                    tuple(self._pedidos.get(sid, ())),
+                    self._respostas.get(sid),
+                )
+                for sid in pagina
+            ]
+            return itens, len(ids)
 
     def historico(self, solicitacao_id: UUID) -> list[RegistroHistorico]:
         with self._trava:
@@ -197,9 +222,13 @@ class PersistenciaSolicitacoesEmMemoria:
     def salvar(self, anexo: RegistroAnexo, conteudo: bytes) -> RegistroAnexo:
         with self._trava:
             for existente in self._anexos.values():
-                if existente.usuario_id == anexo.usuario_id and existente.sha256 == anexo.sha256:
+                if (
+                    existente.usuario_id == anexo.usuario_id
+                    and existente.sha256 == anexo.sha256
+                    and existente.solicitacao_id is None
+                ):
                     return existente
-            self._arquivos.setdefault(anexo.sha256, bytes(conteudo))
+            self._arquivos.setdefault(anexo.sha256, bytes(conteudo))  # blob único por SHA-256
             self._anexos[anexo.id] = anexo
             return anexo
 

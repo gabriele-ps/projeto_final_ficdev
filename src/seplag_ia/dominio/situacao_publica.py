@@ -93,6 +93,15 @@ def situacoes_publicas_do_filtro(valores: Iterable[str]) -> frozenset[SituacaoPu
     return frozenset(situacao_publica(SituacaoSolicitacao(v)) for v in valores)
 
 
+def estados_internos_de(publicas: Iterable[SituacaoPublica]) -> frozenset[SituacaoSolicitacao]:
+    """Mapa invertido: todos os estados internos que aparecem como alguma de ``publicas``.
+
+    Usado para filtrar no repositório (``WHERE situacao = ANY(...)``) sem expor o estado interno.
+    """
+    alvo = set(publicas)
+    return frozenset(interna for interna, publica in MAPA_SITUACAO_PUBLICA.items() if publica in alvo)
+
+
 @dataclass(frozen=True, slots=True)
 class EventoPublico:
     """Item de ``EventoLinhaTempoPublico`` (fechado: só situação, horário e texto fixo)."""

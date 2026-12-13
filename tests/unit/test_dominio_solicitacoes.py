@@ -4,6 +4,7 @@ Sem banco: persistência em memória dividida com a máquina de estados da #29, 
 cifrador de teste e dados fictícios.
 """
 
+import dataclasses
 import threading
 from datetime import UTC, date, datetime, timedelta
 from uuid import UUID, uuid4
@@ -205,7 +206,7 @@ def test_mesma_chave_e_mesmo_corpo_devolve_a_mesma(svc, persistencia):
     segunda = svc.criar(dono, entrada(campos={"matricula_ficticia": "x"}), k)
     assert not primeira.repetida and segunda.repetida
     assert primeira.detalhe.resumo.protocolo == segunda.detalhe.resumo.protocolo
-    assert len(persistencia.listar_do_usuario(dono)) == 1
+    assert len(persistencia.listar_do_usuario(dono, None, 100, 0)[0]) == 1
 
 
 def test_mesma_chave_com_corpo_diferente_e_conflito(svc):
@@ -255,7 +256,7 @@ def test_mesma_chave_simultanea_cria_uma_so(svc, persistencia):
         t.start()
     for t in threads:
         t.join()
-    assert len(persistencia.listar_do_usuario(dono)) == 1
+    assert len(persistencia.listar_do_usuario(dono, None, 100, 0)[0]) == 1
     criadas = [r for r in resultados if r[1] is False]
     assert len(criadas) == 1
     vencedor = criadas[0][2]
@@ -690,3 +691,146 @@ def test_criacao_grava_evento_de_auditoria_encadeado(svc, persistencia):
     assert eventos[0].ator_id == str(dono)
     assert verificar_cadeia(eventos).integra
     assert UUID(eventos[0].entidade_id)
+
+
+# ------------------------------------------------------------------ correções da revisão (#28)
+def test_criacao_leva_o_correlation_id_ao_evento_de_auditoria(svc, persistencia):
+    from seplag_ia.core.correlacao import correlation_id_atual
+
+    marca = correlation_id_atual.set("corr-ficticio-123")
+    try:
+        svc.criar(uuid4(), entrada(), chave())
+    finally:
+        correlation_id_atual.reset(marca)
+    svc.criar(uuid4(), entrada(), chave())
+    eventos = persistencia.armazenamento.eventos
+    assert [e.correlation_id for e in eventos] == ["corr-ficticio-123", None]
+
+
+def test_mesmo_arquivo_em_duas_solicitacoes_cria_anexo_novo_reusando_o_blob(svc, persistencia):
+    dono = uuid4()
+    primeiro = svc.enviar_anexo(dono, "a.pdf", PDF)
+    svc.criar(dono, entrada(anexo_ids=(primeiro.id,)), chave())
+    segundo = svc.enviar_anexo(dono, "segundo.pdf", PDF)
+    assert segundo.id != primeiro.id
+    assert segundo.nome_arquivo == "segundo.pdf"
+    detalhe = svc.criar(dono, entrada(anexo_ids=(segundo.id,)), chave()).detalhe
+    assert [a.id for a in detalhe.anexos] == [segundo.id]
+    assert persistencia.conteudo(segundo.id) == PDF
+    assert len({id(b) for b in persistencia._arquivos.values()}) == 1  # um blob por SHA-256
+    # repetir o envio enquanto o novo está solto devolve o mesmo (clique duplo)
+    terceiro = svc.enviar_anexo(dono, "terceiro.pdf", PDF)
+    assert svc.enviar_anexo(dono, "outro.pdf", PDF).id == terceiro.id
+
+
+def test_reabrir_o_mesmo_protocolo_mais_de_uma_vez_e_permitido(svc, persistencia, maquina):
+    dono = uuid4()
+    origem = svc.criar(dono, entrada(), chave()).detalhe.resumo.protocolo
+    mover(maquina, persistencia, origem, S.EM_PROCESSAMENTO, S.AGUARDANDO_COMPLEMENTACAO)
+    mover(maquina, persistencia, origem, S.CANCELADA_POR_DECURSO)
+    a = svc.criar(dono, entrada(protocolo_origem=origem), chave()).detalhe
+    b = svc.criar(dono, entrada(protocolo_origem=origem), chave()).detalhe
+    assert a.resumo.protocolo != b.resumo.protocolo
+    assert a.protocolo_origem == b.protocolo_origem == origem
+
+
+def test_listagem_pagina_no_repositorio_e_carrega_historico_em_lote(svc, persistencia, maquina, relogio):
+    dono = uuid4()
+    protocolos = []
+    for _ in range(5):
+        relogio.avancar(minutes=1)
+        protocolos.append(svc.criar(dono, entrada(), chave()).detalhe.resumo.protocolo)
+    mover(maquina, persistencia, protocolos[0], S.EM_PROCESSAMENTO, relogio=relogio)
+    svc.criar(uuid4(), entrada(), chave())
+
+    itens, total = persistencia.listar_do_usuario(dono, None, 2, 1)
+    assert total == 5
+    assert [c.registro.protocolo for c in itens] == [protocolos[3], protocolos[2]]
+
+    internos = frozenset({S.EM_PROCESSAMENTO})
+    itens, total = persistencia.listar_do_usuario(dono, internos, 10, 0)
+    assert total == 1 and itens[0].registro.protocolo == protocolos[0]
+    assert [h.para for h in itens[0].historico] == [S.EM_PROCESSAMENTO]
+
+    chamadas = []
+    original = persistencia.historico
+    persistencia.historico = lambda sid: chamadas.append(sid) or original(sid)
+    pagina = svc.listar_minhas(dono, (P.EM_PROCESSAMENTO,), 1, 10)
+    assert pagina.total == 1 and pagina.itens[0].protocolo == protocolos[0]
+    assert chamadas == []  # sem N+1: a listagem não consulta o histórico item a item
+
+
+@pytest.mark.parametrize("deslocamento", [timedelta(0), timedelta(seconds=-1)])
+def test_pedido_no_mesmo_instante_ou_antes_da_entrada_aparece(
+    svc, persistencia, maquina, relogio, deslocamento
+):
+    dono = uuid4()
+    protocolo = svc.criar(dono, entrada(), chave()).detalhe.resumo.protocolo
+    registro = mover(maquina, persistencia, protocolo, S.EM_PROCESSAMENTO, relogio=relogio)
+    relogio.avancar(hours=1)
+    mover(maquina, persistencia, protocolo, S.AGUARDANDO_COMPLEMENTACAO)
+    pedido = _pedido(registro, relogio, "DOC_AUSENTE")
+    pedido = dataclasses.replace(pedido, registrado_em=relogio.agora + deslocamento)
+    persistencia.registrar_pedido_complementacao(pedido)
+    detalhe = svc.obter(dono, protocolo)
+    assert [p.codigo for p in detalhe.pendencias] == [CodigoPendencia.DOC_AUSENTE]
+
+
+@pytest.mark.parametrize("deslocamento", [timedelta(0), timedelta(seconds=-1)])
+def test_pedido_do_ciclo_antigo_com_horario_empatado_ou_invertido_nao_reaparece(
+    svc, persistencia, maquina, relogio, deslocamento
+):
+    dono = uuid4()
+    protocolo = svc.criar(dono, entrada(), chave()).detalhe.resumo.protocolo
+    registro = mover(maquina, persistencia, protocolo, S.EM_PROCESSAMENTO, S.AGUARDANDO_COMPLEMENTACAO)
+    relogio.avancar(hours=1)
+    mover(maquina, persistencia, protocolo, S.EM_PROCESSAMENTO)  # saída no instante T
+    pedido = _pedido(registro, relogio, "DOC_AUSENTE")
+    pedido = dataclasses.replace(pedido, registrado_em=relogio.agora + deslocamento)
+    persistencia.registrar_pedido_complementacao(pedido)
+    relogio.avancar(hours=1)
+    mover(maquina, persistencia, protocolo, S.AGUARDANDO_COMPLEMENTACAO)
+    detalhe = svc.obter(dono, protocolo)
+    assert detalhe.pendencias == ()
+    assert detalhe.mensagem_complementacao is None
+
+
+def test_atualizada_em_considera_pedido_e_resposta_exibidos(svc, persistencia, maquina, relogio):
+    dono = uuid4()
+    protocolo = svc.criar(dono, entrada(), chave()).detalhe.resumo.protocolo
+    registro = mover(
+        maquina, persistencia, protocolo, S.EM_PROCESSAMENTO, S.AGUARDANDO_COMPLEMENTACAO, relogio=relogio
+    )
+    entrada_em = relogio.agora
+    relogio.avancar(minutes=5)
+    persistencia.registrar_pedido_complementacao(_pedido(registro, relogio, "DOC_AUSENTE"))
+    assert svc.obter(dono, protocolo).resumo.atualizada_em == entrada_em + timedelta(minutes=5)
+    # pedido não humano não é exibido: não mexe em atualizada_em
+    relogio.avancar(minutes=5)
+    persistencia.registrar_pedido_complementacao(_pedido(registro, relogio, "DOC_ILEGIVEL", humano=False))
+    assert svc.obter(dono, protocolo).resumo.atualizada_em == entrada_em + timedelta(minutes=5)
+
+    mover(
+        maquina,
+        persistencia,
+        protocolo,
+        S.EM_PROCESSAMENTO,
+        S.AGUARDANDO_REVISAO,
+        S.APROVADA,
+        relogio=relogio,
+    )
+    publicada_em = relogio.avancar(minutes=30)
+    persistencia.publicar_resposta(
+        registro.id,
+        RespostaPublicadaRegistro(
+            versao=1,
+            minuta_resposta="Resposta fictícia.",
+            fontes=(),
+            pendencias=(),
+            publicada_em=publicada_em,
+        ),
+    )
+    resumo = svc.obter(dono, protocolo).resumo
+    assert resumo.situacao is P.RESPONDIDA
+    assert resumo.atualizada_em == publicada_em
+    assert svc.listar_minhas(dono, (), 1, 10).itens[0].atualizada_em == publicada_em

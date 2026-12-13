@@ -159,7 +159,7 @@ def test_corrida_mesma_chave_com_tres_corpos_diferentes_deixa_um_vencedor_e_o_re
         EntradaSolicitacao("SEP07", DESCRICAO + f" Variante {i % 3}.", campos={"v": i % 3}) for i in range(30)
     ]
     saidas = _correr(30, lambda i: amb.svc.criar(dono, corpos[i], chave))
-    assert len(amb.persistencia.listar_do_usuario(dono)) == 1
+    assert len(amb.persistencia.listar_do_usuario(dono, None, 100, 0)[0]) == 1
     criadas = [s for s in saidas if not isinstance(s, Exception) and not s.repetida]
     assert len(criadas) == 1
     vencedora = corpos.index(next(c for c in corpos if c.hash_corpo() == _hash_da_criada(amb, dono)))
@@ -549,7 +549,7 @@ def test_toda_resposta_do_cenario_completo_valida_no_contrato(amb):
     _, h = amb.usuario()
     _, outro = amb.usuario()
     anexo = enviar(cli, h).json()
-    assert enviar(cli, h).status_code == 201  # mesmo arquivo: devolve o existente
+    assert enviar(cli, h).json()["id"] == anexo["id"]  # mesmo arquivo ainda solto: devolve o existente
     chave = uuid4().hex
     corpo = {
         **CORPO,
@@ -735,3 +735,19 @@ def test_503_em_ambiente_publicado_com_memoria_e_sem_vazar_o_motivo(amb, ambient
     assert corpo["detail"] == MSG_INDISPONIVEL
     for pista in ("memória", "memoria", "cifrador", "CifradorDeTeste"):
         assert pista not in resp.text
+
+
+# ------------------------------------------------------------------ correção da revisão: reuso de anexo
+def test_mesmo_arquivo_em_duas_solicitacoes_responde_201_nas_duas(amb):
+    cli = amb.cli
+    _, h = amb.usuario()
+    primeiro = enviar(cli, h, nome="laudo.pdf").json()
+    r1 = criar(cli, h, {**CORPO, "anexo_ids": [primeiro["id"]]})
+    assert r1.status_code == 201
+    novo = enviar(cli, h, nome="laudo-de-novo.pdf")
+    assert novo.status_code == 201
+    assert novo.json()["id"] != primeiro["id"]
+    r2 = criar(cli, h, {**CORPO, "anexo_ids": [novo.json()["id"]]})
+    assert r2.status_code == 201, r2.text
+    assert [a["id"] for a in r2.json()["anexos"]] == [novo.json()["id"]]
+    assert cli.get(f"{ANX}/{novo.json()['id']}/conteudo", headers=h).content == PDF
