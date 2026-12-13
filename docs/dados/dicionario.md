@@ -834,8 +834,8 @@ Ferramentas chamadas em cada execução
 | `id` | `uuid` |  | PK | Identificador |
 | `execucao_id` | `uuid` |  | FK → audit.execucao_agente | Execução |
 | `ferramenta` | `text` |  |  | Nome da ferramenta |
-| `entrada` | `jsonb` | sim |  | Parâmetros, com dados pessoais mascarados |
-| `saida` | `jsonb` | sim |  | Resultado resumido, com dados pessoais mascarados |
+| `entrada` | `jsonb` | sim |  | Parâmetros, com dados pessoais mascarados. Anulado pela retenção ou pela anonimização do titular |
+| `saida` | `jsonb` | sim |  | Resultado resumido, com dados pessoais mascarados. Anulado pela retenção ou pela anonimização do titular |
 | `status` | `text` |  |  | Resultado. Valores: `ok`, `erro`, `tempo_esgotado` |
 | `tentativa` | `smallint` |  |  | Número da tentativa |
 | `latencia_ms` | `integer` | sim |  | Duração em milissegundos |
@@ -897,7 +897,7 @@ Execuções do agente e do workflow (RF12)
 | `status` | `text` |  |  | Andamento. Valores: `em_andamento`, `concluida`, `erro` |
 | `passos` | `integer` |  |  | Etapas executadas |
 | `custo_usd` | `numeric(14,8)` | sim |  | Custo total em dólares. Nulo se o custo de alguma chamada for desconhecido |
-| `erro` | `text` | sim |  | Erro, sem dado pessoal |
+| `erro` | `text` | sim |  | Erro, sem dado pessoal. Anulado pela retenção ou pela anonimização do titular |
 | `correlation_id` | `text` | sim |  | Liga a execução aos logs da requisição |
 | `iniciado_em` | `timestamp with time zone` |  |  | Início |
 | `concluido_em` | `timestamp with time zone` | sim |  | Fim |

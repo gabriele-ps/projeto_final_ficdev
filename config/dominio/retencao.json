@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "regras": [
+    {
+      "categoria": "conversas",
+      "prazo_dias": 180,
+      "acao": "excluir",
+      "base": "docs/01-requisitos-e-regras.md, RNF-LGPD-06 (conversas: 180 dias)"
+    },
+    {
+      "categoria": "otp",
+      "prazo_dias": 90,
+      "acao": "excluir",
+      "base": "docs/01-requisitos-e-regras.md, RNF-LGPD-06 (OTP: 90 dias)"
+    },
+    {
+      "categoria": "logs_tecnicos",
+      "prazo_dias": 90,
+      "acao": "excluir",
+      "base": "docs/01-requisitos-e-regras.md, RNF-LGPD-06 (logs técnicos: 90 dias)"
+    },
+    {
+      "categoria": "auditoria",
+      "prazo_dias": 1825,
+      "acao": "excluir",
+      "base": "docs/01-requisitos-e-regras.md, RNF-LGPD-06 (auditoria: 5 anos, contados como 1825 dias)"
+    }
+  ]
+}

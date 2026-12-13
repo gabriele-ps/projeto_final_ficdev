@@ -40,3 +40,4 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · Versiona
   - **Edição de prazos:** não aceita misturar `prazos` com os campos antigos de prazo.
   - **Relato de acessibilidade:** identifica a tela pelo código dos wireframes (ex.: `S08`).
 - Governança de dados: `scripts/gerar_dicionario.py` gera `docs/dados/dicionario.md` do próprio banco, com glossário e linhagem da fonte ao painel. O CI falha se o dicionário ficar desatualizado (#48).
+- LGPD dos dados (#49): prazos de retenção em `config/dominio/retencao.json` (label `contrato`), `aplicar_retencao()` para a rotina diária, `anonimizar_titular()` para a exclusão da conta, e inventário, RIPD, política de privacidade e termo de uso em `docs/lgpd/`, estes como proposta a aprovar.

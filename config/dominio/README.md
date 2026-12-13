@@ -20,3 +20,16 @@ Nenhum canal, campo, anexo ou prazo legal entra sem documento do acervo que o su
 `prazo_interno_simulacao` e `fonte_prazo` valem para os dois prazos ao mesmo tempo, como no OpenAPI.
 
 Para validar: `python scripts/validar_contratos.py` (também roda no CI).
+
+## `retencao.json`
+
+Por quanto tempo cada categoria de dado é guardada (RNF-LGPD-06). Schema: [`contracts/schemas/retencao.v1.json`](../../contracts/schemas/retencao.v1.json). O job `retencao_lgpd` aplica as regras por `seplag_ia.dados.retencao.aplicar_retencao()`, e `GET /v1/admin/retencao` mostra as mesmas (`RegraRetencao`). Ninguém edita prazo pela tela: a mudança vai em PR.
+
+| Categoria | O que apaga |
+|---|---|
+| `conversas` | Conversa sem mensagem nova no prazo, com mensagens, citações, avaliações e anexos que não foram para uma solicitação |
+| `otp` | Códigos por e-mail |
+| `logs_tecnicos` | Sessões encerradas, contadores de limite, chaves de idempotência e o texto das chamadas de ferramenta e dos erros do agente |
+| `auditoria` | Nada ainda: só conta o que venceu (ver [`modelo-operacional.md`](../../docs/dados/modelo-operacional.md#retenção-lgpd)) |
+
+O prazo mínimo é de 30 dias, para que um erro de digitação não apague dados recentes.

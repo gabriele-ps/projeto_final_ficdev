@@ -1,6 +1,6 @@
 """Valida os contratos: JSON Schemas e JSONs de config são JSON válidos, o
 `contracts/openapi.yaml` segue o OpenAPI 3.1 (ADR-005), o catálogo de serviços segue o
-`servicos.v1.json` e, se houver lotes do acervo em
+`servicos.v1.json`, os prazos de retenção seguem o `retencao.v1.json` e, se houver lotes do acervo em
 data/acervo/gemini, valida-os contra o schema."""
 
 from __future__ import annotations
@@ -35,8 +35,8 @@ def _validar_openapi(caminho: Path) -> int:
     return 0
 
 
-def _validar_servicos(caminho: Path, esquema: Path) -> int:
-    """Valida o catálogo de serviços contra o schema; devolve o número de erros."""
+def _validar_config_dominio(caminho: Path, esquema: Path) -> int:
+    """Valida um arquivo de config/dominio contra o schema; devolve o número de erros."""
     if not caminho.exists():
         print(f"ERRO {_rel(caminho)}: arquivo ausente")
         return 1
@@ -62,8 +62,11 @@ def _validar_servicos(caminho: Path, esquema: Path) -> int:
 
 def main() -> int:
     falhas = 0
-    catalogo = RAIZ / "config" / "dominio" / "servicos.json"
-    outros = [p for p in RAIZ.glob("config/dominio/*.json") if p != catalogo]
+    com_schema = {
+        RAIZ / "config" / "dominio" / f"{nome}.json": RAIZ / "contracts" / "schemas" / f"{nome}.v1.json"
+        for nome in ("servicos", "retencao")
+    }
+    outros = [p for p in RAIZ.glob("config/dominio/*.json") if p not in com_schema]
     for p in [*RAIZ.glob("contracts/schemas/*.json"), *outros]:
         try:
             json.loads(p.read_text(encoding="utf-8"))
@@ -71,7 +74,8 @@ def main() -> int:
             print(f"ERRO {p.relative_to(RAIZ)}: {e}")
             falhas += 1
     falhas += _validar_openapi(RAIZ / "contracts" / "openapi.yaml")
-    falhas += _validar_servicos(catalogo, RAIZ / "contracts" / "schemas" / "servicos.v1.json")
+    for arquivo, esquema in com_schema.items():
+        falhas += _validar_config_dominio(arquivo, esquema)
     lotes = sorted(RAIZ.glob("data/acervo/gemini/*.json"))
     if lotes:
         import jsonschema

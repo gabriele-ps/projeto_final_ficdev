@@ -165,7 +165,7 @@ def test_servico_preenchido_atende_ao_schema_e_a_api(
 
 
 def test_script_aceita_o_catalogo_do_repositorio(script: ModuleType) -> None:
-    assert script._validar_servicos(CATALOGO, ESQUEMA) == 0
+    assert script._validar_config_dominio(CATALOGO, ESQUEMA) == 0
 
 
 @pytest.mark.parametrize(
@@ -178,7 +178,7 @@ def test_script_acusa_catalogo_ruim(
     arquivo = tmp_path / "servicos.json"
     if conteudo is not None:
         arquivo.write_text(conteudo, encoding="utf-8")
-    assert script._validar_servicos(arquivo, ESQUEMA) == 1
+    assert script._validar_config_dominio(arquivo, ESQUEMA) == 1
     assert mensagem in capsys.readouterr().out
 
 
@@ -189,5 +189,5 @@ def test_script_acusa_schema_ruim(
     esquema_ruim = tmp_path / "servicos.v1.json"
     if conteudo is not None:
         esquema_ruim.write_text(conteudo, encoding="utf-8")
-    assert script._validar_servicos(CATALOGO, esquema_ruim) == 1
+    assert script._validar_config_dominio(CATALOGO, esquema_ruim) == 1
     assert "servicos.v1.json" in capsys.readouterr().out

@@ -208,3 +208,16 @@ Guia: [`docs/dados/qualidade.md`](../dados/qualidade.md). Testes em `tests/integ
 | Amostra só com identificadores e limitada; parâmetros num lugar só; datas em America/Cuiaba | `test_amostra_*`, `test_dq10_amostra_*`, `test_parametros_*`, `test_datas_de_negocio_seguem_cuiaba_*` | Passou | 2026-12-13 |
 | Toda tabela e coluna com `COMMENT`; regras documentadas | `test_migracoes_base.py::test_toda_tabela_e_coluna_tem_comentario` (inclui `qualidade`), `test_toda_regra_esta_documentada` | Passou | 2026-12-13 |
 | Correções da revisão: 1 falha em 20.001 não vira 100%; DQ01 exige a versão mais recente; item que saiu do lote não mantém falha; DQ10 com JSON ilegível e DQ11 sem prazo são falhas; execuções simultâneas | `test_um_falho_em_20001_*`, `test_dq01_exige_aprovacao_*`, `test_item_que_saiu_do_lote_*`, `test_dq10_json_canonico_*`, `test_dq11_prazo_em_branco_*`, `test_execucoes_simultaneas_*` | Passou | 2026-12-13 |
+
+## Issue #49: LGPD dos dados (Fase F3)
+
+Documentos: [`docs/lgpd/`](../lgpd/inventario.md). Testes em `tests/integration/test_lgpd.py` e `tests/unit/test_retencao.py`.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| `docs/lgpd` completos: inventário cobre toda coluna de texto e os prazos em vigor | `test_toda_coluna_de_texto_esta_classificada_no_inventario`, `test_inventario_traz_os_prazos_em_vigor` | Passou | 2026-12-13 |
+| Prazos do RNF-LGPD-06 num arquivo conferido pelo schema e pelo código | `test_prazos_sao_os_do_requisito`, `test_regras_seguem_o_schema_e_o_contrato_da_api`, `test_arquivo_invalido_e_recusado_*` | Passou | 2026-12-13 |
+| Retenção: limites dos prazos, anexos, sessão em uso, mensagem simultânea, repetição, erro isolado e papel `seplag_app` | `test_conversa_*`, `test_mensagem_que_chega_*`, `test_codigos_*`, `test_logs_tecnicos_*`, `test_repetir_*`, `test_erro_numa_categoria_*` | Passou | 2026-12-13 |
+| Agendamento diário da retenção | Depende do Núcleo (#33) | Pendente | |
+| Anonimização: nada do titular sobra em nenhuma tabela, e o que o órgão precisa continua | `test_nenhum_dado_do_titular_sobra`, `test_anonimizacao_*`, `test_outra_conta_nao_e_afetada`, `test_anonimizar_*` | Passou | 2026-12-13 |
+| Gold sem dado pessoal direto | `test_gold.py::test_gold_nao_tem_valor_pessoal`, `test_gold_so_tem_as_colunas_previstas` | Passou | 2026-12-13 |

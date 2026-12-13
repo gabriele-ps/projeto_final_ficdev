@@ -67,10 +67,27 @@ Tabela nova que a API use precisa de `GRANT` na própria migração, e schema no
 
 ## Anonimização (LGPD)
 
-Contas com solicitações não são apagadas: anule os campos pessoais de `app.usuario`, preencha `anonimizado_em` e use o status `desativado`. O banco recusa a marcação se sobrar algum dado cifrado, HMAC ou hash de senha. Troque também o `nome_exibicao`, que é obrigatório e o banco não confere.
+Contas com solicitações não são apagadas: anule os campos pessoais de `app.usuario`, preencha `anonimizado_em` e use o status `desativado`. `seplag_ia.dados.titular.anonimizar_titular()` faz isso e tudo o que está abaixo, numa transação. O banco recusa a marcação se sobrar algum dado cifrado, HMAC ou hash de senha. Troque também o `nome_exibicao`, que é obrigatório e o banco não confere.
 
 - **Descrição da solicitação:** é obrigatória. Na anonimização, grave cifrado um texto como `[conteúdo removido a pedido do titular]` e anule `campos_cifrado`.
 - **Anexos:** excluir uma conversa não apaga os anexos dela. Apague antes as linhas de `app.anexo` sem solicitação e, depois, os arquivos de `bronze.arquivo` que ficaram sem uso.
+
+- **Minutas:** `dicionario_resposta.conteudo` vira `{"removido": true}`, que não segue o schema do dicionário. Quem lê precisa tratar esse caso.
+- **Solicitação em andamento:** a função recusa (`Conflito`). Conclua ou cancele antes.
+- **Pedido, senha e auditoria:** são do Núcleo (#39). Grave o evento de auditoria na mesma transação, depois da chamada.
+
+Os dados, as finalidades e os prazos estão no [inventário](../lgpd/inventario.md).
+
+## Retenção (LGPD)
+
+`seplag_ia.dados.retencao.aplicar_retencao(conn)` apaga o que passou dos prazos de [`config/dominio/retencao.json`](../../config/dominio/retencao.json). A rotina diária `retencao_lgpd` deve chamá-la **antes** de `gold.carregar()`, com a conexão sem transação aberta.
+
+- **Cada categoria tem a própria transação.** O resultado traz `ok` ou `erro` por categoria e quantas linhas mudaram por tabela. Se uma falhar, as outras seguem, e a próxima execução tenta de novo.
+- **Conversas** vencem pela última mensagem. O anexo que foi para uma solicitação fica com ela.
+- **Arquivos originais** de anexos que nada mais usa saem depois de um dia. Isso limpa também o que sobrou de anexo excluído pelo usuário.
+- **Chamadas de ferramenta:** só o texto é apagado (`entrada`, `saida`). O banco aceita apagar, mas não reescrever.
+- **Custos e execuções do agente** ficam, porque alimentam o painel. Só o texto do erro sai.
+- **Auditoria não é apagada.** Cada evento depende do hash do anterior: sem os primeiros, `audit.verificar_cadeia()` acusa adulteração. A rotina só conta os vencidos. Para apagar, será preciso antes guardar os eventos e o último hash fora do banco e mudar a verificação para partir dele. Nada vence antes de dezembro de 2031.
 
 ## Travas do banco (advisory locks)
 
@@ -91,5 +108,6 @@ Cada trava precisa de um número próprio: dois processos com o mesmo número bl
 - **Ainda há texto em claro:** `conversa.titulo` e `resumo`, `feedback.comentario`, `anexo.nome_arquivo`, `usuario.nome_exibicao`, `revisao.justificativa`, `solicitacao.pendencias`, `dicionario_resposta.conteudo` e os originais em `bronze.arquivo`. Quais serão cifrados depende do ADR de criptografia.
 - **O texto da complementação** (`ComplementacaoEntrada.texto` no contrato) ainda não tem coluna. Não o grave em `historico_situacao.motivo`, que fica em claro.
 - `audit.verificar_cadeia()` não percebe a remoção dos últimos eventos. Para isso, guarde o último hash fora do banco.
-- A retenção de 5 anos da auditoria ainda não tem rotina: o bloqueio de `DELETE` também vale para ela (#49).
+- A auditoria com mais de 5 anos é contada, mas não apagada (ver [Retenção](#retenção-lgpd)).
+- Solicitações, contas inativas, avisos e relatórios não têm prazo definido (ver [inventário](../lgpd/inventario.md#por-quanto-tempo)).
 - Ainda não há tabelas para convites, troca de e-mail pendente, pedidos de exclusão e preferências de notificação.
