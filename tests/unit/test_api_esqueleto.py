@@ -6,6 +6,7 @@ import logging
 import uuid
 
 import pytest
+from apoio_auth import servico_teste
 from fastapi import Body
 from fastapi.testclient import TestClient
 
@@ -15,6 +16,9 @@ from seplag_ia.api.main import PREFIXO_V1, criar_app
 from seplag_ia.core.config import carregar_configuracao
 from seplag_ia.core.erros import Conflito, NaoEncontrado, PermissaoNegada, TransicaoInvalida
 from seplag_ia.core.logs import LOGGER_RAIZ, FormatadorJson
+
+# Chave fictícia só para testes (≥ 32 bytes); não é segredo.
+JWT_SEGREDO_TESTE = "chave-ficticia-de-teste-" + "0" * 16
 
 CID = "0b8f3c2e-5d1a-4c6b-9e7f-112233445566"
 ORIGEM = "https://web.exemplo.streamlit.app"
@@ -245,7 +249,12 @@ def test_cors_expoe_correlation_id(cliente):
 
 
 def test_docs_desligadas_em_producao():
-    cli = TestClient(criar_app(carregar_configuracao({"AMBIENTE": "producao"})))
+    cli = TestClient(
+        criar_app(
+            carregar_configuracao({"AMBIENTE": "producao", "JWT_SEGREDO": JWT_SEGREDO_TESTE}),
+            autenticacao=servico_teste(),
+        )
+    )
     assert cli.get("/docs").status_code == 404
     assert cli.get("/openapi.json").status_code == 404
     assert cli.get("/health").json()["ambiente"] == "producao"
