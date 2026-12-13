@@ -475,10 +475,11 @@ def _guardar_arquivo(conn: psycopg.Connection, arquivo: ArquivoBaixado, id_execu
     """Guarda o original em bronze; conteúdo repetido reaproveita a linha."""
     conn.execute(
         "INSERT INTO bronze.arquivo (sha256, mime, tamanho_bytes, conteudo, origem_dado, id_execucao)"
-        " VALUES (%s, %s, %s, %s, 'acervo', %s) ON CONFLICT (sha256) DO NOTHING",
+        " VALUES (%s, %s, %s, %s, 'acervo', %s) ON CONFLICT (sha256, origem_dado) DO NOTHING",
         (arquivo.sha256, arquivo.mime, len(arquivo.conteudo), arquivo.conteudo, id_execucao),
     )
-    return _um(conn, "SELECT id FROM bronze.arquivo WHERE sha256 = %s", (arquivo.sha256,))[0]
+    consulta = "SELECT id FROM bronze.arquivo WHERE sha256 = %s AND origem_dado = 'acervo'"
+    return _um(conn, consulta, (arquivo.sha256,))[0]
 
 
 def _versao_com_texto(conn: psycopg.Connection, documento_id: str, texto: TextoExtraido) -> UUID | None:

@@ -30,7 +30,7 @@ Os prazos vêm de [`config/dominio/retencao.json`](../../config/dominio/retencao
 |---|---|---|
 | `conversas` | 180 dias | Exclusão, contada da última mensagem. Leva junto os anexos que não foram para uma solicitação |
 | `otp` | 90 dias | Exclusão |
-| `logs_tecnicos` | 90 dias | Sessões, contadores e chaves: exclusão. Texto das ferramentas e dos erros do agente: apagado, e a linha fica sem ele |
+| `logs_tecnicos` | 90 dias | Sessões, contadores e chaves: exclusão. Texto das ferramentas e códigos de erro do agente: apagados, e a linha fica sem ele |
 | `auditoria` | 1825 dias | **Ainda não é apagada:** a rotina só conta o que venceu ([motivo](../dados/modelo-operacional.md#retenção-lgpd)) |
 
 **Sem prazo definido.** O RNF-LGPD-06 não trata destes dados, e a equipe precisa decidir:
@@ -66,20 +66,20 @@ Tudo que é texto, JSON ou binário no banco está em uma das duas listas abaixo
 | `app.refresh_token` | `hash` | Credencial de sessão, só como hash |
 | `app.limite_requisicao` | `chave` | Hash do CPF ou e-mail digitado no login. **Hoje é SHA-256 sem chave**, que permite descobrir o CPF por tentativa: precisa virar HMAC antes de ir para o banco |
 | `app.idempotencia` | `chave`, `corpo_hash` | Hash do pedido enviado |
-| `app.conversa` | `titulo`, `resumo` | Texto derivado do que o titular escreveu, em claro |
+| `app.conversa` | `titulo_cifrado`, `resumo_cifrado` | Texto derivado do que o titular escreveu |
 | `app.mensagem` | `conteudo_cifrado` | Qualquer dado que o titular digitar |
-| `app.feedback` | `comentario` | Texto livre, em claro |
-| `app.solicitacao` | `protocolo`, `descricao_cifrado`, `campos`, `campos_cifrado`, `pendencias`, `idempotency_key` | O pedido. O protocolo identifica o titular para quem tem acesso à conta |
+| `app.feedback` | `comentario_cifrado` | Texto livre |
+| `app.solicitacao` | `protocolo`, `descricao_cifrado`, `campos`, `campos_cifrado`, `pendencias` | O pedido. O protocolo identifica o titular para quem tem acesso à conta |
+| `app.pedido_complementacao` | `pendencias`, `mensagem_cifrado`, `resposta_cifrado` | O que a equipe pediu e o que o titular respondeu |
 | `app.historico_situacao` | `motivo` | Texto livre mascarado |
 | `app.anexo` | `nome_arquivo` | Nome dado pelo titular |
 | `bronze.arquivo` | `conteudo`, `sha256` | Documento enviado, inclusive com dado sensível, em claro |
 | `app.dicionario_resposta` | `conteudo` | Análise e minuta, com CPF, e-mail e telefone mascarados |
 | `app.revisao` | `justificativa` | Texto livre do revisor |
-| `app.notificacao` | `titulo`, `texto`, `email_erro`, `chave_unica` | Aviso e protocolo |
+| `app.notificacao` | `titulo`, `texto`, `chave_unica` | Aviso e protocolo |
 | `app.relatorio_versao` | `texto_markdown` | Texto editável pelo gestor. Não deveria ter dado pessoal |
 | `audit.evento` | `entidade_id`, `dados`, `canonico` | Identificadores internos. Não deveria ter dado pessoal direto |
 | `audit.chamada_ferramenta` | `entrada`, `saida` | Pergunta e resultado, mascarados |
-| `audit.execucao_agente` | `erro` | Texto do erro. Não deveria ter dado pessoal |
 | `qualidade.resultado` | `amostra` | Protocolos e identificadores |
 | `app.citacao` | `trecho` | Nomes de autoridades em norma pública |
 | `bronze.acervo_catalogo_raw` | `conteudo` | Idem |
@@ -89,11 +89,11 @@ Tudo que é texto, JSON ou binário no banco está em uma das duas listas abaixo
 
 As colunas que guardam o identificador da conta (`usuario_id`, `ator_id`, `revisor_id` e outras) também são dado pessoal enquanto a conta existir. `silver.revisor_pseudonimo` liga o servidor ao pseudônimo do painel, e a API não a lê.
 
-**Ainda não têm tabela:** preferências de acessibilidade (podem sugerir uma deficiência, então merecem o cuidado de dado sensível), convites, troca de e-mail, pedidos de exclusão e relatos de acessibilidade. Entram aqui junto com a migração.
+**Ainda não têm tabela:** preferências de acessibilidade (podem sugerir uma deficiência, então merecem o cuidado de dado sensível), convites, troca de e-mail, pedidos de exclusão e relatos de acessibilidade. Entram aqui junto com a migração (#138).
 
 ## Colunas sem dado pessoal
 
-Códigos, situações, hashes técnicos e textos do próprio sistema.
+Códigos, situações, hashes técnicos e textos do próprio sistema. `app.solicitacao.idempotency_key` é um UUID aleatório. Os campos de erro só aceitam um código (o banco recusa texto livre).
 
 | Tabela | Colunas |
 |---|---|
@@ -106,20 +106,21 @@ Códigos, situações, hashes técnicos e textos do próprio sistema.
 | `app.historico_situacao` | `ator_papel`, `correlation_id` |
 | `app.idempotencia` | `operacao` |
 | `app.mensagem` | `papel`, `tags` |
-| `app.notificacao` | `tipo`, `email_status` |
+| `app.notificacao` | `tipo`, `email_status`, `email_erro` |
 | `app.otp` | `finalidade` |
 | `app.papel` | `descricao` |
 | `app.papel_permissao` | `permissao` |
 | `app.relatorio_gerencial` | `filtros` |
 | `app.relatorio_versao` | `origem`, `snapshot`, `versao_dados`, `indicadores_usados`, `alertas`, `modelo`, `prompt_versao` |
 | `app.revisao` | `alvo_tipo`, `decisao` |
+| `app.solicitacao` | `idempotency_key` |
 | `app.transicao_permitida` | `descricao` |
 | `app.transicao_relatorio_permitida` | `descricao` |
 | `app.usuario` | `status` |
 | `audit.chamada_ferramenta` | `ferramenta`, `status` |
 | `audit.chamada_llm` | `operacao`, `modelo`, `prompt_versao`, `tabela_precos_versao`, `status`, `erro`, `correlation_id` |
 | `audit.evento` | `tipo`, `entidade`, `ator_papel`, `correlation_id`, `hash_anterior`, `hash` |
-| `audit.execucao_agente` | `alvo`, `status`, `correlation_id` |
+| `audit.execucao_agente` | `alvo`, `status`, `erro`, `correlation_id` |
 | `bronze.acervo_catalogo_raw` | `lote`, `origem_dado`, `sha256` |
 | `bronze.arquivo` | `mime`, `origem_dado` |
 | `qualidade.execucao` | `status`, `executado_por` |

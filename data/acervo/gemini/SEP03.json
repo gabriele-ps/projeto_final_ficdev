@@ -1,0 +1,1457 @@
+{
+  "schema_version": "1.0",
+  "lote": "SEP03",
+  "data_pesquisa": "2026-12-13",
+  "pesquisador": "claude-opus-5-5",
+  "resumo_cobertura": "O lote cobre bem o acesso ao holerite e ao comprovante de rendimentos no Portal do Servidor (matrícula, senha, validação e suporte), a divisão de competências entre SEPLAG/SEGES e MTPrev e a base legal da RGA (Lei nº 8.278/2004 e leis anuais de 2021, 2025 e 2026). Os percentuais das RGAs, as tabelas remuneratórias e de subsídios do Poder Executivo e o roteiro de consulta à remuneração no Portal Transparência MT não foram encontrados. A resolução de RGA e auxílio-alimentação incluída vale só para a ALMT.",
+  "documentos": [
+    {
+      "id": "SEP03-DOC-001",
+      "titulo": "Portal do Servidor / Holerite Online",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
+      "tipo": "pagina_web",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://portaldoservidor.seplag.mt.gov.br/",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Versão em produção na data da consulta",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Sistema em operação na data da consulta registrada no relatório."
+      },
+      "servicos_relacionados": [
+        "SEP04",
+        "SEP05",
+        "SEP03"
+      ],
+      "finalidade": "Orientar o acesso ao holerite, ao comprovante de rendimentos, à troca/redefinição de senha e à validação do holerite.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Acesso alternativo: https://servicos.seplag.mt.gov.br/portalservidor/"
+    },
+    {
+      "id": "SEP03-DOC-002",
+      "titulo": "Portal de Recadastramento — Recadastramento 2026",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
+      "tipo": "pagina_web",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://servicos.seplag.mt.gov.br/recadastramento/",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Edição 2026",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Vigente para o ciclo de Recadastramento 2026."
+      },
+      "servicos_relacionados": [
+        "SEP09",
+        "SEP03"
+      ],
+      "finalidade": "Informar quem deve se recadastrar em 2026, como acessar o sistema e a competência do MTPrev para aposentados e pensionistas.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "A página referencia um 'Manual de uso', cuja URL direta não foi localizada no relatório."
+    },
+    {
+      "id": "SEP03-DOC-003",
+      "titulo": "Manual Técnico Oficial (ef20c-manual-oficial-09-06-21.pdf)",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
+      "tipo": "manual",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "https://egprocessos.seplag.mt.gov.br/homepage/sistema/2",
+      "url_arquivo": "https://egprocessos.seplag.mt.gov.br/assets/uploads/files/manual_tecnico/ef20c-manual-oficial-09-06-21.pdf",
+      "data_publicacao": "2021-06-09",
+      "data_acesso": "2026-12-13",
+      "versao": "Versão de 09/06/2021 (conforme nome do arquivo)",
+      "vigencia": {
+        "situacao": "desconhecida",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Vigência integral e atualizações não verificadas; leitura completa do PDF indisponível no relatório."
+      },
+      "servicos_relacionados": [
+        "SEP03",
+        "GERAL"
+      ],
+      "finalidade": "Citar a base legal de competências da SEPLAG e referências a carreiras e subsídios, sem afirmar valores.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "A 'url' é o portal relacionado no mesmo subdomínio; a página de origem do arquivo não foi localizada. Data inferida do nome do arquivo."
+    },
+    {
+      "id": "SEP03-DOC-004",
+      "titulo": "Manuais do Eixo 2 – Gestão de Benefícios Previdenciários (6eb7a-manual-atualizacao-2025.pdf)",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT) / Portal EGProcessos",
+      "tipo": "manual",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "https://egprocessos.seplag.mt.gov.br/homepage/sistema/2",
+      "url_arquivo": "http://egprocessos.seplag.mt.gov.br/assets/uploads/files/manual_tecnico/6eb7a-manual-atualizacao-2025.pdf",
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Atualização 2025",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Edição de 2025 sem registro de revogação nos documentos consultados."
+      },
+      "servicos_relacionados": [
+        "SEP03",
+        "SEP04"
+      ],
+      "finalidade": "Sustentar que a folha de aposentados e pensionistas é gerida no âmbito previdenciário (MTPrev).",
+      "publico_alvo": [
+        "aposentado",
+        "pensionista",
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "A 'url' é o portal relacionado; a página de origem do arquivo não foi localizada."
+    },
+    {
+      "id": "SEP03-DOC-005",
+      "titulo": "Lei nº 8.278, de 30 de dezembro de 2004 — Estabelece a política de revisão geral anual da remuneração e do subsídio para os servidores públicos do Poder Executivo Estadual",
+      "orgao": "Poder Executivo do Estado de Mato Grosso (repositório de legislação da SEFAZ-MT)",
+      "tipo": "lei",
+      "numero_ato": "Lei nº 8.278/2004",
+      "formato": "HTML",
+      "url": "http://app1.sefaz.mt.gov.br/Sistema/Legislacao/legislacaointg.nsf/2b2e6c5ed54869788425671300480214/1146cf1a5ed5753904256f85004d6aeb?OpenDocument",
+      "url_arquivo": null,
+      "data_publicacao": "2004-12-30",
+      "data_acesso": "2026-12-13",
+      "versao": "Registro informativo da base legislativa da SEFAZ-MT",
+      "vigencia": {
+        "situacao": "desconhecida",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "O registro contém anotação truncada '(Declarada', cujo conteúdo integral não foi recuperado; possível declaração judicial a confirmar."
+      },
+      "servicos_relacionados": [
+        "SEP03"
+      ],
+      "finalidade": "Base legal da política estadual de RGA; usar com ressalva sobre a anotação '(Declarada'.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_secundaria",
+      "observacoes": "data_publicacao = data do ato (circulação no DOE não verificada). Trechos de aviso e anotação vêm do registro alternativo: https://app1.sefaz.mt.gov.br/Sistema/legislacao/legislacaotribut.nsf/5edf9c5193c58088032567580038916b/fccc1f87afa3032e84258394004966ae?OpenDocument"
+    },
+    {
+      "id": "SEP03-DOC-006",
+      "titulo": "Lei nº 13.220, de 21 de janeiro de 2026",
+      "orgao": "Poder Executivo / Assembleia Legislativa do Estado de Mato Grosso (ALMT)",
+      "tipo": "lei",
+      "numero_ato": "Lei nº 13.220/2026",
+      "formato": "OUTRO",
+      "url": "https://storage.al.mt.gov.br/api/v1/download/default/846465",
+      "url_arquivo": "https://storage.al.mt.gov.br/api/v1/download/default/846465",
+      "data_publicacao": "2026-01-21",
+      "data_acesso": "2026-12-13",
+      "versao": "Texto original publicado",
+      "vigencia": {
+        "situacao": "desconhecida",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Sem registro de revogação; texto integral e percentual não recuperados."
+      },
+      "servicos_relacionados": [
+        "SEP03"
+      ],
+      "finalidade": "Indicar a lei que fixa a RGA de 2026, sem informar percentual.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "data_publicacao = data do ato. Formato do arquivo da API da ALMT não exibido no relatório."
+    },
+    {
+      "id": "SEP03-DOC-007",
+      "titulo": "Lei nº 12.793, de 22 de janeiro de 2025",
+      "orgao": "Assembleia Legislativa do Estado de Mato Grosso (ALMT) / Publicação IOMAT",
+      "tipo": "lei",
+      "numero_ato": "Lei nº 12.793/2025",
+      "formato": "OUTRO",
+      "url": "https://storage.al.mt.gov.br/api/v1/download/default/732826",
+      "url_arquivo": "https://storage.al.mt.gov.br/api/v1/download/default/732826",
+      "data_publicacao": "2025-01-22",
+      "data_acesso": "2026-12-13",
+      "versao": "Texto original publicado",
+      "vigencia": {
+        "situacao": "desconhecida",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Sem registro de revogação; texto integral e percentual não recuperados."
+      },
+      "servicos_relacionados": [
+        "SEP03"
+      ],
+      "finalidade": "Indicar a lei que fixa a RGA de 2025, sem informar percentual.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "data_publicacao = data do ato."
+    },
+    {
+      "id": "SEP03-DOC-008",
+      "titulo": "Lei nº 11.639, de 20 de dezembro de 2021",
+      "orgao": "Poder Executivo / Assembleia Legislativa do Estado de Mato Grosso (ALMT)",
+      "tipo": "lei",
+      "numero_ato": "Lei nº 11.639/2021",
+      "formato": "OUTRO",
+      "url": "https://storage.al.mt.gov.br/api/v1/download/default/530713",
+      "url_arquivo": "https://storage.al.mt.gov.br/api/v1/download/default/530713",
+      "data_publicacao": "2021-12-20",
+      "data_acesso": "2026-12-13",
+      "versao": "Texto original publicado",
+      "vigencia": {
+        "situacao": "desconhecida",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Sem registro de revogação; texto integral não recuperado; percentual aparece truncado no relatório."
+      },
+      "servicos_relacionados": [
+        "SEP03"
+      ],
+      "finalidade": "Indicar a lei que fixa a RGA de 2022, sem informar percentual.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "data_publicacao = data do ato."
+    },
+    {
+      "id": "SEP03-DOC-009",
+      "titulo": "Resolução Administrativa da Mesa Diretora da ALMT, de 23 de maio de 2018 — Dispõe sobre o auxílio-alimentação e revisão geral anual dos servidores da Assembleia Legislativa do Estado de Mato Grosso",
+      "orgao": "Mesa Diretora da Assembleia Legislativa do Estado de Mato Grosso (ALMT)",
+      "tipo": "resolucao",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "https://diariooficial.al.mt.gov.br/publicacoes/3466/",
+      "url_arquivo": "https://diariooficial.al.mt.gov.br/media/publicacoes/2018/5/28/753_cb099165-d33f-410c-b0b5-e7c138ee8ea0_2018-5-28.pdf",
+      "data_publicacao": "2018-05-28",
+      "data_acesso": "2026-12-13",
+      "versao": "Texto original publicado",
+      "vigencia": {
+        "situacao": "desconhecida",
+        "inicio": "2018-05-28",
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Vigente à época (entra em vigor na publicação, art. 6º); alterações posteriores a 2018 não verificadas. Revogou a Resolução Administrativa nº 003/2016."
+      },
+      "servicos_relacionados": [
+        "SEP03"
+      ],
+      "finalidade": "Responder apenas sobre RGA/auxílio-alimentação de servidores da ALMT, deixando claro que não se aplica ao Poder Executivo.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Número da resolução não exibido no cabeçalho acessado. Ato aplicável somente ao Poder Legislativo. A url_arquivo aparece com hífens deslocados por quebra de linha no relatório; foi reconstituída no padrão UUID (cb099165-d33f-410c-b0b5-e7c138ee8ea0) e deve ser conferida."
+    },
+    {
+      "id": "SEP03-DOC-010",
+      "titulo": "Lei Complementar que altera o art. 84 da LC nº 04/1990 (gratificação natalina)",
+      "orgao": "Estado de Mato Grosso (repositório de legislação da SEFAZ-MT)",
+      "tipo": "lei_complementar",
+      "numero_ato": "LC nº 479/2012",
+      "formato": "HTML",
+      "url": "http://app1.sefaz.mt.gov.br/sistema/legislacao/leicomplestadual.nsf/9733a1d3f5bb1ab384256710004d4754/72066c99afb650af84257ae10061356c?OpenDocument",
+      "url_arquivo": null,
+      "data_publicacao": "2012-12-26",
+      "data_acesso": "2026-12-13",
+      "versao": "Texto informativo da base da SEFAZ-MT",
+      "vigencia": {
+        "situacao": "desconhecida",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Vigência do texto alterado do art. 84 não conferida no relatório."
+      },
+      "servicos_relacionados": [
+        "SEP03"
+      ],
+      "finalidade": "Base legal da gratificação natalina no Estatuto dos Servidores (LC nº 04/1990).",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_secundaria",
+      "observacoes": "Número e data tirados do título da página na lista de referências do relatório (o corpo do relatório diz que não foram exibidos); conferir."
+    },
+    {
+      "id": "SEP03-DOC-011",
+      "titulo": "Ato alterador da LC nº 04/1990 que acrescenta a Subseção XI e o art. 102-A (gratificação por eficiência e resultado)",
+      "orgao": "Assembleia Legislativa do Estado de Mato Grosso (ALMT)",
+      "tipo": "lei_complementar",
+      "numero_ato": null,
+      "formato": "OUTRO",
+      "url": "https://storage.al.mt.gov.br/api/v1/download/default/556023",
+      "url_arquivo": "https://storage.al.mt.gov.br/api/v1/download/default/556023",
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": null,
+      "vigencia": {
+        "situacao": "desconhecida",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Número, data e vigência do ato não exibidos no relatório."
+      },
+      "servicos_relacionados": [
+        "SEP03"
+      ],
+      "finalidade": "Indicar a existência da gratificação por eficiência e resultado no Estatuto, sem detalhar regras.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP03-DOC-012",
+      "titulo": "Lei nº 12.432/2024 – Anexo Parte 1",
+      "orgao": "Estado de Mato Grosso (repositório de legislação da SEFAZ-MT)",
+      "tipo": "lei",
+      "numero_ato": "Lei nº 12.432/2024",
+      "formato": "PDF",
+      "url": "https://app1.sefaz.mt.gov.br/Sistema/legislacao/legislacaotribut.nsf/709f9c981a9d9f468425671300482be0/cabc419e35de064a04258ac30066fac2/$FILE/LEI%20%2012.432-2024%20%20-%20ANEXO%20%20PARTE%201.pdf",
+      "url_arquivo": "https://app1.sefaz.mt.gov.br/Sistema/legislacao/legislacaotribut.nsf/709f9c981a9d9f468425671300482be0/cabc419e35de064a04258ac30066fac2/$FILE/LEI%20%2012.432-2024%20%20-%20ANEXO%20%20PARTE%201.pdf",
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Anexo oficial publicado em PDF",
+      "vigencia": {
+        "situacao": "desconhecida",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Sem registro de revogação; checagem integral pendente."
+      },
+      "servicos_relacionados": [
+        "SEP03",
+        "GERAL"
+      ],
+      "finalidade": "Sustentar a indicação do Portal Transparência MT e do e-SIC como canais de transparência.",
+      "publico_alvo": [
+        "cidadao",
+        "servidor_ativo",
+        "estudante"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Ementa da lei não informada no relatório."
+    },
+    {
+      "id": "SEP03-DOC-013",
+      "titulo": "Diário Oficial do Estado de Mato Grosso — Edição nº 18545 (Poder Executivo)",
+      "orgao": "Imprensa Oficial do Estado de Mato Grosso (IOMAT)",
+      "tipo": "outro",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "https://iomat.mt.gov.br/portal/edicoes/download/18545",
+      "url_arquivo": "https://iomat.mt.gov.br/portal/edicoes/download/18545",
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Edição nº 18545",
+      "vigencia": {
+        "situacao": "desconhecida",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Ato específico que contém o trecho não identificado no relatório."
+      },
+      "servicos_relacionados": [
+        "SEP03",
+        "GERAL"
+      ],
+      "finalidade": "Sustentar o encaminhamento: ativos à unidade setorial de Gestão de Pessoas; aposentados e pensionistas ao MTPrev.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Data da edição e número do ato não constam no relatório."
+    },
+    {
+      "id": "SEP03-DOC-014",
+      "titulo": "Lei nº 12.527, de 18 de novembro de 2011 — Lei de Acesso à Informação (LAI)",
+      "orgao": "Presidência da República",
+      "tipo": "lei",
+      "numero_ato": "Lei nº 12.527/2011",
+      "formato": "HTML",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/lei/l12527.htm",
+      "url_arquivo": null,
+      "data_publicacao": "2011-11-18",
+      "data_acesso": "2026-12-13",
+      "versao": "Texto oficial no portal da Presidência da República",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Vigente em todo o território nacional."
+      },
+      "servicos_relacionados": [
+        "GERAL",
+        "SEP03"
+      ],
+      "finalidade": "Base legal federal do acesso à informação e da transparência pública.",
+      "publico_alvo": [
+        "cidadao",
+        "estudante",
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "data_publicacao = data de sanção informada no relatório."
+    },
+    {
+      "id": "SEP03-DOC-015",
+      "titulo": "Lei nº 13.709, de 14 de agosto de 2018 — Lei Geral de Proteção de Dados Pessoais (LGPD), texto compilado",
+      "orgao": "Presidência da República",
+      "tipo": "lei",
+      "numero_ato": "Lei nº 13.709/2018",
+      "formato": "HTML",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm",
+      "url_arquivo": null,
+      "data_publicacao": "2018-08-14",
+      "data_acesso": "2026-12-13",
+      "versao": "Texto compilado oficial (incorpora a Lei nº 13.853/2019)",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [
+          "Lei nº 13.853/2019"
+        ],
+        "observacao": "Vigente; texto alterado pela Lei nº 13.853/2019."
+      },
+      "servicos_relacionados": [
+        "GERAL",
+        "SEP04"
+      ],
+      "finalidade": "Base legal federal para tratamento de dados pessoais de servidores e direitos do titular.",
+      "publico_alvo": [
+        "cidadao",
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Texto original: https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm"
+    }
+  ],
+  "fatos": [
+    {
+      "id": "SEP03-FATO-001",
+      "servico": "SEP04",
+      "tipo_fato": "procedimento",
+      "afirmacao": "O login e a senha do Portal do Servidor são os mesmos do Holerite Online.",
+      "trecho_literal": "Para acessar o Portal do Servidor utilize o mesmo login e senha do Holerite Online.",
+      "documento_id": "SEP03-DOC-001",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Informações de acesso"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP03-FATO-002",
+      "servico": "SEP04",
+      "tipo_fato": "requisito",
+      "afirmacao": "No login de pensionista, deve-se informar a matrícula de quem gerou a pensão.",
+      "trecho_literal": "A matrícula a ser informada é do funcionário, no caso de login de pensionistas, informar o número da matrícula de quem gerou a pensão.",
+      "documento_id": "SEP03-DOC-001",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Informações de acesso"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP03-FATO-003",
+      "servico": "SEP04",
+      "tipo_fato": "procedimento",
+      "afirmacao": "Para quem ingressou antes de 2008, a nova matrícula é a antiga sem os quatro últimos dígitos.",
+      "trecho_literal": "Para funcionarios que entraram antes do ano de 2008 a matricula sofreu alterações neste sistema. Ex: Matrícula antiga: 1234560010 - Nova Matrícula: 123456, ou seja, ela é obtida através da matrícula antiga, retirando os quatro últimos digitos.",
+      "documento_id": "SEP03-DOC-001",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Informações de acesso"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP03-FATO-004",
+      "servico": "SEP05",
+      "tipo_fato": "definicao",
+      "afirmacao": "No Portal do Servidor estão o holerite mensal e o comprovante de rendimentos para a declaração de imposto de renda.",
+      "trecho_literal": "Nesse ambiente você irá encontrar informações sobre o seu holerite mensal e também sobre seu comprovante de rendimentos para declaração de imposto de renda.",
+      "documento_id": "SEP03-DOC-001",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Informações de acesso"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP03-FATO-005",
+      "servico": "SEP04",
+      "tipo_fato": "requisito",
+      "afirmacao": "Pensionista sem CPF cadastrado no sistema SEAP não consegue acessar o holerite pelo site.",
+      "trecho_literal": "Beneficiário de pensão que não possue CPF cadastrado no sistema SEAP, não irá conseguir acessar o holerite através deste website.",
+      "documento_id": "SEP03-DOC-001",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Informações de acesso"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP03-FATO-006",
+      "servico": "SEP04",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "Inativos e pensionistas devem procurar o MTPrev, telefone (65) 3363-5300.",
+      "trecho_literal": "Nos casos de inativos ou pensionistas entrar em contato com o MT-Prev (65) 3363-5300",
+      "documento_id": "SEP03-DOC-001",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Informações de acesso"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP03-FATO-007",
+      "servico": "SEP04",
+      "tipo_fato": "contato",
+      "afirmacao": "Servidores ativos devem procurar o órgão de origem ou a SEGES, telefone (65) 3613-3635.",
+      "trecho_literal": "no caso de ativos entrar em contato com o seu órgão de origem ou na SEGES (65) 3613-3635.",
+      "documento_id": "SEP03-DOC-001",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Informações de acesso"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP03-FATO-008",
+      "servico": "SEP04",
+      "tipo_fato": "requisito",
+      "afirmacao": "A senha inicial é o número do CPF, sem traços ou pontos; para pensionistas, é o CPF do pensionista.",
+      "trecho_literal": "(1) A sua senha inicial é o número de seu CPF (sem traços ou pontos). No caso de pensionistas, a senha inicial é o CPF do pensionista.",
+      "documento_id": "SEP03-DOC-001",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Esqueci minha senha"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP03-FATO-009",
+      "servico": "SEP04",
+      "tipo_fato": "procedimento",
+      "afirmacao": "Recomenda-se trocar a senha no primeiro acesso, pela opção Alteração de Senha do menu interno.",
+      "trecho_literal": "(2) Recomendamos ao servidor que já no primeiro acesso ao sistema, altere sua senha de acesso. Para efetuar essa operação, escolha a opção Alteração de Senha disponível no menu interno do sistema. Nessa operação será possível incluir uma nova senha contendo letras e/ou números.",
+      "documento_id": "SEP03-DOC-001",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Esqueci minha senha"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP03-FATO-010",
+      "servico": "SEP04",
+      "tipo_fato": "procedimento",
+      "afirmacao": "Quem não consegue acessar o holerite pode redefinir (resetar) a senha no próprio portal.",
+      "trecho_literal": "(3) Caso não consiga acessar o seu holerite, tente resetar a sua senha clicando no botão abaixo.",
+      "documento_id": "SEP03-DOC-001",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Esqueci minha senha"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP03-FATO-011",
+      "servico": "SEP04",
+      "tipo_fato": "procedimento",
+      "afirmacao": "A validação de um holerite é feita digitando o código que aparece no rodapé do documento.",
+      "trecho_literal": "Digite do código de validação apresentado no rodapé do holerite.",
+      "documento_id": "SEP03-DOC-001",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Validar Holerite"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP03-FATO-012",
+      "servico": "SEP09",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "Aposentados, pensionistas e quem ingressar após o início do recadastramento estão dispensados do Recadastramento 2026 da SEPLAG; o de aposentados e pensionistas cabe ao MTPrev.",
+      "trecho_literal": "Ficam dispensados do recadastramento relativo ao ano de 2026, os servidores que ingressarem a partir da data de início do recadastramento, os aposentados e os pensionistas. O recadastramento de aposentados e pensionistas é de responsabilidade do Mato Grosso Previdência – MT PREV.",
+      "documento_id": "SEP03-DOC-002",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Página inicial"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP03-FATO-013",
+      "servico": "SEP09",
+      "tipo_fato": "procedimento",
+      "afirmacao": "No Recadastramento 2026, o servidor entra com a matrícula funcional e a mesma senha do Portal do Servidor.",
+      "trecho_literal": "Servidor público: “usuário”: matrícula funcional e senha, mesma utilizada para acessar o Portal do Servidor.",
+      "documento_id": "SEP03-DOC-002",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Para acessar o Recadastramento 2026"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP03-FATO-014",
+      "servico": "GERAL",
+      "tipo_fato": "base_legal",
+      "afirmacao": "As competências da SEPLAG-MT são definidas pela Lei Complementar nº 612/2019.",
+      "trecho_literal": "Constituem competências da Secretaria de Estado de Planejamento e Gestão conforme a Lei Complementar nº 612 de 28/01/2019:",
+      "documento_id": "SEP03-DOC-003",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Competências institucionais da SEPLAG"
+      },
+      "confianca": "media",
+      "observacao": "Página exata não informada no relatório."
+    },
+    {
+      "id": "SEP03-FATO-015",
+      "servico": "SEP03",
+      "tipo_fato": "base_legal",
+      "afirmacao": "Há lei estadual própria que trata de cargos, carreiras e subsídios do Quadro Administrativo da Procuradoria Geral do Estado.",
+      "trecho_literal": "Cargos, Carreiras e Subsídios do Quadro Administrativo da Procuradoria Geral do Estado, e dá outras providências.",
+      "documento_id": "SEP03-DOC-003",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Carreiras e subsídios"
+      },
+      "confianca": "baixa",
+      "observacao": "Trecho fragmentado; número e data da lei não aparecem no recorte."
+    },
+    {
+      "id": "SEP03-FATO-016",
+      "servico": "SEP03",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "A gestão da folha de pagamentos de aposentados e pensionistas está entre os processos de benefícios previdenciários.",
+      "trecho_literal": "Gestão da Folha de Pagamentos de Aposentados e Pensionistas",
+      "documento_id": "SEP03-DOC-004",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Lista de processos previdenciários"
+      },
+      "confianca": "media",
+      "observacao": "Item de lista; combinar com SEP03-FATO-006 para indicar o MTPrev."
+    },
+    {
+      "id": "SEP03-FATO-017",
+      "servico": "SEP03",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A Lei estadual nº 8.278/2004 estabelece a política de revisão geral anual (RGA) da remuneração e do subsídio dos servidores.",
+      "trecho_literal": "LEI Nº 8.278, DE 30 DE DEZEMBRO DE 2004. Autor: Poder Executivo. Estabelece a política de revisão geral anual da remuneração e do subsídio para os servidores",
+      "documento_id": "SEP03-DOC-005",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Cabeçalho e ementa"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP03-FATO-018",
+      "servico": "SEP03",
+      "tipo_fato": "base_legal",
+      "afirmacao": "O registro da Lei nº 8.278/2004 traz uma anotação '(Declarada' incompleta; a situação jurídica da lei precisa ser confirmada.",
+      "trecho_literal": "LEI Nº 8.278, DE 30 DE DEZEMBRO DE 2004. (Declarada",
+      "documento_id": "SEP03-DOC-005",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Cabeçalho do texto da norma (registro legislacaotribut.nsf)"
+      },
+      "confianca": "baixa",
+      "observacao": "Anotação truncada; possível declaração judicial não confirmada. Trecho do registro alternativo citado em observacoes do documento."
+    },
+    {
+      "id": "SEP03-FATO-019",
+      "servico": "GERAL",
+      "tipo_fato": "definicao",
+      "afirmacao": "Os textos das bases da SEFAZ-MT são informativos; só os publicados no Diário Oficial produzem efeitos legais.",
+      "trecho_literal": "Somente os textos publicados no Diário Oficial estão aptos à produção de efeitos legais.",
+      "documento_id": "SEP03-DOC-005",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Nota introdutória do registro (legislacaotribut.nsf)"
+      },
+      "confianca": "alta",
+      "observacao": "Trecho do registro alternativo citado em observacoes do documento."
+    },
+    {
+      "id": "SEP03-FATO-020",
+      "servico": "SEP03",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A Lei nº 13.220/2026 fixa o percentual da revisão geral anual para 2026.",
+      "trecho_literal": "2º O percentual de revisão geral anual para o ano de 2026 fica fixado",
+      "documento_id": "SEP03-DOC-006",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Dispositivo iniciado por '2º' (numeração cortada no recorte)"
+      },
+      "confianca": "media",
+      "observacao": "Percentual não recuperado; o assistente não deve informar valor."
+    },
+    {
+      "id": "SEP03-FATO-021",
+      "servico": "SEP03",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A Lei nº 12.793/2025 trata do percentual da revisão geral anual para 2025.",
+      "trecho_literal": "2º O percentual de revisão geral anual para o ano de 2025,",
+      "documento_id": "SEP03-DOC-007",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Dispositivo iniciado por '2º' (numeração cortada no recorte)"
+      },
+      "confianca": "media",
+      "observacao": "Percentual não recuperado; o assistente não deve informar valor."
+    },
+    {
+      "id": "SEP03-FATO-022",
+      "servico": "SEP03",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A Lei nº 11.639/2021 fixa o percentual da revisão geral anual para 2022.",
+      "trecho_literal": "2º O percentual de revisão geral anual para o ano de 2022 fica fixado em",
+      "documento_id": "SEP03-DOC-008",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Dispositivo iniciado por '2º' (numeração cortada no recorte)"
+      },
+      "confianca": "media",
+      "observacao": "O valor aparece truncado no relatório ('em 7'); não informar percentual."
+    },
+    {
+      "id": "SEP03-FATO-023",
+      "servico": "SEP03",
+      "tipo_fato": "valor",
+      "afirmacao": "Para os servidores da Assembleia Legislativa (ALMT), a revisão de 2018 foi de 1,69%, pelo INPC de maio/2017 a abril/2018.",
+      "trecho_literal": "Art. 1º Estabelecer novos valores dos vencimentos, representação, subsídios, pensões e proventos dos servidores da Assembleia Legislativa do Estado de Mato Grosso, de acordo com a inflação do período, calculada pelo INPC, de maio de 2017 a abril de 2018, no percentual de 1,69%",
+      "documento_id": "SEP03-DOC-009",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": "Art. 1º",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": "Aplica-se somente ao Poder Legislativo (ALMT), não ao Executivo."
+    },
+    {
+      "id": "SEP03-FATO-024",
+      "servico": "SEP03",
+      "tipo_fato": "valor",
+      "afirmacao": "Servidores da ALMT recebem auxílio-alimentação em dinheiro de R$ 950,00 por mês (valor fixado em 2018).",
+      "trecho_literal": "Parágrafo Único. O auxílio-alimentação será concedido em pecúnia, no valor mensal de R$ 950,00 (novecentos e cinquenta reais).",
+      "documento_id": "SEP03-DOC-009",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": "Art. 2º",
+        "paragrafo": "Parágrafo único",
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": "Somente ALMT; alterações posteriores a 2018 não verificadas."
+    },
+    {
+      "id": "SEP03-FATO-025",
+      "servico": "SEP03",
+      "tipo_fato": "prazo",
+      "afirmacao": "Os efeitos financeiros do auxílio-alimentação da ALMT valem a partir de 01/05/2018.",
+      "trecho_literal": "Art. 4º Os efeitos financeiros da implantação do auxílio-alimentação previsto no artigo 2º, ocorrerão a partir de 01.05.2018.",
+      "documento_id": "SEP03-DOC-009",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": "Art. 4º",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": "Somente ALMT."
+    },
+    {
+      "id": "SEP03-FATO-026",
+      "servico": "SEP03",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A gratificação natalina dos servidores está prevista no art. 84 da LC nº 04/1990, alterado por lei complementar posterior.",
+      "trecho_literal": "Art. 1º O Art. 84 da Lei Complementar nº 04, de 15 de outubro de 1990, passa a vigorar com a seguinte redação: “Art. 84 A gratificação natalina será paga até o",
+      "documento_id": "SEP03-DOC-010",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": "Art. 1º",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "media",
+      "observacao": "Trecho truncado; prazo de pagamento não recuperado."
+    },
+    {
+      "id": "SEP03-FATO-027",
+      "servico": "SEP03",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A LC nº 04/1990 prevê gratificação por eficiência e resultado (Subseção XI, art. 102-A).",
+      "trecho_literal": "Da gratificação por eficiência e resultado",
+      "documento_id": "SEP03-DOC-011",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": "Art. 102-A",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Subseção XI"
+      },
+      "confianca": "media",
+      "observacao": "Regras da gratificação não recuperadas."
+    },
+    {
+      "id": "SEP03-FATO-028",
+      "servico": "SEP03",
+      "tipo_fato": "canal_atendimento",
+      "afirmacao": "A transparência ativa do Estado é feita no portal transparencia.mt.gov.br e a passiva, por pedido no e-SIC.",
+      "trecho_literal": "transparencia.mt.gov.br) e a transparência passiva, por meio do e-SIC",
+      "documento_id": "SEP03-DOC-012",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Anexo Parte 1"
+      },
+      "confianca": "media",
+      "observacao": "Trecho fragmentado; roteiro de consulta à remuneração não localizado."
+    },
+    {
+      "id": "SEP03-FATO-029",
+      "servico": "SEP03",
+      "tipo_fato": "canal_atendimento",
+      "afirmacao": "O servidor ativo deve procurar a unidade setorial de Gestão de Pessoas da sua lotação; aposentado ou pensionista, o MTPrev.",
+      "trecho_literal": "entrar em contato com a unidade setorial de Gestão de Pessoas de sua lotação ou, se aposentado ou pensionista, com o MTPREV.",
+      "documento_id": "SEP03-DOC-013",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Dispositivo anterior ao Art. 5º"
+      },
+      "confianca": "media",
+      "observacao": "Ato específico da edição não identificado."
+    },
+    {
+      "id": "SEP03-FATO-030",
+      "servico": "GERAL",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A Lei federal nº 12.527/2011 (LAI) regula o acesso a informações públicas previsto na Constituição.",
+      "trecho_literal": "Regula o acesso a informações previsto no inciso XXXIII do art. 5º",
+      "documento_id": "SEP03-DOC-014",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Ementa"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP03-FATO-031",
+      "servico": "GERAL",
+      "tipo_fato": "base_legal",
+      "afirmacao": "Pela LGPD, dados pessoais só podem ser tratados nas hipóteses legais, entre elas o consentimento e o cumprimento de obrigação legal.",
+      "trecho_literal": "Art. 7º O tratamento de dados pessoais somente poderá ser realizado nas seguintes hipóteses: I - mediante o fornecimento de consentimento pelo titular; II - para o cumprimento de obrigação legal ou regulatória pelo controlador;",
+      "documento_id": "SEP03-DOC-015",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": "Art. 7º",
+        "paragrafo": null,
+        "inciso": "I e II",
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP03-FATO-032",
+      "servico": "GERAL",
+      "tipo_fato": "definicao",
+      "afirmacao": "Toda pessoa natural é titular dos próprios dados pessoais, com direitos de liberdade, intimidade e privacidade.",
+      "trecho_literal": "Art. 17. Toda pessoa natural tem assegurada a titularidade de seus dados pessoais e garantidos os direitos fundamentais de liberdade, de intimidade e de privacidade, nos termos desta Lei.",
+      "documento_id": "SEP03-DOC-015",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": "Art. 17",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP03-FATO-033",
+      "servico": "GERAL",
+      "tipo_fato": "procedimento",
+      "afirmacao": "O titular pode pedir ao controlador, a qualquer momento, confirmação do tratamento, acesso e correção dos seus dados.",
+      "trecho_literal": "Art. 18. O titular dos dados pessoais tem direito a obter do controlador, em relação aos dados do titular por ele tratados, a qualquer momento e mediante requisição: I - confirmação da existência de tratamento; II - acesso aos dados; III - correção de dados incompletos, inexatos ou desatualizados;",
+      "documento_id": "SEP03-DOC-015",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": "Art. 18",
+        "paragrafo": null,
+        "inciso": "I a III",
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP03-FATO-034",
+      "servico": "GERAL",
+      "tipo_fato": "requisito",
+      "afirmacao": "Os dados devem ser mantidos em formato interoperável e estruturado para uso compartilhado em políticas e serviços públicos.",
+      "trecho_literal": "Art. 25. Os dados deverão ser mantidos em formato interoperável e estruturado para o uso compartilhado, com vistas à execução de políticas públicas, à prestação de serviços públicos, à descentralização da atividade pública e à disseminação e ao acesso das informações pelo público em geral.",
+      "documento_id": "SEP03-DOC-015",
+      "localizacao": {
+        "pagina": 0,
+        "artigo": "Art. 25",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    }
+  ],
+  "regras_negocio_candidatas": [
+    {
+      "id": "SEP03-RN-001",
+      "servico": "SEP04",
+      "descricao": "SE o usuário for pensionista e quiser acessar o holerite ENTÃO orientar a usar a matrícula de quem gerou a pensão.",
+      "condicao": "usuario.vinculo == 'pensionista'",
+      "consequencia": "Orientar o login com a matrícula do instituidor da pensão.",
+      "documento_id": "SEP03-DOC-001",
+      "trecho_literal": "A matrícula a ser informada é do funcionário, no caso de login de pensionistas, informar o número da matrícula de quem gerou a pensão."
+    },
+    {
+      "id": "SEP03-RN-002",
+      "servico": "SEP04",
+      "descricao": "SE o servidor ingressou antes de 2008 ENTÃO a matrícula do portal é a antiga sem os quatro últimos dígitos.",
+      "condicao": "usuario.ano_ingresso < 2008",
+      "consequencia": "Explicar a conversão da matrícula (ex.: 1234560010 → 123456).",
+      "documento_id": "SEP03-DOC-001",
+      "trecho_literal": "Para funcionarios que entraram antes do ano de 2008 a matricula sofreu alterações neste sistema. Ex: Matrícula antiga: 1234560010 - Nova Matrícula: 123456, ou seja, ela é obtida através da matrícula antiga, retirando os quatro últimos digitos."
+    },
+    {
+      "id": "SEP03-RN-003",
+      "servico": "SEP04",
+      "descricao": "SE o pensionista não tiver CPF cadastrado no SEAP ENTÃO informar que o holerite não estará disponível no site e encaminhar ao MTPrev.",
+      "condicao": "usuario.vinculo == 'pensionista' E cpf_cadastrado_seap == falso",
+      "consequencia": "Informar a impossibilidade de acesso pelo site e indicar o MTPrev (65) 3363-5300.",
+      "documento_id": "SEP03-DOC-001",
+      "trecho_literal": "Beneficiário de pensão que não possue CPF cadastrado no sistema SEAP, não irá conseguir acessar o holerite através deste website."
+    },
+    {
+      "id": "SEP03-RN-004",
+      "servico": "SEP04",
+      "descricao": "SE o usuário precisar de suporte de acesso ENTÃO encaminhar inativos e pensionistas ao MTPrev e ativos ao órgão de origem ou à SEGES.",
+      "condicao": "usuario.vinculo IN ('aposentado','pensionista','servidor_ativo')",
+      "consequencia": "Inativo/pensionista: MTPrev (65) 3363-5300. Ativo: órgão de origem ou SEGES (65) 3613-3635.",
+      "documento_id": "SEP03-DOC-001",
+      "trecho_literal": "Nos casos de inativos ou pensionistas entrar em contato com o MT-Prev (65) 3363-5300 , no caso de ativos entrar em contato com o seu órgão de origem ou na SEGES (65) 3613-3635."
+    },
+    {
+      "id": "SEP03-RN-005",
+      "servico": "SEP04",
+      "descricao": "SE o usuário não conseguir acessar o holerite ENTÃO sugerir a redefinição de senha no portal.",
+      "condicao": "falha_acesso_holerite == verdadeiro",
+      "consequencia": "Orientar o uso do botão de redefinição de senha do Portal do Servidor.",
+      "documento_id": "SEP03-DOC-001",
+      "trecho_literal": "(3) Caso não consiga acessar o seu holerite, tente resetar a sua senha clicando no botão abaixo."
+    },
+    {
+      "id": "SEP03-RN-006",
+      "servico": "SEP09",
+      "descricao": "SE aposentado ou pensionista perguntar sobre o Recadastramento 2026 da SEPLAG ENTÃO informar a dispensa e que a competência é do MTPrev.",
+      "condicao": "usuario.vinculo IN ('aposentado','pensionista') E assunto == 'recadastramento_2026'",
+      "consequencia": "Informar a dispensa e encaminhar ao MTPrev.",
+      "documento_id": "SEP03-DOC-002",
+      "trecho_literal": "Ficam dispensados do recadastramento relativo ao ano de 2026, os servidores que ingressarem a partir da data de início do recadastramento, os aposentados e os pensionistas. O recadastramento de aposentados e pensionistas é de responsabilidade do Mato Grosso Previdência – MT PREV."
+    },
+    {
+      "id": "SEP03-RN-007",
+      "servico": "SEP03",
+      "descricao": "SE o usuário perguntar o percentual da RGA de 2022, 2025 ou 2026 ENTÃO citar a lei correspondente sem informar percentual e indicar a consulta ao texto oficial.",
+      "condicao": "assunto == 'percentual_rga' E ano IN (2022, 2025, 2026)",
+      "consequencia": "Citar a lei (11.639/2021, 12.793/2025 ou 13.220/2026) e declarar que o percentual não consta na base.",
+      "documento_id": "SEP03-DOC-006",
+      "trecho_literal": "2º O percentual de revisão geral anual para o ano de 2026 fica fixado"
+    },
+    {
+      "id": "SEP03-RN-008",
+      "servico": "SEP03",
+      "descricao": "SE o usuário perguntar sobre RGA de 1,69% ou auxílio-alimentação de R$ 950,00 ENTÃO esclarecer que esses valores são da Assembleia Legislativa (ALMT) e não do Poder Executivo.",
+      "condicao": "assunto IN ('auxilio_alimentacao','rga_2018') E orgao_usuario != 'ALMT'",
+      "consequencia": "Esclarecer que a resolução vale só para servidores da ALMT.",
+      "documento_id": "SEP03-DOC-009",
+      "trecho_literal": "Parágrafo Único. O auxílio-alimentação será concedido em pecúnia, no valor mensal de R$ 950,00 (novecentos e cinquenta reais)."
+    }
+  ],
+  "campos_solicitacao_sugeridos": [
+    {
+      "servico": "SEP04",
+      "campo": "tipo_vinculo",
+      "obrigatorio": true,
+      "descricao": "Ativo, inativo (aposentado) ou pensionista; define o canal de suporte (órgão de origem/SEGES ou MTPrev).",
+      "documento_id": "SEP03-DOC-001"
+    },
+    {
+      "servico": "SEP04",
+      "campo": "matricula",
+      "obrigatorio": true,
+      "descricao": "Matrícula funcional; para pensionista, a matrícula de quem gerou a pensão.",
+      "documento_id": "SEP03-DOC-001"
+    },
+    {
+      "servico": "SEP04",
+      "campo": "ingresso_antes_2008",
+      "obrigatorio": false,
+      "descricao": "Indica se a matrícula precisa ser convertida (retirar os quatro últimos dígitos).",
+      "documento_id": "SEP03-DOC-001"
+    },
+    {
+      "servico": "SEP04",
+      "campo": "cpf_cadastrado_seap",
+      "obrigatorio": false,
+      "descricao": "Para pensionistas: se o CPF está cadastrado no sistema SEAP.",
+      "documento_id": "SEP03-DOC-001"
+    },
+    {
+      "servico": "SEP04",
+      "campo": "codigo_validacao_holerite",
+      "obrigatorio": false,
+      "descricao": "Código do rodapé do holerite, usado para validar o documento.",
+      "documento_id": "SEP03-DOC-001"
+    },
+    {
+      "servico": "SEP09",
+      "campo": "matricula_funcional",
+      "obrigatorio": true,
+      "descricao": "Usuário de acesso ao Recadastramento 2026 (mesma senha do Portal do Servidor).",
+      "documento_id": "SEP03-DOC-002"
+    }
+  ],
+  "faq": [
+    {
+      "pergunta": "Qual é a senha do primeiro acesso ao Portal do Servidor?",
+      "resposta_curta": "A senha inicial é o número do seu CPF, sem traços nem pontos. Para pensionistas, é o CPF do pensionista. Recomenda-se trocá-la no primeiro acesso, em Alteração de Senha.",
+      "fatos_ids": [
+        "SEP03-FATO-008",
+        "SEP03-FATO-009"
+      ]
+    },
+    {
+      "pergunta": "Entrei antes de 2008 e minha matrícula não funciona. O que faço?",
+      "resposta_curta": "Para quem ingressou antes de 2008, a matrícula foi alterada: use a matrícula antiga sem os quatro últimos dígitos (ex.: 1234560010 vira 123456).",
+      "fatos_ids": [
+        "SEP03-FATO-003"
+      ]
+    },
+    {
+      "pergunta": "Sou pensionista. Qual matrícula uso no login?",
+      "resposta_curta": "Use a matrícula de quem gerou a pensão. Se seu CPF não estiver cadastrado no SEAP, o holerite não abrirá pelo site; procure o MTPrev pelo (65) 3363-5300.",
+      "fatos_ids": [
+        "SEP03-FATO-002",
+        "SEP03-FATO-005",
+        "SEP03-FATO-006"
+      ]
+    },
+    {
+      "pergunta": "Onde pego o comprovante de rendimentos para o imposto de renda?",
+      "resposta_curta": "No Portal do Servidor, que reúne o holerite mensal e o comprovante de rendimentos para a declaração de imposto de renda.",
+      "fatos_ids": [
+        "SEP03-FATO-004"
+      ]
+    },
+    {
+      "pergunta": "Como confirmar se um holerite é verdadeiro?",
+      "resposta_curta": "Na opção Validar Holerite do Portal do Servidor, digite o código de validação que aparece no rodapé do holerite.",
+      "fatos_ids": [
+        "SEP03-FATO-011"
+      ]
+    },
+    {
+      "pergunta": "Aposentado precisa fazer o Recadastramento 2026 da SEPLAG?",
+      "resposta_curta": "Não. Aposentados e pensionistas estão dispensados; o recadastramento deles é responsabilidade do MTPrev.",
+      "fatos_ids": [
+        "SEP03-FATO-012"
+      ]
+    },
+    {
+      "pergunta": "Qual lei trata da revisão geral anual (RGA)?",
+      "resposta_curta": "A política estadual de RGA foi estabelecida pela Lei nº 8.278/2004, cuja situação jurídica tem uma anotação pendente de confirmação. Os percentuais de cada ano são fixados em leis anuais, como a Lei nº 13.220/2026 para 2026.",
+      "fatos_ids": [
+        "SEP03-FATO-017",
+        "SEP03-FATO-018",
+        "SEP03-FATO-020"
+      ]
+    },
+    {
+      "pergunta": "Onde posso pedir informações públicas sobre remuneração?",
+      "resposta_curta": "O Estado divulga dados no portal transparencia.mt.gov.br e recebe pedidos de acesso à informação pelo e-SIC, com base na Lei de Acesso à Informação.",
+      "fatos_ids": [
+        "SEP03-FATO-028",
+        "SEP03-FATO-030"
+      ]
+    }
+  ],
+  "perguntas_exemplo": [
+    {
+      "pergunta": "oi, qual a senha pra entrar no holerite pela primeira vez?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP03-FATO-008"
+      ],
+      "resposta_esperada": "Senha inicial = CPF sem pontos e traços; para pensionista, o CPF do pensionista."
+    },
+    {
+      "pergunta": "minha matrícula tem 10 números e o portal não aceita, entrei em 2005",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP03-FATO-003"
+      ],
+      "resposta_esperada": "Retirar os quatro últimos dígitos da matrícula antiga."
+    },
+    {
+      "pergunta": "sou pensionista, qual matrícula eu coloco?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP03-FATO-002"
+      ],
+      "resposta_esperada": "A matrícula de quem gerou a pensão."
+    },
+    {
+      "pergunta": "minha mãe é pensionista e não consegue ver o holerite de jeito nenhum",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP03-FATO-005",
+        "SEP03-FATO-006"
+      ],
+      "resposta_esperada": "Pode ser falta de CPF cadastrado no SEAP; orientar contato com o MTPrev (65) 3363-5300."
+    },
+    {
+      "pergunta": "esqueci a senha do portal do servidor, e agora?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP03-FATO-010"
+      ],
+      "resposta_esperada": "Usar a opção de redefinir (resetar) a senha no portal."
+    },
+    {
+      "pergunta": "onde tiro o informe de rendimentos pro IR?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP03-FATO-004"
+      ],
+      "resposta_esperada": "No Portal do Servidor, que traz o comprovante de rendimentos."
+    },
+    {
+      "pergunta": "como sei se o holerite que me mandaram é verdadeiro?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP03-FATO-011"
+      ],
+      "resposta_esperada": "Validar com o código do rodapé na opção Validar Holerite."
+    },
+    {
+      "pergunta": "sou aposentado, tenho que fazer o recadastramento 2026?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP03-FATO-012"
+      ],
+      "resposta_esperada": "Não pela SEPLAG; o recadastramento de aposentados é com o MTPrev."
+    },
+    {
+      "pergunta": "o auxílio-alimentação de 950 reais vale pra mim que sou da Seduc?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP03-FATO-024"
+      ],
+      "resposta_esperada": "Esclarecer que esse valor é da resolução da ALMT, válida só para servidores da Assembleia; não há fonte para o Executivo."
+    },
+    {
+      "pergunta": "tem lei que garante a RGA pros servidores do estado?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP03-FATO-017",
+        "SEP03-FATO-018",
+        "SEP03-FATO-020"
+      ],
+      "resposta_esperada": "Citar a Lei nº 8.278/2004 (com ressalva da anotação pendente) e as leis anuais, como a 13.220/2026."
+    },
+    {
+      "pergunta": "quem eu procuro se sou servidor ativo e o holerite tá com problema?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP03-FATO-007",
+        "SEP03-FATO-029"
+      ],
+      "resposta_esperada": "Órgão de origem/unidade setorial de Gestão de Pessoas ou SEGES (65) 3613-3635."
+    },
+    {
+      "pergunta": "de quanto foi a RGA de 2026?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "Dizer que a base registra a Lei nº 13.220/2026, mas não o percentual; indicar o texto oficial da lei na ALMT/IOMAT."
+    },
+    {
+      "pergunta": "qual o salário inicial de um analista na tabela do Executivo?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "Dizer que as tabelas remuneratórias não estão na base; indicar a lei de carreira do cargo e a unidade de Gestão de Pessoas."
+    },
+    {
+      "pergunta": "como eu vejo o salário de um servidor no portal transparência, passo a passo?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "Dizer que não há roteiro oficial na base; indicar transparencia.mt.gov.br e o e-SIC."
+    },
+    {
+      "pergunta": "qual o endereço e o horário do MTPrev?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "Dizer que endereço e horário não constam na base; informar apenas o telefone (65) 3363-5300."
+    }
+  ],
+  "canais_atendimento": [
+    {
+      "nome": "Portal do Servidor / Holerite Online (SEPLAG-MT)",
+      "tipo": "portal",
+      "endereco_ou_url": "https://portaldoservidor.seplag.mt.gov.br/",
+      "horario": null,
+      "documento_id": "SEP03-DOC-001"
+    },
+    {
+      "nome": "Portal de Recadastramento 2026 (SEPLAG-MT)",
+      "tipo": "sistema",
+      "endereco_ou_url": "https://servicos.seplag.mt.gov.br/recadastramento/",
+      "horario": null,
+      "documento_id": "SEP03-DOC-002"
+    },
+    {
+      "nome": "SEGES — atendimento a servidores ativos",
+      "tipo": "telefone",
+      "endereco_ou_url": "(65) 3613-3635",
+      "horario": null,
+      "documento_id": "SEP03-DOC-001"
+    },
+    {
+      "nome": "Mato Grosso Previdência (MTPrev) — inativos e pensionistas",
+      "tipo": "telefone",
+      "endereco_ou_url": "(65) 3363-5300",
+      "horario": null,
+      "documento_id": "SEP03-DOC-001"
+    },
+    {
+      "nome": "Unidade setorial de Gestão de Pessoas do órgão de lotação",
+      "tipo": "presencial",
+      "endereco_ou_url": "Unidade setorial de Gestão de Pessoas do órgão de lotação do servidor",
+      "horario": null,
+      "documento_id": "SEP03-DOC-013"
+    },
+    {
+      "nome": "Portal Transparência MT e e-SIC",
+      "tipo": "portal",
+      "endereco_ou_url": "transparencia.mt.gov.br",
+      "horario": null,
+      "documento_id": "SEP03-DOC-012"
+    }
+  ],
+  "lacunas": [
+    {
+      "descricao": "Tabelas remuneratórias e de subsídios vigentes do Poder Executivo (classes, níveis e valores) e leis de carreira (PCCS) completas.",
+      "motivo": "nao_localizado",
+      "sugestao": "Portal da SEPLAG-MT (seplag.mt.gov.br), base de legislação da ALMT (al.mt.gov.br) e IOMAT."
+    },
+    {
+      "descricao": "Percentuais, parcelas e anexos das RGAs de 2022, 2025 e 2026; leis de RGA de 2023 e 2024.",
+      "motivo": "nao_localizado",
+      "sugestao": "Texto integral das Leis nº 11.639/2021, 12.793/2025 e 13.220/2026 na ALMT/IOMAT; busca por RGA 2023 e 2024 na base da ALMT."
+    },
+    {
+      "descricao": "Texto integral da Lei nº 8.278/2004 e conteúdo da anotação '(Declarada' (possível declaração judicial).",
+      "motivo": "nao_localizado",
+      "sugestao": "Base de legislação da ALMT e jurisprudência do TJMT/STF."
+    },
+    {
+      "descricao": "URL direta e roteiro oficial de consulta à remuneração de servidores no Portal Transparência MT.",
+      "motivo": "nao_localizado",
+      "sugestao": "transparencia.mt.gov.br (seção de pessoal/folha) e CGE-MT."
+    },
+    {
+      "descricao": "Textos consolidados da LC nº 04/1990 (Estatuto) e da LC nº 612/2019 (competências da SEPLAG); número e data do ato que criou o art. 102-A.",
+      "motivo": "nao_localizado",
+      "sugestao": "Base de legislação da ALMT e da SEFAZ-MT (textos compilados)."
+    },
+    {
+      "descricao": "Carta de Serviços da SEPLAG-MT para folha e remuneração.",
+      "motivo": "nao_localizado",
+      "sugestao": "seplag.mt.gov.br, seção Carta de Serviços."
+    },
+    {
+      "descricao": "Portal próprio, endereço e horário do MTPrev; horários da SEPLAG-MT e da SEGES.",
+      "motivo": "nao_localizado",
+      "sugestao": "mtprev.mt.gov.br e seplag.mt.gov.br (páginas de contato)."
+    },
+    {
+      "descricao": "Canais da Receita Federal sobre a declaração de imposto de renda (o relatório cobre só a emissão do comprovante no Portal do Servidor).",
+      "motivo": "nao_localizado",
+      "sugestao": "gov.br/receitafederal."
+    },
+    {
+      "descricao": "Números de página dos trechos: o relatório não informa a página de nenhum trecho; o campo 'pagina' usa 0 para 'não informada/não aplicável'.",
+      "motivo": "nao_localizado",
+      "sugestao": "Abrir cada PDF oficial e registrar a página real do trecho."
+    },
+    {
+      "descricao": "Decreto nº 1.599/2025 (Regimento da SEMA-MT), LC nº 263/2006 (licenças, lote SEP07) e registro de criação do MTPrev em gestao.mt.gov.br ficaram fora deste lote por relevância e pelo limite de 15 documentos.",
+      "motivo": "nao_localizado",
+      "sugestao": "Reaproveitar no lote SEP07 (licenças) ou GERAL, a partir do mesmo relatório."
+    }
+  ]
+}

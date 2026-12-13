@@ -28,7 +28,7 @@ Etapas, em ordem: validação, download, extração, carga, verificação dos tr
    python scripts/ingerir_acervo.py data/acervo/gemini/SEP03.json    # só os informados
    ```
 
-Rodar de novo é seguro: lote com o mesmo SHA-256 não é gravado outra vez, e arquivo com o mesmo conteúdo reaproveita a linha de `bronze.arquivo`.
+Rodar de novo é seguro: lote com o mesmo SHA-256 não é gravado outra vez, e arquivo com o mesmo conteúdo reaproveita a linha do acervo em `bronze.arquivo`. Um anexo igual fica em outra linha.
 
 **Cuidado com lote incompleto:** o arquivo `<LOTE>.json` vale como a lista completa daquele lote. O documento que sair dele continua no banco, mas perde a autorização; o fato que sair volta a "não verificado". Se o documento voltar ao lote, o curador precisa autorizar de novo. Depois de trocar um lote, confira `documentos_ausentes` e `fatos_ausentes` no `resumo`. Apagar o arquivo inteiro não muda nada no banco.
 
