@@ -63,7 +63,20 @@ pytest -q --cov
 | `exige(solicitacao:propria)` em todas as rotas novas | `test_api_conformidade_rbac.py::test_rotas_da_api_seguem_o_x_permissao_do_contrato` | Passou |
 | Original em `bronze.arquivo` | Repositório Postgres pendente (PR #86) | Pendente |
 
-Os testes com threads usam `threading.Barrier` e não dependem de tempo; foram repetidos 8 vezes seguidas sem falha.
+Os testes com threads usam `threading.Barrier` e não dependem de tempo; foram repetidos 8 vezes seguidas sem falha. Os 266 testes da rodada de QA rodaram 5 vezes seguidas sem falha (266 passed em cada).
+
+## Rodada de QA adversarial (Tânia Moraes)
+Três arquivos novos, 266 testes, sem rede nem banco: `tests/unit/test_api_multipart_adversarial.py`, `tests/unit/test_dominio_anexos_adversarial.py` e `tests/unit/test_api_solicitacoes_qa.py`. A matriz de `docs/testes/matriz.md` lista cada critério.
+
+Bugs achados por teste que falhava primeiro e corrigidos com o mínimo:
+
+| # | Bug | Reprodução | Correção |
+|---|---|---|---|
+| 1 | `Content-Length` com dígito Unicode (`²`, `①`) passava em `str.isdigit()` e estourava `ValueError` em `int()`: 500 em vez de seguir o fluxo | `test_content_length_estranho_nao_derruba_e_o_fluxo_decide[²]` | `src/seplag_ia/api/multipart.py` (`ler_corpo_limitado`): só ASCII decimal conta, com `strip()` |
+| 2 | JSON com aninhamento absurdo (`[[[...]]]`, 100 mil níveis) estourava `RecursionError` em `json.loads`: 500 em vez de 422 | `test_json_profundamente_aninhado_nao_derruba_com_500` | `src/seplag_ia/dominio/anexos.py` (`_json_valido`): captura `RecursionError` |
+| 3 | Duas partes `arquivo` no mesmo envio: a primeira valia e a segunda sumia em silêncio (o usuário achava que enviou os dois) | `test_dois_arquivos_no_campo_arquivo_sao_recusados` | `src/seplag_ia/api/multipart.py` (`extrair_arquivo`): segunda parte → 400 `requisicao-invalida` |
+
+Comportamentos verificados e mantidos (documentados nos testes): o delimitador `CRLF--boundary` dentro do conteúdo encerra a parte, como manda a RFC 7578; espaço depois do boundary (LWSP) é 400, mais estrito que a RFC e sem efeito para clientes reais; PNG, JPG e áudio só têm a assinatura inicial conferida (conteúdo malicioso depois do cabeçalho válido não é detectável sem decodificar a imagem, e o arquivo nunca é executado nem servido com tipo de renderização: o download usa `application/octet-stream`, `attachment` e `nosniff`).
 
 ## Comandos e saídas
 ```
@@ -78,7 +91,7 @@ $ pytest -q --cov
 dominio/solicitacoes.py 99% · dominio/solicitacoes_memoria.py 100% · dominio/situacao_publica.py 100%
 dominio/anexos.py 99% · dominio/catalogo.py 100% · core/seguranca/cifragem.py 100%
 TOTAL 99%
-1242 passed, 17 skipped
+1508 passed, 17 skipped (cobertura total 99,75%; anexos, solicitações e memória a 100%)
 ```
 
 ## Pendências
