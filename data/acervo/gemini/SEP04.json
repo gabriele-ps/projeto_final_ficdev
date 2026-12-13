@@ -1,0 +1,1353 @@
+{
+  "schema_version": "1.0",
+  "lote": "SEP04",
+  "data_pesquisa": "2026-12-13",
+  "pesquisador": "gemini-4-neon",
+  "resumo_cobertura": "Foram consolidados 13 documentos oficiais verificáveis (cartas de serviços, portais corporativos da SEPLAG-MT, FAQ institucional, manuais técnicos, atos publicados no IOMAT/AL-MT e normas federais no Planalto), totalizando 30 trechos literais que cobrem canais digitais e presenciais de emissão de holerite, passo a passo, regras de matrícula, primeiro acesso, recuperação de senha, validação de autenticidade e encaminhamento inicial de erros (órgão de origem/SEGES para ativos e MTPrev para inativos e pensionistas). Permanecem como lacunas o texto integral do Regimento Interno vigente da SEPLAG-MT, o fluxo formal e prazos para contestação administrativa de rubricas no holerite, o texto integral da LC nº 04/1990 sobre descontos e reposição ao erário, a norma de competência da Receita Federal sobre IRRF e os endereços físicos e horários completos do MTPrev e da SEGES.",
+  "documentos": [
+    {
+      "id": "SEP04-DOC-001",
+      "titulo": "Emitir Holerite de Servidor Público do Poder Executivo de Mato Grosso",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão (SEPLAG) / Portal MT.gov.br",
+      "tipo": "carta_servicos",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://portal.mt.gov.br/catalog/emitir-holerite-de-servidor-publico-do-poder-executivo-de-mato-grosso",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Versão web vigente no catálogo",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Serviço ativo no catálogo estadual; consta apenas registro relativo 'Atualizado há 5 meses'."
+      },
+      "servicos_relacionados": [
+        "SEP04"
+      ],
+      "finalidade": "Orientar servidores ativos, aposentados e pensionistas sobre o que é o serviço, passo a passo nos canais digitais e presenciais, documentos exigidos, prazos e canais oficiais de emissão do holerite.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Tentativa posterior de leitura integral apresentou restrição de acesso, restando suprimido o Passo 1 completo do atendimento presencial no MTPrev."
+    },
+    {
+      "id": "SEP04-DOC-002",
+      "titulo": "Portal do Servidor - 1.0.10 (SEPLAG/CTI)",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão / Coordenadoria de Tecnologia da Informação (SEPLAG/CTI)",
+      "tipo": "pagina_web",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://portaldoservidor.seplag.mt.gov.br/",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "1.0.10",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Ativo para orientações de acesso, reset de senha de pensionista e validação de holerite; exibe aviso direcionando servidores ativos e aposentados ao novo Portal do Servidor."
+      },
+      "servicos_relacionados": [
+        "SEP04",
+        "SEP05"
+      ],
+      "finalidade": "Fornecer regras de login, matrícula (incluindo anteriores a 2008 e pensionistas), senha inicial, recuperação de senha, validação de holerite e telefones de suporte em caso de erro de acesso.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP04-DOC-003",
+      "titulo": "Portal do Servidor",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão (SEPLAG-MT)",
+      "tipo": "pagina_web",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://servicos.seplag.mt.gov.br/portalservidor/",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Versão atual do portal corporativo",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Indicado como canal vigente pela Carta de Serviços e pelo aviso de migração do Portal 1.0.10."
+      },
+      "servicos_relacionados": [
+        "SEP04"
+      ],
+      "finalidade": "Servir como endereço oficial do novo Portal do Servidor para autenticação de servidores ativos e aposentados e emissão do holerite em PDF.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Telas internas pós-login exigem autenticação e não puderam ser inspecionadas."
+    },
+    {
+      "id": "SEP04-DOC-004",
+      "titulo": "Portal de Recadastramento",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão (SEPLAG-MT)",
+      "tipo": "pagina_web",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://servicos.seplag.mt.gov.br/recadastramento/",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Recadastramento 2026",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Vigente para o exercício de 2026."
+      },
+      "servicos_relacionados": [
+        "SEP04",
+        "SEP09"
+      ],
+      "finalidade": "Confirmar o uso unificado de matrícula funcional e senha do Portal do Servidor e delimitar a competência do MTPrev para aposentados e pensionistas.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP04-DOC-005",
+      "titulo": "Perguntas Frequentes — Secretaria de Estado de Planejamento e Gestão (SEPLAG)",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão (SEPLAG-MT)",
+      "tipo": "faq",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://portal.mt.gov.br/orgao/secretaria-de-estado-de-planejamento-e-gestao?aba=perguntas-frequentes",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Versão web vigente",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Conteúdo parcialmente indexado também em https://www.seplag.mt.gov.br/perguntas-frequentes1."
+      },
+      "servicos_relacionados": [
+        "SEP04",
+        "SEP08"
+      ],
+      "finalidade": "Orientar sobre o acompanhamento mensal de descontos consignados no holerite e no Portal do Consignado, além do e-mail oficial para suporte em consignações.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP04-DOC-006",
+      "titulo": "PORTARIA CONJUNTA Nº 004/2022/SESP/SEPLAG",
+      "orgao": "Secretaria de Estado de Segurança Pública (SESP) e Secretaria de Estado de Planejamento e Gestão (SEPLAG)",
+      "tipo": "portaria",
+      "numero_ato": "Portaria Conjunta nº 004/2022/SESP/SEPLAG",
+      "formato": "PDF",
+      "url": "https://iomat.mt.gov.br/legislacao/diario_oficial/download/76192",
+      "url_arquivo": "https://iomat.mt.gov.br/legislacao/diario_oficial/download/76192",
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Texto original publicado no Diário Oficial (Código de Autenticidade d1c4be81)",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Vigente a partir da data de sua publicação (2022) conforme art. 10; dia e mês exatos da publicação e eventuais alterações posteriores não foram confirmados nos trechos consultados."
+      },
+      "servicos_relacionados": [
+        "SEP03",
+        "SEP04"
+      ],
+      "finalidade": "Sustentar a competência das unidades setoriais de gestão de pessoas para implantar valores no sistema SEAP, controlar pagamentos e determinar descontos por recebimento indevido.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Aplica-se especificamente às instituições militares e servidores das carreiras vinculadas à SESP."
+    },
+    {
+      "id": "SEP04-DOC-007",
+      "titulo": "Manual Técnico de Processos e Procedimentos (Atualização 2025)",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão (SEPLAG-MT) / EGProcessos",
+      "tipo": "manual",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "http://egprocessos.seplag.mt.gov.br/assets/uploads/files/manual_tecnico/6eb7a-manual-atualizacao-2025.pdf",
+      "url_arquivo": "http://egprocessos.seplag.mt.gov.br/assets/uploads/files/manual_tecnico/6eb7a-manual-atualizacao-2025.pdf",
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Atualização 2025",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Versão atualizada em 2025 disponível no repositório EGProcessos."
+      },
+      "servicos_relacionados": [
+        "SEP04",
+        "GERAL"
+      ],
+      "finalidade": "Identificar os sistemas informatizados utilizados no MTPrev, especificamente o Sistema de Gestão Previdenciária (E-Turmalina).",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP04-DOC-008",
+      "titulo": "Manual Técnico de Processos e Procedimentos (Edição Oficial de 09/06/2021)",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão (SEPLAG-MT) / Superintendência de Gestão de Pessoas",
+      "tipo": "manual",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "https://egprocessos.seplag.mt.gov.br/assets/uploads/files/manual_tecnico/ef20c-manual-oficial-09-06-21.pdf",
+      "url_arquivo": "https://egprocessos.seplag.mt.gov.br/assets/uploads/files/manual_tecnico/ef20c-manual-oficial-09-06-21.pdf",
+      "data_publicacao": "2021-06-09",
+      "data_acesso": "2026-12-13",
+      "versao": "Edição oficial de 09/06/2021",
+      "vigencia": {
+        "situacao": "alterado",
+        "inicio": "2021-06-09",
+        "fim": null,
+        "alterado_por": [
+          "Manual Técnico de Processos e Procedimentos (Atualização 2025)"
+        ],
+        "observacao": "Edição anterior à Atualização 2025; utilizada para descrição da abrangência do sistema de folha de pagamento."
+      },
+      "servicos_relacionados": [
+        "SEP03",
+        "SEP04"
+      ],
+      "finalidade": "Documentar a abrangência do sistema de geração de folha de pagamento de todo o Poder Executivo Estadual, exceto empresas.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP04-DOC-009",
+      "titulo": "Diário Oficial do Estado de Mato Grosso — Edição Nº 28.997 (Decisão Administrativa sobre Suspensão de Consignações em Folha e Aviso de Atendimento Externo IOMAT)",
+      "orgao": "Governo do Estado de Mato Grosso / Secretaria de Estado de Planejamento e Gestão (SEPLAG) — Imprensa Oficial (IOMAT)",
+      "tipo": "outro",
+      "numero_ato": "Diário Oficial nº 28.997",
+      "formato": "PDF",
+      "url": "https://www.iomat.mt.gov.br/portal/edicoes/download/18476",
+      "url_arquivo": "https://www.iomat.mt.gov.br/portal/edicoes/download/18476",
+      "data_publicacao": "2025-05-27",
+      "data_acesso": "2026-12-13",
+      "versao": "Edição oficial nº 28.997 (Código de Autenticidade f4c6367d)",
+      "vigencia": {
+        "situacao": "desconhecida",
+        "inicio": "2025-05-27",
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Publicação oficial de 27/05/2025; não foi possível verificar eventuais decisões ou revogações posteriores nos documentos consultados."
+      },
+      "servicos_relacionados": [
+        "SEP04",
+        "SEP08",
+        "GERAL"
+      ],
+      "finalidade": "Fundamentar a proteção administrativa contra descontos irregulares de consignações em folha e informar telefone e horário do atendimento externo da IOMAT/SEPLAG.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Cita art. 29 do Decreto Estadual nº 691/2016, art. 61 da Lei Estadual nº 7.692/2002 e Portaria nº 030/2019/SEPLAG."
+    },
+    {
+      "id": "SEP04-DOC-010",
+      "titulo": "LEI COMPLEMENTAR Nº 821, DE 18 DE JUNHO DE 2025",
+      "orgao": "Estado de Mato Grosso / Assembleia Legislativa de Mato Grosso",
+      "tipo": "lei_complementar",
+      "numero_ato": "LC nº 821/2025",
+      "formato": "PDF",
+      "url": "https://storage.al.mt.gov.br/api/v1/download/default/779688",
+      "url_arquivo": "https://storage.al.mt.gov.br/api/v1/download/default/779688",
+      "data_publicacao": "2025-06-18",
+      "data_acesso": "2026-12-13",
+      "versao": "Texto original publicado",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": "2025-06-18",
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Norma editada em 18/06/2025; não foi possível verificar alterações posteriores nos fragmentos consultados. Também disponível em https://storage.al.mt.gov.br/api/v1/download/default/779449."
+      },
+      "servicos_relacionados": [
+        "SEP04",
+        "SEP08"
+      ],
+      "finalidade": "Indicar a base legal estadual que dispõe sobre limites e condições para consignações em folha de pagamento refletidas no holerite.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP04-DOC-011",
+      "titulo": "Lei nº 12.527, de 18 de novembro de 2011 (Lei de Acesso à Informação)",
+      "orgao": "Presidência da República (Congresso Nacional)",
+      "tipo": "lei",
+      "numero_ato": "Lei nº 12.527/2011",
+      "formato": "HTML",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/lei/l12527.htm",
+      "url_arquivo": null,
+      "data_publicacao": "2011-11-18",
+      "data_acesso": "2026-12-13",
+      "versao": "Texto oficial no Portal da Legislação do Planalto",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": "2011-11-18",
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Vigente; referenciada e regulamentada por decretos federais vigentes."
+      },
+      "servicos_relacionados": [
+        "SEP04",
+        "GERAL"
+      ],
+      "finalidade": "Estabelecer a base legal federal sobre o tratamento transparente das informações pessoais com respeito à intimidade e à vida privada.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP04-DOC-012",
+      "titulo": "DECRETO Nº 7.724, DE 16 DE MAIO DE 2012",
+      "orgao": "Presidência da República",
+      "tipo": "decreto",
+      "numero_ato": "Decreto nº 7.724/2012",
+      "formato": "HTML",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/decreto/d7724.htm",
+      "url_arquivo": null,
+      "data_publicacao": "2012-05-16",
+      "data_acesso": "2026-12-13",
+      "versao": "Texto consolidado com alterações do Decreto nº 11.527/2023",
+      "vigencia": {
+        "situacao": "alterado",
+        "inicio": "2012-05-16",
+        "fim": null,
+        "alterado_por": [
+          "Decreto nº 11.527, de 16 de maio de 2023"
+        ],
+        "observacao": "Vigente, alterado pelo Decreto nº 11.527/2023."
+      },
+      "servicos_relacionados": [
+        "SEP03",
+        "SEP04",
+        "GERAL"
+      ],
+      "finalidade": "Fundamentar o dever de transparência ativa e a publicidade de remuneração e subsídio recebidos por ocupantes de cargos públicos.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP04-DOC-013",
+      "titulo": "LEI Nº 13.709, DE 14 DE AGOSTO DE 2018 — Lei Geral de Proteção de Dados Pessoais (LGPD)",
+      "orgao": "Presidência da República (Congresso Nacional)",
+      "tipo": "lei",
+      "numero_ato": "Lei nº 13.709/2018",
+      "formato": "HTML",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm",
+      "url_arquivo": null,
+      "data_publicacao": "2018-08-14",
+      "data_acesso": "2026-12-13",
+      "versao": "Texto compilado",
+      "vigencia": {
+        "situacao": "alterado",
+        "inicio": "2018-08-14",
+        "fim": null,
+        "alterado_por": [
+          "Lei nº 13.853, de 8 de julho de 2019",
+          "Medida Provisória nº 1.317, de 2025"
+        ],
+        "observacao": "Vigente, com texto compilado; também disponível em https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm."
+      },
+      "servicos_relacionados": [
+        "SEP04",
+        "GERAL"
+      ],
+      "finalidade": "Fundamentar o direito do titular ao acesso aos dados pessoais em meio eletrônico ou impresso e à requisição de correção de dados incompletos, inexatos ou desatualizados.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    }
+  ],
+  "fatos": [
+    {
+      "id": "SEP04-FATO-001",
+      "servico": "SEP04",
+      "tipo_fato": "definicao",
+      "afirmacao": "O serviço de emissão de holerite disponibiliza o demonstrativo contendo informações de pagamentos realizados ao servidor.",
+      "trecho_literal": "Emissão do holerite, contendo informações de pagamentos realizados ao servidor.",
+      "documento_id": "SEP04-DOC-001",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "O que é este serviço?"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP04-FATO-002",
+      "servico": "SEP04",
+      "tipo_fato": "procedimento",
+      "afirmacao": "Para emitir o holerite pelo aplicativo MT Cidadão, o servidor deve baixar o app, entrar com credenciais MTlogin ou Govbr, alterar o perfil para 'servidor', acessar a aba 'Portal do Servidor' e depois 'Emitir Holerite'.",
+      "trecho_literal": "Passo 1 - Baixe o aplicativo MT Cidadão. Passo 2 - Acesse o aplicativo utilizando as credenciais do MTlogin ou Govbr. Passo 3 - Altere o perfil para \"servidor\". Passo 4 - Acesse a aba Portal do Servidor. Passo 5 - Acesse a aba Emitir Holerite.",
+      "documento_id": "SEP04-DOC-001",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Quais as etapas para realizar este serviço? — Atendimento Aplicativo MT Cidadão"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP04-FATO-003",
+      "servico": "SEP04",
+      "tipo_fato": "procedimento",
+      "afirmacao": "Para consultar o holerite pelo Portal MT Cidadão (Portal de Serviços de MT), deve-se acessar o portal com credenciais MT Login ou GovBR, clicar em 'Consultar Holerite' e selecionar ano, mês e folha.",
+      "trecho_literal": "Passo 1 - Acesse o Portal de Serviços de MT (Acesse o portal aqui). Passo 2 - Acesse com as credenciais do MT Login ou GovBR. Passo 3 - Clicar em \"Consultar Holerite\" Passo 4 - Selecionar o ano, mês e folha.",
+      "documento_id": "SEP04-DOC-001",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Quais as etapas para realizar este serviço? — Atendimento Portal MT Cidadão"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP04-FATO-004",
+      "servico": "SEP04",
+      "tipo_fato": "procedimento",
+      "afirmacao": "No atendimento on-line pelo Portal do Servidor, o usuário deve fazer login, clicar no banner 'Holerite' no menu, selecionar o período desejado e gerar o arquivo PDF.",
+      "trecho_literal": "Passo 1 - Acessar o Portal do Servidor (Acesse o link aqui). Passo 2 - Realize o login no portal. Passo 3 - No menu, clique no banner \"Holerite\". . Passo 3 - Selecione o período desejado e gere o arquivo PDF.",
+      "documento_id": "SEP04-DOC-001",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Quais as etapas para realizar este serviço? — Atendimento On-line"
+      },
+      "confianca": "alta",
+      "observacao": "Mantida a numeração repetida 'Passo 3' e pontuação exata conforme texto original."
+    },
+    {
+      "id": "SEP04-FATO-005",
+      "servico": "SEP04",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "Aposentados e pensionistas podem solicitar o holerite impresso presencialmente na sede do MTPrev, informando os dados solicitados e apresentando a documentação necessária.",
+      "trecho_literal": "Passo 2 - Compareça à sede do MTPrev com todos os documentos do aposentado ou pensionista necessários para o solicitar o Holerite. Passo 3 - Informe ao atendente os dados solicitados e apresentar a documentação. Passo 4 - Receba o Holerite impresso.",
+      "documento_id": "SEP04-DOC-001",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Quais as etapas para realizar este serviço? — Atendimento presencial"
+      },
+      "confianca": "alta",
+      "observacao": "O Passo 1 completo do atendimento presencial não pôde ser extraído por restrição de acesso à página."
+    },
+    {
+      "id": "SEP04-FATO-006",
+      "servico": "SEP04",
+      "tipo_fato": "documento_exigido",
+      "afirmacao": "Para o atendimento on-line exige-se acesso ao Portal do Servidor, e para o atendimento presencial exige-se CPF e documento de identificação.",
+      "trecho_literal": "Para o atendimento online: Acesso ao Portal do Servidor. Para o atendimento presencial: CPF e documento de identificação.",
+      "documento_id": "SEP04-DOC-001",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Exigências para realizar o serviço? Quais documentos preciso ter para realizar o serviço?"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP04-FATO-007",
+      "servico": "SEP04",
+      "tipo_fato": "prazo",
+      "afirmacao": "O serviço atende servidores ativos, aposentados e pensionistas, com emissão imediata no atendimento on-line e tempo estimado em torno de 30 minutos no atendimento presencial.",
+      "trecho_literal": "Quem pode utilizar esse serviço? Servidores Ativos, Aposentados e Pensionistas. Quanto tempo leva? No atendimento online: Imediato. No atendimento presencial: Em torno de 30 minutos.",
+      "documento_id": "SEP04-DOC-001",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Quem pode utilizar esse serviço? / Quanto tempo leva?"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP04-FATO-008",
+      "servico": "SEP04",
+      "tipo_fato": "canal_atendimento",
+      "afirmacao": "A SEPLAG-MT atende na Rua C, Bloco III, Centro Político Administrativo, CEP 78049-005, Cuiabá-MT, das 8h às 17h, pelo telefone (65) 3613-3271 e pelo Portal do Servidor em https://servicos.seplag.mt.gov.br/portalservidor.",
+      "trecho_literal": "Secretaria de Estado de Planejamento e Gestão - SEPLAG Acessar site aqui. Rua C, Bloco III, Centro Político Administrativo. CEP: 78049-005. Cuiabá - MT. Horário de atendimento: 8h às 17h. Telefones: (65) 3613-3271. Portal do Servidor : https://servicos.seplag.mt.gov.br/portalservidor.",
+      "documento_id": "SEP04-DOC-001",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Canais de Atendimento"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP04-FATO-009",
+      "servico": "SEP04",
+      "tipo_fato": "canal_atendimento",
+      "afirmacao": "Servidores ativos e aposentados são orientados a acessar o novo Portal do Servidor.",
+      "trecho_literal": "Os SERVIDORES ATIVOS e APOSENTADOS devem acessar o novo Portal do Servidor.",
+      "documento_id": "SEP04-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Aviso Importante / ATENÇÃO!"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP04-FATO-010",
+      "servico": "SEP04",
+      "tipo_fato": "requisito",
+      "afirmacao": "O acesso ao Portal do Servidor utiliza o mesmo login e senha do Holerite Online; pensionistas informam a matrícula de quem gerou a pensão, e servidores que ingressaram antes de 2008 devem retirar os quatro últimos dígitos da matrícula antiga.",
+      "trecho_literal": "Para acessar o Portal do Servidor utilize o mesmo login e senha do Holerite Online. A matrícula a ser informada é do funcionário, no caso de login de pensionistas, informar o número da matrícula de quem gerou a pensão. Para funcionarios que entraram antes do ano de 2008 a matricula sofreu alterações neste sistema. Ex: Matrícula antiga: 1234560010 - Nova Matrícula: 123456, ou seja, ela é obtida através da matrícula antiga, retirando os quatro últimos digitos.",
+      "documento_id": "SEP04-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Informações de acesso"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP04-FATO-011",
+      "servico": "SEP04",
+      "tipo_fato": "contato",
+      "afirmacao": "O portal reúne o holerite mensal e o comprovante de rendimentos para IR; beneficiário de pensão sem CPF no SEAP não consegue acessar pelo site, devendo inativos ou pensionistas contatar o MT-Prev no (65) 3363-5300 e ativos contatar seu órgão de origem ou a SEGES no (65) 3613-3635.",
+      "trecho_literal": "Nesse ambiente você irá encontrar informações sobre o seu holerite mensal e também sobre seu comprovante de rendimentos para declaração de imposto de renda. Beneficiário de pensão que não possue CPF cadastrado no sistema SEAP, não irá conseguir acessar o holerite através deste website. Nos casos de inativos ou pensionistas entrar em contato com o MT-Prev (65) 3363-5300 , no caso de ativos entrar em contato com o seu órgão de origem ou na SEGES (65) 3613-3635.",
+      "documento_id": "SEP04-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Informações de acesso"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP04-FATO-012",
+      "servico": "SEP04",
+      "tipo_fato": "procedimento",
+      "afirmacao": "A senha inicial de acesso é o CPF do servidor (ou do pensionista, no caso de pensão) sem traços ou pontos, recomendando-se a alteração no primeiro acesso pela opção 'Alteração de Senha' ou o uso do botão de reset em caso de dificuldade.",
+      "trecho_literal": "(1) A sua senha inicial é o número de seu CPF (sem traços ou pontos). No caso de pensionistas, a senha inicial é o CPF do pensionista. (2) Recomendamos ao servidor que já no primeiro acesso ao sistema, altere sua senha de acesso. Para efetuar essa operação, escolha a opção Alteração de Senha disponível no menu interno do sistema. Nessa operação será possível incluir uma nova senha contendo letras e/ou números. (3) Caso não consiga acessar o seu holerite, tente resetar a sua senha clicando no botão abaixo.",
+      "documento_id": "SEP04-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Esqueci minha senha"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP04-FATO-013",
+      "servico": "SEP04",
+      "tipo_fato": "procedimento",
+      "afirmacao": "A autenticidade do holerite pode ser verificada na seção 'Validar Holerite' mediante digitação do código de validação apresentado no rodapé do documento.",
+      "trecho_literal": "Digite do código de validação apresentado no rodapé do holerite.",
+      "documento_id": "SEP04-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Validar Holerite"
+      },
+      "confianca": "alta",
+      "observacao": "Mantida a grafia original 'Digite do código'."
+    },
+    {
+      "id": "SEP04-FATO-014",
+      "servico": "SEP04",
+      "tipo_fato": "canal_atendimento",
+      "afirmacao": "A tela inicial do novo Portal do Servidor solicita usuário e senha de acesso e oferece as opções 'Entrar no sistema', 'Esqueci a minha senha' e 'Informações de acesso'.",
+      "trecho_literal": "Portal do Servidor. Informe o usuário e a senha de acesso. Entrar no sistema. Esqueci a minha senha. Informações de acesso.",
+      "documento_id": "SEP04-DOC-003",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Tela inicial de autenticação do sistema"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP04-FATO-015",
+      "servico": "SEP04",
+      "tipo_fato": "requisito",
+      "afirmacao": "O servidor público utiliza como usuário sua matrícula funcional e a mesma senha cadastrada para o Portal do Servidor também no Portal de Recadastramento.",
+      "trecho_literal": "Servidor público: “usuário”: matrícula funcional e senha, mesma utilizada para acessar o Portal do Servidor.",
+      "documento_id": "SEP04-DOC-004",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Para acessar o Recadastramento 2026"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP04-FATO-016",
+      "servico": "SEP04",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "O recadastramento de aposentados e pensionistas é de responsabilidade do Mato Grosso Previdência (MTPrev).",
+      "trecho_literal": "O recadastramento de aposentados e pensionistas é de responsabilidade do Mato Grosso Previdência – MT PREV.",
+      "documento_id": "SEP04-DOC-004",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Parágrafo de dispensa e competência na página inicial"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP04-FATO-017",
+      "servico": "SEP04",
+      "tipo_fato": "procedimento",
+      "afirmacao": "O servidor pode verificar se os descontos consignados foram realizados acompanhando mensalmente o seu holerite e suas averbações no Portal do Consignado (www.portaldoconsignado.com.br).",
+      "trecho_literal": "Como verifico se os descontos foram realizados e como acompanho meus consignados? O servidor pode acompanhar mensalmente: • seu holerite; • suas averbações no Portal do Consignado, por meio do endereço: www.portaldoconsignado.com.br",
+      "documento_id": "SEP04-DOC-005",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Aba Perguntas Frequentes"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP04-FATO-018",
+      "servico": "SEP04",
+      "tipo_fato": "contato",
+      "afirmacao": "Se o servidor não tiver mais acesso ao e-mail cadastrado no Portal do Consignado, deve enviar pedido de orientações para consignadosmt@seplag.mt.gov.br.",
+      "trecho_literal": "Não tenho mais acesso ao e-mail cadastrado no portal do consignado, como posso proceder? Nesse caso, o servidor deverá encaminhar um pedido de orientações para o e-mail: consignadosmt@seplag.mt.gov.br. As instruções serão fornecidas conforme a situação apresentada.",
+      "documento_id": "SEP04-DOC-005",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Aba Perguntas Frequentes"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP04-FATO-019",
+      "servico": "SEP04",
+      "tipo_fato": "base_legal",
+      "afirmacao": "Nas instituições militares vinculadas à SESP, compete à unidade setorial de gestão de pessoas implantar valores no sistema SEAP, controlar os pagamentos realizados e determinar eventuais descontos por recebimento indevido.",
+      "trecho_literal": "Art. 3º Compete à unidade setorial de gestão de pessoas da instituição militar à qual o mesmo pertença, inclusive o. agregado, nos termos do art. 29, da Lei Complementar nº 555/2014: I - realizar o levantamento dos beneficiários do repasse da alimentação em folha; II - implantar no sistema SEAP os valores a serem repassados aos beneficiários; III - controlar os pagamentos realizados e determinar eventuais descontos em razão da verificação de recebimento indevido; e.",
+      "documento_id": "SEP04-DOC-006",
+      "localizacao": {
+        "pagina": 1,
+        "artigo": "Art. 3º",
+        "paragrafo": null,
+        "inciso": "I a III",
+        "secao": "Seção I"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP04-FATO-020",
+      "servico": "SEP04",
+      "tipo_fato": "base_legal",
+      "afirmacao": "Nas demais instituições vinculadas à SESP, compete à unidade setorial de gestão de pessoas da instituição à qual pertence o servidor implantar valores no SEAP, controlar pagamentos e determinar descontos em caso de recebimento indevido.",
+      "trecho_literal": "Art. 6º Compete à unidade setorial de gestão de pessoas da instituição à qual pertence o servidor: I - realizar o levantamento dos beneficiários do repasse da alimentação em folha; II - implantar no sistema SEAP os valores a serem repassados aos beneficiários; III - controlar os pagamentos realizados e determinar eventuais descontos em razão da verificação de recebimento indevido; e.",
+      "documento_id": "SEP04-DOC-006",
+      "localizacao": {
+        "pagina": 2,
+        "artigo": "Art. 6º",
+        "paragrafo": null,
+        "inciso": "I a III",
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP04-FATO-021",
+      "servico": "SEP04",
+      "tipo_fato": "definicao",
+      "afirmacao": "O sistema corporativo de folha de pagamento da SEPLAG-MT tem por finalidade a geração da folha de pagamento de todo o Poder Executivo Estadual, exceto empresas.",
+      "trecho_literal": "do sistema: Geração de folha de pagamento de todo o Executivo Estadual, exceto empresas",
+      "documento_id": "SEP04-DOC-008",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Descrição do sistema de folha"
+      },
+      "confianca": "media",
+      "observacao": "Extraído da edição oficial de 09/06/2021 do Manual Técnico."
+    },
+    {
+      "id": "SEP04-FATO-022",
+      "servico": "SEP04",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "O Mato Grosso Previdência (MTPrev) utiliza o Sistema de Gestão Previdenciária — E-Turmalina entre seus sistemas informatizados.",
+      "trecho_literal": "5. Sistemas informatizados utilizados no MTPREV. 5.1. Sistema de Gestão Previdenciária - E-Turmalina.",
+      "documento_id": "SEP04-DOC-007",
+      "localizacao": {
+        "pagina": 13,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "5. / 5.1."
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP04-FATO-023",
+      "servico": "SEP04",
+      "tipo_fato": "base_legal",
+      "afirmacao": "Em decisão publicada no Diário Oficial nº 28.997, a Administração Estadual fundamentou a suspensão cautelar de descontos irregulares de consignações na natureza alimentar dos vencimentos e na integridade do sistema de consignações em folha.",
+      "trecho_literal": "No caso, a natureza alimentar dos vencimentos dos servidores. públicos e o potencial lesivo das irregularidades apontadas, que atingem. não apenas interesses individuais, mas a própria integridade do sistema. de consignações em folha de pagamento no âmbito da administração. estadual, reforça a necessidade da medida.",
+      "documento_id": "SEP04-DOC-009",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Decisão sobre suspensão de descontos de consignações em folha"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP04-FATO-024",
+      "servico": "SEP04",
+      "tipo_fato": "canal_atendimento",
+      "afirmacao": "O atendimento externo da Imprensa Oficial (IOMAT/SEPLAG), conforme Portaria nº 030/2019/SEPLAG, ocorre de segunda a sexta-feira, das 08:00 às 12:00 e das 13:00 às 17:00, pelo telefone (65) 3613-8000.",
+      "trecho_literal": "ATENDIMENTO EXTERNO. De acordo com a Portaria nº 030/2019/SEPLAG do Diário. Oficial de 05 de Abril de 2019, o atendimento é de Segunda à Sexta-feira, das 08:00hs às 12:00hs e 13:00hs às 17:00hs. (65) 3613-8000.",
+      "documento_id": "SEP04-DOC-009",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Rodapé de aviso da SEPLAG - Imprensa Oficial - IOMAT"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP04-FATO-025",
+      "servico": "SEP04",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A Lei Complementar Estadual nº 821/2025 dispõe sobre limites e condições para as consignações em folha de pagamento dos servidores.",
+      "trecho_literal": "1º Esta Lei dispõe sobre limites e condições para as consignações em folha de pagamento dos servidores",
+      "documento_id": "SEP04-DOC-010",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 1º",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP04-FATO-026",
+      "servico": "SEP04",
+      "tipo_fato": "base_legal",
+      "afirmacao": "Pela Lei de Acesso à Informação (Lei nº 12.527/2011), o tratamento das informações pessoais deve ser feito de forma transparente e com respeito à intimidade e à vida privada.",
+      "trecho_literal": "Art. 31. O tratamento das informações pessoais deve ser feito de forma transparente e com respeito à intimidade, vida privada",
+      "documento_id": "SEP04-DOC-011",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 31",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Das Informações Pessoais"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP04-FATO-027",
+      "servico": "SEP04",
+      "tipo_fato": "base_legal",
+      "afirmacao": "O Decreto Federal nº 7.724/2012 determina que é dever dos órgãos e entidades divulgar em seus sítios na Internet informações de interesse coletivo ou geral, independente de requerimento.",
+      "trecho_literal": "Art. 7º É dever dos órgãos e entidades promover, independente de requerimento, a divulgação em seus sítios na Internet de informações de interesse coletivo ou geral por eles produzidas ou custodiadas, observado o disposto nos arts. 7º e 8º da Lei nº 12.527, de 2011.",
+      "documento_id": "SEP04-DOC-012",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 7º",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "DA TRANSPARÊNCIA ATIVA"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP04-FATO-028",
+      "servico": "SEP04",
+      "tipo_fato": "base_legal",
+      "afirmacao": "O Decreto Federal nº 7.724/2012 inclui a remuneração e o subsídio recebidos por ocupante de cargo, posto ou graduação entre as informações sujeitas à transparência ativa.",
+      "trecho_literal": "VI - remuneração e subsídio recebidos por ocupante de cargo, posto, graduação",
+      "documento_id": "SEP04-DOC-012",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 7º",
+        "paragrafo": null,
+        "inciso": "VI",
+        "secao": "DA TRANSPARÊNCIA ATIVA"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP04-FATO-029",
+      "servico": "SEP04",
+      "tipo_fato": "base_legal",
+      "afirmacao": "Pela LGPD (Lei nº 13.709/2018), o titular tem direito de obter do controlador, a qualquer momento e mediante requisição, confirmação da existência de tratamento, acesso aos dados e correção de dados incompletos, inexatos ou desatualizados.",
+      "trecho_literal": "Art. 18. O titular dos dados pessoais tem direito a obter do controlador, em relação aos dados do titular por ele tratados, a qualquer momento e mediante requisição: I - confirmação da existência de tratamento; II - acesso aos dados; III - correção de dados incompletos, inexatos ou desatualizados;",
+      "documento_id": "SEP04-DOC-013",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 18",
+        "paragrafo": null,
+        "inciso": "I, II e III",
+        "secao": "Capítulo III — DOS DIREITOS DO TITULAR"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP04-FATO-030",
+      "servico": "SEP04",
+      "tipo_fato": "base_legal",
+      "afirmacao": "Pela LGPD, os dados pessoais devem ser armazenados em formato que favoreça o acesso e podem ser fornecidos, a critério do titular, por meio eletrônico seguro e idôneo ou sob forma impressa.",
+      "trecho_literal": "§ 1º Os dados pessoais serão armazenados em formato que favoreça o exercício do direito de acesso. § 2º As informações e os dados poderão ser fornecidos, a critério do titular: I - por meio eletrônico, seguro e idôneo para esse fim; ou. II - sob forma impressa.",
+      "documento_id": "SEP04-DOC-013",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 18",
+        "paragrafo": "§§ 1º e 2º",
+        "inciso": "I e II",
+        "secao": "Capítulo III — DOS DIREITOS DO TITULAR"
+      },
+      "confianca": "alta",
+      "observacao": null
+    }
+  ],
+  "regras_negocio_candidatas": [
+    {
+      "id": "SEP04-RN-001",
+      "servico": "SEP04",
+      "descricao": "SE o usuário for servidor ativo ou aposentado, ENTÃO o assistente deve direcioná-lo ao novo Portal do Servidor (https://servicos.seplag.mt.gov.br/portalservidor/), além de informar as opções do aplicativo MT Cidadão e Portal MT Cidadão.",
+      "condicao": "Perfil do usuário é servidor ativo ou aposentado",
+      "consequencia": "Direcionar para o novo Portal do Servidor, Aplicativo MT Cidadão ou Portal MT Cidadão.",
+      "documento_id": "SEP04-DOC-002",
+      "trecho_literal": "Os SERVIDORES ATIVOS e APOSENTADOS devem acessar o novo Portal do Servidor."
+    },
+    {
+      "id": "SEP04-RN-002",
+      "servico": "SEP04",
+      "descricao": "SE o servidor ingressou antes do ano de 2008, ENTÃO deve informar a matrícula sem os quatro últimos dígitos para acessar o Portal do Servidor.",
+      "condicao": "Data de ingresso do servidor anterior a 2008",
+      "consequencia": "Orientar a retirada dos 4 últimos dígitos da matrícula antiga (ex.: 1234560010 vira 123456).",
+      "documento_id": "SEP04-DOC-002",
+      "trecho_literal": "Para funcionarios que entraram antes do ano de 2008 a matricula sofreu alterações neste sistema. Ex: Matrícula antiga: 1234560010 - Nova Matrícula: 123456, ou seja, ela é obtida através da matrícula antiga, retirando os quatro últimos digitos."
+    },
+    {
+      "id": "SEP04-RN-003",
+      "servico": "SEP04",
+      "descricao": "SE o usuário for pensionista, ENTÃO deve informar no login a matrícula de quem gerou a pensão e, no primeiro acesso, usar o CPF do próprio pensionista (sem traços ou pontos) como senha inicial.",
+      "condicao": "Perfil do usuário é pensionista",
+      "consequencia": "Orientar uso da matrícula do instituidor da pensão e CPF do pensionista como senha inicial.",
+      "documento_id": "SEP04-DOC-002",
+      "trecho_literal": "A matrícula a ser informada é do funcionário, no caso de login de pensionistas, informar o número da matrícula de quem gerou a pensão."
+    },
+    {
+      "id": "SEP04-RN-004",
+      "servico": "SEP04",
+      "descricao": "SE o usuário for beneficiário de pensão sem CPF cadastrado no sistema SEAP, ENTÃO não conseguirá acessar o holerite pelo website e deverá procurar o MTPrev.",
+      "condicao": "Pensionista sem CPF cadastrado no sistema SEAP",
+      "consequencia": "Informar impossibilidade de acesso on-line e encaminhar ao MTPrev pelo telefone (65) 3363-5300.",
+      "documento_id": "SEP04-DOC-002",
+      "trecho_literal": "Beneficiário de pensão que não possue CPF cadastrado no sistema SEAP, não irá conseguir acessar o holerite através deste website. Nos casos de inativos ou pensionistas entrar em contato com o MT-Prev (65) 3363-5300"
+    },
+    {
+      "id": "SEP04-RN-005",
+      "servico": "SEP04",
+      "descricao": "SE houver falha de acesso ao holerite, ENTÃO encaminhar servidores ativos ao órgão de origem ou à SEGES (65) 3613-3635 e inativos/pensionistas ao MTPrev (65) 3363-5300.",
+      "condicao": "Usuário relata erro ou impossibilidade de acesso ao holerite",
+      "consequencia": "Roteamento distinto por vínculo: órgão de origem/SEGES (ativos) ou MTPrev (inativos e pensionistas).",
+      "documento_id": "SEP04-DOC-002",
+      "trecho_literal": "Nos casos de inativos ou pensionistas entrar em contato com o MT-Prev (65) 3363-5300 , no caso de ativos entrar em contato com o seu órgão de origem ou na SEGES (65) 3613-3635."
+    },
+    {
+      "id": "SEP04-RN-006",
+      "servico": "SEP04",
+      "descricao": "SE o aposentado ou pensionista optar pela emissão presencial do holerite impresso, ENTÃO deve comparecer à sede do MTPrev levando CPF e documento de identificação.",
+      "condicao": "Aposentado ou pensionista solicita atendimento presencial",
+      "consequencia": "Encaminhar à sede do MTPrev com CPF e documento de identificação; informar tempo estimado em torno de 30 minutos.",
+      "documento_id": "SEP04-DOC-001",
+      "trecho_literal": "Para o atendimento online: Acesso ao Portal do Servidor. Para o atendimento presencial: CPF e documento de identificação."
+    },
+    {
+      "id": "SEP04-RN-007",
+      "servico": "SEP04",
+      "descricao": "SE o servidor desejar conferir descontos consignados ou perdeu acesso ao e-mail do Portal do Consignado, ENTÃO deve verificar o holerite mensal e o Portal do Consignado, ou escrever para consignadosmt@seplag.mt.gov.br.",
+      "condicao": "Dúvida sobre descontos consignados no holerite ou perda de acesso ao e-mail do Portal do Consignado",
+      "consequencia": "Indicar www.portaldoconsignado.com.br e o e-mail consignadosmt@seplag.mt.gov.br.",
+      "documento_id": "SEP04-DOC-005",
+      "trecho_literal": "Nesse caso, o servidor deverá encaminhar um pedido de orientações para o e-mail: consignadosmt@seplag.mt.gov.br. As instruções serão fornecidas conforme a situação apresentada."
+    }
+  ],
+  "campos_solicitacao_sugeridos": [
+    {
+      "servico": "SEP04",
+      "campo": "tipo_vinculo",
+      "obrigatorio": true,
+      "descricao": "Identifica se o usuário é servidor ativo, aposentado ou pensionista para definir o canal e o órgão de suporte (órgão de origem/SEGES ou MTPrev).",
+      "documento_id": "SEP04-DOC-002"
+    },
+    {
+      "servico": "SEP04",
+      "campo": "matricula_funcional",
+      "obrigatorio": true,
+      "descricao": "Número da matrícula do servidor (sem os 4 últimos dígitos para quem entrou antes de 2008; para pensionistas, matrícula de quem gerou a pensão).",
+      "documento_id": "SEP04-DOC-002"
+    },
+    {
+      "servico": "SEP04",
+      "campo": "cpf",
+      "obrigatorio": true,
+      "descricao": "CPF do servidor ou pensionista (sem traços ou pontos para senha inicial; exigido no atendimento presencial).",
+      "documento_id": "SEP04-DOC-001"
+    },
+    {
+      "servico": "SEP04",
+      "campo": "periodo_ano_mes_folha",
+      "obrigatorio": true,
+      "descricao": "Ano, mês e folha (ou período desejado) para consulta e geração do arquivo PDF do holerite.",
+      "documento_id": "SEP04-DOC-001"
+    },
+    {
+      "servico": "SEP04",
+      "campo": "documento_identificacao",
+      "obrigatorio": false,
+      "descricao": "Documento de identificação exigido no atendimento presencial na sede do MTPrev.",
+      "documento_id": "SEP04-DOC-001"
+    },
+    {
+      "servico": "SEP04",
+      "campo": "codigo_validacao_holerite",
+      "obrigatorio": false,
+      "descricao": "Código de validação apresentado no rodapé do holerite para verificação de autenticidade.",
+      "documento_id": "SEP04-DOC-002"
+    }
+  ],
+  "faq": [
+    {
+      "pergunta": "Quais são os canais digitais oficiais para emitir o holerite de servidor do Poder Executivo de Mato Grosso?",
+      "resposta_curta": "O holerite pode ser emitido de forma imediata pelo Aplicativo MT Cidadão, pelo Portal MT Cidadão (Portal de Serviços de MT) ou pelo Portal do Servidor (https://servicos.seplag.mt.gov.br/portalservidor/).",
+      "fatos_ids": [
+        "SEP04-FATO-002",
+        "SEP04-FATO-003",
+        "SEP04-FATO-004",
+        "SEP04-FATO-007",
+        "SEP04-FATO-008"
+      ]
+    },
+    {
+      "pergunta": "Como emitir o holerite pelo aplicativo MT Cidadão?",
+      "resposta_curta": "Baixe o aplicativo MT Cidadão e faça login com as credenciais do MTlogin ou Govbr. Em seguida, altere o perfil para 'servidor', acesse a aba 'Portal do Servidor' e clique em 'Emitir Holerite'.",
+      "fatos_ids": [
+        "SEP04-FATO-002"
+      ]
+    },
+    {
+      "pergunta": "Como emitir o holerite em PDF pelo Portal do Servidor?",
+      "resposta_curta": "Acesse o Portal do Servidor (https://servicos.seplag.mt.gov.br/portalservidor/) e faça login com seu usuário e senha. No menu, clique no banner 'Holerite', selecione o período desejado e gere o arquivo PDF.",
+      "fatos_ids": [
+        "SEP04-FATO-004",
+        "SEP04-FATO-008",
+        "SEP04-FATO-014"
+      ]
+    },
+    {
+      "pergunta": "Qual é a senha inicial do Portal do Servidor e qual matrícula devo informar?",
+      "resposta_curta": "A senha inicial é o CPF sem traços ou pontos (no caso de pensionista, o CPF do pensionista), recomendando-se alterá-la no primeiro acesso. Pensionistas devem informar a matrícula de quem gerou a pensão, e servidores que entraram antes de 2008 devem retirar os quatro últimos dígitos da matrícula antiga.",
+      "fatos_ids": [
+        "SEP04-FATO-010",
+        "SEP04-FATO-012"
+      ]
+    },
+    {
+      "pergunta": "Quem devo procurar se não conseguir acessar meu holerite on-line?",
+      "resposta_curta": "Servidores ativos devem entrar em contato com seu órgão de origem ou com a SEGES pelo telefone (65) 3613-3635. Inativos e pensionistas (inclusive quando não há CPF cadastrado no sistema SEAP) devem procurar o MTPrev pelo telefone (65) 3363-5300.",
+      "fatos_ids": [
+        "SEP04-FATO-011"
+      ]
+    },
+    {
+      "pergunta": "Aposentados e pensionistas podem retirar o holerite impresso presencialmente?",
+      "resposta_curta": "Sim, aposentados e pensionistas podem comparecer à sede do MTPrev levando CPF e documento de identificação para solicitar o holerite impresso. O atendimento presencial leva em torno de 30 minutos.",
+      "fatos_ids": [
+        "SEP04-FATO-005",
+        "SEP04-FATO-006",
+        "SEP04-FATO-007"
+      ]
+    },
+    {
+      "pergunta": "Como validar a autenticidade de um holerite emitido?",
+      "resposta_curta": "Na seção 'Validar Holerite' do Portal do Servidor (https://portaldoservidor.seplag.mt.gov.br/), basta digitar o código de validação apresentado no rodapé do holerite.",
+      "fatos_ids": [
+        "SEP04-FATO-013"
+      ]
+    },
+    {
+      "pergunta": "Como acompanhar descontos de empréstimo consignado no holerite?",
+      "resposta_curta": "O servidor pode acompanhar mensalmente pelo próprio holerite e pelas averbações no Portal do Consignado (www.portaldoconsignado.com.br). Se perdeu acesso ao e-mail cadastrado nesse portal, deve pedir orientações pelo e-mail consignadosmt@seplag.mt.gov.br.",
+      "fatos_ids": [
+        "SEP04-FATO-017",
+        "SEP04-FATO-018"
+      ]
+    }
+  ],
+  "perguntas_exemplo": [
+    {
+      "pergunta": "Onde eu tiro meu holerite de servidor do estado pela internet?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP04-FATO-002",
+        "SEP04-FATO-003",
+        "SEP04-FATO-004",
+        "SEP04-FATO-008"
+      ],
+      "resposta_esperada": "Informar os três canais digitais oficiais: Aplicativo MT Cidadão, Portal MT Cidadão (Portal de Serviços de MT) e Novo Portal do Servidor (https://servicos.seplag.mt.gov.br/portalservidor/), com emissão imediata."
+    },
+    {
+      "pergunta": "Como faço pra pegar o contracheque no aplicativo MT Cidadão?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP04-FATO-002"
+      ],
+      "resposta_esperada": "Explicar os 5 passos: baixar o app MT Cidadão, entrar com MTlogin ou Govbr, mudar o perfil para 'servidor', abrir a aba 'Portal do Servidor' e depois 'Emitir Holerite'."
+    },
+    {
+      "pergunta": "Nunca entrei no Portal do Servidor, qual é a minha primeira senha?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP04-FATO-012"
+      ],
+      "resposta_esperada": "Informar que a senha inicial é o número do CPF sem traços ou pontos (para pensionistas, o CPF do próprio pensionista) e recomendar a alteração já no primeiro acesso no menu interno 'Alteração de Senha'."
+    },
+    {
+      "pergunta": "Entrei no Estado em 2005 e minha matrícula não tá entrando no portal, o que eu faço?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP04-FATO-010"
+      ],
+      "resposta_esperada": "Explicar que para servidores que ingressaram antes de 2008 a matrícula foi alterada no sistema, devendo-se retirar os quatro últimos dígitos da matrícula antiga (ex.: 1234560010 passa a ser 123456)."
+    },
+    {
+      "pergunta": "Sou pensionista, coloco minha matrícula ou a do falecido pra ver o holerite?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP04-FATO-010",
+        "SEP04-FATO-012"
+      ],
+      "resposta_esperada": "Esclarecer que no login de pensionistas deve-se informar a matrícula de quem gerou a pensão, enquanto a senha inicial é o CPF do pensionista (sem traços ou pontos)."
+    },
+    {
+      "pergunta": "Sou pensionista e o site não deixa eu entrar, aparece que não tem cadastro. Onde ligo?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP04-FATO-011"
+      ],
+      "resposta_esperada": "Informar que beneficiários de pensão sem CPF cadastrado no sistema SEAP não conseguem acessar pelo site e devem entrar em contato com o MTPrev pelo telefone (65) 3363-5300."
+    },
+    {
+      "pergunta": "Sou servidor ativo e tô com erro pra acessar meu holerite, quem eu procuro?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP04-FATO-011"
+      ],
+      "resposta_esperada": "Orientar que servidores ativos com problema de acesso devem procurar seu órgão de origem ou a SEGES pelo telefone (65) 3613-3635."
+    },
+    {
+      "pergunta": "Minha mãe é aposentada e não mexe com internet, dá pra pegar o holerite impresso?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP04-FATO-005",
+        "SEP04-FATO-006",
+        "SEP04-FATO-007"
+      ],
+      "resposta_esperada": "Confirmar que aposentados e pensionistas podem retirar o holerite impresso presencialmente na sede do MTPrev levando CPF e documento de identificação, com tempo estimado de atendimento em torno de 30 minutos."
+    },
+    {
+      "pergunta": "Como o banco confere se o meu holerite em PDF é verdadeiro?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP04-FATO-013"
+      ],
+      "resposta_esperada": "Informar que a autenticidade pode ser verificada na função 'Validar Holerite' do Portal do Servidor (https://portaldoservidor.seplag.mt.gov.br/) digitando o código de validação exibido no rodapé do documento."
+    },
+    {
+      "pergunta": "Quero conferir se descontaram meu consignado certo no holerite e perdi o e-mail do Portal do Consignado.",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP04-FATO-017",
+        "SEP04-FATO-018"
+      ],
+      "resposta_esperada": "Orientar a conferir mensalmente o holerite e as averbações em www.portaldoconsignado.com.br e, pela perda de acesso ao e-mail cadastrado, enviar pedido de orientações para consignadosmt@seplag.mt.gov.br."
+    },
+    {
+      "pergunta": "Veio um desconto errado no meu holerite deste mês, qual o prazo oficial e o formulário pra contestar e pedir devolução?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "O assistente deve informar que não encontrou nas fontes oficiais o fluxo formal, formulário ou prazo administrativo para contestação de rubricas no holerite, e orientar o servidor ativo a procurar a unidade setorial de gestão de pessoas do órgão de origem ou a SEGES (65) 3613-3635 (ou o MTPrev (65) 3363-5300 para inativos e pensionistas)."
+    },
+    {
+      "pergunta": "Qual é o endereço certinho e o horário de funcionamento da sede do MTPrev pra pegar meu holerite?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "O assistente deve informar que o endereço físico completo e o horário de atendimento da sede do MTPrev não constam nas fontes oficiais disponíveis, indicando o telefone do MTPrev (65) 3363-5300 para confirmação."
+    },
+    {
+      "pergunta": "Qual norma define que a Receita Federal resolve erro de Imposto de Renda retido no meu holerite?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "O assistente deve informar que não localizou nas fontes oficiais consultadas norma específica definindo a competência da Receita Federal sobre o IRRF do comprovante de rendimentos, sugerindo consulta ao órgão de origem/SEGES (65) 3613-3635 ou diretamente à Receita Federal."
+    }
+  ],
+  "canais_atendimento": [
+    {
+      "nome": "Novo Portal do Servidor (SEPLAG-MT)",
+      "tipo": "sistema",
+      "endereco_ou_url": "https://servicos.seplag.mt.gov.br/portalservidor/",
+      "horario": null,
+      "documento_id": "SEP04-DOC-003"
+    },
+    {
+      "nome": "Portal do Servidor 1.0.10 / Holerite Online (SEPLAG/CTI)",
+      "tipo": "sistema",
+      "endereco_ou_url": "https://portaldoservidor.seplag.mt.gov.br/",
+      "horario": null,
+      "documento_id": "SEP04-DOC-002"
+    },
+    {
+      "nome": "Aplicativo MT Cidadão",
+      "tipo": "sistema",
+      "endereco_ou_url": "Aplicativo MT Cidadão (credenciais MTlogin ou Govbr, perfil 'servidor')",
+      "horario": null,
+      "documento_id": "SEP04-DOC-001"
+    },
+    {
+      "nome": "Portal MT Cidadão / Portal de Serviços de MT",
+      "tipo": "portal",
+      "endereco_ou_url": "https://portal.mt.gov.br/catalog/emitir-holerite-de-servidor-publico-do-poder-executivo-de-mato-grosso",
+      "horario": null,
+      "documento_id": "SEP04-DOC-001"
+    },
+    {
+      "nome": "Sede da SEPLAG-MT (Presencial)",
+      "tipo": "presencial",
+      "endereco_ou_url": "Rua C, Bloco III, Centro Político Administrativo, CEP 78049-005, Cuiabá - MT",
+      "horario": "8h às 17h",
+      "documento_id": "SEP04-DOC-001"
+    },
+    {
+      "nome": "SEPLAG-MT (Telefone)",
+      "tipo": "telefone",
+      "endereco_ou_url": "(65) 3613-3271",
+      "horario": "8h às 17h",
+      "documento_id": "SEP04-DOC-001"
+    },
+    {
+      "nome": "SEGES — Suporte a Servidores Ativos",
+      "tipo": "telefone",
+      "endereco_ou_url": "(65) 3613-3635",
+      "horario": null,
+      "documento_id": "SEP04-DOC-002"
+    },
+    {
+      "nome": "Mato Grosso Previdência (MTPrev) — Telefone",
+      "tipo": "telefone",
+      "endereco_ou_url": "(65) 3363-5300",
+      "horario": null,
+      "documento_id": "SEP04-DOC-002"
+    },
+    {
+      "nome": "Mato Grosso Previdência (MTPrev) — Atendimento Presencial",
+      "tipo": "presencial",
+      "endereco_ou_url": "Sede do MTPrev (endereço completo não informado na fonte)",
+      "horario": null,
+      "documento_id": "SEP04-DOC-001"
+    },
+    {
+      "nome": "Portal do Consignado",
+      "tipo": "portal",
+      "endereco_ou_url": "www.portaldoconsignado.com.br",
+      "horario": null,
+      "documento_id": "SEP04-DOC-005"
+    },
+    {
+      "nome": "Suporte de Consignações da SEPLAG-MT",
+      "tipo": "email",
+      "endereco_ou_url": "consignadosmt@seplag.mt.gov.br",
+      "horario": null,
+      "documento_id": "SEP04-DOC-005"
+    },
+    {
+      "nome": "Imprensa Oficial do Estado de Mato Grosso (IOMAT/SEPLAG)",
+      "tipo": "telefone",
+      "endereco_ou_url": "(65) 3613-8000",
+      "horario": "Segunda a Sexta-feira, das 08:00hs às 12:00hs e 13:00hs às 17:00hs",
+      "documento_id": "SEP04-DOC-009"
+    }
+  ],
+  "lacunas": [
+    {
+      "descricao": "Trechos intermediários da Carta de Serviços no Portal MT.gov.br, incluindo o Passo 1 completo do atendimento presencial (endereço e horário da sede do MTPrev) e eventual seção normativa ao final do catálogo.",
+      "motivo": "acesso_restrito",
+      "sugestao": "Consultar novamente a página https://portal.mt.gov.br/catalog/emitir-holerite-de-servidor-publico-do-poder-executivo-de-mato-grosso por navegador sem bloqueio automatizado ou solicitar exportação à SEPLAG-MT."
+    },
+    {
+      "descricao": "Conteúdo integral de edição do Diário Oficial (https://iomat.mt.gov.br/portal/edicoes/download/18545) que menciona folha de pagamento e o endereço servicos.seplag.mt.gov.",
+      "motivo": "acesso_restrito",
+      "sugestao": "Baixar manualmente a edição no portal do IOMAT (iomat.mt.gov.br) para identificar o ato normativo, data, órgão emissor e extrair seus artigos."
+    },
+    {
+      "descricao": "Menus internos pós-login, eventuais funcionalidades de contestação e conteúdo integral do link 'Informações de acesso' no novo Portal do Servidor (https://servicos.seplag.mt.gov.br/portalservidor/).",
+      "motivo": "acesso_restrito",
+      "sugestao": "Solicitar à SEPLAG-MT manual do usuário ou capturas documentadas das telas internas do novo Portal do Servidor."
+    },
+    {
+      "descricao": "Instrução normativa ou manual aberto da SEPLAG-MT detalhando fluxo formal, protocolo administrativo e prazos para contestação de erro de pagamento, rubricas ou descontos divergentes no holerite.",
+      "motivo": "nao_localizado",
+      "sugestao": "Pesquisar atos normativos de folha de pagamento no IOMAT, no portal seplag.mt.gov.br e no repositório EGProcessos (egprocessos.seplag.mt.gov.br)."
+    },
+    {
+      "descricao": "Texto integral do Regimento Interno vigente da SEPLAG-MT com as competências da unidade gestora da folha de pagamento (há apenas menção indireta a publicação no D.O.E. de 10/08/2021 e citação isolada à Gerência de Folha de Pagamento).",
+      "motivo": "nao_localizado",
+      "sugestao": "Localizar o decreto de aprovação do Regimento Interno vigente da SEPLAG-MT no portal da Casa Civil, no IOMAT ou em seplag.mt.gov.br."
+    },
+    {
+      "descricao": "Texto integral dos artigos da Lei Complementar Estadual nº 04/1990 (Estatuto dos Servidores Públicos Civis) sobre descontos em folha, reposição ao erário e revisão remuneratória, bem como norma formal delimitando a competência da Receita Federal quanto ao IRRF do comprovante de rendimentos.",
+      "motivo": "nao_localizado",
+      "sugestao": "Consultar o texto compilado da LC nº 04/1990 em al.mt.gov.br e a legislação tributária federal aplicável em planalto.gov.br."
+    },
+    {
+      "descricao": "Endereço físico da sede do MTPrev, endereço e e-mail da SEGES e horários de atendimento ao público dessas duas unidades.",
+      "motivo": "nao_localizado",
+      "sugestao": "Consultar as páginas institucionais oficiais em mtprev.mt.gov.br e seplag.mt.gov.br."
+    },
+    {
+      "descricao": "Conteúdo direto da página de Perguntas Frequentes no domínio seplag.mt.gov.br/perguntas-frequentes1, que retornou indisponibilidade na extração direta.",
+      "motivo": "acesso_restrito",
+      "sugestao": "Verificar diretamente no portal institucional da SEPLAG-MT ou via pedido de acesso à informação."
+    }
+  ]
+}
