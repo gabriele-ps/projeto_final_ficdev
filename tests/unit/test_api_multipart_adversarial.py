@@ -491,3 +491,16 @@ def test_fechamento_no_meio_seguido_de_outra_parte_e_400():
     cru = parte("c", None, b"x") + b"--b--\r\n" + parte("arquivo", "a.pdf", PDF) + b"--b--\r\n"
     with pytest.raises(RequisicaoInvalida):
         extrair_arquivo(cru, CT)
+
+
+@pytest.mark.parametrize(
+    "segunda",
+    [
+        b'Content-Disposition: form-data; name="outro"\r\n',
+        b'Content-Disposition: form-data; name="arquivo"; filename="b.pdf"\r\n',
+        b'content-disposition: attachment; name="arquivo"\r\n',
+    ],
+)
+def test_content_disposition_duplicado_na_parte_e_400(segunda):
+    with pytest.raises(RequisicaoInvalida):
+        extrair_arquivo(corpo(parte("arquivo", "a.pdf", PDF, segunda)), CT)

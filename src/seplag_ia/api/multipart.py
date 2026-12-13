@@ -111,6 +111,8 @@ def extrair_arquivo(corpo: bytes, content_type: str | None, campo: str = "arquiv
     encontrado: tuple[str, bytes] | None = None
     for cabecalhos_brutos, conteudo in partes:
         cabecalhos = HeaderParser().parsestr(cabecalhos_brutos.decode("utf-8", errors="replace") + "\n\n")
+        if len(cabecalhos.get_all("content-disposition") or []) != 1:  # duplicado: ambíguo
+            raise RequisicaoInvalida(MSG_MULTIPART)
         if cabecalhos.get_content_disposition() != "form-data":
             raise RequisicaoInvalida(MSG_MULTIPART)
         if cabecalhos.get_param("name", header="content-disposition") == campo:
