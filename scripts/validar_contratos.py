@@ -70,8 +70,9 @@ def _validar_perguntas(catalogo: Path, lotes: list[Path]) -> int:
         servicos = json.loads(catalogo.read_text(encoding="utf-8"))["servicos"]
         for p in lotes:
             lote = json.loads(p.read_text(encoding="utf-8"))
+            fatos = {f["id"] for f in lote["fatos"]}
             for q in lote["perguntas_exemplo"]:
-                if q["respondivel"] is True and q["fatos_ids"]:
+                if q["respondivel"] is True and q["fatos_ids"] and fatos.issuperset(q["fatos_ids"]):
                     respondiveis.add((lote["lote"], q["pergunta"]))
         faltando = [
             (s["codigo"], pergunta)
@@ -82,7 +83,10 @@ def _validar_perguntas(catalogo: Path, lotes: list[Path]) -> int:
     except (OSError, ValueError, KeyError, TypeError):
         return 0
     for codigo, pergunta in faltando:
-        print(f"ERRO {_rel(catalogo)} {codigo}: pergunta sem resposta no acervo: {pergunta[:200]}")
+        print(
+            f"ERRO {_rel(catalogo)} {codigo}: pergunta não encontrada no lote do serviço com "
+            f"respondivel = true e fatos existentes (copie o texto sem mudar): {pergunta[:200]}"
+        )
     return len(faltando)
 
 

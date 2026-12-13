@@ -220,13 +220,20 @@ def test_perguntas_de_exemplo_sao_opcionais(catalogo: dict, esquema: jsonschema.
         ("SEP01", {}, 0),
         ("SEP01", {"respondivel": False}, 1),
         ("SEP01", {"fatos_ids": []}, 1),
+        ("SEP01", {"fatos_ids": ["SEP01-FATO-999"]}, 1),
         ("SEP01", {"pergunta": "Outra pergunta fictícia?"}, 1),
         ("SEP02", {}, 1),
         (None, {}, 1),  # sem curadoria não há pergunta
     ],
 )
 def test_pergunta_de_exemplo_precisa_ter_resposta_no_acervo(
-    script: ModuleType, catalogo: dict, tmp_path: Path, lote: str | None, mudanca: dict, erros: int
+    script: ModuleType,
+    catalogo: dict,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture,
+    lote: str | None,
+    mudanca: dict,
+    erros: int,
 ) -> None:
     pergunta = "Pergunta fictícia de teste?"
     catalogo["servicos"][0]["perguntas_exemplo"] = [pergunta]
@@ -236,8 +243,26 @@ def test_pergunta_de_exemplo_precisa_ter_resposta_no_acervo(
     if lote:
         item = {"pergunta": pergunta, "respondivel": True, "fatos_ids": ["SEP01-FATO-001"]} | mudanca
         lotes = [tmp_path / "lote.json"]
-        lotes[0].write_text(json.dumps({"lote": lote, "perguntas_exemplo": [item]}), encoding="utf-8")
+        lotes[0].write_text(
+            json.dumps({"lote": lote, "fatos": [{"id": "SEP01-FATO-001"}], "perguntas_exemplo": [item]}),
+            encoding="utf-8",
+        )
     assert script._validar_perguntas(arquivo, lotes) == erros
+    assert (pergunta in capsys.readouterr().out) == bool(erros)
+
+
+def test_script_confere_as_perguntas(script: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
+    """O comando do CI chama a conferência e falha com ela."""
+    monkeypatch.setattr(script, "_validar_perguntas", lambda catalogo, lotes: 1)
+    assert script.main() == 1
+
+
+def test_limites_das_perguntas(catalogo: dict, esquema: jsonschema.Draft202012Validator) -> None:
+    catalogo["servicos"][0]["perguntas_exemplo"] = ["a" * 10, "a" * 200, "b" * 10, "c" * 10, "d" * 10]
+    assert esquema.is_valid(catalogo)
+    for ruim in ("a" * 9, "a" * 201, " " * 10):
+        catalogo["servicos"][0]["perguntas_exemplo"] = [ruim]
+        assert not esquema.is_valid(catalogo), ruim
 
 
 def test_perguntas_do_repositorio_vem_do_acervo(script: ModuleType) -> None:

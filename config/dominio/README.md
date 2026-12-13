@@ -22,6 +22,6 @@ Nenhum canal, campo, anexo ou prazo legal entra sem documento do acervo que o su
 
 ### Como preencher `perguntas_exemplo`
 
-Copie a pergunta, sem mudar o texto, de `perguntas_exemplo` no lote do mesmo serviço em `data/acervo/gemini/`. Ela precisa ter `respondivel: true` e pelo menos um fato em `fatos_ids`; o validador confere isso. Cabe ao curador conferir que esses fatos foram verificados e que os documentos estão autorizados: o arquivo do lote não traz essa informação.
+Copie a pergunta, sem mudar o texto, de `perguntas_exemplo` no lote do mesmo serviço em `data/acervo/gemini/`. Ela precisa ter `respondivel: true` e pelo menos um fato em `fatos_ids`, existente no lote; o validador confere isso. Cabe ao curador conferir que esses fatos foram verificados e que os documentos estão autorizados: o arquivo do lote não traz essa informação.
 
 Para validar: `python scripts/validar_contratos.py` (também roda no CI).
