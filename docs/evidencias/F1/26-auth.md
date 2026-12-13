@@ -49,11 +49,11 @@ Achado na validação ao vivo: o primeiro login de usuário inexistente levou 12
 
 ## Saídas
 ```
-python scripts/verificar_segredos.py --todos  -> ok: 157 arquivo(s) sem segredos
+python scripts/verificar_segredos.py --todos  -> ok: 151 arquivo(s) sem segredos
 ruff check .                                  -> All checks passed!
 ruff format --check .                         -> 130 files already formatted
 python scripts/validar_contratos.py           -> contratos ok
-pytest -q --cov                               -> 872 passed, 16 skipped (integração sem DATABASE_URL; inclui a #29 vinda da develop)
+pytest -q --cov                               -> 875 passed, 16 skipped (integração sem DATABASE_URL; inclui a #29 vinda da develop)
   core/seguranca/{codigos,cpf,senhas,tokens}.py 100% · dominio/autenticacao.py 99% · TOTAL 99%
 ```
 
@@ -66,6 +66,7 @@ Acrescentados 14 casos em `test_api_auth.py`: Bearer forjado (`alg=none`, chave 
 | TOCTOU nas tentativas do código (lê cópia → checa → grava) | `reservar_tentativa(desafio_id, finalidade, agora) -> Desafio \| None` incrementa **antes** de comparar, só se o desafio estiver aberto | `test_corrida_20_palpites_paralelos_so_5_comparacoes`; sonda: 5 comparações, 5 tentativas |
 | `salvar_desafio` do reenvio reabria desafio consumido | `rotacionar_codigo(...) -> bool` atômico (`usado_em IS NULL`, `reenvios < 5`, janela de 60 s); `salvar_desafio`, `ultimo_envio` e `marcar_envio` removidos | `test_corrida_desafio_consumido_nunca_reabre`, `test_corrida_confirmacao_e_reenvio_*`; sonda: `rotacionar_codigo` → False, sem reabrir |
 | Lost update em `falhas_login` | `registrar_falha_login`, `registrar_login_ok` (zera e grava `ultimo_login_em`) e `ativar_usuario` (`WHERE status='pendente'`); `salvar_usuario` removido | `test_corrida_10_falhas_paralelas_contam_todas_e_bloqueiam`; sonda: `falhas_login=10`, bloqueio de 32 min |
+| Acerto em rajada desfazia o bloqueio (2ª revisão, R2) | `registrar_login_ok(...) -> bool` só grava se `bloqueado_ate IS NULL OR bloqueado_ate <= agora`; se devolver `False`, o login responde o mesmo 401 e não cria sessão | `test_corrida_acerto_nao_desfaz_bloqueio_gravado_pelas_falhas`; sonda_v3 B |
 | scrypt com `maxmem` fixo levantava `ValueError` | `maxmem = 128·r·(n+p+2) + 1 MiB`; limites de leitura n ≤ 2¹⁶, r ≤ 8, p ≤ 2; `try/except ValueError` → False | `test_scrypt_*`; sonda: as 3 combinações devolvem False sem levantar |
 | `senha_hash`/`cpf` nulos (convidado, PR #86) | tipos `str \| None`; o login verifica contra o hash fictício e devolve o mesmo 401 | `test_convidado_sem_senha_*`; sonda: `verificar_senha(x, None)` → False |
 | Throttle do reenvio só para desafio real; memória sem limite | `reservar_janela(chave, agora, intervalo)` com `reenvio:<sha256(id)>` para real e falso; as janelas expiram e há teto de 10 000 | `test_janela_de_reenvio_igual_*`, `test_janelas_expiradas_*`; sonda: 1000 → 1 janela depois de 61 s |
@@ -73,7 +74,7 @@ Acrescentados 14 casos em `test_api_auth.py`: Bearer forjado (`alg=none`, chave 
 | `exp=True` aceito; `iat` não conferido | `type(x) is int` para `exp`/`iat`; `iat <= agora` | `test_claims_com_valor_ou_tipo_invalido`; sonda: `exp=True` recusado |
 | `autenticar` ignorava o status do usuário | consulta a sessão **e** o usuário; `revogar_sessoes_do_usuario` no Protocol | `test_autenticar_recusa_*`, `test_revogar_todas_as_sessoes_do_usuario` |
 | Escritas desiguais no login de conta inexistente | `incrementar_contador("login:<sha256>")`, uma escrita como em "senha errada" | `test_login_inexistente_grava_contador_sem_pii` |
-| Recadastro de conta pendente | o hash da senha nova fica no desafio e só é aplicado na confirmação | `test_recadastro_pendente_*` |
+| Recadastro de conta pendente (2ª revisão, R1: **tomada de conta**) | `senha_hash_pendente` removido por completo. Um cadastro com o e-mail de uma conta pendente só reemite o código; senha, nome e CPF da conta nunca mudam por pedido não autenticado. Quem esqueceu a senha antes de confirmar usa a recuperação (RF15) | `test_regressao_cadastro_com_email_de_conta_pendente_nunca_troca_a_senha`; sonda_v3 A |
 | `refresh_token` sem limite | `max_length=128` na API e `maxLength: 128` no contrato (1.1.0). O logout não tem corpo no contrato (usa o `sid` do access) | `test_contrato_limita_refresh_token_a_128`, `test_refresh_acima_de_128_caracteres_422` |
 | `preview`/`producao` com repositório em memória | A API sobe; `/v1/auth/*`, `usuario_atual` e `usuario_com_aceites_em_dia` respondem 503 `servico-indisponivel`; log de erro `autenticacao_indisponivel` na inicialização; resposta `ServicoIndisponivel` no contrato | `test_publicado_sem_persistencia_sobe_e_so_a_auth_responde_503` (`/health` 200, `/v1/auth/login` 503) e afins |
 | Nomes diferentes do PR #86 | `criado_em`/`revogado_em` nas entidades, com `criado_em` vindo do relógio injetado | `test_login_ok_grava_ultimo_login_e_datas_vem_do_relogio` |
@@ -90,6 +91,16 @@ palpites comparados com o HMAC: 5 tentativas registradas: 5 (limite 5)
 10 falhas paralelas -> falhas_login=10, bloqueado_ate=2026-12-12 00:32:00+00:00
 janelas apos 1000 ids aleatorios no mesmo minuto: 1000
 janelas 61 s depois (expiradas removidas): 1 | teto: 10000
+```
+
+Sonda da 2ª revisão (`sonda_v3.py`), executada depois das correções R1/R2:
+```
+A) atacante recusado NaoAutenticado
+A) vitima entra
+B) 11 erradas + 1 certa em paralelo: resultados=['401' x 12] falhas=11 bloqueado_ate=2026-12-12 01:00:00+00:00
+C) reenvio imediato real: 429 60
+C) reenvio imediato falso: 429 60
+D) convidado sem senha: NaoAutenticado CPF/e-mail ou senha inválidos.
 ```
 
 ## Pendências
