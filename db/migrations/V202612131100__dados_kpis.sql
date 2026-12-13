@@ -4,9 +4,8 @@
 
 -- ---------------------------------------------------------------- referência e parâmetros
 
--- SECURITY DEFINER: seplag_app não lê silver.
 CREATE FUNCTION gold.momento_referencia() RETURNS timestamptz
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+LANGUAGE sql STABLE AS $$
     SELECT coalesce(max(concluido_em), now()) FROM silver.execucao_pipeline
     WHERE pipeline = 'gold' AND status = 'concluida';
 $$;
@@ -273,11 +272,19 @@ LANGUAGE sql STABLE AS $$
                      AND (d.vigencia_fim IS NULL OR d.vigencia_fim >= (SELECT gold.data_referencia()))) >= 3) AS cobertos
         FROM gold.dim_servico v
         WHERE v.codigo LIKE 'SEP%' AND (coalesce(cardinality(p_servicos), 0) = 0 OR v.codigo = ANY (p_servicos))
-    ), custo AS (
+    ), carga AS (
+        SELECT (SELECT (resumo ->> 'chamadas_sem_custo')::bigint FROM silver.execucao_pipeline
+                WHERE pipeline = 'gold' AND status = 'concluida'
+                ORDER BY concluido_em DESC LIMIT 1) AS chamadas_sem_custo
+    ), soma AS (
         -- Com filtro de situação, só solicitações: conversa não tem situação.
         SELECT s.custo + CASE WHEN so_solicitacoes THEN 0 ELSE c.custo END AS total,
                s.total + CASE WHEN so_solicitacoes THEN 0 ELSE c.total END AS atendimentos
         FROM solicitacoes s, conversas c, (SELECT coalesce(cardinality(p_situacoes), 0) > 0 AS so_solicitacoes) x
+    ), custo AS (
+        -- Soma zero com chamada sem custo quer dizer "não sei", e não "de graça".
+        SELECT CASE WHEN total = 0 AND chamadas_sem_custo > 0 THEN NULL ELSE total END AS total, atendimentos
+        FROM soma, carga
     ), linhas (ordem, codigo, nome, unidade, valor, numerador, denominador, definicao) AS (
         SELECT 1, 'solicitacoes_recebidas', 'Solicitações recebidas', 'contagem', total, NULL::numeric, NULL::numeric,
                'Solicitações recebidas no período.' FROM solicitacoes
@@ -316,8 +323,12 @@ LANGUAGE sql STABLE AS $$
         FROM cobertura
         UNION ALL
         SELECT 11, 'custo_medio_atendimento', 'Custo médio por atendimento', 'dolares', NULL, total, atendimentos,
-               'Custo das chamadas de IA / atendimentos. Atendimento é cada solicitação e cada conversa. Com filtro de situação, só solicitações.'
+               'Custo conhecido das chamadas de IA / atendimentos. Se houver chamadas sem custo, o valor real pode ser maior. Atendimento é cada solicitação e cada conversa. Com filtro de situação, só solicitações.'
         FROM custo
+        UNION ALL
+        SELECT 12, 'chamadas_sem_custo', 'Chamadas de IA sem custo conhecido', 'contagem', chamadas_sem_custo, NULL, NULL,
+               'Chamadas de IA com custo desconhecido, que ficam fora do custo médio. Total geral na última carga: nenhum filtro se aplica.'
+        FROM carga
     )
     SELECT codigo, nome,
            CASE unidade
@@ -336,8 +347,8 @@ COMMENT ON FUNCTION gold.indicadores(date, date, text[], text[]) IS
 CREATE FUNCTION gold.snapshot_indicadores(filtros jsonb DEFAULT '{}') RETURNS jsonb
 LANGUAGE plpgsql STABLE AS $$
 DECLARE
-    v_inicio     date := filtros ->> 'inicio';
-    v_fim        date := filtros ->> 'fim';
+    v_inicio     date;
+    v_fim        date;
     v_servicos   text[];
     v_situacoes  text[];
     v_invalidos  text;
@@ -353,6 +364,18 @@ BEGIN
     IF v_invalidos IS NOT NULL THEN
         RAISE EXCEPTION 'filtro desconhecido: %', v_invalidos USING ERRCODE = 'invalid_parameter_value';
     END IF;
+    -- Só AAAA-MM-DD: o cast aceitaria 'today' e 'infinity' e leria 05/11/2026 conforme a sessão.
+    SELECT string_agg(d, ', ') INTO v_invalidos FROM unnest(ARRAY[filtros ->> 'inicio', filtros ->> 'fim']) d
+    WHERE d !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$';
+    IF v_invalidos IS NOT NULL THEN
+        RAISE EXCEPTION 'data inválida (use AAAA-MM-DD): %', v_invalidos USING ERRCODE = 'invalid_parameter_value';
+    END IF;
+    BEGIN
+        v_inicio := filtros ->> 'inicio';
+        v_fim := filtros ->> 'fim';
+    EXCEPTION WHEN datetime_field_overflow OR invalid_datetime_format THEN
+        RAISE EXCEPTION 'data inexistente: %', SQLERRM USING ERRCODE = 'invalid_parameter_value';
+    END;
     IF v_inicio > v_fim THEN
         RAISE EXCEPTION 'período inválido: início % depois do fim %', v_inicio, v_fim
             USING ERRCODE = 'invalid_parameter_value';
@@ -363,7 +386,8 @@ BEGIN
     FROM jsonb_array_elements_text(nullif(filtros -> 'servicos', 'null')) x;
     SELECT array_agg(DISTINCT x ORDER BY x) INTO v_situacoes
     FROM jsonb_array_elements_text(nullif(filtros -> 'situacoes', 'null')) x;
-    SELECT string_agg(x, ', ') INTO v_invalidos FROM (
+    -- O coalesce existe porque string_agg pula nulos, e [null] passaria.
+    SELECT string_agg(coalesce(x, 'null'), ', ') INTO v_invalidos FROM (
         SELECT x FROM unnest(v_servicos) x WHERE NOT EXISTS (SELECT 1 FROM gold.dim_servico WHERE codigo = x)
         UNION ALL
         SELECT x FROM unnest(v_situacoes) x WHERE NOT EXISTS (SELECT 1 FROM gold.dim_situacao WHERE codigo = x)

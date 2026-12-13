@@ -88,12 +88,30 @@ Nulo ou lista vazia quer dizer "todos". O padrão de 30 dias do contrato é apli
 | `satisfacao` | Avaliações positivas / avaliações | resposta | Sem avaliação fica fora |
 | `perguntas_sem_evidencia` | Contagem | resposta | Cada pergunta conta uma vez |
 | `cobertura_acervo` | Serviços com 3 ou mais documentos válidos / 10 serviços SEP | não se aplica | Com filtro de serviço, o denominador são os SEP filtrados |
-| `custo_medio_atendimento` | Custo das chamadas de IA / atendimentos, em dólares | recebimento e última mensagem | Ver abaixo |
+| `custo_medio_atendimento` | Custo **conhecido** das chamadas de IA / atendimentos, em dólares | recebimento e última mensagem | Ver abaixo |
+| `chamadas_sem_custo` | Contagem de chamadas de IA com custo desconhecido | não se aplica | Total geral na última carga: nenhum filtro se aplica |
 
+- **Custo desconhecido:** fica fora da soma, então o custo médio real pode ser maior. Mostre `chamadas_sem_custo` ao lado dele. Se a soma é zero e há chamada sem custo, o valor e o numerador são nulos, e não US$ 0. Como a contagem é geral, isso pode acontecer mesmo que essas chamadas sejam de fora do filtro. Nenhuma outra métrica usa custo.
 - **Conversa encerrada:** 24 horas sem mensagem até a última carga. É um parâmetro da simulação, sem fonte oficial, e fica só em `gold.prazo_conversa_encerrada()`. Se mudar, atualize também o texto da definição em `gold.indicadores`.
 - **Conversa no filtro:** entra inteira. Basta uma pergunta do serviço filtrado, e a avaliação negativa conta mesmo que seja de antes do período.
 - **Documento válido:** autorizado, com situação `vigente` ou `alterado` e dentro da vigência no dia da última carga. `revogado` e `desconhecida` não contam.
 - **Atendimento:** cada solicitação e cada conversa. Conversa que virou solicitação conta como dois, porque a gold não guarda o vínculo. Com filtro de situação, só as solicitações entram.
+
+## `versao_dados` nas rotas do dashboard
+
+`/v1/dashboard/resumo` e `/v1/dashboard/visualizacoes/{codigo}` devolvem `versao_dados`, que só o snapshot calcula.
+
+- **Resumo:** uma chamada a `gold.snapshot_indicadores(filtros)` basta. Ela já traz `filtros`, `indicadores`, `versao_dados` e `gerado_em`.
+- **Visualização:** consulte a função e o snapshot com os mesmos filtros, na mesma transação `REPEATABLE READ`. Sem isso, uma carga entre as duas consultas deixaria os dados com o hash de outra versão.
+
+```sql
+BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;
+SELECT * FROM gold.kpi_g2('2026-11-01', '2026-11-30', NULL, NULL);
+SELECT gold.snapshot_indicadores('{"inicio": "2026-11-01", "fim": "2026-11-30"}') ->> 'versao_dados';
+COMMIT;
+```
+
+O custo de cada visualização passa a ser o do snapshot: cerca de 0,6 s com 30 dias, no volume medido abaixo. T1, T3 e T6 entram resumidas no snapshot; se só o detalhe mudar (um protocolo por outro, com os mesmos totais), o hash não muda.
 
 ## Snapshot do relatório
 
@@ -110,6 +128,6 @@ Nulo ou lista vazia quer dizer "todos". O padrão de 30 dias do contrato é apli
 
 - **O que muda em relação às tabelas:** T1 vai somada por serviço e situação (`quantidade`, `vencidas`, `maior_tempo_em_dias`), T3 vai numa linha só, sem pseudônimo, e T6 vai sem o título. Assim não há protocolo, pessoa nem texto livre.
 - **Hash:** mesmos dados e filtros dão o mesmo valor. A ordem dos serviços na lista não importa. Uma carga em outro dia muda o hash, porque muda a data de referência.
-- **Erros:** filtro desconhecido, código inexistente ou início depois do fim são recusados com o erro `22023`, que a API deve devolver como 422.
+- **Erros:** filtro desconhecido, código inexistente ou nulo na lista, data fora de `AAAA-MM-DD`, data que não existe e início depois do fim são recusados com o erro `22023`, que a API deve devolver como 422. As funções avulsas (`kpi_*`, `tab_*`, `indicadores`) não validam: a API valida antes.
 - **Validador do §8.4:** compare os números do texto com os valores, e não com os textos de `definicao`, que também têm números ("24 horas", "3 documentos").
 - **Desempenho:** 1,2 s sem filtro e 0,6 s com 30 dias, com 50 mil solicitações e 50 mil perguntas. Por isso não há views materializadas.

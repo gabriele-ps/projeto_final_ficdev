@@ -91,8 +91,12 @@ FILTROS = [
 
 def _carregar(c: psycopg.Connection, agora: datetime = AGORA) -> None:
     """Carrega a gold e fixa o horário da carga, que é o "agora" dos indicadores."""
-    base._carregar(c)
-    c.execute("UPDATE silver.execucao_pipeline SET concluido_em = %s WHERE pipeline = 'gold'", (agora,))
+    ultima = base._carregar(c)["id_execucao"]
+    c.execute(
+        "UPDATE silver.execucao_pipeline SET concluido_em ="
+        " CASE WHEN id = %s THEN %s ELSE %s::timestamptz - interval '1 day' END WHERE pipeline = 'gold'",
+        (ultima, agora, agora),
+    )
 
 
 def _acervo(c: psycopg.Connection, curador: object) -> None:
@@ -177,7 +181,7 @@ def _criar_cenario(conn: psycopg.Connection) -> None:
             prazo=prazo_sla + timedelta(days=3),
             conversa_id=conversas[n // 5] if n % 5 == 0 else None,
         )
-        base._custo(conn, "solicitacao", solicitacao, "0.02", "0.005")
+        base._custo(conn, "solicitacao", solicitacao, "0.02", None if n % 7 == 0 else "0.005")
         for decisao, em in decisoes:
             base._revisao(conn, solicitacao, sorteio.choice(equipe), decisao, em.isoformat())
     _carregar(conn)
@@ -406,6 +410,9 @@ def _recalcular(c: psycopg.Connection, filtro: dict) -> dict[str, list[tuple]]:
     custo, atendimentos = sol.custo.sum(), len(sol)
     if not situacoes:
         custo, atendimentos = custo + sum(v.custo for v in conversas), atendimentos + len(conversas)
+    sem_custo = c.execute("SELECT count(*) FROM audit.chamada_llm WHERE custo_usd IS NULL").fetchone()[0]
+    if custo == 0 and sem_custo:
+        custo = None
     fracoes = {
         "taxa_aprovacao": (int((julgadas.decisao == "aprovar").sum()), len(julgadas)),
         "cumprimento_sla": (sum(no_prazo), len(no_prazo)),
@@ -420,7 +427,8 @@ def _recalcular(c: psycopg.Connection, filtro: dict) -> dict[str, list[tuple]]:
         ("tempo_mediano_resposta", _mediana(sol.horas), None, None),
         *((codigo, _pct(n, d), n, d) for codigo, (n, d) in fracoes.items()),
         ("perguntas_sem_evidencia", sum(i.sem_evidencia for i in interacoes), None, None),
-        ("custo_medio_atendimento", custo / atendimentos if atendimentos else None, custo, atendimentos),
+        ("custo_medio_atendimento", custo / atendimentos if custo else None, custo, atendimentos),
+        ("chamadas_sem_custo", sem_custo, None, None),
     ]
     return r
 
@@ -462,8 +470,8 @@ def test_sql_bate_com_o_recalculo_em_pandas(cenario: psycopg.Connection) -> None
         obtido = _consultar(cenario, "indicadores", filtro, "codigo, valor, numerador, denominador")
         _conferir(sorted(obtido), sorted(esperado["indicadores"]), f"indicadores {filtro}")
         # O custo é de centésimos de dólar: precisa de uma comparação mais fina.
-        assert [float(v) if v is not None else None for v in obtido[-1][1:]] == pytest.approx(
-            esperado["indicadores"][-1][1:], abs=1e-6
+        assert [float(v) if v is not None else None for v in obtido[-2][1:]] == pytest.approx(
+            esperado["indicadores"][-2][1:], abs=1e-6
         )
     # O cenário exercita tudo: sem filtro, nenhuma visão é vazia e nenhum percentual é 0, 100 ou nulo.
     tudo = _recalcular(cenario, {})
@@ -534,6 +542,24 @@ def test_sla_vence_no_fim_do_dia_e_conta_toda_decisao(conn: psycopg.Connection) 
     assert indicadores["taxa_aprovacao"] == (50, 1, 2)  # corrigir não entra
 
 
+def test_custo_desconhecido_nao_aparece_como_zero(conn: psycopg.Connection) -> None:
+    usuario = base._usuario(conn)
+    solicitacao = base._solicitacao(conn, usuario)
+    base._custo(conn, "solicitacao", solicitacao, "0")
+    _carregar(conn)
+    assert _indicadores(conn, {})["custo_medio_atendimento"] == (0, 0, 1)  # zero conhecido
+    base._custo(conn, "solicitacao", solicitacao, None, None)
+    _carregar(conn)
+    indicadores = _indicadores(conn, {})
+    assert indicadores["custo_medio_atendimento"] == (None, None, 1)
+    assert indicadores["chamadas_sem_custo"] == (2, None, None)
+    base._custo(conn, "solicitacao", solicitacao, "0.03")
+    _carregar(conn)
+    assert [float(v) for v in _indicadores(conn, {})["custo_medio_atendimento"]] == [0.03, 0.03, 1]
+    # A contagem é geral: não muda com filtro que exclui a solicitação.
+    assert _indicadores(conn, {"servicos": ["SEP01"]})["chamadas_sem_custo"] == (2, None, None)
+
+
 def test_vencendo_conta_dias_uteis(conn: psycopg.Connection) -> None:
     """Hoje é sexta: dois dias úteis à frente é terça."""
     usuario = base._usuario(conn)
@@ -551,7 +577,9 @@ def test_sem_dados_devolve_nulo_e_nunca_zero_ou_cem(conn: psycopg.Connection) ->
     assert _consultar(conn, "kpi_g5", filtro) == [(date(2026, 11, 2), 0, 0, None)]
     for funcao in VISOES.values():
         assert _consultar(conn, funcao, {}) == []
-    contagens = {"solicitacoes_recebidas", "pendencias_abertas", "perguntas_sem_evidencia"}
+    contagens = {
+        *("solicitacoes_recebidas", "pendencias_abertas", "perguntas_sem_evidencia", "chamadas_sem_custo")
+    }
     valores = {codigo: linha[0] for codigo, linha in _indicadores(conn, {}).items()}
     assert valores.pop("cobertura_acervo") == 0  # o denominador são os 10 serviços
     assert valores == {codigo: 0 if codigo in contagens else None for codigo in valores}
@@ -636,7 +664,17 @@ def test_snapshot_nao_leva_protocolo_pessoa_nem_texto_livre(cenario: psycopg.Con
         {"servico": ["SEP01"]},
         {"servicos": ["SEP99"]},
         {"situacoes": ["inexistente"]},
+        {"servicos": [None]},
+        {"situacoes": [None]},
+        {"servicos": ["SEP01", None]},
+        {"servicos": "SEP01"},
         {"inicio": "2026-11-02", "fim": "2026-11-01"},
+        {"inicio": "today"},
+        {"fim": "infinity"},
+        {"inicio": "05/11/2026"},
+        {"fim": "x"},
+        {"inicio": ""},
+        {"inicio": "2026-02-30"},
     ],
 )
 def test_snapshot_recusa_filtro_invalido(conn: psycopg.Connection, filtro: dict) -> None:
@@ -664,7 +702,7 @@ def test_aplicacao_executa_e_public_nao(cenario: psycopg.Connection) -> None:
     for nome, acl, _ in funcoes:
         assert "seplag_app=X/" in acl, nome
         assert not re.search(r"[{,]=X/", acl), nome  # PUBLIC
-    assert {nome for nome, _, definer in funcoes if definer} == {"carregar", "momento_referencia"}
+    assert {nome for nome, _, definer in funcoes if definer} == {"carregar"}
     cenario.execute("SET LOCAL ROLE seplag_app")
     assert _snapshot(cenario)["data_referencia"] == HOJE.isoformat()
     for funcao in (*VISOES.values(), "indicadores"):

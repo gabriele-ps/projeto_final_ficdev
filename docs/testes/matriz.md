@@ -109,7 +109,7 @@ Todos os testes estão em `tests/integration/test_kpis.py`. O recálculo em pand
 | Recálculo em pandas igual ao SQL | `test_sql_bate_com_o_recalculo_em_pandas`, `test_totais_batem_entre_si_e_com_a_origem` | Passou | 2026-12-13 |
 | Snapshot com `versao_dados` | `test_snapshot_traz_os_mesmos_numeros_das_funcoes`, `test_versao_dados_depende_so_dos_dados_e_dos_filtros`, `test_versao_dados_e_o_sha256_do_conteudo`, `test_snapshot_recusa_filtro_invalido` | Passou | 2026-12-13 |
 | Snapshot sem protocolo, pessoa nem texto livre | `test_snapshot_nao_leva_protocolo_pessoa_nem_texto_livre` | Passou | 2026-12-13 |
-| Regras de borda: 24 horas, SLA, dias úteis, denominador zero | `test_conversa_encerra_com_24_horas_sem_mensagem`, `test_conversa_vale_pela_ultima_mensagem_e_entra_inteira`, `test_sla_vence_no_fim_do_dia_e_conta_toda_decisao`, `test_vencendo_conta_dias_uteis`, `test_sem_dados_devolve_nulo_e_nunca_zero_ou_cem` | Passou | 2026-12-13 |
+| Regras de borda: 24 horas, SLA, dias úteis, denominador zero, custo desconhecido | `test_custo_desconhecido_nao_aparece_como_zero`, `test_conversa_encerra_com_24_horas_sem_mensagem`, `test_conversa_vale_pela_ultima_mensagem_e_entra_inteira`, `test_sla_vence_no_fim_do_dia_e_conta_toda_decisao`, `test_vencendo_conta_dias_uteis`, `test_sem_dados_devolve_nulo_e_nunca_zero_ou_cem` | Passou | 2026-12-13 |
 | Formato do contrato e direitos | `test_indicadores_no_formato_do_contrato`, `test_aplicacao_executa_e_public_nao` | Passou | 2026-12-13 |
 | T5 | Vem do schema `qualidade` | Pendente da #47 | 2026-12-13 |
 
