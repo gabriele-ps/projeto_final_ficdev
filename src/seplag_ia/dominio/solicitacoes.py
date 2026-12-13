@@ -22,13 +22,11 @@ Regras (RF01, RF02, RF19, RN01, RN02, RN03, ADR-006, ADR-007):
   de um :class:`~seplag_ia.core.seguranca.cifragem.Cifrador`. Nenhum log leva texto livre,
   CPF ou nome de arquivo.
 
-Persistência: :class:`RepositorioSolicitacoes` e :class:`RepositorioAnexos` são portas
-(``Protocol``). A implementação em memória fica em :mod:`seplag_ia.dominio.solicitacoes_memoria`
-e divide o armazenamento com a máquina de estados (#29).
+Organização: modelos em :mod:`~seplag_ia.dominio.solicitacoes_modelos`, portas (``Protocol``)
+em :mod:`~seplag_ia.dominio.solicitacoes_portas`, implementação em memória em
+:mod:`~seplag_ia.dominio.solicitacoes_memoria` e, aqui, o serviço e a projeção pública. Este
+módulo reexporta modelos e portas.
 """
-
-# TODO(#28): repositório Postgres sobre app.solicitacao, app.idempotencia, app.anexo e bronze.arquivo
-# (tabelas do PR #86).
 
 from __future__ import annotations
 
@@ -36,361 +34,98 @@ import hashlib
 import json
 import logging
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
-from enum import StrEnum
 from types import MappingProxyType
-from typing import Any, Final, Protocol
 from uuid import UUID, uuid4
 
 from seplag_ia.core.erros import Conflito, DadosInvalidos, NaoEncontrado
 from seplag_ia.core.seguranca.cifragem import Cifrador
-from seplag_ia.dominio.anexos import TipoArquivo, validar_arquivo
+from seplag_ia.dominio.anexos import validar_arquivo
 from seplag_ia.dominio.catalogo import Catalogo, PrazoComplementacao
 from seplag_ia.dominio.estados import SituacaoSolicitacao
-from seplag_ia.dominio.repositorios import RegistroHistorico
 from seplag_ia.dominio.situacao_publica import (
     EventoPublico,
     SituacaoPublica,
     linha_do_tempo_publica,
     situacao_publica,
 )
+from seplag_ia.dominio.solicitacoes_modelos import (
+    CODIGOS_INTERNOS,
+    FORMATO_PROTOCOLO,
+    MAX_SEQUENCIA_ANO,
+    MSG_ANEXO_NAO_ENCONTRADO,
+    MSG_ANEXO_VINCULADO,
+    MSG_ANEXOS,
+    MSG_CHAVE_REUSADA,
+    MSG_NAO_ENCONTRADA,
+    MSG_PROTOCOLO_ORIGEM,
+    MSG_SERVICO,
+    OPERACAO_CRIAR,
+    ChaveIdempotencia,
+    CodigoPendencia,
+    CriacaoSolicitacao,
+    DetalhePublico,
+    EntradaSolicitacao,
+    NovaSolicitacao,
+    PaginaResumos,
+    PedidoComplementacaoRegistrado,
+    PendenciaPublica,
+    PendenciaRegistrada,
+    RegistroAnexo,
+    RegistroIdempotencia,
+    RegistroSolicitacao,
+    RespostaPublica,
+    RespostaPublicadaRegistro,
+    ResultadoCriacao,
+    ResumoPublico,
+    ValorCampo,
+    formatar_protocolo,
+)
+from seplag_ia.dominio.solicitacoes_portas import (
+    AnexoIndisponivel,
+    RepositorioAnexos,
+    RepositorioSolicitacoes,
+)
+
+# Reexporta modelos e portas: quem importava de ``dominio.solicitacoes`` continua funcionando.
+__all__ = [
+    "CODIGOS_INTERNOS",
+    "FORMATO_PROTOCOLO",
+    "MAX_SEQUENCIA_ANO",
+    "MSG_ANEXOS",
+    "MSG_ANEXO_NAO_ENCONTRADO",
+    "MSG_ANEXO_VINCULADO",
+    "MSG_CHAVE_REUSADA",
+    "MSG_NAO_ENCONTRADA",
+    "MSG_PROTOCOLO_ORIGEM",
+    "MSG_SERVICO",
+    "OPERACAO_CRIAR",
+    "AnexoIndisponivel",
+    "ChaveIdempotencia",
+    "CodigoPendencia",
+    "CriacaoSolicitacao",
+    "DetalhePublico",
+    "EntradaSolicitacao",
+    "NovaSolicitacao",
+    "PaginaResumos",
+    "PedidoComplementacaoRegistrado",
+    "PendenciaPublica",
+    "PendenciaRegistrada",
+    "RegistroAnexo",
+    "RegistroIdempotencia",
+    "RegistroSolicitacao",
+    "RepositorioAnexos",
+    "RepositorioSolicitacoes",
+    "RespostaPublica",
+    "RespostaPublicadaRegistro",
+    "ResultadoCriacao",
+    "ResumoPublico",
+    "ServicoSolicitacoes",
+    "ValorCampo",
+    "formatar_protocolo",
+]
 
 log = logging.getLogger("seplag_ia.dominio.solicitacoes")
-
-OPERACAO_CRIAR: Final = "solicitacoes_criar"
-MAX_SEQUENCIA_ANO: Final = 999_999
-FORMATO_PROTOCOLO: Final = "SEPLAG-{ano:04d}-{numero:06d}"
-
-MSG_NAO_ENCONTRADA: Final = "Solicitação não encontrada."
-MSG_ANEXO_NAO_ENCONTRADO: Final = "Anexo não encontrado."
-MSG_CHAVE_REUSADA: Final = (
-    "Esta Idempotency-Key já foi usada com outro conteúdo. Gere uma chave nova para um pedido diferente."
-)
-MSG_SERVICO: Final = "Este serviço não aceita solicitação formal. Tire suas dúvidas pelo chat."
-MSG_PROTOCOLO_ORIGEM: Final = "Só é possível reabrir um protocolo seu encerrado por falta de complementação."
-MSG_ANEXOS: Final = "Algum anexo não foi encontrado ou já está em outra solicitação. Envie o arquivo de novo."
-MSG_ANEXO_VINCULADO: Final = "Este anexo já faz parte de uma solicitação e não pode ser removido."
-
-
-def formatar_protocolo(ano: int, numero: int) -> str:
-    """``SEPLAG-AAAA-NNNNNN``.
-
-    Raises:
-        ValueError: ano fora de 2000..9999 ou número fora de 1..999999.
-    """
-    if not 2000 <= ano <= 9999 or not 1 <= numero <= MAX_SEQUENCIA_ANO:
-        raise ValueError("ano ou número de protocolo fora do intervalo")
-    return FORMATO_PROTOCOLO.format(ano=ano, numero=numero)
-
-
-# --------------------------------------------------------------------------- entidades
-class CodigoPendencia(StrEnum):
-    """Enum ``CodigoPendencia`` do contrato (ADR-007)."""
-
-    DOC_AUSENTE = "DOC_AUSENTE"
-    CAMPO_AUSENTE = "CAMPO_AUSENTE"
-    DOC_ILEGIVEL = "DOC_ILEGIVEL"
-    DOC_INVALIDO = "DOC_INVALIDO"
-    INFORMACAO_DIVERGENTE = "INFORMACAO_DIVERGENTE"
-    DESCRICAO_INSUFICIENTE = "DESCRICAO_INSUFICIENTE"
-    FUNDAMENTACAO_INSUFICIENTE = "FUNDAMENTACAO_INSUFICIENTE"
-    OUTRO = "OUTRO"
-
-
-CODIGOS_INTERNOS: Final = frozenset({CodigoPendencia.FUNDAMENTACAO_INSUFICIENTE})
-"""Códigos que nunca vão ao solicitante (RN06)."""
-
-ValorCampo = str | int | float | bool | None
-
-
-@dataclass(frozen=True, slots=True)
-class EntradaSolicitacao:
-    """Corpo de ``solicitacoes_criar`` já validado na borda (``SolicitacaoEntrada``)."""
-
-    servico: str
-    descricao: str
-    campos: Mapping[str, ValorCampo] = field(default_factory=dict)
-    anexo_ids: tuple[UUID, ...] = ()
-    conversa_id: UUID | None = None
-    protocolo_origem: str | None = None
-
-    def hash_corpo(self) -> str:
-        """SHA-256 do corpo canônico (chaves ordenadas): compara repetições da mesma chave."""
-        canonico = json.dumps(
-            {
-                "servico": self.servico,
-                "descricao": self.descricao,
-                "campos": dict(self.campos),
-                "anexo_ids": [str(a) for a in self.anexo_ids],
-                "conversa_id": str(self.conversa_id) if self.conversa_id else None,
-                "protocolo_origem": self.protocolo_origem,
-            },
-            sort_keys=True,
-            separators=(",", ":"),
-            ensure_ascii=False,
-        )
-        return hashlib.sha256(canonico.encode("utf-8")).hexdigest()
-
-
-@dataclass(frozen=True, slots=True)
-class ChaveIdempotencia:
-    """Linha de ``app.idempotencia`` (PR #86): quem, qual operação, qual chave e o hash do corpo."""
-
-    usuario_id: UUID
-    operacao: str
-    chave: str
-    corpo_hash: str
-
-
-@dataclass(frozen=True, slots=True)
-class RegistroIdempotencia:
-    """O que o repositório guarda de uma chave já usada."""
-
-    corpo_hash: str
-    recurso_id: UUID
-
-
-@dataclass(frozen=True, slots=True)
-class NovaSolicitacao:
-    """O que o domínio entrega ao repositório para criar (texto livre já cifrado)."""
-
-    id: UUID
-    usuario_id: UUID
-    servico: str
-    descricao_cifrada: bytes
-    campos_cifrados: bytes | None
-    anexo_ids: tuple[UUID, ...]
-    conversa_id: UUID | None
-    protocolo_origem: str | None
-    criada_em: datetime
-
-
-@dataclass(frozen=True, slots=True)
-class RegistroSolicitacao:
-    """Solicitação lida do repositório (estado interno; nunca vai assim ao solicitante)."""
-
-    id: UUID
-    protocolo: str
-    usuario_id: UUID
-    servico: str
-    descricao_cifrada: bytes
-    campos_cifrados: bytes | None
-    conversa_id: UUID | None
-    protocolo_origem: str | None
-    criada_em: datetime
-    situacao: SituacaoSolicitacao
-    versao: int
-
-
-@dataclass(frozen=True, slots=True)
-class ResultadoCriacao:
-    """Saída de :meth:`RepositorioSolicitacoes.criar`. ``repetida``: a chave já tinha sido usada."""
-
-    solicitacao: RegistroSolicitacao
-    repetida: bool
-
-
-@dataclass(frozen=True, slots=True)
-class RegistroAnexo:
-    """Linha de ``app.anexo`` (o conteúdo fica à parte, em ``bronze.arquivo``)."""
-
-    id: UUID
-    usuario_id: UUID
-    nome_arquivo: str
-    tipo: TipoArquivo
-    tamanho_bytes: int
-    sha256: str
-    criado_em: datetime
-    solicitacao_id: UUID | None = None
-    protocolo: str | None = None
-    situacao_extracao: str = "pendente"
-
-
-@dataclass(frozen=True, slots=True)
-class PendenciaRegistrada:
-    """Pendência como a equipe (ou o sistema) registrou, antes do filtro público."""
-
-    codigo: CodigoPendencia
-    descricao: str
-
-
-@dataclass(frozen=True, slots=True)
-class PedidoComplementacaoRegistrado:
-    """Um pedido de complementação (o da equipe vem de ``revisao_pedir_complementacao``, #31).
-
-    ``ator_id`` é ``None`` quando o pedido foi do sistema (Workflow, RN02); só os pedidos de uma
-    pessoa (``ator_id`` preenchido) vão ao solicitante.
-    """
-
-    solicitacao_id: UUID
-    pendencias: tuple[PendenciaRegistrada, ...]
-    mensagem_ao_solicitante: str | None
-    ator_id: UUID | None
-    registrado_em: datetime
-
-    @property
-    def humano(self) -> bool:
-        """``True`` se foi feito por uma pessoa da equipe."""
-        return self.ator_id is not None
-
-
-@dataclass(frozen=True, slots=True)
-class RespostaPublicadaRegistro:
-    """Campos públicos da versão aprovada (RF10, RN08), gravados pela publicação (#31)."""
-
-    versao: int
-    minuta_resposta: str
-    fontes: tuple[Mapping[str, Any], ...]
-    pendencias: tuple[PendenciaRegistrada, ...]
-    publicada_em: datetime
-
-
-# --------------------------------------------------------------------------- visão pública
-@dataclass(frozen=True, slots=True)
-class PendenciaPublica:
-    """``PendenciaPublica`` do contrato: código, texto e prazo calculado pelo domínio."""
-
-    codigo: CodigoPendencia
-    descricao: str
-    prazo: date | None
-    fonte_prazo: Mapping[str, str] | None
-    prazo_interno_simulacao: bool | None
-
-
-@dataclass(frozen=True, slots=True)
-class RespostaPublica:
-    """``RespostaPublicada`` do contrato (fechada)."""
-
-    protocolo: str
-    categoria: str
-    minuta_resposta: str
-    fontes: tuple[Mapping[str, Any], ...]
-    pendencias: tuple[PendenciaPublica, ...]
-    versao: int
-    publicada_em: datetime
-
-
-@dataclass(frozen=True, slots=True)
-class ResumoPublico:
-    """``SolicitacaoResumo`` do contrato: só situação pública e horários públicos."""
-
-    protocolo: str
-    servico: str
-    situacao: SituacaoPublica
-    prazo: date | None
-    criada_em: datetime
-    atualizada_em: datetime
-
-
-@dataclass(frozen=True, slots=True)
-class DetalhePublico:
-    """``SolicitacaoDetalhe`` do contrato (visão do dono)."""
-
-    resumo: ResumoPublico
-    descricao: str
-    campos: Mapping[str, ValorCampo]
-    anexos: tuple[RegistroAnexo, ...]
-    linha_do_tempo: tuple[EventoPublico, ...]
-    pendencias: tuple[PendenciaPublica, ...]
-    mensagem_complementacao: str | None
-    protocolo_origem: str | None
-    resposta: RespostaPublica | None
-
-
-@dataclass(frozen=True, slots=True)
-class CriacaoSolicitacao:
-    """Saída de :meth:`ServicoSolicitacoes.criar`."""
-
-    detalhe: DetalhePublico
-    repetida: bool
-
-
-@dataclass(frozen=True, slots=True)
-class PaginaResumos:
-    """Página de ``solicitacoes_listar_minhas``."""
-
-    itens: tuple[ResumoPublico, ...]
-    total: int
-    pagina: int
-    por_pagina: int
-
-
-# --------------------------------------------------------------------------- portas
-class AnexoIndisponivel(Exception):
-    """O repositório recusou vincular um anexo (não existe, é de outro dono ou já foi usado)."""
-
-
-class RepositorioSolicitacoes(Protocol):
-    """Persistência das solicitações (``app.solicitacao``, ``app.idempotencia``, histórico)."""
-
-    def buscar_idempotencia(self, usuario_id: UUID, operacao: str, chave: str) -> RegistroIdempotencia | None:
-        """Chave já usada por este usuário nesta operação, ou ``None``."""
-        ...
-
-    def criar(self, nova: NovaSolicitacao, chave: ChaveIdempotencia) -> ResultadoCriacao:
-        """Cria a solicitação numa operação atômica.
-
-        Na mesma transação: confere a chave de idempotência (se já existir com o mesmo hash,
-        devolve a solicitação dela com ``repetida=True``; com outro hash, ``Conflito``), gera o
-        protocolo do ano de ``criada_em`` em America/Cuiaba, grava a solicitação em ``recebida``,
-        vincula os anexos, grava a chave e o evento de auditoria.
-
-        Erros: ``Conflito`` (chave com outro corpo); ``AnexoIndisponivel`` (anexo inexistente, de
-        outro dono ou já vinculado); ``ServicoIndisponivel`` (sequência do ano esgotada).
-        """
-        ...
-
-    def obter(self, solicitacao_id: UUID) -> RegistroSolicitacao | None:
-        """Solicitação pelo id interno, ou ``None``."""
-        ...
-
-    def obter_por_protocolo(self, protocolo: str) -> RegistroSolicitacao | None:
-        """Solicitação pelo protocolo, ou ``None`` (o chamador confere a posse)."""
-        ...
-
-    def listar_do_usuario(self, usuario_id: UUID) -> list[RegistroSolicitacao]:
-        """Solicitações do usuário, da mais nova para a mais antiga (``criada_em`` desc)."""
-        ...
-
-    def historico(self, solicitacao_id: UUID) -> list[RegistroHistorico]:
-        """Mudanças de situação, da mais antiga para a mais nova."""
-        ...
-
-    def pedidos_complementacao(self, solicitacao_id: UUID) -> list[PedidoComplementacaoRegistrado]:
-        """Pedidos de complementação, do mais antigo para o mais novo."""
-        ...
-
-    def resposta_publicada(self, solicitacao_id: UUID) -> RespostaPublicadaRegistro | None:
-        """Resposta publicada (só existe depois da aprovação), ou ``None``."""
-        ...
-
-
-class RepositorioAnexos(Protocol):
-    """Persistência dos anexos (``app.anexo`` + original em ``bronze.arquivo``)."""
-
-    def salvar(self, anexo: RegistroAnexo, conteudo: bytes) -> RegistroAnexo:
-        """Grava o anexo e o original. Mesmo dono e mesmo SHA-256 → devolve o anexo existente (RN05)."""
-        ...
-
-    def obter(self, anexo_id: UUID) -> RegistroAnexo | None:
-        """Metadados do anexo, ou ``None``."""
-        ...
-
-    def conteudo(self, anexo_id: UUID) -> bytes | None:
-        """Arquivo original, ou ``None``."""
-        ...
-
-    def listar_da_solicitacao(self, solicitacao_id: UUID) -> list[RegistroAnexo]:
-        """Anexos vinculados à solicitação, em ordem de envio."""
-        ...
-
-    def excluir_nao_vinculado(self, anexo_id: UUID, usuario_id: UUID) -> None:
-        """Remove o anexo do usuário se ainda não estiver vinculado.
-
-        Erros: ``NaoEncontrado`` (inexistente ou de outro dono); ``Conflito`` (já vinculado).
-        """
-        ...
 
 
 # --------------------------------------------------------------------------- serviço

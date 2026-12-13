@@ -28,23 +28,22 @@ from seplag_ia.dominio.estados import SituacaoSolicitacao
 from seplag_ia.dominio.maquina_estados import TIPO_EVENTO_TRANSICAO
 from seplag_ia.dominio.permissoes import Papel
 from seplag_ia.dominio.repositorios import ArmazenamentoEmMemoria, RegistroHistorico, Solicitacao
-from seplag_ia.dominio.solicitacoes import (
+from seplag_ia.dominio.solicitacoes_modelos import (
     MAX_SEQUENCIA_ANO,
     MSG_ANEXO_NAO_ENCONTRADO,
     MSG_ANEXO_VINCULADO,
     MSG_CHAVE_REUSADA,
-    AnexoIndisponivel,
     ChaveIdempotencia,
     NovaSolicitacao,
     PedidoComplementacaoRegistrado,
     RegistroAnexo,
     RegistroIdempotencia,
     RegistroSolicitacao,
-    RepositorioAnexos,
     RespostaPublicadaRegistro,
     ResultadoCriacao,
     formatar_protocolo,
 )
+from seplag_ia.dominio.solicitacoes_portas import AnexoIndisponivel, RepositorioAnexos
 
 
 @dataclass(slots=True)
