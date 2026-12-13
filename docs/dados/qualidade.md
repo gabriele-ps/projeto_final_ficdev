@@ -14,7 +14,7 @@ Falha de severidade **alta** pede ação no mesmo dia; **média**, na semana; **
 | DQ04 | Fatos repetidos | unicidade | baixa | fatos verificados: o mesmo documento tem a mesma afirmação duas vezes (conta a segunda em diante) |
 | DQ05 | Documento vigente com vigência encerrada | validade | alta | documento autorizado, situação `vigente` e `vigencia_fim` já passou |
 | DQ06 | Fato do acervo não verificado | validade | média | o pipeline conferiu o fato (há data de verificação) e `verificado` é falso |
-| DQ07 | Datas do documento impossíveis | validade | média | publicação depois do acesso, acesso no futuro ou fim da vigência antes do início |
+| DQ07 | Datas do documento impossíveis | validade | média | documento autorizado com publicação depois do acesso, acesso no futuro ou fim da vigência antes do início |
 | DQ08 | Histórico diferente da situação atual | consistência | alta | último `historico_situacao` diferente de `solicitacao.situacao`, ou sem histórico |
 | DQ09 | Autorizado com versão diferente da ativa | consistência | alta | documento autorizado cuja versão autorizada não é a versão ativa |
 | DQ10 | Cadeia de auditoria íntegra | consistência | alta | eventos a partir do primeiro adulterado (`audit.verificar_cadeia()`; JSON canônico ilegível também conta); não detecta remoção dos últimos eventos |
@@ -34,7 +34,7 @@ SELECT regra_codigo, amostra FROM qualidade.resultado WHERE execucao_id = '<id>'
 ```
 
 - A rotina diária **deverá** chamar `qualidade.avaliar()` com o papel `seplag_app`, mas isso depende do Núcleo: hoje nada a chama. A função é `SECURITY DEFINER` e só `seplag_app` pode executá-la. A API lê `qualidade` e não grava.
-- **Percentual:** `conformidade = (avaliados - falhas) / avaliados`, de 0 a 100, com 2 casas.
+- **Percentual:** `conformidade = (avaliados - falhas) / avaliados`, de 0 a 100, com 2 casas, truncado: 100 só quando não há falhas.
 - **Sem registros:** se não há nada a avaliar, a situação é `sem_registros` e o percentual é **nulo**, nunca 100%. A T5 deve mostrar "sem dados".
 - **Erro:** se uma regra falha ao ser medida, o resultado é `erro` (com o código SQLSTATE), avaliados, falhas e percentual nulos, e a execução termina como `concluida_com_erros`. As outras regras são medidas normalmente. A T5 deve mostrar "erro de medição", nunca 100%.
 - **Amostra:** até 10 identificadores técnicos (ids, protocolo, sequência) dos registros com falha. Nunca texto de mensagens ou descrições (são cifrados) nem dado pessoal.
@@ -50,7 +50,7 @@ SELECT regra_codigo, amostra FROM qualidade.resultado WHERE execucao_id = '<id>'
 
 ## Limitações
 
-- **Itens que saíram do lote:** o pipeline não remove do silver o que deixou de constar no lote de pesquisa. Por isso DQ03, DQ05 e DQ12 só medem documentos autorizados, DQ04 só fatos verificados e DQ06 só fatos já conferidos. Efeito: um fato **nunca conferido** (sem data de verificação) fica fora da DQ06.
+- **Itens que saíram do lote:** o pipeline não remove do silver o que deixou de constar no lote de pesquisa. Por isso DQ03, DQ05, DQ07 e DQ12 só medem documentos autorizados, DQ04 só fatos verificados e DQ06 só fatos já conferidos. Efeito: um fato **nunca conferido** (sem data de verificação) fica fora da DQ06.
 - **DQ14:** um item da quarentena que é reaberto conta desde a primeira ocorrência (`criado_em` não é renovado). Não altera o pipeline.
 - **DQ08:** exige que o domínio grave o histórico inicial (de nulo para `recebida`) ao criar a solicitação, como descrito em `modelo-operacional.md`.
 - **Tempo limite:** se `statement_timeout` cancelar a chamada, a execução inteira é desfeita (uma só transação) e nenhum resultado fica gravado.

@@ -96,7 +96,7 @@ INSERT INTO qualidade.regra (codigo, nome, dimensao, descricao, severidade, como
      'alta', 'Verificar com o Squad IA se a gravação das citações falhou ou se a marca de evidência foi aplicada sem fonte.'),
     ('DQ03', 'Mesmo arquivo em documentos diferentes', 'unicidade',
      'Entre documentos autorizados, duas versões ativas de documentos diferentes não deveriam apontar para o mesmo arquivo. Falha: o arquivo é compartilhado.',
-     'baixa', 'Conferir com o curador. A mesma lei pode constar legitimamente em vários lotes: nesse caso, aceite o caso e deixe só um documento autorizado; se for cópia, desative o duplicado.'),
+     'baixa', 'Conferir com o curador. A mesma lei pode constar legitimamente em vários lotes: nesse caso, aceite o caso e deixe só um documento autorizado; se for cópia, retire a autorização do duplicado.'),
     ('DQ04', 'Fatos repetidos', 'unicidade',
      'Entre os fatos verificados, um documento não deve ter duas afirmações iguais (sem diferença de maiúsculas e espaços). Falha: a segunda e as seguintes.',
      'baixa', 'Remover a repetição no lote de pesquisa de origem e recarregar o acervo.'),
@@ -107,7 +107,7 @@ INSERT INTO qualidade.regra (codigo, nome, dimensao, descricao, severidade, como
      'Todo fato conferido pelo pipeline precisa ter o trecho literal confirmado no texto do documento. Falha: conferido e não confirmado. Fato nunca conferido (sem data de verificação) fica de fora.',
      'media', 'Ver quarentena.registro (etapa verificacao) e corrigir o trecho ou o documento. Fato não verificado não deve ser citado.'),
     ('DQ07', 'Datas do documento impossíveis', 'validade',
-     'Datas devem fazer sentido. Falha: publicação depois do acesso, acesso no futuro ou fim da vigência antes do início.',
+     'Datas de documento autorizado devem fazer sentido. Falha: publicação depois do acesso, acesso no futuro ou fim da vigência antes do início.',
      'media', 'Corrigir a data no lote de pesquisa de origem e recarregar o acervo.'),
     ('DQ08', 'Histórico diferente da situação atual', 'consistencia',
      'O último registro de app.historico_situacao deve ser igual à situação da solicitação. Falha: diferente ou sem histórico.',
@@ -116,7 +116,7 @@ INSERT INTO qualidade.regra (codigo, nome, dimensao, descricao, severidade, como
      'O curador autoriza uma versão. Falha: o documento está autorizado, mas a versão ativa é outra, ou não há versão ativa.',
      'alta', 'O curador revisa a versão nova e autoriza de novo, ou retira a autorização. Até lá, o documento não deve embasar respostas.'),
     ('DQ10', 'Cadeia de auditoria íntegra', 'consistencia',
-     'Cada evento de audit.evento deve continuar a cadeia de hash. Falha: eventos a partir do primeiro adulterado (inclusive JSON canônico ilegível). Não detecta remoção dos últimos eventos.',
+     'Cada evento de audit.evento deve continuar a cadeia de hash. Falha: eventos a partir do primeiro adulterado (inclusive canônico ilegível). Não detecta remoção dos últimos eventos.',
      'alta', 'Tratar como incidente de segurança: avisar o Núcleo, preservar o banco e comparar com cópia de segurança. A amostra traz a primeira sequência afetada.'),
     ('DQ11', 'Minuta parada além do SLA', 'atualidade',
      'Solicitações aguardando revisão devem estar dentro do prazo_sla (RN04). Falha: o prazo já venceu (data em America/Cuiaba) ou não foi preenchido.',
@@ -141,7 +141,9 @@ DECLARE
     v_max integer;
     v_limite integer;
     v_primeira bigint;
-    v_evento record;
+    v_evento audit.evento;
+    v_hash_anterior text;
+    v_seq_anterior bigint;
 BEGIN
     SELECT valor INTO STRICT v_max FROM qualidade.parametro WHERE codigo = 'tamanho_amostra';
 
@@ -200,7 +202,7 @@ BEGIN
         FROM (
             SELECT d.id, coalesce(d.data_publicacao > d.data_acesso, false) OR d.data_acesso > v_hoje
                 OR coalesce(d.vigencia_fim < d.vigencia_inicio, false) AS falha
-            FROM silver.documento d
+            FROM silver.documento d WHERE d.autorizado
         ) x;
     ELSIF p_codigo = 'DQ08' THEN
         SELECT count(*), count(*) FILTER (WHERE falha), (array_agg(id ORDER BY id) FILTER (WHERE falha))[1:v_max]
@@ -222,19 +224,22 @@ BEGIN
             FROM silver.documento d WHERE d.autorizado
         ) x;
     ELSIF p_codigo = 'DQ10' THEN
-        BEGIN
-            v_primeira := audit.verificar_cadeia();
-        EXCEPTION WHEN invalid_text_representation THEN
-            -- JSON canônico ilegível é adulteração: a falha é do primeiro evento nessa condição.
-            FOR v_evento IN SELECT e.sequencia, e.canonico FROM audit.evento e ORDER BY e.sequencia LOOP
-                BEGIN
-                    PERFORM v_evento.canonico::jsonb;
-                EXCEPTION WHEN invalid_text_representation THEN
+        -- Mesma conferência de audit.verificar_cadeia(), evento a evento: o hash, a ligação ao anterior e a sequência.
+        -- Qualquer erro ao conferir (JSON ou data ilegíveis no canônico, por exemplo) também é adulteração.
+        FOR v_evento IN SELECT * FROM audit.evento ORDER BY sequencia LOOP
+            BEGIN
+                IF audit.evento_integro(v_evento) IS NOT TRUE
+                    OR v_evento.hash_anterior <> coalesce(v_hash_anterior, repeat('0', 64))
+                    OR v_evento.sequencia <> coalesce(v_seq_anterior, 0) + 1 THEN
                     v_primeira := v_evento.sequencia;
-                    EXIT;
-                END;
-            END LOOP;
-        END;
+                END IF;
+            EXCEPTION WHEN OTHERS THEN
+                v_primeira := v_evento.sequencia;
+            END;
+            EXIT WHEN v_primeira IS NOT NULL;
+            v_hash_anterior := v_evento.hash;
+            v_seq_anterior := v_evento.sequencia;
+        END LOOP;
         SELECT count(*), count(*) FILTER (WHERE v_primeira IS NOT NULL AND e.sequencia >= v_primeira)
         INTO avaliados, falhas FROM audit.evento e;
         amostra := CASE WHEN v_primeira IS NULL THEN '{}' ELSE ARRAY[v_primeira::text] END;

@@ -368,8 +368,8 @@ CASOS: dict[
         (1, 1),
     ),
     "DQ07": (
-        lambda c: _documento(c, data_publicacao=HOJE - timedelta(days=9)),
-        lambda c: _documento(c, data_publicacao=HOJE + timedelta(days=9)),
+        lambda c: _documento_autorizado(c, data_publicacao=HOJE - timedelta(days=9)),
+        lambda c: _documento_autorizado(c, data_publicacao=HOJE + timedelta(days=9)),
         (1, 1),
     ),
     "DQ08": (
@@ -705,27 +705,77 @@ def test_dq01_exige_aprovacao_da_versao_mais_recente(conn: psycopg.Connection) -
 
 def test_item_que_saiu_do_lote_nao_mantem_a_falha(conn: psycopg.Connection) -> None:
     """Documento e fatos sem autorização ou conferência (o pipeline não os remove) ficam fora das regras."""
-    a = _documento(conn, 1, vigencia_fim=HOJE - timedelta(days=1), data_acesso=HOJE - timedelta(days=400))
+    a = _documento(
+        conn,
+        1,
+        vigencia_fim=HOJE - timedelta(days=1),
+        data_acesso=HOJE - timedelta(days=400),
+        data_publicacao=HOJE,
+    )
     b = _documento(conn, 2)
     _versao(conn, a, b"A")
     _versao(conn, b, b"A")
     _fato(conn, a, 1, "igual")
     _fato(conn, a, 2, "igual")
-    for codigo in ("DQ03", "DQ05", "DQ12", "DQ04", "DQ06"):
+    for codigo in ("DQ03", "DQ05", "DQ07", "DQ12", "DQ04", "DQ06"):
         assert _medir(conn, codigo) == (0, 0), codigo
+
+
+def _adulterar(
+    c: psycopg.Connection, sequencia: int, canonico: str | None, refazer_hash: bool = True
+) -> None:
+    """Altera um evento como quem contorna os triggers. Com ``refazer_hash``, o hash segue o novo canônico."""
+    anterior = c.execute(
+        "SELECT hash_anterior FROM audit.evento WHERE sequencia = %s", (sequencia,)
+    ).fetchone()[0]
+    c.execute("SET LOCAL session_replication_role = replica")
+    if canonico is None:
+        c.execute("UPDATE audit.evento SET dados = '{\"n\": 9}' WHERE sequencia = %s", (sequencia,))
+    elif refazer_hash:
+        novo_hash = hashlib.sha256((anterior + canonico).encode()).hexdigest()
+        c.execute(
+            "UPDATE audit.evento SET canonico = %s, hash = %s WHERE sequencia = %s",
+            (canonico, novo_hash, sequencia),
+        )
+    else:
+        c.execute("UPDATE audit.evento SET canonico = %s WHERE sequencia = %s", (canonico, sequencia))
+    c.execute("SET LOCAL session_replication_role = origin")
+
+
+def _dq10(c: psycopg.Connection) -> tuple:
+    execucao = c.execute("SELECT qualidade.avaliar()").fetchone()[0]
+    return c.execute(
+        "SELECT situacao, avaliados, falhas, amostra FROM qualidade.resultado"
+        " WHERE execucao_id = %s AND regra_codigo = 'DQ10'",
+        (execucao,),
+    ).fetchone()
 
 
 def test_dq10_json_canonico_ilegivel_e_falha_e_nao_erro(conn: psycopg.Connection) -> None:
     _dq10_ok(conn)
-    conn.execute("SET LOCAL session_replication_role = replica")
-    conn.execute("UPDATE audit.evento SET canonico = 'isto nao e json' WHERE sequencia = 2")
-    conn.execute("SET LOCAL session_replication_role = origin")
-    execucao = conn.execute("SELECT qualidade.avaliar()").fetchone()[0]
-    assert conn.execute(
-        "SELECT situacao, avaliados, falhas, amostra FROM qualidade.resultado"
-        " WHERE execucao_id = %s AND regra_codigo = 'DQ10'",
-        (execucao,),
-    ).fetchone() == ("avaliada", 2, 1, ["2"])
+    _adulterar(conn, 2, "isto nao e json", refazer_hash=False)
+    assert _dq10(conn) == ("avaliada", 2, 1, ["2"])
+
+
+def test_dq10_json_ilegivel_com_hash_refeito_e_falha(conn: psycopg.Connection) -> None:
+    _dq10_ok(conn)
+    _adulterar(conn, 2, "adulterado")
+    assert _dq10(conn) == ("avaliada", 2, 1, ["2"])
+
+
+def test_dq10_adulteracao_anterior_a_um_evento_ilegivel_aponta_a_primeira(conn: psycopg.Connection) -> None:
+    for _ in range(5):
+        _evento(conn)
+    _adulterar(conn, 2, None)  # dados trocados, hash antigo
+    _adulterar(conn, 5, "adulterado")  # canônico ilegível com hash refeito
+    assert _dq10(conn) == ("avaliada", 5, 4, ["2"])
+
+
+def test_dq10_data_ilegivel_no_canonico_com_hash_refeito_e_falha(conn: psycopg.Connection) -> None:
+    _dq10_ok(conn)
+    canonico = conn.execute("SELECT canonico FROM audit.evento WHERE sequencia = 2").fetchone()[0]
+    _adulterar(conn, 2, canonico.replace("2026-12-12T22:00:00.123456+00:00", "ontem a noite"))
+    assert _dq10(conn) == ("avaliada", 2, 1, ["2"])
 
 
 def test_dq11_prazo_em_branco_e_falha(conn: psycopg.Connection) -> None:
