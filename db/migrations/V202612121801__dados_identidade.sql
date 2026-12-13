@@ -118,7 +118,7 @@ CREATE INDEX ix_refresh_token_sessao ON app.refresh_token (sessao_id);
 CREATE TABLE app.otp (
     id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     usuario_id  uuid NOT NULL REFERENCES app.usuario ON DELETE CASCADE,
-    finalidade  text NOT NULL CHECK (finalidade IN ('confirmar_email', '2fa', 'recuperacao_senha')),
+    finalidade  text NOT NULL CHECK (finalidade IN ('confirmar_email', '2fa', 'recuperacao_senha', 'troca_email')),
     codigo_hmac text NOT NULL,
     tentativas  integer NOT NULL DEFAULT 0 CHECK (tentativas >= 0),
     reenvios    integer NOT NULL DEFAULT 0 CHECK (reenvios >= 0),

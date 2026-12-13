@@ -43,7 +43,7 @@ from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal, Protocol
 
-from seplag_ia.core.erros import ErroDominio, MuitasRequisicoes, NaoAutenticado
+from seplag_ia.core.erros import DadosInvalidos, ErroDominio, MuitasRequisicoes, NaoAutenticado
 from seplag_ia.core.privacidade import email_parcial
 from seplag_ia.core.seguranca.codigos import codigo_confere, gerar_codigo, hmac_codigo
 from seplag_ia.core.seguranca.cpf import cpf_valido, normalizar_cpf
@@ -109,14 +109,6 @@ def chave_reenvio(desafio_id: str) -> str:
 def chave_login(identificador: str) -> str:
     """Chave do contador de tentativas de login (sem CPF/e-mail em claro)."""
     return "login:" + hashlib.sha256(identificador.strip().lower().encode()).hexdigest()
-
-
-class DadosInvalidos(ErroDominio):
-    """Regra de negócio de validação (CPF, política de senha, versão dos termos) → 422."""
-
-    status = 422
-    tipo = "validacao"
-    titulo = "Dados inválidos"
 
 
 class AceitePendente(ErroDominio):
