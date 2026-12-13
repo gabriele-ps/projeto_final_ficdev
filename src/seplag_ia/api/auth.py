@@ -47,6 +47,13 @@ from seplag_ia.dominio.autenticacao import (
 
 log = logging.getLogger("seplag_ia.api.auth")
 
+AMBIENTES_PUBLICADOS = frozenset({"preview", "producao"})
+
+
+class ConfiguracaoInsegura(RuntimeError):
+    """Ambiente publicado tentando subir com repositório em memória ou notificador de console."""
+
+
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 _EMAIL = re.compile(r"^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63}){1,8}$")
@@ -55,9 +62,18 @@ _EMAIL = re.compile(r"^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-
 def criar_servico_padrao(config: Configuracao) -> ServicoAutenticacao:
     """Serviço com repositório em memória e notificador de console (até a #11 e o RF21).
 
+    Só para ``desenvolvimento`` e ``teste``: em ``preview``/``producao`` contas sumiriam a cada
+    instância e nenhum código chegaria ao usuário, então a API se recusa a subir.
+
     Raises:
+        ConfiguracaoInsegura: ambiente publicado sem repositório persistente.
         ChaveJwtAusente: ``JWT_SEGREDO`` ausente ou curto em ``preview``/``producao``.
     """
+    if config.ambiente in AMBIENTES_PUBLICADOS:
+        raise ConfiguracaoInsegura(
+            f"ambiente {config.ambiente}: a autenticação exige repositório Postgres e notificador SMTP; "
+            "o repositório em memória e o notificador de console só valem em desenvolvimento/teste"
+        )
     segredo = config.jwt_segredo.get_secret_value() if config.jwt_segredo else None
     mestra = resolver_chave_jwt(config.ambiente, segredo)
     if config.ambiente != "teste":
@@ -155,7 +171,7 @@ class LoginEntrada(BaseModel):
 class RefreshEntrada(BaseModel):
     """Corpo de ``auth_refresh``."""
 
-    refresh_token: str = Field(min_length=32)
+    refresh_token: str = Field(min_length=32, max_length=128)
 
 
 class Tokens(BaseModel):

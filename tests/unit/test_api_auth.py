@@ -14,11 +14,21 @@ from fastapi import Depends
 from fastapi.testclient import TestClient
 from jsonschema import Draft202012Validator
 
-from seplag_ia.api.auth import UsuarioAutenticado, criar_servico_padrao, usuario_com_aceites_em_dia
+from seplag_ia.api.auth import (
+    ConfiguracaoInsegura,
+    UsuarioAutenticado,
+    criar_servico_padrao,
+    usuario_com_aceites_em_dia,
+)
 from seplag_ia.api.main import PREFIXO_V1, criar_app
 from seplag_ia.core.config import carregar_configuracao
 from seplag_ia.core.seguranca.tokens import ChaveJwtAusente, EmissorTokens
-from seplag_ia.dominio.autenticacao import NotificadorMemoria, RepositorioMemoria, ServicoAutenticacao
+from seplag_ia.dominio.autenticacao import (
+    VERSOES_VIGENTES,
+    NotificadorMemoria,
+    RepositorioMemoria,
+    ServicoAutenticacao,
+)
 
 CONTRATO = yaml.safe_load((Path(__file__).resolve().parents[2] / "contracts" / "openapi.yaml").read_text())
 AUTH = PREFIXO_V1 + "/auth"
@@ -337,14 +347,24 @@ def test_access_expirado_401(cli, notif, relogio):
     problema(cli.get(AUTH + "/eu", headers=bearer(token)), 401)
 
 
-def test_aceite_pendente_403_fora_do_auth_mas_eu_funciona(cli, notif):
-    corpo = {**CADASTRO, "aceite_termos": {"termo_uso_versao": "0.9", "politica_privacidade_versao": "1.0"}}
-    cadastrar_e_confirmar(cli, notif, corpo)
+def test_cadastro_com_versao_dos_termos_diferente_da_vigente_422(cli):
+    corpo = {**CADASTRO, "aceite_termos": {"termo_uso_versao": "0.9", "politica_privacidade_versao": "2.0"}}
+    erros = problema(cli.post(AUTH + "/cadastro", json=corpo), 422)["erros"]
+    assert {e["campo"] for e in erros} == {
+        "aceite_termos.termo_uso_versao",
+        "aceite_termos.politica_privacidade_versao",
+    }
+
+
+def test_aceite_pendente_403_fora_do_auth_mas_eu_funciona(cli, notif, monkeypatch):
+    cadastrar_e_confirmar(cli, notif)
     token = logar(cli)["access_token"]
+    # Nova versão do termo publicada depois do aceite.
+    monkeypatch.setitem(VERSOES_VIGENTES, "termo_uso", "1.1")
     eu = cli.get(AUTH + "/eu", headers=bearer(token))
     assert eu.status_code == 200
     validar("UsuarioSessao", eu.json())
-    assert eu.json()["aceites_pendentes"] == [{"tipo": "termo_uso", "versao_vigente": "1.0"}]
+    assert eu.json()["aceites_pendentes"] == [{"tipo": "termo_uso", "versao_vigente": "1.1"}]
     corpo = problema(cli.get(PREFIXO_V1 + "/_teste/protegida", headers=bearer(token)), 403)
     assert corpo["type"].endswith("/aceite-pendente")
 
@@ -358,14 +378,20 @@ def test_rota_protegida_com_aceites_em_dia(cli, notif):
 
 # ------------------------------------------------------------------ configuração
 @pytest.mark.parametrize("ambiente", ["producao", "preview"])
-def test_app_publicado_sem_jwt_segredo_nao_sobe(ambiente):
-    with pytest.raises(ChaveJwtAusente):
-        criar_app(carregar_configuracao({"AMBIENTE": ambiente}))
+def test_app_publicado_com_repositorio_em_memoria_nao_sobe(ambiente):
+    for env in ({"AMBIENTE": ambiente}, {"AMBIENTE": ambiente, "JWT_SEGREDO": CHAVE_JWT_TESTE.decode()}):
+        with pytest.raises(ConfiguracaoInsegura, match="Postgres"):
+            criar_app(carregar_configuracao(env))
 
 
 def test_jwt_segredo_curto_nao_sobe():
     with pytest.raises(ChaveJwtAusente):
-        criar_app(carregar_configuracao({"AMBIENTE": "producao", "JWT_SEGREDO": "curto"}))
+        criar_app(carregar_configuracao({"AMBIENTE": "desenvolvimento", "JWT_SEGREDO": "curto"}))
+
+
+def test_app_publicado_sobe_com_servico_injetado(svc):
+    config = carregar_configuracao({"AMBIENTE": "producao", "JWT_SEGREDO": CHAVE_JWT_TESTE.decode()})
+    assert TestClient(criar_app(config, autenticacao=svc)).get("/health").status_code == 200
 
 
 def test_jwt_segredo_nao_aparece_no_repr_da_config():
@@ -462,7 +488,9 @@ def test_refresh_opaco_nao_serve_como_bearer(cli, notif):
     cadastrar_e_confirmar(cli, notif)
     tokens = logar(cli)
     problema(cli.get(AUTH + "/eu", headers=bearer(tokens["refresh_token"])), 401)
-    problema(cli.post(AUTH + "/refresh", json={"refresh_token": tokens["access_token"]}), 401)
+    # O access JWT passa de 128 caracteres (maxLength do contrato): recusado já na validação.
+    problema(cli.post(AUTH + "/refresh", json={"refresh_token": tokens["access_token"]}), 422)
+    problema(cli.post(AUTH + "/refresh", json={"refresh_token": tokens["access_token"][:128]}), 401)
 
 
 def test_refresh_depois_do_logout_401_e_erro_identico_ao_desconhecido(cli, notif):
@@ -559,3 +587,18 @@ def test_respostas_de_erro_e_logs_completos_sem_pii(cli, notif, registros_log):
         blob += reg.getMessage()
         for p in [*proibidos, tokens["access_token"]]:
             assert p not in blob, (p, reg.getMessage())
+
+
+def test_contrato_limita_refresh_token_a_128():
+    corpo = CONTRATO["paths"]["/v1/auth/refresh"]["post"]["requestBody"]["content"]["application/json"]
+    assert corpo["schema"]["properties"]["refresh_token"] == {
+        "type": "string",
+        "minLength": 32,
+        "maxLength": 128,
+    }
+    assert "requestBody" not in CONTRATO["paths"]["/v1/auth/logout"]["post"]  # logout não tem corpo
+
+
+def test_refresh_acima_de_128_caracteres_422(cli):
+    erros = problema(cli.post(AUTH + "/refresh", json={"refresh_token": "x" * 129}), 422)["erros"]
+    assert erros[0]["campo"] == "refresh_token"

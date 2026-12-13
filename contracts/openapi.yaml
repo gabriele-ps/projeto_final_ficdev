@@ -27,7 +27,7 @@
 openapi: 3.1.0
 info:
   title: API Assistente Inteligente SEPLAG-MT
-  version: 1.0.0
+  version: 1.1.0
   summary: Contrato v1 entre a API (Squad Núcleo), a web (Squad Experiência) e a IA (Squad IA).
   description: |
     Protótipo acadêmico (projeto final FIC Dev IA). **Não é canal oficial da SEPLAG-MT.**
@@ -344,7 +344,7 @@ paths:
               type: object
               required: [refresh_token]
               properties:
-                refresh_token: {type: string, minLength: 32}
+                refresh_token: {type: string, minLength: 32, maxLength: 128}
       responses:
         "200":
           description: Novo par de tokens.

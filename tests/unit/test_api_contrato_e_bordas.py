@@ -11,6 +11,7 @@ import json
 import logging
 
 import pytest
+from apoio_auth import servico_teste
 from fastapi import Body
 from fastapi.testclient import TestClient
 from jsonschema import Draft202012Validator
@@ -263,7 +264,10 @@ def test_log_json_nunca_contem_pii_em_nenhum_campo(cliente, logs):
 @pytest.mark.parametrize(("ambiente", "esperado"), [("desenvolvimento", 200), ("producao", 404)])
 def test_docs_e_openapi_por_ambiente(ambiente, esperado):
     cli = TestClient(
-        criar_app(carregar_configuracao({"AMBIENTE": ambiente, "JWT_SEGREDO": JWT_SEGREDO_TESTE}))
+        criar_app(
+            carregar_configuracao({"AMBIENTE": ambiente, "JWT_SEGREDO": JWT_SEGREDO_TESTE}),
+            autenticacao=servico_teste(),
+        )
     )
     assert cli.get("/docs").status_code == esperado
     assert cli.get("/openapi.json").status_code == esperado

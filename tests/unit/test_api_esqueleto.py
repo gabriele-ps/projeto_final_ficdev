@@ -6,6 +6,7 @@ import logging
 import uuid
 
 import pytest
+from apoio_auth import servico_teste
 from fastapi import Body
 from fastapi.testclient import TestClient
 
@@ -249,7 +250,10 @@ def test_cors_expoe_correlation_id(cliente):
 
 def test_docs_desligadas_em_producao():
     cli = TestClient(
-        criar_app(carregar_configuracao({"AMBIENTE": "producao", "JWT_SEGREDO": JWT_SEGREDO_TESTE}))
+        criar_app(
+            carregar_configuracao({"AMBIENTE": "producao", "JWT_SEGREDO": JWT_SEGREDO_TESTE}),
+            autenticacao=servico_teste(),
+        )
     )
     assert cli.get("/docs").status_code == 404
     assert cli.get("/openapi.json").status_code == 404
