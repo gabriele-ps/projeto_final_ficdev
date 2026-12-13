@@ -9,6 +9,9 @@ Variáveis:
     WEB_ORIGEM: origens permitidas no CORS, separadas por vírgula
         (padrão ``http://localhost:8501``). ``*`` é recusado.
     NIVEL_LOG: nível do log (padrão ``INFO``).
+    JWT_SEGREDO: chave HS256 dos access tokens (≥ 32 bytes). Obrigatória em ``preview`` e
+        ``producao``; em ``desenvolvimento``/``teste``, se faltar, a API usa uma chave efêmera
+        (ver ``core.seguranca.tokens``). Guardada como ``SecretStr`` (não aparece em repr/log).
 """
 
 from __future__ import annotations
@@ -17,7 +20,7 @@ import os
 from collections.abc import Mapping
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, SecretStr, field_validator
 
 Ambiente = Literal["desenvolvimento", "teste", "preview", "producao"]
 
@@ -32,6 +35,7 @@ class Configuracao(BaseModel):
     ambiente: Ambiente = "desenvolvimento"
     web_origens: tuple[str, ...] = (ORIGEM_PADRAO,)
     nivel_log: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    jwt_segredo: SecretStr | None = None
 
     @field_validator("web_origens")
     @classmethod
@@ -59,4 +63,5 @@ def carregar_configuracao(ambiente: Mapping[str, str] | None = None) -> Configur
         ambiente=env.get("AMBIENTE", "desenvolvimento").strip().lower(),
         web_origens=_separar_origens(env.get("WEB_ORIGEM", ORIGEM_PADRAO)),
         nivel_log=env.get("NIVEL_LOG", "INFO").strip().upper(),
+        jwt_segredo=env.get("JWT_SEGREDO", "").strip() or None,
     )

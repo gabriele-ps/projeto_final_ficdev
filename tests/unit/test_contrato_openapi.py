@@ -220,6 +220,15 @@ def test_toda_operacao_tem_x_permissao_do_catalogo(doc: dict[str, Any], ops: lis
         assert op.get("x-permissao") in catalogo, f"{metodo.upper()} {caminho}: {op.get('x-permissao')}"
 
 
+def test_operacoes_protegidas_documentam_401_403_e_503(ops: list[Operacao]) -> None:
+    """#27: ``exige`` responde 401, 403 e herda o 503 da autenticação desligada (auth_* tem regra própria)."""
+    for caminho, metodo, op in ops:
+        if op["x-permissao"] in {"publico", "cron"} or op["operationId"].startswith("auth_"):
+            continue
+        faltam = {"401", "403", "503"} - set(op["responses"])
+        assert not faltam, f"{metodo.upper()} {caminho}: faltam {sorted(faltam)}"
+
+
 def test_permissoes_das_operacoes_sensiveis(por_id: dict[str, Operacao]) -> None:
     for operation_id, esperada in PERMISSOES_SENSIVEIS.items():
         assert por_id[operation_id][2]["x-permissao"] == esperada, operation_id

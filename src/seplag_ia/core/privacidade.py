@@ -34,3 +34,15 @@ def mascarar(texto: str) -> str:
     texto = _EMAIL.sub(MARCADOR_EMAIL, texto)
     texto = _CPF.sub(MARCADOR_CPF, texto)
     return _TELEFONE.sub(MARCADOR_TELEFONE, texto)
+
+
+def email_parcial(email: str) -> str:
+    """E-mail parcialmente oculto para exibir ao próprio titular (``m***@exemplo.gov.br``).
+
+    Só a primeira letra do usuário e o domínio ficam visíveis. Não use em log: no log,
+    use :func:`mascarar` (que troca o e-mail inteiro por ``[EMAIL]``).
+    """
+    usuario, separador, dominio = email.strip().partition("@")
+    if not separador or not usuario or not dominio:
+        return "***"
+    return f"{usuario[0]}***@{dominio}"
