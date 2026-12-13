@@ -4,8 +4,11 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · Versiona
 
 ## [Não lançado]
 ### Adicionado
+- Acervo de pesquisa do Gemini: 11 lotes (`GERAL` e `SEP01`–`SEP10`) em `data/acervo/gemini/`, validados no schema `acervo_gemini.v1` (#14).
+- ADR-008: uso da marca do Governo de MT e da logo SEPLAG no protótipo, só com foco na SEPLAG-MT e sempre com a faixa de protótipo (#122).
 - Piso de cobertura de 80% em `dominio/`, `core/` e `ia/` (exceto prompts): `fail_under = 80` no `pyproject.toml` e passo `coverage report --fail-under=80` no CI, fixado por teste (#22).
 - Extra `web` passa a exigir `streamlit>=1.68` (`st.badge`, `st.html`, chaves de tema e `st.navigation(position="hidden")`) (#90).
+- Grupo `dev` declara `referencing>=0.35`, importado direto pelos testes de contrato e da web (antes só vinha como dependência transitiva do `jsonschema`; ADR-005) (#90).
 - Bootstrap do projeto: requisitos, arquitetura e fluxogramas, regras de Git, equipes de agentes do Claude Code, prompt de pesquisa de fontes (Gemini) com JSON Schema, CI, Docker Compose do banco e notificações por WhatsApp.
 - Estrutura `src/seplag_ia/` (api, core, dominio, ia, dados, notificacoes), pre-commit com ruff e verificador de segredos, cobertura configurada (piso de 80% a ativar na F1) e badge do CI no README (#6).
 - Testes de estrutura de pacotes, do verificador de segredos e do workflow de CI; matriz de testes (`docs/testes/matriz.md`) e evidências da #6 (`docs/evidencias/F0/`) (#6).
@@ -34,3 +37,4 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · Versiona
   - **Troca de e-mail:** a senha atual é obrigatória e nunca vai para log nem para auditoria.
   - **Edição de prazos:** não aceita misturar `prazos` com os campos antigos de prazo.
   - **Relato de acessibilidade:** identifica a tela pelo código dos wireframes (ex.: `S08`).
+- Solicitações do próprio usuário (#28, parte sem banco). `POST /v1/solicitacoes` abre a solicitação e gera o protocolo `SEPLAG-AAAA-NNNNNN` (sequência por ano no fuso de Cuiabá, sem repetição mesmo com pedidos simultâneos). Repetir o envio com a mesma `Idempotency-Key` devolve a mesma solicitação, e a mesma chave com outro conteúdo é recusada (409). Também é possível reabrir um protocolo encerrado por falta de complementação. `GET /v1/solicitacoes` e `GET /v1/solicitacoes/{protocolo}` mostram só as solicitações do próprio usuário (as dos outros respondem 404), sempre com a **situação pública**: decisões internas como reprovação ou correção aparecem como "em análise", inclusive na linha do tempo e no horário da última atualização. As pendências mostram só o último pedido feito pela equipe, com prazo calculado e fonte (ou o aviso de prazo da simulação). Anexos (`/v1/anexos`): até 4 MB, tipo conferido pelo conteúdo do arquivo e pela extensão, nome do arquivo limpo, envio repetido do mesmo arquivo ainda não usado reaproveita o anexo (o mesmo arquivo pode ir em outra solicitação), documentos com macro, áudio que não é M4A e CSV fora de UTF-8 são recusados com mensagem clara, e é possível ver, baixar e remover um anexo ainda não usado. A descrição e os campos ficam guardados cifrados e nunca vão para o log. Nesta etapa os dados ficam em memória; em `preview` e `producao`, essas rotas respondem 503 até o banco (PR #86) e a criptografia (#37) ficarem prontos.
