@@ -171,10 +171,11 @@ def _mensagem(c: psycopg.Connection, conversa: uuid.UUID, papel: str, **campos: 
     return _inserir(c, "app.mensagem", conversa_id=conversa, papel=papel, **dados)
 
 
-def _custo(c: psycopg.Connection, alvo: str, alvo_id: uuid.UUID | None, *valores: str) -> None:
+def _custo(c: psycopg.Connection, alvo: str, alvo_id: uuid.UUID | None, *valores: str | None) -> None:
     execucao = _inserir(c, "audit.execucao_agente", alvo=alvo, alvo_id=alvo_id, erro=PESSOAL)
     for valor in valores:
-        _inserir(c, "audit.chamada_llm", execucao_id=execucao, modelo="ficticio", custo_usd=valor)
+        chamada = {"operacao": "completar", "modelo": "ficticio", "custo_usd": valor}
+        _inserir(c, "audit.chamada_llm", execucao_id=execucao, **chamada)
 
 
 def _documento(c: psycopg.Connection, execucao: uuid.UUID, curador: uuid.UUID, numero: int) -> str:
@@ -485,6 +486,14 @@ def test_interacoes_do_chat(conn: psycopg.Connection, origem: SimpleNamespace) -
         (1, "SEP07-DOC-001"),
         (2, "FORA_DO_ACERVO"),
     ]
+
+
+def test_custo_desconhecido_e_avisado(conn: psycopg.Connection, origem: SimpleNamespace) -> None:
+    """Custo nulo não vira zero em silêncio: a soma traz o conhecido e o retorno conta o que faltou."""
+    assert _carregar(conn)["chamadas_sem_custo"] == 0
+    _custo(conn, "solicitacao", origem.respondida, None, "0.00000001")
+    assert _carregar(conn)["chamadas_sem_custo"] == 1
+    assert float(_um(conn, "SELECT sum(custo_usd) FROM gold.fato_solicitacao")) == 0.02000001
 
 
 def test_resposta_bloqueada_nao_conta_como_sem_evidencia(conn: psycopg.Connection) -> None:
