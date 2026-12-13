@@ -137,3 +137,59 @@ def test_registro_valida_coerencia():
 def test_registro_nao_tem_campo_de_conteudo():
     campos = set(RegistroExecucao.model_fields)
     assert not campos & {"prompt", "texto", "resposta", "mensagens", "conteudo", "entrada", "saida"}
+
+
+# ---------------------------------------------------------------- lacunas encontradas pelo QA (#16)
+
+
+def test_streaming_sem_espacos_e_texto_vazio():
+    falso = ClienteFalso(["palavra", ""])
+    assert list(falso.transmitir(MSGS)) == ["palavra"]
+    assert list(falso.transmitir(MSGS)) == [""]
+
+
+def test_streaming_registra_no_registrador_e_com_prompt_versao():
+    registrador = RegistradorMemoria()
+    falso = ClienteFalso(["a b"], registrador=registrador)
+    fluxo = falso.transmitir(MSGS, prompt_versao="persona@0.1.0")
+    list(fluxo)
+    assert registrador.registros == [fluxo.registro]
+    assert fluxo.registro.prompt_versao_completa == "persona@0.1.0" and fluxo.registro.sucesso
+
+
+@pytest.mark.parametrize("item", ["não é json", '{"n": "x"}', "[]", {"outro": 1}, 42])
+def test_estruturado_invalido_em_varias_formas_vira_erro_llm(item):
+    registrador = RegistradorMemoria()
+    falso = ClienteFalso([item], registrador=registrador)
+    with pytest.raises(ErroLLM) as exc:
+        falso.completar_estruturado(MSGS, Saida)
+    assert exc.value.tipo == "SaidaInvalida" and registrador.registros[0].erro_tipo == "SaidaInvalida"
+
+
+def test_erro_do_roteiro_nao_vaza_conteudo_na_mensagem():
+    registrador = RegistradorMemoria()
+    falso = ClienteFalso([RuntimeError("CPF 111.222.333-44 vazou")], registrador=registrador)
+    with pytest.raises(ErroLLM) as exc:
+        falso.completar(MSGS)
+    assert "111.222.333-44" not in str(exc.value) + repr(registrador.registros)
+
+
+def test_estruturado_invalido_nao_inclui_o_texto_recebido_no_erro():
+    falso = ClienteFalso(['{"n": "SEGREDO-XYZ"}'])
+    with pytest.raises(ErroLLM) as exc:
+        falso.completar_estruturado(MSGS, Saida)
+    assert "SEGREDO-XYZ" not in str(exc.value) + repr(exc.value.registro)
+    assert exc.value.__cause__ is None
+
+
+def test_funcao_de_roteiro_decide_pela_operacao_e_pelo_conteudo():
+    falso = ClienteFalso(lambda c: "stream" if c.operacao == "transmitir" else Saida(n=len(c.mensagens)))
+    assert list(falso.transmitir(MSGS)) == ["stream"]
+    assert falso.completar_estruturado(MSGS, Saida).dados.n == len(MSGS)
+
+
+def test_embeddings_vazio_e_registrador():
+    registrador = RegistradorMemoria()
+    falso = ClienteFalso(registrador=registrador)
+    resp = falso.embeddings([])
+    assert resp.vetores == [] and registrador.registros == [resp.registro]

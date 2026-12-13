@@ -435,3 +435,115 @@ def test_cliente_real_exige_chave_e_configura_sdk_sem_retentativa_propria():
     cliente = ClienteOpenAI(ConfiguracaoLLM(api_key=SecretStr("sk-teste-nao-real"), timeout_s=7))
     assert cliente._sdk.max_retries == 0
     assert cliente._sdk.timeout == 7
+
+
+# ---------------------------------------------------------------- lacunas encontradas pelo QA (#16)
+
+
+def test_resposta_sem_usage_nao_quebra_e_registra_zero_tokens():
+    """Sem ``usage`` o registro sai com 0 tokens e não derruba a chamada.
+
+    Risco documentado: o custo sai 0.0 (e não ``None``), o que é indistinguível de 'grátis'.
+    """
+    resposta = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="ok", refusal=None))])
+    cliente, _, _ = _cliente([resposta])
+    r = cliente.completar(MSGS, prompt_versao="p@1.0.0").registro
+    assert r.sucesso and (r.tokens_entrada, r.tokens_saida) == (0, 0)
+    assert r.custo_usd == 0.0
+
+
+def test_resposta_sem_usage_com_modelo_sem_preco_tem_custo_none():
+    resposta = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="ok", refusal=None))])
+    cliente, _, _ = _cliente([resposta], precos=TabelaPrecos(modelos={}))
+    r = cliente.completar(MSGS).registro
+    assert r.custo_usd is None and r.tokens_entrada == 0
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="BUG: resposta sem 'choices' vaza IndexError cru (nao vira ErroLLM) e nao registra falha",
+)
+def test_resposta_sem_choices_vira_erro_llm():
+    registrador = RegistradorMemoria()
+    resposta = SimpleNamespace(choices=[], usage=_usage())
+    cliente, _, _ = _cliente([resposta], registrador=registrador)
+    with pytest.raises(ErroLLM):
+        cliente.completar(MSGS)
+
+
+def test_streaming_sem_chunk_de_usage_fecha_com_zero_tokens():
+    registrador = RegistradorMemoria()
+    cliente, _, _ = _cliente([iter([_pedaco("a"), _pedaco("b")])], registrador=registrador)
+    fluxo = cliente.transmitir(MSGS)
+    assert list(fluxo) == ["a", "b"]
+    assert (fluxo.registro.tokens_entrada, fluxo.registro.tokens_saida) == (0, 0) and fluxo.registro.sucesso
+
+
+def test_streaming_interrompido_apos_primeiro_pedaco_nao_retenta():
+    def gerador():
+        yield _pedaco("parcial")
+        raise openai.RateLimitError("limite", response=httpx.Response(429, request=PEDIDO), body=None)
+
+    registrador = RegistradorMemoria()
+    cliente, sdk, esperas = _cliente([gerador()], registrador=registrador)
+    fluxo = cliente.transmitir(MSGS)
+    with pytest.raises(ErroLLM) as exc:
+        list(fluxo)
+    assert exc.value.tipo == "RateLimitError"
+    assert len(sdk.chamadas) == 1 and esperas == []  # sem retentativa depois do 1o pedaco
+    r = registrador.registros[0]
+    assert (r.sucesso, r.tentativas, r.erro_tipo) == (False, 1, "RateLimitError")
+    assert r.primeiro_token_ms is not None
+
+
+def test_streaming_429_esgota_tentativas_na_abertura():
+    cliente, sdk, esperas = _cliente([_erro_429()] * 3)
+    fluxo = cliente.transmitir(MSGS)
+    with pytest.raises(ErroLLM) as exc:
+        list(fluxo)
+    assert exc.value.tipo == "RateLimitError" and exc.value.registro is fluxo.registro
+    assert len(sdk.chamadas) == 3 and esperas == [0.5, 1.0]
+    assert fluxo.registro.tentativas == 3 and fluxo.registro.primeiro_token_ms is None
+
+
+def test_backoff_respeita_o_teto():
+    cliente, _, esperas = _cliente([_erro_429()] * 6, extras=5)
+    with pytest.raises(ErroLLM):
+        cliente.completar(MSGS)
+    assert esperas == [0.5, 1.0, 2.0, 4.0, 8.0]
+
+
+def test_embeddings_429_esgota_e_registra_tentativas_do_lote():
+    registrador = RegistradorMemoria()
+    cliente, sdk, esperas = _cliente([_erro_429()] * 3, registrador=registrador)
+    with pytest.raises(ErroLLM) as exc:
+        cliente.embeddings(["a", "b"])
+    assert exc.value.tipo == "RateLimitError" and len(sdk.chamadas) == 3 and esperas == [0.5, 1.0]
+    assert registrador.registros[0].tentativas == 3 and not registrador.registros[0].sucesso
+
+
+def test_estruturado_sem_usage_e_erro_definitivo_nao_vazam_conteudo():
+    registrador = RegistradorMemoria()
+    cliente, _, _ = _cliente([_erro_400("CPF 111.222.333-44 no prompt")], registrador=registrador)
+    with pytest.raises(ErroLLM) as exc:
+        cliente.completar_estruturado(MSGS, Saida)
+    texto = str(exc.value) + repr(exc.value.registro) + repr(registrador.registros)
+    assert "111.222.333-44" not in texto and exc.value.tipo == "BadRequestError"
+
+
+def test_log_de_erro_em_streaming_nao_vaza_conteudo():
+    fluxo_log = io.StringIO()
+    manipulador = logging.StreamHandler(fluxo_log)
+    manipulador.setFormatter(FormatadorJson())
+    logger = logging.getLogger("teste_lacunas_stream")
+    logger.handlers = [manipulador]
+    logger.setLevel(logging.DEBUG)
+    logger.propagate = False
+    cliente, _, _ = _cliente(
+        [_erro_400("email ana@exemplo.gov.br e CPF 111.222.333-44")], registrador=RegistradorLog(logger)
+    )
+    with pytest.raises(ErroLLM):
+        list(cliente.transmitir(MSGS, prompt_versao="p@1.0.0"))
+    saida = fluxo_log.getvalue()
+    assert "111.222.333-44" not in saida and "ana@exemplo" not in saida and "Oi, tudo bem" not in saida
+    assert json.loads(saida.strip().splitlines()[-1])["erro_tipo"] == "BadRequestError"
