@@ -122,6 +122,12 @@ def test_coerencia_no_banco(conexao, lote):
     # O custo inventado se separa do real pelo lote.
     origens = conexao.execute("SELECT DISTINCT correlation_id FROM audit.execucao_agente").fetchall()
     assert origens == [(f"ficticio:{lote.lote_id}",)]
+    chamadas = conexao.execute("""
+        SELECT DISTINCT e.alvo, l.operacao, l.correlation_id
+        FROM audit.chamada_llm l JOIN audit.execucao_agente e ON e.id = l.execucao_id ORDER BY 1
+    """).fetchall()
+    origem = f"ficticio:{lote.lote_id}"
+    assert chamadas == [("mensagem", "transmitir", origem), ("solicitacao", "completar_estruturado", origem)]
 
 
 def test_banco_sem_dado_pessoal_nem_senha_nem_efeito_colateral(conexao, lote):

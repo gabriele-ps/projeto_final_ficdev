@@ -246,9 +246,17 @@ def _carregar_execucoes(cur: psycopg.Cursor, c: Conjunto) -> None:
     _inserir(
         cur,
         "audit.chamada_llm",
-        f"{colunas} execucao_id status criado_em",
+        f"{colunas} execucao_id operacao status criado_em correlation_id",
         (
-            (*_campos(e, colunas), e.id, "erro" if e.status == "erro" else "ok", e.iniciado_em)
+            (
+                *_campos(e, colunas),
+                e.id,
+                # O chat responde em streaming; a minuta sai em formato estruturado.
+                "transmitir" if e.alvo == "mensagem" else "completar_estruturado",
+                "erro" if e.status == "erro" else "ok",
+                e.iniciado_em,
+                origem,
+            )
             for e in c.execucoes
         ),
     )

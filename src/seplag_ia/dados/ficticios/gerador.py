@@ -38,7 +38,7 @@ from seplag_ia.dados.ficticios.parametros import Parametros
 VERSAO_GERADOR = 3
 _NAMESPACE = UUID("6f6d2f43-0043-4043-8043-000000000043")
 _MODELO_SIMULADO = "modelo-ficticio"
-_PROMPT_SIMULADO = "ficticio@1"
+_PROMPT_SIMULADO = "ficticio@1.0.0"
 
 
 def gerar(parametros: Parametros) -> Conjunto:
