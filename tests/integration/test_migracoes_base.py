@@ -557,6 +557,40 @@ def test_auditoria_so_aceita_insercao(conn: psycopg.Connection, comando: str) ->
         conn.execute(comando)
 
 
+def test_chamada_llm_com_custo_desconhecido_fica_nula(conn: psycopg.Connection) -> None:
+    conn.execute("SET LOCAL ROLE seplag_app")
+    linha = conn.execute(
+        "INSERT INTO audit.chamada_llm (operacao, modelo, prompt_versao, status, erro)"
+        " VALUES ('transmitir', 'modelo-teste', 'minuta_individual@1.0.0', 'erro', 'RateLimitError')"
+        " RETURNING custo_usd, tokens_entrada, tokens_saida, custo_conferido, tentativas"
+    ).fetchone()
+    assert linha == (None, None, None, False, 1)
+    execucao = conn.execute(
+        "INSERT INTO audit.execucao_agente (alvo) VALUES ('mensagem') RETURNING custo_usd"
+    )
+    assert execucao.fetchone() == (None,)
+
+
+@pytest.mark.parametrize(
+    ("coluna", "valor"),
+    [
+        ("operacao", "outra"),
+        ("prompt_versao", "minuta_individual"),
+        ("erro", "Rate limit: chave da pessoa fulana"),  # mensagem do SDK pode ter dado pessoal
+        ("erro", "RateLimitError"),  # erro com status 'ok'
+    ],
+)
+def test_chamada_llm_recusa_valor_fora_do_combinado(
+    conn: psycopg.Connection, coluna: str, valor: str
+) -> None:
+    dados = {"operacao": "completar", "modelo": "modelo-teste", coluna: valor}
+    comando = sql.SQL("INSERT INTO audit.chamada_llm ({}) VALUES ({})").format(
+        sql.SQL(", ").join(map(sql.Identifier, dados)), sql.SQL(", ").join(sql.Placeholder() * len(dados))
+    )
+    with pytest.raises(errors.CheckViolation):
+        conn.execute(comando, list(dados.values()))
+
+
 def test_papel_da_aplicacao_so_insere_e_le_a_auditoria(conn: psycopg.Connection) -> None:
     """A recusa vem da falta de direito, não do trigger: o papel também não consegue desligá-lo."""
     conn.execute("SET LOCAL ROLE seplag_app")
