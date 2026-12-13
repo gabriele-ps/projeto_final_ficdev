@@ -11,6 +11,7 @@ import json
 import logging
 
 import pytest
+from apoio_auth import servico_teste
 from fastapi import Body
 from fastapi.testclient import TestClient
 from jsonschema import Draft202012Validator
@@ -19,6 +20,9 @@ from seplag_ia.api.main import PREFIXO_V1, criar_app
 from seplag_ia.core.config import carregar_configuracao
 from seplag_ia.core.correlacao import validar_ou_gerar
 from seplag_ia.core.logs import LOGGER_RAIZ, FormatadorJson
+
+# Chave fictícia só para testes (≥ 32 bytes); não é segredo.
+JWT_SEGREDO_TESTE = "chave-ficticia-de-teste-" + "0" * 16
 
 CID = "0b8f3c2e-5d1a-4c6b-9e7f-112233445566"
 ORIGEM = "https://web.exemplo.streamlit.app"
@@ -259,7 +263,12 @@ def test_log_json_nunca_contem_pii_em_nenhum_campo(cliente, logs):
 
 @pytest.mark.parametrize(("ambiente", "esperado"), [("desenvolvimento", 200), ("producao", 404)])
 def test_docs_e_openapi_por_ambiente(ambiente, esperado):
-    cli = TestClient(criar_app(carregar_configuracao({"AMBIENTE": ambiente})))
+    cli = TestClient(
+        criar_app(
+            carregar_configuracao({"AMBIENTE": ambiente, "JWT_SEGREDO": JWT_SEGREDO_TESTE}),
+            autenticacao=servico_teste(),
+        )
+    )
     assert cli.get("/docs").status_code == esperado
     assert cli.get("/openapi.json").status_code == esperado
     assert cli.get("/health").status_code == 200

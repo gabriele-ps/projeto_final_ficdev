@@ -4,7 +4,13 @@ import time
 
 import pytest
 
-from seplag_ia.core.privacidade import MARCADOR_CPF, MARCADOR_EMAIL, MARCADOR_TELEFONE, mascarar
+from seplag_ia.core.privacidade import (
+    MARCADOR_CPF,
+    MARCADOR_EMAIL,
+    MARCADOR_TELEFONE,
+    email_parcial,
+    mascarar,
+)
 
 
 @pytest.mark.parametrize(
@@ -42,3 +48,18 @@ def test_entrada_longa_sem_backtracking():
     inicio = time.perf_counter()
     mascarar(texto)
     assert time.perf_counter() - inicio < 1.0
+
+
+@pytest.mark.parametrize(
+    ("email", "esperado"),
+    [
+        ("maria.ficticia@exemplo.gov.br", "m***@exemplo.gov.br"),
+        ("  Ana@exemplo.gov.br ", "A***@exemplo.gov.br"),
+        ("sem-arroba", "***"),
+        ("@exemplo.gov.br", "***"),
+        ("ana@", "***"),
+        ("", "***"),
+    ],
+)
+def test_email_parcial(email, esperado):
+    assert email_parcial(email) == esperado
