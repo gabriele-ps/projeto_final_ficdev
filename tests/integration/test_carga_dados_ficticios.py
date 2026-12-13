@@ -119,6 +119,9 @@ def test_coerencia_no_banco(conexao, lote):
         WHERE r.conteudo ->> 'protocolo' <> s.protocolo
     """
     assert _um(conexao, protocolo_divergente) == 0
+    # O custo inventado se separa do real pelo lote.
+    origens = conexao.execute("SELECT DISTINCT correlation_id FROM audit.execucao_agente").fetchall()
+    assert origens == [(f"ficticio:{lote.lote_id}",)]
 
 
 def test_banco_sem_dado_pessoal_nem_senha_nem_efeito_colateral(conexao, lote):

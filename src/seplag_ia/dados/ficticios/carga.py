@@ -11,6 +11,9 @@ O que fica de fora, de propósito:
 - ``app.notificacao``: é a fila de e-mails; preenchê-la dispararia envios.
 - ``audit.evento``: não aceita exclusão, e registros fictícios ficariam para sempre na cadeia.
 
+Em ``audit.execucao_agente``, ``correlation_id`` recebe ``ficticio:<lote_id>``, para separar o custo inventado
+do real.
+
 ``app.solicitacao.atualizado_em`` fica com a hora da carga, porque um trigger o redefine a cada UPDATE.
 As datas simuladas do andamento estão em ``app.historico_situacao.ocorrido_em``.
 """
@@ -218,13 +221,14 @@ def _carregar_respostas(cur: psycopg.Cursor, c: Conjunto, protocolos: Mapping[UU
 
 
 def _carregar_execucoes(cur: psycopg.Cursor, c: Conjunto) -> None:
+    origem = f"ficticio:{c.lote_id}"
     colunas = "id alvo alvo_id status custo_usd iniciado_em concluido_em"
     _inserir(
         cur,
         "audit.execucao_agente",
-        f"{colunas} passos erro",
+        f"{colunas} passos erro correlation_id",
         (
-            (*_campos(e, colunas), 1, "Falha técnica simulada." if e.status == "erro" else None)
+            (*_campos(e, colunas), 1, "Falha técnica simulada." if e.status == "erro" else None, origem)
             for e in c.execucoes
         ),
     )

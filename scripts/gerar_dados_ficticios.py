@@ -20,8 +20,10 @@ import argparse
 import json
 import os
 import sys
+from collections.abc import Mapping
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import psycopg
 from pydantic import ValidationError
@@ -37,6 +39,15 @@ SAIDA_PADRAO = RAIZ / "data" / "ficticios"
 
 def _relatar(evento: str, **dados: object) -> None:
     print(json.dumps({"evento": evento, **dados}, ensure_ascii=False))
+
+
+def _explicar(item: Mapping[str, Any]) -> str:
+    limites = item.get("ctx", {})
+    if "ge" in limites:
+        return f"o mínimo é {limites['ge']}"
+    if "le" in limites:
+        return f"o máximo é {limites['le']}"
+    return item["msg"]
 
 
 def _ler_argumentos(argv: list[str] | None) -> argparse.Namespace:
@@ -57,7 +68,7 @@ def main(argv: list[str] | None = None) -> int:
         parametros = Parametros(**{nome: getattr(args, nome) for nome in Parametros.model_fields})
     except ValidationError as erro:
         for item in erro.errors():
-            _relatar("erro", motivo=f"{item['loc'][0]}: {item['msg']}")
+            _relatar("erro", motivo=f"{item['loc'][0]}: {_explicar(item)}")
         return 2
     url = None
     if args.carregar:

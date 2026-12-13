@@ -16,7 +16,11 @@ class Parametros(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     seed: int = 43
-    data_referencia: date = Field(description="Dia da 'foto'. O último dia com dados é a véspera.")
+    data_referencia: date = Field(
+        ge=date(2003, 1, 1),
+        le=date(2100, 1, 1),
+        description="Dia da 'foto'. O último dia com dados é a véspera.",
+    )
     dias: int = Field(default=90, ge=1, le=730)
     solicitantes: int = Field(default=150, ge=1, le=10_000)
     solicitacoes: int = Field(default=450, ge=0, le=20_000)

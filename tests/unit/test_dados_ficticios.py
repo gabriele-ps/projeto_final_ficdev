@@ -19,6 +19,7 @@ from statistics import median
 
 import pytest
 
+from seplag_ia.dados.ficticios import parametros as parametros_simulacao
 from seplag_ia.dados.ficticios.calendario import FUSO, inicio_do_dia, somar_dias_uteis, somar_tempo_util
 from seplag_ia.dados.ficticios.carga import CargaRecusada, validar_destino
 from seplag_ia.dados.ficticios.cpf import completar_cpf, gerar_cpfs_ficticios
@@ -142,7 +143,8 @@ def test_quantidades_e_periodo(lote):
     momentos += [f.criado_em for f in lote.feedbacks]
     momentos += [e.concluido_em for e in lote.execucoes]
     assert max(momentos) < fim
-    assert min(momentos) >= inicio - timedelta(days=1)
+    momentos += [c.criado_em for c in lote.conversas]
+    assert min(momentos) >= inicio
 
 
 @pytest.mark.parametrize("seed", [1, 2, 3, 43])
@@ -319,6 +321,39 @@ def test_parametros_de_borda(parametros):
     assert all(str(s.criado_em.year) == s.protocolo[7:11] for s in lote.solicitacoes)
 
 
+def test_conversa_de_origem_nao_comeca_antes_do_periodo(monkeypatch):
+    # Todos os pedidos na primeira hora do período: em parte deles não cabe uma conversa antes.
+    monkeypatch.setattr(parametros_simulacao, "PESO_HORA", (1, *[0] * 23))
+    lote = gerar(Parametros(data_referencia=REFERENCIA, dias=1, solicitacoes=100, conversas=100))
+    inicio = inicio_do_dia(date(2026, 12, 11))
+    assert all(c.criado_em >= inicio for c in lote.conversas)
+    assert len(lote.conversas) == 100
+    com_origem = [s for s in lote.solicitacoes if s.conversa_id]
+    assert com_origem
+    assert all(s.criado_em > inicio + timedelta(minutes=6) for s in com_origem)
+
+
+@pytest.mark.parametrize("referencia", ["2003-01-01", "2100-01-01"])
+def test_script_aceita_datas_nos_limites(script, tmp_path, referencia):
+    argumentos = ["--data-referencia", referencia, "--dias", "730", "--solicitacoes", "5", "--conversas", "5"]
+    assert script.main([*argumentos, "--saida", str(tmp_path)]) == 0
+
+
+@pytest.mark.parametrize(
+    ("referencia", "motivo"),
+    [
+        ("0001-01-01", "o mínimo é 2003-01-01"),
+        ("2002-12-31", "o mínimo é 2003-01-01"),
+        ("2100-01-02", "o máximo é 2100-01-01"),
+        ("9999-12-31", "o máximo é 2100-01-01"),
+    ],
+)
+def test_script_recusa_data_fora_do_intervalo(script, tmp_path, capsys, referencia, motivo):
+    assert script.main(["--data-referencia", referencia, "--saida", str(tmp_path / "x")]) == 2
+    assert json.loads(capsys.readouterr().out)["motivo"] == f"data_referencia: {motivo}"
+    assert not (tmp_path / "x").exists()
+
+
 def test_tempo_util_pula_noite_e_fim_de_semana():
     sexta = datetime(2026, 12, 11, 17, tzinfo=FUSO)
     assert somar_tempo_util(sexta, timedelta(hours=2)) == datetime(2026, 12, 14, 9, tzinfo=FUSO)
@@ -442,12 +477,12 @@ def test_invariantes_em_tamanhos_minimos_e_extremos(seed, tamanho):
     assert all(t.solicitacao_id in solicitacoes for t in lote.historico)
     assert len({s.protocolo for s in lote.solicitacoes}) == len(lote.solicitacoes)
 
-    # Nada no futuro e nada sem fuso; as solicitações ficam dentro do período.
+    # Tudo dentro do período e com fuso.
     momentos = [t.ocorrido_em for t in lote.historico] + [m.criado_em for m in lote.mensagens]
     momentos += [c.criado_em for c in lote.conversas] + [e.concluido_em for e in lote.execucoes]
     momentos += [r.decidido_em for r in lote.revisoes] + [r.criado_em for r in lote.respostas]
-    assert all(m.tzinfo is not None and m < fim for m in momentos)
-    assert all(inicio <= s.criado_em < fim for s in lote.solicitacoes)
+    momentos += [s.criado_em for s in lote.solicitacoes]
+    assert all(m.tzinfo is not None and inicio <= m < fim for m in momentos)
     assert all(a.data_acesso < parametros.data_referencia for a in lote.citacoes)
 
     andamento = defaultdict(list)

@@ -35,7 +35,7 @@ from seplag_ia.dados.ficticios.modelo import (
 from seplag_ia.dados.ficticios.parametros import Parametros
 
 # Aumente a versão ao mudar o que é gerado: o lote passa a ter outro identificador.
-VERSAO_GERADOR = 2
+VERSAO_GERADOR = 3
 _NAMESPACE = UUID("6f6d2f43-0043-4043-8043-000000000043")
 _MODELO_SIMULADO = "modelo-ficticio"
 _PROMPT_SIMULADO = "ficticio@1"
@@ -72,6 +72,7 @@ class _Gerador:
         self.fim = inicio_do_dia(parametros.data_referencia)
         self.inicio = self.fim - timedelta(days=parametros.dias)
         self.conjunto = Conjunto(self.lote_id, parametros.model_dump(mode="json"))
+        self._protocolos_no_ano: Counter[int] = Counter()
         self._dias = [self.inicio + timedelta(days=n) for n in range(parametros.dias)]
         self._pesos_dias = [
             p.PESO_DIA_SEMANA[dia.weekday()] * (1 + p.CRESCIMENTO_NO_PERIODO * n / parametros.dias)
@@ -162,8 +163,11 @@ class _Gerador:
 
     def _gerar_conversa(
         self, usuario: Usuario, servico: str, momento: datetime, *, gera_solicitacao: bool = False
-    ) -> UUID:
-        """Cria uma conversa que começa em ``momento`` ou, se gerar solicitação, que termina nele."""
+    ) -> UUID | None:
+        """Cria uma conversa que começa em ``momento`` ou, se gerar solicitação, que termina nele.
+
+        Devolve ``None``, sem criar nada, se a conversa começasse antes do período.
+        """
         rodadas = self.rng.choices((1, 2, 3, 4, 5), weights=(38, 30, 18, 9, 5))[0]
         intervalos = [
             (
@@ -175,6 +179,8 @@ class _Gerador:
         duracao = sum((leitura + latencia for leitura, latencia in intervalos), timedelta())
         ultimo_fim = self.fim - timedelta(minutes=10)
         comeco = momento - duracao if gera_solicitacao else min(momento, ultimo_fim - duracao)
+        if comeco < self.inicio:
+            return None
         conversa = Conversa(
             id=self.criar_id("conversa", len(self.conjunto.conversas) + 1),
             usuario_id=usuario.id,
@@ -307,11 +313,11 @@ class _Gerador:
             fim_conversa = momento - timedelta(minutes=self.rng.randint(6, 30))
             conversa_id = self._gerar_conversa(usuario, servico, fim_conversa, gera_solicitacao=True)
         numero = len(c.solicitacoes) + 1
-        no_ano = sum(s.criado_em.year == momento.year for s in c.solicitacoes) + 1
+        self._protocolos_no_ano[momento.year] += 1
         pedido, detalhe = self.rng.choice(textos.PEDIDOS[servico]), self.rng.choice(textos.DETALHES)
         solicitacao = Solicitacao(
             id=self.criar_id("solicitacao", numero),
-            protocolo=f"SEPLAG-{momento.year}-{no_ano:06d}",
+            protocolo=f"SEPLAG-{momento.year}-{self._protocolos_no_ano[momento.year]:06d}",
             usuario_id=usuario.id,
             servico_codigo=servico,
             descricao=f"{textos.MARCA} {pedido} {detalhe}",
