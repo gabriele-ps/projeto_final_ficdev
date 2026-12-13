@@ -112,8 +112,9 @@ info:
        `SituacaoPublica`, já mapeada pelo domínio (tabela em docs/01 §10.2): `aguardando_revisao`,
        `aprovada`, `reprovada`, `em_correcao` e `erro_processamento` aparecem como
        `em_processamento`. Eventos seguidos com a mesma situação pública viram um só, para que a
-       quantidade de eventos não revele uma reprovação. O mesmo vale para `situacao_atual` nos 409
-       dessas rotas e para a ferramenta de andamento do chat (RN11). As rotas da equipe (`revisao_*`)
+       quantidade de eventos não revele uma reprovação. Nas rotas `solicitacoes_*`, `situacao_atual`
+       e `detail` dos 409 usam só a situação pública; o mesmo vale para a ferramenta de andamento do
+       chat (RN11). As rotas da equipe (`revisao_*`)
        continuam com `SituacaoSolicitacao`.
     9. **Prazo da pendência (1.3.0, ADR-007, RN02):** `Pendencia.prazo` é calculado pelo domínio a
        partir do prazo de complementação do serviço (`ServicoAdmin.prazos.complementacao`) e volta
@@ -264,7 +265,8 @@ paths:
       operationId: auth_reenviar_codigo
       summary: Reenvia o código de um desafio (após 60 s)
       description: |
-        Vale para confirmação de e-mail, 2FA e recuperação de senha (RF14). Para não revelar se o
+        Vale para confirmação de e-mail, 2FA, recuperação de senha (RF14) e troca de e-mail
+        (desafio do 202 de `PATCH /v1/meus-dados`, 1.3.0). Para não revelar se o
         desafio existe, a resposta é **sempre 202** com o mesmo `desafio_id`: o código só é enviado
         (e o anterior invalidado) quando o desafio existe e ainda está válido. O limite de 60 s entre
         reenvios (→ 429) é contado por `desafio_id`, exista ele ou não.
@@ -485,11 +487,18 @@ paths:
         Não há autocadastro de servidor interno; o token do convite chega por e-mail.
 
         **Link do convite (1.3.0, #84 L03):** o e-mail traz `https://<web>/?convite=<token_convite>`.
-        O token é opaco (aleatório, ≥ 32 caracteres, base64url), de uso único e vale até
-        `Convite.expira_em`; o banco guarda só o hash. A web lê o parâmetro, **apaga-o da URL na
-        hora** (`st.query_params.clear()`), guarda o token só em `st.session_state` e nunca o
-        registra em log. Convite cancelado, expirado ou já usado → 404 (mesma resposta, sem dizer
-        qual). As versões de `aceite_termos` vêm de `GET /v1/termos/vigentes`.
+        O token é opaco (192 bits aleatórios em base64url), de uso único e vale até
+        `Convite.expira_em` (envio + 72 h). O banco guarda só o hash SHA-256 do token (sem pepper:
+        a entropia de 192 bits basta). Reenviar o convite gera token novo e invalida o anterior.
+        O token nunca aparece em resposta da API, em `audit.evento.detalhe` nem em log. A web lê o
+        parâmetro, **apaga-o da URL na hora** (`st.query_params.clear()`) e guarda o token só em
+        `st.session_state`. Convite cancelado, expirado ou já usado → 404 (mesma resposta, sem dizer
+        qual). 409: o e-mail do convite já tem conta ativa. As versões de `aceite_termos` vêm de
+        `GET /v1/termos/vigentes`.
+
+        **Risco residual aceito:** o token fica na URL da web e entra no log de acesso do host do
+        Streamlit Cloud. Mitigação: uso único, validade de 72 h, consumo só por este `POST` com a
+        senha nova (um scanner de link que pré-abre o e-mail faz só `GET`) e 2FA no login.
       security: []
       x-permissao: publico
       parameters:
@@ -568,9 +577,16 @@ paths:
       summary: Recebe o relato de um problema de acessibilidade (tela Ajuda, RF27, eMAG)
       description: |
         Pública (1.3.0, #84 L19), para quem não consegue entrar por causa da própria barreira.
-        **Sempre anônima**, mesmo com token: a API não liga o relato a usuário, IP ou sessão
-        (minimização, RNF-LGPD-02). Antes de gravar, `texto` passa por `core.privacidade.mascarar()`
-        (CPF, e-mail e telefone viram máscara). Limite: 5 relatos por hora por origem → 429.
+        **Anônima por padrão:** a rota ignora `Authorization` (não liga o relato a usuário nem a
+        sessão) e fica isenta do 403 de aceite pendente. A API não usa nem grava IP
+        (minimização, RNF-LGPD-02). Antes de gravar, `texto` é mascarado com
+        `core.privacidade.mascarar()` nas categorias do RNF-LGPD-03 (ampliação na #107).
+        `codigo_suporte` só vai se a pessoa marcar a opção na tela, que avisa: "o código liga o
+        relato ao registro técnico do erro (guardado por 90 dias)". A tela orienta a não escrever
+        dados pessoais nem informações de saúde (deficiência é dado sensível, LGPD art. 11).
+        **Limites:** 5 relatos por hora por sessão da web (controle na web) e teto global de 30 por
+        hora e 200 por dia na API (tabela de rate limit, RNF-SEG-06, #38) → 429. O teto é global
+        porque a web Streamlit chama a API pelo servidor: o IP de origem é sempre o mesmo.
         Quem quiser retorno é orientado, no texto da tela, a usar os canais de contato do protótipo.
         A equipe lê os relatos em `GET /v1/admin/relatos-acessibilidade`. Implementação: F3.
       security: []
@@ -2302,7 +2318,10 @@ paths:
       tags: [admin]
       operationId: admin_listar_relatos_acessibilidade
       summary: Relatos de acessibilidade recebidos pela tela Ajuda (1.3.0, #84 L19)
-      description: "Texto já mascarado ao gravar; sem dado de quem enviou. Implementação: F3 (#75)."
+      description: |
+        Texto já mascarado ao gravar; sem dado de quem enviou. **Texto não confiável:** a web mostra
+        como texto puro (sem `unsafe_allow_html`) e nunca o envia ao LLM sem delimitação.
+        Implementação: F3 (#75).
       x-permissao: admin:gerenciar
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -2373,7 +2392,7 @@ paths:
   /v1/admin/auditoria/execucoes:
     get:
       tags: [admin]
-      operationId: auditoria_listar_execucoes
+      operationId: admin_listar_execucoes
       summary: Execuções do agente com custo, tokens e latência (1.3.0, #84 L10, RF12, RNF-QUA-04)
       description: |
         Lê `audit.execucao_agente` com os totais de `audit.chamada_llm`. Sem prompt, sem resposta e
@@ -2422,9 +2441,9 @@ paths:
         schema: {type: string, format: uuid}
     get:
       tags: [admin]
-      operationId: auditoria_obter_execucao
+      operationId: admin_obter_execucao
       summary: Detalhe de uma execução — ferramentas e chamadas ao LLM (1.3.0, #84 L10)
-      description: "Mesmas regras de `auditoria_listar_execucoes`. Implementação: F2 (#35)."
+      description: "Mesmas regras de `admin_listar_execucoes`. Implementação: F2 (#35)."
       x-permissao: auditoria:ver
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -2470,6 +2489,12 @@ paths:
         CPF não é editável. Troca de e-mail exige confirmação por código no novo endereço: a
         resposta 202 traz o `DesafioCodigo` e a troca só vale depois de
         `POST /v1/meus-dados/email/confirmacao` (1.3.0, #84 L16). Até lá, o e-mail antigo continua.
+        Com `email`, `senha_atual` é obrigatória (1.3.0): sem ela ou errada → 422 com `type`
+        `.../codigo-invalido` (genérico, nunca 401), e a falha conta para o bloqueio progressivo.
+        **E-mail novo já usado por outra conta:** a resposta é o mesmo 202, sem revelar o fato; o
+        endereço recebe um aviso, e não um código, e a confirmação falha com 422
+        `.../codigo-invalido`. 409: há pedido de exclusão da conta em andamento
+        (`titular_pedir_exclusao`), e os dados não podem mais ser corrigidos.
       x-permissao: conta:propria
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -2484,6 +2509,11 @@ paths:
                 nome: {type: string, minLength: 3, maxLength: 150}
                 nome_exibicao: {type: string, minLength: 1, maxLength: 60}
                 email: {type: string, format: email}
+                senha_atual:
+                  type: string
+                  format: password
+                  maxLength: 128
+                  description: Obrigatória quando vier `email` (1.3.0, #84 L16).
                 telefone: {type: [string, "null"], pattern: "^\\+?[0-9 ()-]{8,20}$"}
       responses:
         "200":
@@ -2513,8 +2543,10 @@ paths:
         próprio usuário. Código errado, expirado, esgotado ou de outro usuário → 422 com `type`
         `.../codigo-invalido` (nunca 401: a sessão continua válida e a web não deve sair). Mesmas
         regras do código de 6 dígitos (10 min, 5 tentativas, reenvio por
-        `POST /v1/auth/codigo/reenvio`). Ao concluir, o e-mail antigo recebe um aviso da troca e o
-        evento entra em `GET /v1/meus-dados/acessos` (tipo `correcao`). Implementação: F3 (#39).
+        `POST /v1/auth/codigo/reenvio`). Ao concluir, a troca **revoga as outras sessões** do
+        usuário (a atual continua), o e-mail antigo recebe um aviso que diz como agir se não foi a
+        pessoa, e o evento entra em `GET /v1/meus-dados/acessos` (tipo `correcao`).
+        Implementação: F3 (#39).
       x-permissao: conta:propria
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -2532,7 +2564,6 @@ paths:
         "400": {$ref: "#/components/responses/RequisicaoInvalida"}
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
-        "409": {$ref: "#/components/responses/Conflito"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
         "503": {$ref: "#/components/responses/ServicoIndisponivel"}
@@ -2564,7 +2595,10 @@ paths:
       summary: Salva as preferências de acessibilidade (substitui as anteriores)
       description: |
         LGPD: só os quatro campos de `PreferenciasAcessibilidade`, sem inferência sobre a pessoa.
-        Não entram na camada gold nem no dashboard; entram na exportação e são apagadas com a conta.
+        São dado pessoal (podem permitir inferir deficiência, art. 11): não aparecem em nenhuma rota
+        da equipe (`UsuarioAdmin`), em log nem em `audit.evento.detalhe`; não entram na camada gold
+        nem no dashboard; entram na exportação e são apagadas com a conta. Inventário e retenção
+        na #49.
       x-permissao: conta:propria
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -2826,6 +2860,7 @@ paths:
                 required: [marcadas]
                 properties:
                   marcadas: {type: integer, minimum: 0}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
@@ -2901,8 +2936,10 @@ paths:
       description: |
         Mesma fonte da tabela T4 e do gráfico G6 do dashboard (§8), mas com a permissão do curador
         (`acervo:gerenciar`), que não tem `dashboard:ver`. Agregado por pergunta normalizada:
-        **sem usuário, sem conversa e com a pergunta mascarada** (`core.privacidade.mascarar()`,
-        RNF-LGPD-03/08). As demais rotas da tag `acervo` entram na #78. Implementação: F2 (#78),
+        **sem usuário e sem conversa**. A pergunta é mascarada com `core.privacidade.mascarar()`
+        **antes de entrar na camada gold** (silver → gold, #46/#105): a API não recebe texto em
+        claro (RNF-LGPD-03/08). Até 300 caracteres e só perguntas com frequência ≥ 2, para que
+        uma pergunta única não identifique quem perguntou. As demais rotas da tag `acervo` entram na #78. Implementação: F2 (#78),
         sobre a view gold do Squad Dados (#46).
       x-permissao: acervo:gerenciar
       parameters:
@@ -3169,7 +3206,8 @@ components:
       description: |
         Dois casos, com `type` diferente (1.3.0, #84 L20), para a web escolher a mensagem e a ação:
         - `.../transicao-invalida`: transição não permitida (§10), com `situacao_atual`. Nas rotas
-          do solicitante (`solicitacoes_*`), `situacao_atual` é a situação pública (ADR-006).
+          `solicitacoes_*`, `situacao_atual` e `detail` usam só a situação pública (ADR-006): o
+          texto nunca cita estado interno.
         - `.../versao-desatualizada`: a versão enviada (`versao_base` ou `versao`) não é a atual
           (edição concorrente), com `versao_atual`. A web oferece "ver diferenças" e recarregar.
       headers:
@@ -3552,6 +3590,9 @@ components:
         fonte_prazo: {oneOf: [{$ref: "#/components/schemas/FontePrazo"}, {type: "null"}]}
         prazos: {$ref: "#/components/schemas/PrazosServico"}
         justificativa: {type: string, minLength: 5, maxLength: 500}
+      not:
+        description: "`prazos` e `fonte_prazo` na mesma requisição → 422 (ADR-007)."
+        required: [prazos, fonte_prazo]
     FonteDocumento:
       type: object
       description: Trecho de documento do acervo que sustenta um dado do catálogo (canal, prazo).
@@ -3589,8 +3630,16 @@ components:
         comum, os dois herdam `prazo_interno_simulacao` e `fonte_prazo`. Na edição, os campos
         enviados substituem os atuais.
       properties:
-        complementacao: {$ref: "#/components/schemas/PrazoServico"}
-        sla_revisao: {$ref: "#/components/schemas/PrazoServico"}
+        complementacao:
+          allOf:
+            - $ref: "#/components/schemas/PrazoServico"
+            - properties:
+                unidade: {const: dias_corridos}
+        sla_revisao:
+          allOf:
+            - $ref: "#/components/schemas/PrazoServico"
+            - properties:
+                unidade: {const: dias_uteis}
     TermoVigente:
       type: object
       description: Versão vigente de um documento LGPD (1.3.0, #84 L02).
@@ -3615,12 +3664,17 @@ components:
           type: string
           minLength: 10
           maxLength: 2000
-          description: O que aconteceu. Mascarado antes de gravar (CPF, e-mail e telefone).
-        pagina: {type: string, maxLength: 100, description: "Tela de origem (ex.: S08 ou o nome da página)."}
+          description: O que aconteceu. Mascarado antes de gravar (categorias do RNF-LGPD-03, #107).
+        pagina:
+          type: string
+          pattern: "^[A-Za-z0-9 _-]{1,60}$"
+          description: "Tela de origem (ex.: S08 ou o nome da página)."
         codigo_suporte:
           type: string
           format: uuid
-          description: "Código para o suporte mostrado na tela de erro (`correlation_id`), se houver."
+          description: |
+            Opcional. Código para o suporte (`correlation_id` da tela de erro). Só vai se a pessoa
+            marcar a opção, porque liga o relato ao registro técnico do erro (guardado por 90 dias).
     RelatoAcessibilidade:
       type: object
       required: [id, recebido_em, texto_mascarado, pagina]
@@ -3863,7 +3917,13 @@ components:
         situacao: {$ref: "#/components/schemas/SituacaoPublica"}
         prazo: {type: [string, "null"], format: date, description: Prazo de complementação do solicitante, quando houver (data em America/Cuiaba; calculado pelo domínio, ADR-007).}
         criada_em: {type: string, format: date-time}
-        atualizada_em: {type: string, format: date-time}
+        atualizada_em:
+          type: string
+          format: date-time
+          description: |
+            Nas rotas do solicitante, é o `quando` do último evento público (mudança de situação
+            pública ou de dado visível ao solicitante), para que o horário não revele movimento
+            interno (docs/01 §10.2).
     EventoLinhaTempoPublico:
       type: object
       description: |
@@ -3893,7 +3953,8 @@ components:
       type: string
       description: |
         Códigos de pendência (1.3.0, ADR-007, #84 L17). A web mostra um rótulo por código; o texto
-        específico vai em `Pendencia.descricao`.
+        específico vai em `Pendencia.descricao`. A lista cresce só com valor novo; o cliente tolera
+        código desconhecido e mostra um rótulo genérico (como o de `OUTRO`).
         - `DOC_AUSENTE`: anexo obrigatório do serviço não enviado (RN02).
         - `CAMPO_AUSENTE`: campo obrigatório do serviço não informado (RN02).
         - `DOC_ILEGIVEL`: anexo enviado, mas sem leitura possível (RF02/RF03).
@@ -3933,6 +3994,16 @@ components:
           type: boolean
           readOnly: true
           description: true = prazo sem fonte legal; a web mostra "prazo interno da simulação" (RN02).
+    PendenciaPublica:
+      description: |
+        Pendência que pode ir ao solicitante (1.3.0, #84): qualquer código, menos
+        `FUNDAMENTACAO_INSUFICIENTE`, que é interna da minuta (RN06).
+      allOf:
+        - $ref: "#/components/schemas/Pendencia"
+        - not:
+            required: [codigo]
+            properties:
+              codigo: {const: FUNDAMENTACAO_INSUFICIENTE}
     CampoPublico:
       type: string
       description: |
@@ -3954,7 +4025,10 @@ components:
         categoria: {$ref: "#/components/schemas/CodigoServico"}
         minuta_resposta: {type: string}
         fontes: {type: array, items: {$ref: "#/components/schemas/Citacao"}}
-        pendencias: {type: array, items: {$ref: "#/components/schemas/Pendencia"}}
+        pendencias:
+          type: array
+          description: Orientações publicadas da versão aprovada. `FUNDAMENTACAO_INSUFICIENTE` nunca aparece aqui.
+          items: {$ref: "#/components/schemas/PendenciaPublica"}
         versao: {type: integer, minimum: 1}
         publicada_em: {type: string, format: date-time}
     SolicitacaoDetalhe:
@@ -3967,7 +4041,14 @@ components:
             campos: {type: object, additionalProperties: true}
             anexos: {type: array, items: {$ref: "#/components/schemas/Anexo"}}
             linha_do_tempo: {type: array, items: {$ref: "#/components/schemas/EventoLinhaTempoPublico"}}
-            pendencias: {type: array, items: {$ref: "#/components/schemas/Pendencia"}}
+            pendencias:
+              type: array
+              description: |
+                Só as pendências do último `PedidoComplementacao` enviado pela equipe (ação humana,
+                `minuta:editar`) e só em `aguardando_complementacao`; nas outras situações, lista
+                vazia. Nunca vêm de minuta não aprovada. `FUNDAMENTACAO_INSUFICIENTE` nunca aparece
+                aqui nem em `RespostaPublicada.pendencias` (RF19, #84).
+              items: {$ref: "#/components/schemas/PendenciaPublica"}
             mensagem_complementacao:
               type: [string, "null"]
               maxLength: 2000
@@ -4101,7 +4182,11 @@ components:
       required: [pendencias, versao]
       properties:
         versao: {type: integer, minimum: 1}
-        pendencias: {type: array, minItems: 1, items: {$ref: "#/components/schemas/Pendencia"}}
+        pendencias:
+          type: array
+          minItems: 1
+          description: Vão ao solicitante. Uma pendência `FUNDAMENTACAO_INSUFICIENTE` (interna, RN06) → 422.
+          items: {$ref: "#/components/schemas/PendenciaPublica"}
         mensagem_ao_solicitante:
           type: string
           maxLength: 2000
@@ -4352,7 +4437,10 @@ components:
         tokens_saida: {type: integer, minimum: 0}
         custo_usd: {type: number, minimum: 0}
         latencia_ms: {type: [integer, "null"], minimum: 0}
-        erro: {type: [string, "null"], description: Código do erro, sem dado pessoal.}
+        erro:
+          type: [string, "null"]
+          pattern: "^[a-z0-9_.]{1,60}$"
+          description: Só o código do erro (ex.`timeout.ferramenta`), sem mensagem nem dado pessoal.
     ExecucaoAgenteDetalhe:
       allOf:
         - $ref: "#/components/schemas/ExecucaoAgente"
@@ -4389,9 +4477,12 @@ components:
       description: Linha agregada (mesma base da T4, §8.2). Sem usuário nem conversa (1.3.0, #84 L01).
       required: [pergunta_mascarada, frequencia, ultima_ocorrencia]
       properties:
-        pergunta_mascarada: {type: string, description: Pergunta normalizada e mascarada (RNF-LGPD-03).}
+        pergunta_mascarada:
+          type: string
+          maxLength: 300
+          description: Pergunta normalizada, mascarada antes de entrar na camada gold (RNF-LGPD-03, #46/#105).
         servico: {oneOf: [{$ref: "#/components/schemas/CodigoServico"}, {type: "null"}]}
-        frequencia: {type: integer, minimum: 1}
+        frequencia: {type: integer, minimum: 2, description: Só perguntas repetidas (≥ 2) entram.}
         ultima_ocorrencia: {type: string, format: date, description: Fuso America/Cuiaba.}
 
     # ------------------------------------------------ titular e notificações

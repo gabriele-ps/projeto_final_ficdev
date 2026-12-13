@@ -135,6 +135,9 @@ PERMISSOES_SENSIVEIS = {
     "admin_listar_auditoria": "auditoria:ver",
 }
 
+# Operações `admin_*` de leitura da auditoria (auditor e admin), as únicas fora de `admin:gerenciar`.
+ADMIN_COM_AUDITORIA = {"admin_listar_auditoria", "admin_listar_execucoes", "admin_obter_execucao"}
+
 # Únicas tags em que uma operação pode ser `publico` (sem token). `acessibilidade` desde a 1.3.0
 # (#84 L19): o relato de barreira precisa funcionar para quem não consegue entrar.
 TAGS_QUE_ACEITAM_PUBLICO = {"auth", "catalogo", "health", "acessibilidade"}
@@ -148,8 +151,8 @@ OPERACOES_1_3_0 = {
     "admin_cancelar_convite": "admin:gerenciar",
     "admin_listar_retencao": "admin:gerenciar",
     "admin_listar_relatos_acessibilidade": "admin:gerenciar",
-    "auditoria_listar_execucoes": "auditoria:ver",
-    "auditoria_obter_execucao": "auditoria:ver",
+    "admin_listar_execucoes": "auditoria:ver",
+    "admin_obter_execucao": "auditoria:ver",
     "titular_confirmar_email": "conta:propria",
     "titular_obter_preferencias_acessibilidade": "conta:propria",
     "titular_definir_preferencias_acessibilidade": "conta:propria",
@@ -203,6 +206,11 @@ def _validador(doc: dict[str, Any], nome: str) -> jsonschema.Draft202012Validato
 
 def _schema_resposta(op: dict[str, Any], status: str) -> dict[str, Any]:
     return op["responses"][status]["content"]["application/json"]["schema"]
+
+
+def _txt(texto: str) -> str:
+    """Texto com espaços e quebras de linha normalizados (descrições em bloco do YAML)."""
+    return " ".join(texto.split())
 
 
 def _refs_alcancaveis(no: Any, schemas: dict[str, Any], vistos: set[str] | None = None) -> set[str]:
@@ -293,7 +301,7 @@ def test_permissoes_das_operacoes_sensiveis(por_id: dict[str, Operacao]) -> None
     for operation_id, esperada in PERMISSOES_SENSIVEIS.items():
         assert por_id[operation_id][2]["x-permissao"] == esperada, operation_id
     for operation_id, (_, _, op) in por_id.items():
-        if operation_id.startswith("admin_") and operation_id != "admin_listar_auditoria":
+        if operation_id.startswith("admin_") and operation_id not in ADMIN_COM_AUDITORIA:
             assert op["x-permissao"] == "admin:gerenciar", operation_id
         if operation_id.startswith("jobs_"):
             assert op["x-permissao"] == "cron", operation_id
@@ -655,7 +663,11 @@ def test_relato_de_acessibilidade_publico_e_anonimo(
     _, metodo, op = por_id["acessibilidade_registrar_relato"]
     assert metodo == "post" and op["security"] == []
     assert {"202", "429"} <= set(op["responses"])
-    assert "Sempre anônima" in op["description"] and "mascarar()" in op["description"]
+    assert "Anônima por padrão" in op["description"] and "mascarar()" in op["description"]
+    assert "ignora `Authorization`" in op["description"] and "não usa nem grava IP" in op["description"]
+    pagina = schemas["RelatoAcessibilidadeEntrada"]["properties"]["pagina"]
+    assert pagina["pattern"] == "^[A-Za-z0-9 _-]{1,60}$"
+    assert "codigo_suporte" not in schemas["RelatoAcessibilidadeEntrada"]["required"]
     entrada = schemas["RelatoAcessibilidadeEntrada"]
     assert entrada["additionalProperties"] is False
     assert not {"usuario_id", "email", "cpf", "nome"} & set(entrada["properties"])
@@ -729,12 +741,101 @@ def test_campos_novos_de_resposta_sao_opcionais(schemas: dict[str, Any]) -> None
     """Compatibilidade 1.x: nenhum campo novo da 1.3.0 virou obrigatório em schema que já existia."""
     novos = {
         "Servico": {"descricao", "perguntas_exemplo"},
+        "ServicoAdmin": {"prazos"},
+        "Problema": {"versao_atual"},
         "SolicitacaoEntrada": {"protocolo_origem"},
         "Mensagem": {"anexos"},
         "Notificacao": {"relatorio_id"},
         "Convite": {"situacao", "criado_em"},
         "Pendencia": {"fonte_prazo", "prazo_interno_simulacao"},
     }
+
+    def _objeto(nome: str) -> dict[str, Any]:
+        schema = schemas[nome]
+        return schema["allOf"][1] if "allOf" in schema else schema
+
     for nome, campos in novos.items():
-        assert campos <= set(schemas[nome]["properties"]), nome
-        assert not campos & set(schemas[nome].get("required", [])), nome
+        objeto = _objeto(nome)
+        assert campos <= set(objeto["properties"]), nome
+        assert not campos & set(objeto.get("required", [])), nome
+    detalhe = schemas["SolicitacaoDetalhe"]["allOf"][1]
+    assert {"mensagem_complementacao", "protocolo_origem"} <= set(detalhe["properties"])
+    assert not {"mensagem_complementacao", "protocolo_origem"} & set(detalhe["required"])
+    canal = schemas["Servico"]["properties"]["canais_oficiais"]["items"]
+    assert "fonte" in canal["properties"] and "fonte" not in canal.get("required", [])
+
+
+def test_pendencias_do_solicitante_so_da_equipe_e_sem_fundamentacao(
+    doc: dict[str, Any], schemas: dict[str, Any]
+) -> None:
+    """Correção A (RF19): só o último pedido humano; `FUNDAMENTACAO_INSUFICIENTE` nunca é pública."""
+    detalhe = schemas["SolicitacaoDetalhe"]["allOf"][1]["properties"]["pendencias"]
+    assert detalhe["items"] == {"$ref": "#/components/schemas/PendenciaPublica"}
+    descricao = _txt(detalhe["description"])
+    for trecho in (
+        "último `PedidoComplementacao`",
+        "só em `aguardando_complementacao`",
+        "lista vazia",
+        "Nunca vêm de minuta não aprovada",
+    ):
+        assert trecho in descricao, trecho
+    publicada = schemas["RespostaPublicada"]["properties"]["pendencias"]["items"]
+    pedido = schemas["PedidoComplementacao"]["properties"]["pendencias"]
+    assert publicada == pedido["items"] == {"$ref": "#/components/schemas/PendenciaPublica"}
+    assert "422" in pedido["description"]
+    validador = _validador(doc, "PendenciaPublica")
+    assert validador.is_valid({"codigo": "DOC_AUSENTE", "descricao": "Falta o comprovante."})
+    assert not validador.is_valid({"codigo": "FUNDAMENTACAO_INSUFICIENTE", "descricao": "Sem fonte."})
+    # Na minuta interna (equipe), o código continua válido.
+    assert _validador(doc, "Pendencia").is_valid({"codigo": "FUNDAMENTACAO_INSUFICIENTE", "descricao": "x"})
+
+
+def test_409_do_solicitante_sem_estado_interno_no_detail(doc: dict[str, Any]) -> None:
+    """Correção B: `situacao_atual` e `detail` só com a situação pública nas rotas do solicitante."""
+    assert "`situacao_atual` e `detail` dos 409 usam só a situação pública" in _txt(
+        doc["info"]["description"]
+    )
+    transicao = _txt(doc["components"]["responses"]["TransicaoInvalida"]["description"])
+    assert "`situacao_atual` e `detail` usam só a situação pública" in transicao
+
+
+def test_troca_de_email_exige_senha_e_nao_revela_conta(por_id: dict[str, Operacao]) -> None:
+    """Correção E: senha atual com e-mail; e-mail de outra conta → mesmo 202; sem 409 na confirmação."""
+    corrigir = por_id["titular_corrigir"][2]
+    corpo = corrigir["requestBody"]["content"]["application/json"]["schema"]
+    assert "senha_atual" in corpo["properties"]
+    assert "mesmo 202" in corrigir["description"] and "nunca 401" in corrigir["description"]
+    confirmar = por_id["titular_confirmar_email"][2]
+    assert "409" not in confirmar["responses"]
+    assert "revoga as outras sessões" in confirmar["description"]
+
+
+def test_perguntas_sem_evidencia_mascaradas_antes_do_gold(
+    schemas: dict[str, Any], por_id: dict[str, Operacao]
+) -> None:
+    """Correção D: mascarada antes da camada gold, até 300 caracteres, frequência ≥ 2."""
+    props = schemas["PerguntaSemEvidencia"]["properties"]
+    assert props["pergunta_mascarada"]["maxLength"] == 300
+    assert props["frequencia"]["minimum"] == 2
+    assert (
+        "antes de entrar na camada gold" in por_id["acervo_listar_perguntas_sem_evidencia"][2]["description"]
+    )
+
+
+def test_unidade_fixa_por_prazo_e_edicao_de_um_jeito_so(doc: dict[str, Any]) -> None:
+    """Sugestões: complementação em dias corridos, SLA em dias úteis; `prazos` xor `fonte_prazo`."""
+    prazos = _validador(doc, "PrazosServico")
+    ok = {"dias": 10, "prazo_interno_simulacao": True, "fonte": None}
+    assert prazos.is_valid(
+        {"complementacao": {**ok, "unidade": "dias_corridos"}, "sla_revisao": {**ok, "unidade": "dias_uteis"}}
+    )
+    assert not prazos.is_valid({"complementacao": {**ok, "unidade": "dias_uteis"}})
+    edicao = _validador(doc, "ServicoAdminEdicao")
+    assert edicao.is_valid({"ativo": True})
+    assert not edicao.is_valid({"prazos": {}, "fonte_prazo": None})
+
+
+def test_codigo_pendencia_tolerado_e_erro_de_execucao_so_codigo(schemas: dict[str, Any]) -> None:
+    """Correções F e baixa (L10)."""
+    assert "o cliente tolera código desconhecido" in _txt(schemas["CodigoPendencia"]["description"])
+    assert schemas["ExecucaoAgente"]["properties"]["erro"]["pattern"] == "^[a-z0-9_.]{1,60}$"
