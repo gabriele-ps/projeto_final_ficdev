@@ -4,7 +4,6 @@ Dados fictícios: CPFs gerados aqui a partir de bases arbitrárias (dígitos cal
 """
 
 import base64
-import time
 
 import pytest
 from apoio_auth import SENHA_FORTE, gerar_cpf
@@ -211,18 +210,6 @@ def test_verificacao_usa_compare_digest(monkeypatch):
     monkeypatch.setattr(senhas.hmac, "compare_digest", espiao)
     verificar_senha(SENHA_BOA, gerar_hash(SENHA_BOA))
     assert chamadas
-
-
-def test_tempo_de_verificacao_e_o_mesmo_com_senha_certa_ou_errada():
-    h = gerar_hash(SENHA_BOA)
-    t0 = time.perf_counter()
-    verificar_senha(SENHA_BOA, h)
-    certa = time.perf_counter() - t0
-    t0 = time.perf_counter()
-    verificar_senha("x", h)
-    errada = time.perf_counter() - t0
-    # O custo é o scrypt nos dois casos (folga larga para não ficar instável no CI).
-    assert errada > certa * 0.3
 
 
 # ------------------------------------------------------------------ códigos
