@@ -124,3 +124,16 @@ Evidências completas: [`docs/evidencias/F1/27-rbac.md`](../evidencias/F1/27-rba
 | `exige('perm')` em todas as rotas | `test_api_conformidade_rbac.py` (percorre as rotas `/v1/*`, cruza com `app.openapi()` e compara com `x-permissao`; aponta Mount/WebSocket, `auth_*` sem `usuario_atual` e contrato incompleto) | Passou | 2026-12-12 |
 | 401/403/503 documentados no contrato (1.2.0) | `test_contrato_openapi.py::test_operacoes_protegidas_documentam_401_403_e_503`; `scripts/validar_contratos.py` | Passou | 2026-12-12 |
 | DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 1017 testes; total 99%, `dominio/permissoes.py` 100% | Passou | 2026-12-12 |
+
+## Issue #110: contrato 1.3.1 (Fase F1)
+
+Evidências completas: [`docs/evidencias/F1/110-contrato-1-3-1.md`](../evidencias/F1/110-contrato-1-3-1.md).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Custo, tokens, latência e `prompt_versao` anuláveis, com "desconhecido" documentado; duas formas (com e sem valores) | `test_contrato_1_3_1.py::test_execucao_aceita_*`, `::test_chamada_llm_aceita_*`, `::test_semantica_de_desconhecido_documentada` | Passou | 2026-12-13 |
+| Limites de `SolicitacaoEntrada.campos` iguais às constantes do domínio e à API | `::test_limites_de_campos_iguais_as_constantes_do_dominio`, `::test_contrato_e_api_concordam_nos_limites_de_campos` (12 casos), `::test_restricao_de_campos_so_na_rota_ja_protegida` | Passou | 2026-12-13 |
+| Reuso do anexo só se não vinculado; recusas de macro, CSV, M4A e multipart documentadas | `::test_anexos_enviar_documenta_reuso_so_se_nao_vinculado`, `::test_anexos_enviar_documenta_recusas_com_os_limites_do_codigo`, `::test_tipo_arquivo_documenta_extensoes_do_codigo` | Passou | 2026-12-13 |
+| 503 em `auth_aceitar_convite` | `::test_aceitar_convite_documenta_503_como_as_outras_auth` | Passou | 2026-12-13 |
+| Mudança compatível com a 1.3.0 | Comparação automática (nada removido, nenhum `required` novo, nenhum tipo estreitado) | Passou | 2026-12-13 |
+| DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 1673 testes; total 99,76% | Passou | 2026-12-13 |
