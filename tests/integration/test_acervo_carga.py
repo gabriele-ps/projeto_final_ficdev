@@ -496,7 +496,7 @@ def test_o_que_sai_do_lote_fica_fora_de_uso(cenario: Cenario) -> None:
     assert cenario.autorizados() == [DOC]  # voltar ao lote não devolve a autorização
 
 
-def test_arquivo_ja_guardado_como_anexo_e_reaproveitado(cenario: Cenario) -> None:
+def test_arquivo_igual_a_um_anexo_ganha_linha_propria_no_acervo(cenario: Cenario) -> None:
     conteudo = TEXTO.encode()
     cenario.conn.execute(
         "INSERT INTO bronze.arquivo (sha256, mime, tamanho_bytes, conteudo, origem_dado)"
@@ -504,7 +504,14 @@ def test_arquivo_ja_guardado_como_anexo_e_reaproveitado(cenario: Cenario) -> Non
         (hashlib.sha256(conteudo).hexdigest(), len(conteudo), conteudo),
     )
     assert cenario.rodar().status == "concluida"
-    assert cenario.ler("SELECT origem_dado FROM bronze.arquivo ORDER BY 1") == [("acervo",), ("anexo",)]
+    origens = cenario.ler("SELECT origem_dado FROM bronze.arquivo ORDER BY 1")
+    assert origens == [("acervo",), ("acervo",), ("anexo",)]
+    # O acervo não depende do anexo, que pode ser apagado a pedido do titular (LGPD).
+    usadas = cenario.ler(
+        "SELECT DISTINCT a.origem_dado FROM silver.documento_versao v"
+        " JOIN bronze.arquivo a ON a.id = v.arquivo_id"
+    )
+    assert usadas == [("acervo",)]
 
 
 def test_execucao_simultanea_e_recusada(cenario: Cenario, url_banco: str) -> None:
