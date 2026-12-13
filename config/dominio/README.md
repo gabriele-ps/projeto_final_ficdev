@@ -17,14 +17,14 @@ Catálogo SEP01–SEP10 + GERAL (`docs/01-requisitos-e-regras.md` §2). Schema: 
 
 Nenhum canal, campo, anexo ou prazo legal entra sem documento do acervo que o sustente. O schema já exige a fonte de canais e prazos; campos e anexos ainda não têm onde registrar fonte nem a marca de simulação, por isso **não os preencha** antes da mudança de contrato proposta na #44.
 
-`prazo_interno_simulacao` e `fonte_prazo` valem para os dois prazos ao mesmo tempo, como no OpenAPI.
+`prazo_interno_simulacao` e `fonte_prazo` valem para os dois prazos ao mesmo tempo, como nos campos comuns do OpenAPI; o formato `prazos` da 1.3.0 entra quando um prazo ganhar fonte (#105).
 
 ## `regras.json`
 
 Parâmetros configuráveis das regras de negócio (`docs/01-requisitos-e-regras.md` §7 e §10, e RF21 no §4 para o D-2 da complementação). Schema: [`contracts/schemas/regras.v1.json`](../../contracts/schemas/regras.v1.json).
 
-- **`parametros`**: cada um traz a regra (RN), o valor, a unidade e a `referencia` (onde o projeto o define; não é fonte oficial). Hoje todos têm `parametro_interno_simulacao: true`. Com `false`, `fonte` é obrigatória.
-- **`prazos_legais`**: prazo de norma citado nos requisitos. O da Lei de Acesso à Informação está com `verificacao: "pendente"`: o texto da lei ainda não foi conferido no acervo (#14). Enquanto estiver assim, **não use em cálculo nem mostre ao usuário como informação oficial**.
+- **`parametros`**: cada um traz a regra (RN, ou `null` quando não vem de uma RN), o valor, a unidade e a `referencia` (onde o projeto o define; não é fonte oficial). Hoje todos têm `parametro_interno_simulacao: true`. Com `false`, `fonte` é obrigatória.
+- **`prazos_legais`**: ainda não existe no arquivo. O schema só o aceita com `verificacao: "verificada"` e `fonte`. O prazo da Lei de Acesso à Informação (RN04) entra quando o texto da lei estiver conferido no acervo (#14).
 
 O que **não** está aqui, de propósito:
 

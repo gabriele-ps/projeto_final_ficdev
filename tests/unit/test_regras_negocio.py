@@ -23,6 +23,16 @@ DESCRICAO = "$.parametros.descricao_minima_caracteres"
 SIMILARIDADE = "$.parametros.duplicidade_similaridade_minima"
 RETOMADA = "$.parametros.retomada_solicitacao_parada_minutos"
 LAI = "$.prazos_legais.lai_resposta_pedido"
+PRAZO_LEGAL = {
+    "regra": "RN04",
+    "norma": "Lei 12.527/2011 (Lei de Acesso à Informação)",
+    "dispositivo": "dispositivo fictício de teste",
+    "prazo_dias": 1,
+    "prorrogacao_dias": 0,
+    "referencia": "referência fictícia de teste",
+    "verificacao": "verificada",
+    "fonte": FONTE,
+}
 
 
 def _conferir_trecho(trecho: str, texto: str, origem: str) -> None:
@@ -88,17 +98,11 @@ def test_regras_validas(regras: dict, esquema: jsonschema.Draft202012Validator) 
 
 def test_valores_iguais_aos_requisitos(regras: dict, requisitos: dict[str, str]) -> None:
     valor = {nome: p["valor"] for nome, p in regras["parametros"].items()}
-    lai = regras["prazos_legais"]["lai_resposta_pedido"]
     similaridade = f"{valor['duplicidade_similaridade_minima']:.2f}".replace(".", ",")
     for regra, trecho in [
         ("RN02", f"descrição ≥ {valor['descricao_minima_caracteres']} caracteres"),
         ("RN04", f"Alertas em D-{valor['alerta_sla_revisao_antecedencia_dias']} "),
         ("RN05", f"≥ {similaridade} em {valor['duplicidade_janela_dias']} dias"),
-        (
-            "RN04",
-            f"Lei 12.527/2011, {lai['dispositivo']}: {lai['prazo_dias']} dias, "
-            f"prorrogáveis por mais {lai['prorrogacao_dias']})",
-        ),
     ]:
         _conferir_trecho(trecho, requisitos[regra], f"docs/01 §7 ({regra})")
 
@@ -175,22 +179,6 @@ def _regra_trocada(r: dict) -> None:
     r["parametros"]["duplicidade_janela_dias"]["regra"] = "RN01"
 
 
-def _lai_verificada_sem_fonte(r: dict) -> None:
-    r["prazos_legais"]["lai_resposta_pedido"]["verificacao"] = "verificada"
-
-
-def _lai_pendente_com_fonte(r: dict) -> None:
-    r["prazos_legais"]["lai_resposta_pedido"]["fonte"] = FONTE
-
-
-def _lai_com_outra_regra(r: dict) -> None:
-    r["prazos_legais"]["lai_resposta_pedido"]["regra"] = "RN01"
-
-
-def _lai_com_outra_norma(r: dict) -> None:
-    r["prazos_legais"]["lai_resposta_pedido"]["norma"] = "outra"
-
-
 @pytest.mark.parametrize(
     ("estragar", "caminho", "palavra_chave"),
     [
@@ -203,10 +191,6 @@ def _lai_com_outra_norma(r: dict) -> None:
         (_similaridade_acima_de_um, f"{SIMILARIDADE}.valor", "maximum"),
         (_unidade_trocada, "$.parametros.alerta_sla_revisao_antecedencia_dias.unidade", "const"),
         (_regra_trocada, f"{JANELA}.regra", "const"),
-        (_lai_verificada_sem_fonte, f"{LAI}.fonte", "type"),
-        (_lai_pendente_com_fonte, f"{LAI}.fonte", "type"),
-        (_lai_com_outra_regra, f"{LAI}.regra", "const"),
-        (_lai_com_outra_norma, f"{LAI}.norma", "const"),
     ],
 )
 def test_schema_rejeita(
@@ -222,8 +206,39 @@ def test_schema_rejeita(
 
 def test_schema_aceita_itens_com_fonte(regras: dict, esquema: jsonschema.Draft202012Validator) -> None:
     regras["parametros"]["duplicidade_janela_dias"].update(parametro_interno_simulacao=False, fonte=FONTE)
-    regras["prazos_legais"]["lai_resposta_pedido"].update(verificacao="verificada", fonte=FONTE)
     assert esquema.is_valid(regras)
+
+
+def test_schema_aceita_prazo_legal_verificado(regras: dict, esquema: jsonschema.Draft202012Validator) -> None:
+    assert "prazos_legais" not in regras  # nenhum prazo legal tem fonte no acervo ainda
+    regras["prazos_legais"] = {"lai_resposta_pedido": PRAZO_LEGAL}
+    assert esquema.is_valid(regras)
+
+
+@pytest.mark.parametrize(
+    ("mudanca", "campo", "palavra_chave"),
+    [
+        ({"verificacao": "pendente"}, ".verificacao", "const"),
+        ({"fonte": None}, ".fonte", "type"),
+        ({"fonte": {"documento_id": "GERAL-DOC-001", "trecho": " "}}, ".fonte.trecho", "pattern"),
+        ({"regra": "RN01"}, ".regra", "const"),
+        ({"norma": "outra"}, ".norma", "const"),
+        ({"prazo_dias": 0}, ".prazo_dias", "minimum"),
+    ],
+)
+def test_prazo_legal_sem_fonte_verificada_e_recusado(
+    regras: dict, esquema: jsonschema.Draft202012Validator, mudanca: dict, campo: str, palavra_chave: str
+) -> None:
+    regras["prazos_legais"] = {"lai_resposta_pedido": PRAZO_LEGAL | mudanca}
+    _conferir_rejeicao(esquema, regras, LAI + campo, palavra_chave)
+
+
+@pytest.mark.parametrize("campo", ["verificacao", "fonte"])
+def test_prazo_legal_exige_verificacao_e_fonte(
+    regras: dict, esquema: jsonschema.Draft202012Validator, campo: str
+) -> None:
+    regras["prazos_legais"] = {"lai_resposta_pedido": {c: v for c, v in PRAZO_LEGAL.items() if c != campo}}
+    _conferir_rejeicao(esquema, regras, LAI, "required")
 
 
 def test_script_valida_regras_e_servicos(script: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -339,21 +354,13 @@ def _alterar(chave: str, campo: str, valor: object) -> Callable[[dict], None]:
             id="fonte_com_documento_invalido",
         ),
         pytest.param(
-            lambda r: r["prazos_legais"]["lai_resposta_pedido"].update(
-                verificacao="verificada", fonte={"documento_id": "GERAL-DOC-001", "trecho": " "}
-            ),
-            f"{LAI}.fonte",
-            "oneOf",
-            id="fonte_com_trecho_em_branco",
+            _alterar("alerta_complementacao_antecedencia_dias", "regra", "RN03"),
+            "$.parametros.alerta_complementacao_antecedencia_dias.regra",
+            "const",
+            id="alerta_de_complementacao_com_regra",
         ),
         pytest.param(
-            lambda r: r["prazos_legais"]["lai_resposta_pedido"].update(prazo_dias=0),
-            f"{LAI}.prazo_dias",
-            "minimum",
-            id="lai_prazo_zero",
-        ),
-        pytest.param(
-            lambda r: r["prazos_legais"].update(outra_lei={}),
+            lambda r: r.update(prazos_legais={"lai_resposta_pedido": PRAZO_LEGAL, "outra_lei": {}}),
             "$.prazos_legais",
             "additionalProperties",
             id="prazo_legal_desconhecido",
@@ -361,7 +368,10 @@ def _alterar(chave: str, campo: str, valor: object) -> Callable[[dict], None]:
         pytest.param(
             lambda r: r.update(schema_version="2.0"), "$.schema_version", "const", id="versao_desconhecida"
         ),
-        pytest.param(lambda r: r.pop("prazos_legais"), "$", "required", id="sem_prazos_legais"),
+        pytest.param(lambda r: r.pop("parametros"), "$", "required", id="sem_parametros"),
+        pytest.param(
+            lambda r: r.update(prazos_legais={}), "$.prazos_legais", "minProperties", id="prazos_legais_vazio"
+        ),
     ],
 )
 def test_schema_rejeita_valores_invalidos(
@@ -410,7 +420,7 @@ def test_script_main_aceita_a_copia_do_repositorio(script: ModuleType, raiz_fals
     [
         (None, "config/dominio/regras.json: arquivo ausente"),
         ("{", "regras.json"),
-        ('{"schema_version": "1.0", "parametros": {}}', "prazos_legais"),
+        ('{"schema_version": "1.0", "parametros": {}}', "duplicidade_janela_dias"),
     ],
 )
 def test_script_main_falha_com_regras_ruins(

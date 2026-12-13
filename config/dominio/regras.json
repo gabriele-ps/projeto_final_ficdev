@@ -11,7 +11,7 @@
       "fonte": null
     },
     "alerta_complementacao_antecedencia_dias": {
-      "regra": "RN03",
+      "regra": null,
       "valor": 2,
       "unidade": "dias_corridos",
       "descricao": "Antecedência do aviso ao solicitante antes de vencer o prazo de complementação.",
@@ -53,18 +53,6 @@
       "descricao": "Tempo parado após o qual o job diário retoma a solicitação.",
       "referencia": "docs/01-requisitos-e-regras.md §10; contracts/openapi.yaml (TarefaJob)",
       "parametro_interno_simulacao": true,
-      "fonte": null
-    }
-  },
-  "prazos_legais": {
-    "lai_resposta_pedido": {
-      "regra": "RN04",
-      "norma": "Lei 12.527/2011 (Lei de Acesso à Informação)",
-      "dispositivo": "art. 11",
-      "prazo_dias": 20,
-      "prorrogacao_dias": 10,
-      "referencia": "docs/01-requisitos-e-regras.md §7 (RN04)",
-      "verificacao": "pendente",
       "fonte": null
     }
   }

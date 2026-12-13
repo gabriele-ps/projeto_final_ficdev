@@ -7,8 +7,7 @@
   "additionalProperties": false,
   "required": [
     "schema_version",
-    "parametros",
-    "prazos_legais"
+    "parametros"
   ],
   "properties": {
     "schema_version": {
@@ -47,7 +46,7 @@
           "$ref": "#/$defs/parametro",
           "properties": {
             "regra": {
-              "const": "RN03"
+              "const": null
             },
             "unidade": {
               "const": "dias_corridos"
@@ -127,11 +126,9 @@
     },
     "prazos_legais": {
       "type": "object",
-      "description": "Prazos de norma citados nos requisitos. Com verificacao = pendente, não usar em cálculo nem apresentar como informação oficial.",
+      "description": "Opcional. Prazos de norma, só com o texto conferido em documento do acervo (RN04). Sem isso, o prazo não entra.",
       "additionalProperties": false,
-      "required": [
-        "lai_resposta_pedido"
-      ],
+      "minProperties": 1,
       "properties": {
         "lai_resposta_pedido": {
           "$ref": "#/$defs/prazo_legal",
@@ -290,42 +287,11 @@
           "pattern": "\\S"
         },
         "verificacao": {
-          "enum": [
-            "pendente",
-            "verificada"
-          ],
-          "description": "verificada = conferida em documento do acervo, com fonte."
+          "const": "verificada",
+          "description": "Conferida em documento do acervo, com fonte."
         },
         "fonte": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/fonte"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
-      },
-      "if": {
-        "properties": {
-          "verificacao": {
-            "const": "pendente"
-          }
-        }
-      },
-      "then": {
-        "properties": {
-          "fonte": {
-            "type": "null"
-          }
-        }
-      },
-      "else": {
-        "properties": {
-          "fonte": {
-            "type": "object"
-          }
+          "$ref": "#/$defs/fonte"
         }
       }
     }
