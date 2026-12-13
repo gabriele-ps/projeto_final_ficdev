@@ -6,6 +6,20 @@ Etapas, em ordem: validação, download, extração, carga, verificação dos tr
 
 ## Como indexar o acervo?
 
+Indexar é deixar um documento pronto para o assistente pesquisar e citar. São sete passos:
+
+| Passo | Quem faz | Como | Situação em 13/12/2026 |
+|---|---|---|---|
+| 1. Pesquisar as fontes e salvar o lote | Pessoa, com o Gemini | Item 1 abaixo | Nenhum lote entregue ainda (#14) |
+| 2. Validar o lote | `validar_acervo.py` | Item 2 | Pronto |
+| 3. Preparar o banco | `migrate.py` | Item 3 | Pronto |
+| 4. Baixar, extrair o texto e conferir os trechos | `ingerir_acervo.py` | Item 4 | Pronto |
+| 5. Tratar o que falhou | Squad Dados e curador | [Quarentena](#o-que-fazer-com-a-quarentena) | Pronto |
+| 6. Autorizar cada documento | Curador | [Autorização](#como-autorizar-um-documento) | O banco está pronto; a tela depende da #78 |
+| 7. Dividir em trechos e gerar os vetores da busca | Squad IA | [Leitura do texto](#como-o-squad-ia-lê-o-texto) | **Pendente (#52)** |
+
+Enquanto o passo 7 não existir, o assistente não encontra nada no acervo, mesmo com os passos 1 a 6 feitos. Os itens abaixo detalham os passos 1 a 4.
+
 1. Salve o JSON do Gemini em `data/acervo/gemini/<LOTE>.json` (ex.: `SEP03.json`). O prompt está em [`docs/prompts/gemini-pesquisa-fontes.md`](../prompts/gemini-pesquisa-fontes.md).
 2. Valide:
 
@@ -37,6 +51,8 @@ Rodar de novo é seguro: lote com o mesmo SHA-256 não é gravado outra vez, e a
 | `0` | Execução concluída, sem pendências |
 | `1` | Concluída com pendências na quarentena, erro durante a execução, ou outra execução em andamento |
 | `2` | Uso incorreto (argumentos) ou ambiente (`DATABASE_URL` ausente, arquivo inexistente, banco inacessível ou migração não aplicada) |
+
+**Confira antes de autorizar:** a saída deve ser `0` ou, se for `1`, cada pendência da quarentena precisa estar entendida. Depois da autorização, a [consulta de leitura](#como-o-squad-ia-lê-o-texto) deve devolver as páginas do documento; se vier vazia, ele não está pronto para a busca.
 
 O resultado fica em `silver.execucao_pipeline` (`status`: `concluida`, `concluida_com_pendencias` ou `erro`; contagens em `resumo`). O `id` da execução aparece como `id_execucao` nas demais tabelas.
 

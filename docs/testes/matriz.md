@@ -232,3 +232,14 @@ Guia e medições: [`docs/dados/desempenho.md`](../dados/desempenho.md). Testes 
 | EXPLAIN das consultas críticas: RAG | Depende das tabelas `rag.*` (#52) | Pendente | |
 | Índices ajustados | `test_tela_usa_o_indice_e_traz_linhas` (9 consultas), `test_indice_de_execucoes_comeca_pelo_identificador`, `test_jit_desligado_so_onde_a_compilacao_pesa` | Passou | 2026-12-13 |
 | Refresh concorrente: não há view materializada; a leitura segue durante a carga | `test_painel_continua_respondendo_durante_a_carga` | Passou | 2026-12-13 |
+
+## Issue #51: documentação final de dados (Fase F4)
+
+Evidências: [`docs/evidencias/F4/51-documentacao-dados.md`](../evidencias/F4/51-documentacao-dados.md).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Instruções de indexação, da pesquisa à autorização | `docs/dados/acervo.md`; `test_consultas_da_documentacao_rodam_sobre_dados_carregados` | Passou | 2026-12-13 |
+| Instruções de indexação, trechos e vetores | Depende da #52 | Pendente | |
+| Exemplos de KPIs | `docs/dados/exemplos-kpis.md`, conferido com recálculo em pandas a partir dos arquivos do gerador | Passou | 2026-12-13 |
+| Evidências de qualidade | Medição do lote fictício com e sem falhas plantadas (4 de 4 encontradas) | Passou | 2026-12-13 |

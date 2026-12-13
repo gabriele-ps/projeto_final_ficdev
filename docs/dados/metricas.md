@@ -1,6 +1,6 @@
 # Métricas do dashboard e do relatório
 
-Definição de cada número de [`docs/01`](../01-requisitos-e-regras.md) §8. Código: `db/migrations/V202612131100__dados_kpis.sql`. Origem dos dados: [`gold.md`](gold.md).
+Definição de cada número de [`docs/01`](../01-requisitos-e-regras.md) §8. Código: `db/migrations/V202612131100__dados_kpis.sql`. Origem dos dados: [`gold.md`](gold.md). Saídas com números: [`exemplos-kpis.md`](exemplos-kpis.md).
 
 ## Como consultar
 

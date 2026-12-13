@@ -57,4 +57,5 @@ SELECT regra_codigo, amostra FROM qualidade.resultado WHERE execucao_id = '<id>'
 
 - Os resultados ainda não têm rotina de retenção.
 - Os testes estão em `tests/integration/test_qualidade.py`.
+- Resultado medido sobre o lote fictício, com falhas plantadas para conferir a detecção: [evidências da #51](../evidencias/F4/51-documentacao-dados.md#qualidade-dos-dados).
 - Se o RLS (#37) for ativado, as funções precisam continuar enxergando todas as linhas (o dono não pode estar sujeito às políticas).
