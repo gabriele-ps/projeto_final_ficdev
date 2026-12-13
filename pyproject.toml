@@ -42,6 +42,10 @@ dev = [
 [tool.setuptools.packages.find]
 where = ["src"]
 
+# Os prompts versionados (.md) precisam ir no pacote instalado (ex.: deploy na Vercel).
+[tool.setuptools.package-data]
+"seplag_ia.ia.prompts" = ["*.md"]
+
 [tool.setuptools.dynamic]
 version = {attr = "seplag_ia.__version__"}
 
