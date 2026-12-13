@@ -24,7 +24,6 @@ from seplag_ia.core.seguranca.senhas import (
     gerar_hash,
     hash_ficticio,
     precisa_rehash,
-    verificar_senha,
 )
 from seplag_ia.core.seguranca.tokens import EmissorTokens
 from seplag_ia.dominio import autenticacao as aut
@@ -700,25 +699,35 @@ def test_convidado_sem_senha_recebe_o_mesmo_401_e_roda_scrypt(svc, repo, relogio
     assert repo.usuario_por_email("convidado@exemplo.gov.br").falhas_login == 1
 
 
-def test_recadastro_pendente_aplica_a_senha_nova_so_na_confirmacao(svc, notif, repo):
-    primeiro = cadastrar(svc)
-    nova = "Pequi-Dourado#2026x"
-    segundo = cadastrar(svc, senha=nova)
-    # Antes da confirmação, a senha guardada continua a original.
-    assert verificar_senha(SENHA, repo.usuario_por_cpf(CPF).senha_hash)
-    assert repo.obter_desafio(segundo.desafio_id).senha_hash_pendente is not None
-    assert repo.obter_desafio(primeiro.desafio_id).senha_hash_pendente is None
-    svc.confirmar_email(segundo.desafio_id, notif.ultimo_codigo(segundo.desafio_id))
-    svc.login(CPF, nova)
-    with pytest.raises(NaoAutenticado):
-        svc.login(CPF, SENHA)
+SENHA_ATACANTE = "Outra#Senha-Atac4nte"
 
 
-def test_recadastro_pendente_confirmado_pelo_primeiro_codigo_mantem_a_senha_original(svc, notif):
+@pytest.mark.parametrize("cpf_atacante", [CPF2, CPF], ids=["cpf_diferente", "mesmo_cpf"])
+def test_regressao_cadastro_com_email_de_conta_pendente_nunca_troca_a_senha(svc, notif, repo, cpf_atacante):
+    """R1: o atacante refaz o cadastro com o e-mail da vítima (conta pendente) e a própria senha."""
+    cadastrar(svc)
+    hash_original = repo.usuario_por_email(EMAIL).senha_hash
+    do_atacante = cadastrar(svc, nome="Atacante Ficticio", cpf=cpf_atacante, senha=SENHA_ATACANTE)
+    assert repo.usuario_por_email(EMAIL).senha_hash == hash_original
+    assert notif.codigos[-1]["email"] == EMAIL  # o código só vai para o e-mail da conta
+    # A vítima confirma pelo código mais recente (o pedido feito pelo atacante).
+    svc.confirmar_email(do_atacante.desafio_id, notif.ultimo_codigo(do_atacante.desafio_id))
+    usuario = repo.usuario_por_email(EMAIL)
+    assert usuario.senha_hash == hash_original and usuario.nome == NOME and usuario.cpf == CPF
+    with pytest.raises(NaoAutenticado) as exc:
+        svc.login(EMAIL, SENHA_ATACANTE)
+    assert exc.value.detalhe == MSG_LOGIN_INVALIDO
+    svc.login(EMAIL, SENHA)
+    assert not hasattr(repo.obter_desafio(do_atacante.desafio_id), "senha_hash_pendente")
+
+
+def test_recadastro_pendente_qualquer_codigo_confirma_e_a_senha_e_a_original(svc, notif):
     primeiro = cadastrar(svc)
-    cadastrar(svc, senha="Pequi-Dourado#2026x")
+    cadastrar(svc, senha=SENHA_ATACANTE)
     svc.confirmar_email(primeiro.desafio_id, notif.ultimo_codigo(primeiro.desafio_id))
     svc.login(CPF, SENHA)
+    with pytest.raises(NaoAutenticado):
+        svc.login(CPF, SENHA_ATACANTE)
 
 
 def test_janela_de_reenvio_igual_para_desafio_real_e_falso(svc, notif, relogio):
@@ -838,3 +847,64 @@ def test_duracao_bloqueio():
     assert [aut.duracao_bloqueio(f) for f in (1, 4)] == [None, None]
     assert aut.duracao_bloqueio(5) == timedelta(minutes=1)
     assert aut.duracao_bloqueio(30) == timedelta(minutes=60)
+
+
+def test_corrida_acerto_nao_desfaz_bloqueio_gravado_pelas_falhas(svc, notif, repo, monkeypatch):
+    """R2: 11 erradas + 1 certa em rajada; o acerto lê o usuário antes do bloqueio e não o apaga."""
+    conta_ativa(svc, notif)
+    n = 12
+    leitura = threading.Barrier(n)
+    falhas_gravadas = threading.Barrier(n)
+    original_busca = repo.usuario_por_cpf
+    original_falha = repo.registrar_falha_login
+    original_ok = repo.registrar_login_ok
+
+    def busca(cpf):
+        usuario = original_busca(cpf)
+        leitura.wait()  # todos leem o usuário ainda sem bloqueio
+        return usuario
+
+    def falha(*args):
+        resultado = original_falha(*args)
+        falhas_gravadas.wait()
+        return resultado
+
+    def ok(*args):
+        falhas_gravadas.wait()  # o acerto só grava depois de todas as falhas
+        return original_ok(*args)
+
+    monkeypatch.setattr(repo, "usuario_por_cpf", busca)
+    monkeypatch.setattr(repo, "registrar_falha_login", falha)
+    monkeypatch.setattr(repo, "registrar_login_ok", ok)
+    resultados = []
+
+    def tentar(i):
+        senha = SENHA if i == 0 else "Senha-Errada#2026"
+        try:
+            svc.login(CPF, senha)
+            resultados.append("ok")
+        except NaoAutenticado as exc:
+            resultados.append(exc.detalhe)
+
+    threads = [threading.Thread(target=tentar, args=(i,)) for i in range(n)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    monkeypatch.undo()
+    assert "ok" not in resultados
+    assert set(resultados) == {MSG_LOGIN_INVALIDO}
+    usuario = repo.usuario_por_cpf(CPF)
+    assert usuario.falhas_login == 11 and usuario.bloqueado_ate is not None
+    assert repo._sessoes == {}  # nenhuma sessão criada
+
+
+def test_registrar_login_ok_respeita_bloqueio_vigente(svc, notif, repo, relogio):
+    conta_ativa(svc, notif)
+    usuario_id = repo.usuario_por_cpf(CPF).id
+    alterar_usuario(repo, usuario_id, bloqueado_ate=relogio.agora + timedelta(minutes=1), falhas_login=5)
+    assert repo.registrar_login_ok(usuario_id, relogio.agora, None) is False
+    assert repo.usuario_por_cpf(CPF).falhas_login == 5
+    relogio.avancar(minutes=1)  # bloqueado_ate <= agora
+    assert repo.registrar_login_ok(usuario_id, relogio.agora, None) is True
+    assert repo.usuario_por_cpf(CPF).bloqueado_ate is None

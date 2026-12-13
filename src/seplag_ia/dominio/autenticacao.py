@@ -181,11 +181,7 @@ class RegistroRefresh:
 
 @dataclass
 class Desafio:
-    """Desafio de código por e-mail (``app.otp``).
-
-    ``senha_hash_pendente``: hash da senha informada num recadastro de conta pendente; só é
-    aplicado à conta quando o código for confirmado.
-    """
+    """Desafio de código por e-mail (``app.otp``)."""
 
     id: str
     usuario_id: str
@@ -197,7 +193,6 @@ class Desafio:
     tentativas: int = 0
     reenvios: int = 0
     usado_em: datetime | None = None
-    senha_hash_pendente: str | None = None
 
 
 @dataclass(frozen=True)
@@ -244,8 +239,10 @@ class RepositorioAutenticacao(Protocol):
       envio foi há pelo menos ``intervalo``; zera as tentativas.
     * ``registrar_falha_login``: ``falhas_login = falhas_login + 1`` e ``bloqueado_ate`` pela
       ``politica``; devolve ``(falhas, bloqueado_ate)``.
-    * ``registrar_login_ok``: zera falhas e bloqueio, grava ``ultimo_login_em`` e, se vier, o novo hash.
-    * ``ativar_usuario``: ``status='ativo' WHERE status='pendente'`` (aplica a senha pendente, se houver).
+    * ``registrar_login_ok``: só se ``bloqueado_ate IS NULL OR bloqueado_ate <= agora``, zera falhas
+      e bloqueio, grava ``ultimo_login_em`` e, se vier, o novo hash; devolve ``False`` se a conta
+      estiver bloqueada (um acerto numa rajada não desfaz o bloqueio gravado pelas falhas).
+    * ``ativar_usuario``: ``status='ativo' WHERE status='pendente'``. Nunca muda a senha.
     * ``reservar_janela``: ``None`` se reservou; senão, quando a janela libera (``app.limite_requisicao``).
     * ``incrementar_contador``: soma 1 na janela da chave e devolve o total.
     """
@@ -254,11 +251,11 @@ class RepositorioAutenticacao(Protocol):
     def usuario_por_id(self, usuario_id: str) -> Usuario | None: ...
     def usuario_por_cpf(self, cpf: str) -> Usuario | None: ...
     def usuario_por_email(self, email: str) -> Usuario | None: ...
-    def ativar_usuario(self, usuario_id: str, senha_hash: str | None = None) -> bool: ...
+    def ativar_usuario(self, usuario_id: str) -> bool: ...
     def registrar_falha_login(
         self, usuario_id: str, agora: datetime, politica: Callable[[int], timedelta | None]
     ) -> tuple[int, datetime | None]: ...
-    def registrar_login_ok(self, usuario_id: str, agora: datetime, novo_hash: str | None) -> None: ...
+    def registrar_login_ok(self, usuario_id: str, agora: datetime, novo_hash: str | None) -> bool: ...
     def permissoes_dos_papeis(self, papeis: list[str]) -> list[str]: ...
     def criar_sessao(self, sessao: Sessao) -> None: ...
     def obter_sessao(self, sessao_id: str) -> Sessao | None: ...
@@ -367,14 +364,12 @@ class RepositorioMemoria:
         with self._trava:
             return self._copia(next((u for u in self._usuarios.values() if u.email == email), None))
 
-    def ativar_usuario(self, usuario_id: str, senha_hash: str | None = None) -> bool:
+    def ativar_usuario(self, usuario_id: str) -> bool:
         with self._trava:
             usuario = self._usuarios.get(usuario_id)
             if usuario is None or usuario.status != "pendente":
                 return False
             usuario.status = "ativo"
-            if senha_hash is not None:
-                usuario.senha_hash = senha_hash
             return True
 
     def registrar_falha_login(
@@ -388,14 +383,17 @@ class RepositorioMemoria:
                 usuario.bloqueado_ate = agora + duracao
             return usuario.falhas_login, usuario.bloqueado_ate
 
-    def registrar_login_ok(self, usuario_id: str, agora: datetime, novo_hash: str | None) -> None:
+    def registrar_login_ok(self, usuario_id: str, agora: datetime, novo_hash: str | None) -> bool:
         with self._trava:
             usuario = self._usuarios[usuario_id]
+            if usuario.bloqueado_ate is not None and usuario.bloqueado_ate > agora:
+                return False
             usuario.falhas_login = 0
             usuario.bloqueado_ate = None
             usuario.ultimo_login_em = agora
             if novo_hash is not None:
                 usuario.senha_hash = novo_hash
+            return True
 
     def permissoes_dos_papeis(self, papeis: list[str]) -> list[str]:
         permissoes = list(_PERMISSOES_BASE) if papeis else []
@@ -602,8 +600,10 @@ class ServicoAutenticacao:
         """Cria a conta ``pendente`` e envia o código de confirmação (RF13).
 
         CPF ou e-mail já cadastrado: devolve um desafio com a mesma forma (sem enumeração) e
-        avisa o titular da conta existente por e-mail. Recadastro de conta ainda pendente com o
-        mesmo e-mail: novo código; a senha nova só vale depois da confirmação.
+        avisa o titular da conta existente por e-mail. Novo cadastro com o e-mail de uma conta
+        ainda pendente: só reemite o código para esse e-mail. A senha (e todo o resto) da conta
+        pendente **nunca** muda a partir de um pedido não autenticado; quem esqueceu a senha
+        antes de confirmar usa a recuperação (RF15).
 
         Raises:
             DadosInvalidos: CPF inválido, senha fora da RNF-SEG-01 ou versão dos termos diferente
@@ -648,15 +648,13 @@ class ServicoAutenticacao:
             else:
                 _evento("cadastro_recebido", usuario_id=usuario.id)
                 return self._emitir_desafio(usuario, "confirmar_email")
-        return self._cadastro_existente(existente, email_n, senha_hash)
+        return self._cadastro_existente(existente, email_n)
 
-    def _cadastro_existente(
-        self, existente: Usuario | None, email_informado: str, senha_hash: str
-    ) -> DesafioEmitido:
+    def _cadastro_existente(self, existente: Usuario | None, email_informado: str) -> DesafioEmitido:
         if existente is not None and existente.status == "pendente" and existente.email == email_informado:
-            # Mesma pessoa tentando de novo antes de confirmar: novo código para o mesmo e-mail.
-            # A senha nova fica no desafio e só é aplicada se o código for confirmado.
-            return self._emitir_desafio(existente, "confirmar_email", senha_hash_pendente=senha_hash)
+            # Só reemite o código para o e-mail da conta pendente. Os dados enviados agora (senha,
+            # nome, CPF) são descartados: aplicá-los permitiria tomar a conta de quem confirmar.
+            return self._emitir_desafio(existente, "confirmar_email")
         if existente is not None:
             self.notificador.avisar_cadastro_existente(existente.email)
         _evento("cadastro_recebido_conta_existente")
@@ -672,7 +670,7 @@ class ServicoAutenticacao:
             NaoAutenticado: código errado, expirado, esgotado ou já usado (mensagem genérica).
         """
         desafio = self._validar_codigo(desafio_id, codigo, "confirmar_email")
-        ativou = self.repo.ativar_usuario(desafio.usuario_id, desafio.senha_hash_pendente)
+        ativou = self.repo.ativar_usuario(desafio.usuario_id)
         if not ativou and self.repo.usuario_por_id(desafio.usuario_id) is None:
             raise NaoAutenticado(MSG_CODIGO_INVALIDO)
         _evento("email_confirmado", usuario_id=desafio.usuario_id)
@@ -736,7 +734,10 @@ class ServicoAutenticacao:
             raise NaoAutenticado(MSG_LOGIN_INVALIDO)
         assert usuario.senha_hash is not None  # garantido por senha_ok
         novo_hash = gerar_hash(senha) if precisa_rehash(usuario.senha_hash) else None
-        self.repo.registrar_login_ok(usuario.id, agora, novo_hash)
+        if not self.repo.registrar_login_ok(usuario.id, agora, novo_hash):
+            # Bloqueio gravado por falhas concorrentes depois da nossa leitura: o acerto não o desfaz.
+            _evento("login_falhou", motivo="bloqueio_temporario", usuario_id=usuario.id)
+            raise NaoAutenticado(MSG_LOGIN_INVALIDO)
         _evento("login_ok", usuario_id=usuario.id)
         return self._abrir_sessao(usuario, agora)
 
@@ -855,9 +856,7 @@ class ServicoAutenticacao:
         acesso = self.emissor.emitir_acesso(usuario.id, usuario.papeis, sessao_id, agora)
         return TokensEmitidos(acesso, self.emissor.ttl_acesso, refresh, self.ttl_refresh)
 
-    def _emitir_desafio(
-        self, usuario: Usuario, finalidade: Finalidade, senha_hash_pendente: str | None = None
-    ) -> DesafioEmitido:
+    def _emitir_desafio(self, usuario: Usuario, finalidade: Finalidade) -> DesafioEmitido:
         agora = self._relogio()
         desafio_id = str(uuid.uuid4())
         codigo = gerar_codigo()
@@ -870,7 +869,6 @@ class ServicoAutenticacao:
                 criado_em=agora,
                 enviado_em=agora,
                 expira_em=agora + VALIDADE_CODIGO,
-                senha_hash_pendente=senha_hash_pendente,
             )
         )
         self.repo.reservar_janela(chave_reenvio(desafio_id), agora, INTERVALO_REENVIO)
