@@ -29,7 +29,7 @@ CREATE TABLE app.mensagem (
     id                      uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     conversa_id             uuid NOT NULL REFERENCES app.conversa ON DELETE CASCADE,
     papel                   text NOT NULL CHECK (papel IN ('usuario', 'assistente')),
-    conteudo                text NOT NULL,
+    conteudo_cifrado        bytea NOT NULL CHECK (octet_length(conteudo_cifrado) > 0),
     tags                    text[] NOT NULL DEFAULT '{}' CHECK (tags <@ ARRAY['GERAL', 'SEP01', 'SEP02', 'SEP03', 'SEP04', 'SEP05', 'SEP06', 'SEP07', 'SEP08', 'SEP09', 'SEP10']::text[]),
     ordem                   bigint GENERATED ALWAYS AS IDENTITY,
     teve_evidencia          boolean,
@@ -41,7 +41,7 @@ COMMENT ON TABLE app.mensagem IS 'Mensagens das conversas';
 COMMENT ON COLUMN app.mensagem.id IS 'Identificador';
 COMMENT ON COLUMN app.mensagem.conversa_id IS 'Conversa';
 COMMENT ON COLUMN app.mensagem.papel IS 'Quem escreveu';
-COMMENT ON COLUMN app.mensagem.conteudo IS 'Texto da mensagem. Pode conter dado pessoal digitado pelo usuário';
+COMMENT ON COLUMN app.mensagem.conteudo_cifrado IS 'Texto da mensagem, cifrado (ver ADR de criptografia). Pode conter dado pessoal digitado pelo usuário';
 COMMENT ON COLUMN app.mensagem.tags IS 'Serviços da pergunta';
 COMMENT ON COLUMN app.mensagem.ordem IS 'Ordem de gravação. Use para ordenar: criado_em repete dentro da mesma transação';
 COMMENT ON COLUMN app.mensagem.teve_evidencia IS 'Se a resposta teve fonte no acervo. Nulo nas mensagens do usuário';

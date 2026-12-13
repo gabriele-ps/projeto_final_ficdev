@@ -14,7 +14,7 @@ CREATE TABLE audit.evento (
     hash_anterior  text NOT NULL UNIQUE,
     hash           text NOT NULL UNIQUE
 );
-COMMENT ON TABLE audit.evento IS 'Eventos de auditoria. Só aceita INSERT; cada linha guarda o hash da anterior';
+COMMENT ON TABLE audit.evento IS 'Eventos de auditoria. Só aceita INSERT, por trigger e porque o papel seplag_app não tem outro direito; cada linha guarda o hash da anterior';
 COMMENT ON COLUMN audit.evento.sequencia IS 'Posição na cadeia, a partir de 1 e sem lacunas';
 COMMENT ON COLUMN audit.evento.tipo IS 'Tipo do evento (ex.: revisao.decisao)';
 COMMENT ON COLUMN audit.evento.entidade IS 'Tipo do alvo (ex.: solicitacao)';
@@ -28,8 +28,9 @@ COMMENT ON COLUMN audit.evento.canonico IS 'JSON canônico do evento, exatamente
 COMMENT ON COLUMN audit.evento.hash_anterior IS 'Hash do evento anterior. 64 zeros no primeiro';
 COMMENT ON COLUMN audit.evento.hash IS 'SHA-256 de hash_anterior + canonico';
 
+-- O fuso fixo evita que o resultado dependa da sessão, se o JSON canônico trouxer horário sem fuso.
 CREATE FUNCTION audit.evento_integro(e audit.evento) RETURNS boolean
-LANGUAGE sql STABLE AS $$
+LANGUAGE sql STABLE SET timezone = 'UTC' AS $$
     SELECT e.hash = encode(sha256(convert_to(e.hash_anterior || e.canonico, 'UTF8')), 'hex')
         AND (c.j - 'ocorrido_em') = jsonb_build_object(
             'sequencia', e.sequencia, 'tipo', e.tipo, 'entidade', e.entidade, 'entidade_id', e.entidade_id,
@@ -81,7 +82,6 @@ CREATE TRIGGER tg_conferir BEFORE INSERT ON audit.evento
     FOR EACH ROW EXECUTE FUNCTION audit.conferir_evento();
 CREATE TRIGGER tg_append_only BEFORE UPDATE OR DELETE OR TRUNCATE ON audit.evento
     FOR EACH STATEMENT EXECUTE FUNCTION audit.bloquear_alteracao();
-REVOKE UPDATE, DELETE, TRUNCATE ON audit.evento FROM PUBLIC;
 CREATE INDEX ix_evento_entidade ON audit.evento (entidade, entidade_id);
 CREATE INDEX ix_evento_ocorrido ON audit.evento (ocorrido_em);
 

@@ -45,6 +45,11 @@ Todos os testes estão em `tests/integration/test_migracoes_base.py` e rodam num
 | Protocolo sequencial por ano, sem colisão | `test_protocolo_*` (inclui 4 conexões simultâneas e virada de ano em Cuiabá) | Passou | 2026-12-12 |
 | `audit.evento` append-only com cadeia de hash | `test_auditoria_so_aceita_insercao`, `test_evento_inconsistente_e_recusado`, `test_cadeia_*`, `test_adulteracao_e_detectada` | Passou | 2026-12-12 |
 | Permissões iguais à matriz do `docs/01` §5 e ao contrato (#81) | `test_permissoes_iguais_a_matriz_dos_requisitos` | Passou | 2026-12-12 |
+| Papel da aplicação só insere e lê `audit.evento` e não desliga triggers (revisão do PR #86) | `test_papel_da_aplicacao_so_insere_e_le_a_auditoria`, `test_direitos_do_papel_da_aplicacao`, `test_fluxo_da_solicitacao_com_o_papel_da_aplicacao` | Passou | 2026-12-12 |
+| Catálogo de permissões do banco igual ao contrato (revisão do PR #86) | `test_catalogo_de_permissoes_igual_ao_contrato` | Passou | 2026-12-12 |
+| Transições do relatório gerencial iguais às do domínio (revisão do PR #86) | `test_relatorio_segue_as_transicoes_do_dominio`, `test_relatorio_comeca_aguardando_revisao_e_tem_versao` | Passou | 2026-12-12 |
+| Hash da auditoria não depende do fuso da sessão (revisão do PR #86) | `test_horario_sem_fuso_no_canonico_e_lido_em_utc`, `test_cadeia_de_hash_integra_em_qualquer_fuso` | Passou | 2026-12-12 |
+| Texto livre do usuário só em colunas cifradas (revisão do PR #86) | `test_texto_livre_do_usuario_so_existe_cifrado` | Passou | 2026-12-12 |
 | Seeds idempotentes e `migrate.py` limpo duas vezes (#81) | `test_seeds_sao_idempotentes`; `test_aplica_migracoes_do_repositorio_duas_vezes` (`test_migrate_banco.py`) | Passou | 2026-12-12 |
 
 ## Issue #12: catálogo de serviços v1 (Fase F0)

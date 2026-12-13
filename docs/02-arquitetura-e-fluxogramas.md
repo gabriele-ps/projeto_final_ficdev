@@ -579,6 +579,7 @@ erDiagram
         text protocolo UK
         uuid usuario_id FK
         text servico_codigo
+        bytea descricao_cifrado
         text situacao
         date prazo
         text idempotency_key UK
@@ -606,7 +607,7 @@ erDiagram
         uuid id PK
         uuid conversa_id FK
         text papel
-        text conteudo
+        bytea conteudo_cifrado
         text[] tags
         bool teve_evidencia
     }

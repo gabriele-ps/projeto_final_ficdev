@@ -55,8 +55,9 @@ CREATE TABLE app.solicitacao (
     protocolo       text NOT NULL UNIQUE CHECK (protocolo ~ '^SEPLAG-[0-9]{4}-[0-9]{6}$'),
     usuario_id      uuid NOT NULL REFERENCES app.usuario,
     servico_codigo  app.codigo_servico NOT NULL,
-    descricao       text NOT NULL CHECK (length(btrim(descricao)) >= 20),
+    descricao_cifrado bytea NOT NULL CHECK (octet_length(descricao_cifrado) > 0),
     campos          jsonb NOT NULL DEFAULT '{}' CHECK (jsonb_typeof(campos) = 'object'),
+    campos_cifrado  bytea CHECK (octet_length(campos_cifrado) > 0),
     pendencias      jsonb NOT NULL DEFAULT '[]' CHECK (jsonb_typeof(pendencias) = 'array'),
     situacao        app.situacao_solicitacao NOT NULL DEFAULT 'recebida',
     prazo           date,
@@ -74,8 +75,9 @@ COMMENT ON COLUMN app.solicitacao.id IS 'Identificador interno';
 COMMENT ON COLUMN app.solicitacao.protocolo IS 'Protocolo SEPLAG-AAAA-NNNNNN, gerado por trigger e imutável';
 COMMENT ON COLUMN app.solicitacao.usuario_id IS 'Solicitante';
 COMMENT ON COLUMN app.solicitacao.servico_codigo IS 'Serviço pedido';
-COMMENT ON COLUMN app.solicitacao.descricao IS 'Pedido do solicitante. Pode conter dado pessoal';
-COMMENT ON COLUMN app.solicitacao.campos IS 'Campos específicos do serviço. Pode conter dado pessoal';
+COMMENT ON COLUMN app.solicitacao.descricao_cifrado IS 'Pedido do solicitante, cifrado (ver ADR de criptografia). O mínimo de 20 caracteres é conferido na aplicação';
+COMMENT ON COLUMN app.solicitacao.campos IS 'Campos do serviço com valor controlado (data, número, opção de lista). Nunca texto livre nem dado pessoal';
+COMMENT ON COLUMN app.solicitacao.campos_cifrado IS 'Objeto JSON com os campos de texto livre do serviço, cifrado (ver ADR de criptografia). Nulo quando não há';
 COMMENT ON COLUMN app.solicitacao.pendencias IS 'O que falta o solicitante enviar';
 COMMENT ON COLUMN app.solicitacao.situacao IS 'Situação atual. Mudança conferida por trigger';
 COMMENT ON COLUMN app.solicitacao.prazo IS 'Prazo de complementação do solicitante (America/Cuiaba)';
@@ -254,13 +256,34 @@ COMMENT ON COLUMN app.dicionario_resposta.situacao IS 'Situação registrada par
 COMMENT ON COLUMN app.dicionario_resposta.publicado_em IS 'Quando foi publicada ao solicitante. Só a versão aprovada';
 COMMENT ON COLUMN app.dicionario_resposta.criado_em IS 'Criação da versão';
 
+CREATE TABLE app.transicao_relatorio_permitida (
+    de        app.situacao_relatorio NOT NULL,
+    para      app.situacao_relatorio NOT NULL,
+    descricao text NOT NULL,
+    PRIMARY KEY (de, para)
+);
+COMMENT ON TABLE app.transicao_relatorio_permitida IS 'Mudanças de situação aceitas no relatório gerencial (docs/01 §10.1)';
+COMMENT ON COLUMN app.transicao_relatorio_permitida.de IS 'Situação de origem';
+COMMENT ON COLUMN app.transicao_relatorio_permitida.para IS 'Situação de destino';
+COMMENT ON COLUMN app.transicao_relatorio_permitida.descricao IS 'O que provoca a mudança';
+
+INSERT INTO app.transicao_relatorio_permitida (de, para, descricao) VALUES
+    ('aguardando_revisao', 'aprovado', 'Gestor aprovou'),
+    ('aguardando_revisao', 'reprovado', 'Gestor reprovou'),
+    ('aguardando_revisao', 'em_correcao', 'Gestor pediu correção'),
+    ('aguardando_revisao', 'aguardando_revisao', 'Edição pelo gestor (nova versão)'),
+    ('em_correcao', 'aguardando_revisao', 'Edição ou regeração'),
+    ('reprovado', 'aguardando_revisao', 'Regeração')
+ON CONFLICT DO NOTHING;
+
 CREATE TABLE app.relatorio_gerencial (
     id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    situacao       text NOT NULL DEFAULT 'aguardando_revisao' CHECK (situacao IN ('aguardando_revisao', 'em_correcao', 'aprovado', 'reprovado')),
+    situacao       app.situacao_relatorio NOT NULL DEFAULT 'aguardando_revisao',
     periodo_inicio date NOT NULL,
     periodo_fim    date NOT NULL,
     filtros        jsonb NOT NULL DEFAULT '{}' CHECK (jsonb_typeof(filtros) = 'object'),
     versao_atual   integer NOT NULL DEFAULT 1 CHECK (versao_atual >= 1),
+    versao         integer NOT NULL DEFAULT 1 CHECK (versao >= 1),
     criado_por     uuid NOT NULL REFERENCES app.usuario,
     criado_em      timestamptz NOT NULL DEFAULT now(),
     atualizado_em  timestamptz NOT NULL DEFAULT now(),
@@ -268,14 +291,36 @@ CREATE TABLE app.relatorio_gerencial (
 );
 COMMENT ON TABLE app.relatorio_gerencial IS 'Relatórios gerenciais (RF08, RF09)';
 COMMENT ON COLUMN app.relatorio_gerencial.id IS 'Identificador';
-COMMENT ON COLUMN app.relatorio_gerencial.situacao IS 'Situação (docs/01 §10.1)';
+COMMENT ON COLUMN app.relatorio_gerencial.situacao IS 'Situação atual. Mudança conferida por trigger';
 COMMENT ON COLUMN app.relatorio_gerencial.periodo_inicio IS 'Início do período, inclusive (America/Cuiaba)';
 COMMENT ON COLUMN app.relatorio_gerencial.periodo_fim IS 'Fim do período, inclusive (America/Cuiaba)';
 COMMENT ON COLUMN app.relatorio_gerencial.filtros IS 'Serviços e situações filtrados';
-COMMENT ON COLUMN app.relatorio_gerencial.versao_atual IS 'Versão em vigor';
+COMMENT ON COLUMN app.relatorio_gerencial.versao_atual IS 'Versão do texto em vigor (app.relatorio_versao)';
+COMMENT ON COLUMN app.relatorio_gerencial.versao IS 'Concorrência otimista: UPDATE ... SET versao = versao + 1 WHERE versao = :esperada';
 COMMENT ON COLUMN app.relatorio_gerencial.criado_por IS 'Quem pediu o relatório';
 COMMENT ON COLUMN app.relatorio_gerencial.criado_em IS 'Pedido';
 COMMENT ON COLUMN app.relatorio_gerencial.atualizado_em IS 'Última alteração';
+CREATE FUNCTION app.validar_situacao_relatorio() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.situacao <> 'aguardando_revisao' THEN
+            RAISE EXCEPTION 'relatório deve começar como aguardando_revisao, e não %', NEW.situacao
+                USING ERRCODE = 'check_violation';
+        END IF;
+    ELSIF NEW.situacao IS DISTINCT FROM OLD.situacao AND NOT EXISTS (
+        SELECT 1 FROM app.transicao_relatorio_permitida t WHERE t.de = OLD.situacao AND t.para = NEW.situacao
+    ) THEN
+        RAISE EXCEPTION 'transição não permitida: % para %', OLD.situacao, NEW.situacao
+            USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END
+$$;
+COMMENT ON FUNCTION app.validar_situacao_relatorio() IS
+    'Trigger: exige a situação inicial aguardando_revisao e recusa transição fora de app.transicao_relatorio_permitida';
+CREATE TRIGGER tg_validar_situacao BEFORE INSERT OR UPDATE ON app.relatorio_gerencial
+    FOR EACH ROW EXECUTE FUNCTION app.validar_situacao_relatorio();
 CREATE TRIGGER tg_atualizado_em BEFORE UPDATE ON app.relatorio_gerencial
     FOR EACH ROW EXECUTE FUNCTION app.definir_atualizado_em();
 

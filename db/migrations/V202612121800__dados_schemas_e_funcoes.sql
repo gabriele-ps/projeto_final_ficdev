@@ -24,6 +24,10 @@ CREATE DOMAIN app.situacao_solicitacao AS text
     CHECK (VALUE IN ('recebida', 'em_processamento', 'aguardando_revisao', 'aprovada', 'respondida', 'aguardando_complementacao', 'erro_processamento', 'reprovada', 'em_correcao', 'cancelada_por_decurso', 'cancelada'));
 COMMENT ON DOMAIN app.situacao_solicitacao IS 'Estados da solicitação (docs/01 §10)';
 
+CREATE DOMAIN app.situacao_relatorio AS text
+    CHECK (VALUE IN ('aguardando_revisao', 'em_correcao', 'aprovado', 'reprovado'));
+COMMENT ON DOMAIN app.situacao_relatorio IS 'Estados do relatório gerencial (docs/01 §10.1)';
+
 CREATE DOMAIN app.codigo_papel AS text
     CHECK (VALUE IN ('solicitante', 'atendente', 'revisor', 'gestor', 'curador_acervo', 'auditor', 'admin'));
 COMMENT ON DOMAIN app.codigo_papel IS 'Perfis de usuário (docs/01 §5)';

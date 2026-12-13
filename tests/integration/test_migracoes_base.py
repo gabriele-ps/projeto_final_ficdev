@@ -22,11 +22,14 @@ import yaml
 from psycopg import errors, sql
 from psycopg.types.json import Jsonb
 
+from seplag_ia.dominio.estados import TRANSICOES_RELATORIO
+from seplag_ia.dominio.permissoes import PERMISSOES_FORA_DE_PAPEL
+
 pytestmark = pytest.mark.integration
 
 RAIZ = Path(__file__).resolve().parents[2]
 SCHEMAS = {"app", "rag", "bronze", "silver", "gold", "audit", "quarentena", "qualidade"}
-DESCRICAO = "Pedido fictício usado somente nos testes."
+CIFRADO = b"bytes ficticios no lugar do texto cifrado"
 
 _spec = importlib.util.spec_from_file_location("migrate_base", RAIZ / "scripts" / "migrate.py")
 migrate = importlib.util.module_from_spec(_spec)
@@ -87,7 +90,7 @@ def _solicitacao(c: psycopg.Connection, usuario: uuid.UUID | None = None, **camp
     dados = {
         "usuario_id": usuario or _usuario(c),
         "servico_codigo": "SEP07",
-        "descricao": DESCRICAO,
+        "descricao_cifrado": CIFRADO,
         **campos,
     }
     comando = sql.SQL("INSERT INTO app.solicitacao ({}) VALUES ({}) RETURNING id, protocolo").format(
@@ -103,10 +106,11 @@ def _transicoes_do_documento() -> set[tuple[str, str]]:
     return set(re.findall(r"^\s+(\w+) --> (\w+):", diagrama, re.M))
 
 
-def _evento(c: psycopg.Connection, **trocas: object) -> None:
+def _evento(c: psycopg.Connection, horario_canonico: str | None = None, **trocas: object) -> None:
     """Grava o próximo evento como o domínio fará: trava, lê o último, calcula o hash e insere.
 
     ``trocas`` altera colunas depois do cálculo, para simular eventos inconsistentes.
+    ``horario_canonico`` é o horário só no JSON canônico.
     """
     c.execute("SELECT pg_advisory_xact_lock(7300000002)")
     ultimo = c.execute("SELECT sequencia, hash FROM audit.evento ORDER BY sequencia DESC LIMIT 1").fetchone()
@@ -122,7 +126,8 @@ def _evento(c: psycopg.Connection, **trocas: object) -> None:
         "correlation_id": None,
         "ocorrido_em": "2026-12-12T22:00:00.123456+00:00",
     }
-    canonico = json.dumps(conteudo, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    no_hash = conteudo | ({"ocorrido_em": horario_canonico} if horario_canonico else {})
+    canonico = json.dumps(no_hash, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     linha = {
         **conteudo,
         "dados": Jsonb(conteudo["dados"]),
@@ -182,6 +187,7 @@ def test_tabelas_do_modelo_existem(conn: psycopg.Connection) -> None:
         ("codigo_servico", "CodigoServico"),
         ("situacao_solicitacao", "SituacaoSolicitacao"),
         ("codigo_papel", "Papel"),
+        ("situacao_relatorio", "SituacaoRelatorio"),
     ],
 )
 def test_dominios_iguais_ao_contrato(
@@ -309,9 +315,66 @@ def test_idempotencia_por_usuario(conn: psycopg.Connection) -> None:
         _solicitacao(conn, usuario, idempotency_key="k1")
 
 
-def test_descricao_curta_recusada(conn: psycopg.Connection) -> None:
+def test_texto_livre_do_usuario_so_existe_cifrado(conn: psycopg.Connection) -> None:
+    """LGPD: nenhuma coluna em claro para a descrição, os campos de texto livre e as mensagens."""
+    colunas = dict(
+        conn.execute(
+            "SELECT table_name || '.' || column_name, data_type FROM information_schema.columns"
+            " WHERE table_schema = 'app' AND table_name IN ('solicitacao', 'mensagem')"
+        ).fetchall()
+    )
+    for coluna in ("solicitacao.descricao", "solicitacao.campos", "mensagem.conteudo"):
+        assert colunas[f"{coluna}_cifrado"] == "bytea"
+    assert not {"solicitacao.descricao", "mensagem.conteudo"} & set(colunas)
     with pytest.raises(errors.CheckViolation):
-        _solicitacao(conn, descricao="curta" + " " * 30)
+        _solicitacao(conn, descricao_cifrado=b"")
+
+
+# ---------------------------------------------------------------- relatório gerencial
+
+
+def _relatorio(c: psycopg.Connection, situacao: str = "aguardando_revisao") -> uuid.UUID:
+    return c.execute(
+        "INSERT INTO app.relatorio_gerencial (situacao, periodo_inicio, periodo_fim, criado_por)"
+        " VALUES (%s, '2026-11-01', '2026-11-30', %s) RETURNING id",
+        (situacao, _usuario(c)),
+    ).fetchone()[0]
+
+
+def test_relatorio_segue_as_transicoes_do_dominio(conn: psycopg.Connection, openapi: dict) -> None:
+    """A tabela é igual à do domínio, e o trigger decide por ela em todos os pares."""
+    esperadas = {(t.de.value, t.para.value) for t in TRANSICOES_RELATORIO}
+    no_banco = set(conn.execute("SELECT de, para FROM app.transicao_relatorio_permitida").fetchall())
+    assert len(no_banco) == 6
+    assert no_banco == esperadas
+
+    id_ = _relatorio(conn)
+    situacoes = openapi["SituacaoRelatorio"]["enum"]
+    aceitas = set()
+    for de in situacoes:
+        conn.execute("SET LOCAL session_replication_role = replica")
+        conn.execute("UPDATE app.relatorio_gerencial SET situacao = %s WHERE id = %s", (de, id_))
+        conn.execute("SET LOCAL session_replication_role = origin")
+        for para in situacoes:
+            if para == de:  # repetir a situação é um UPDATE comum, sem transição a conferir
+                continue
+            try:
+                with conn.transaction(force_rollback=True):
+                    conn.execute(
+                        "UPDATE app.relatorio_gerencial SET situacao = %s WHERE id = %s", (para, id_)
+                    )
+                    aceitas.add((de, para))
+            except errors.CheckViolation as erro:
+                assert "transição não permitida" in str(erro)
+    assert aceitas == {(de, para) for de, para in esperadas if de != para}
+
+
+def test_relatorio_comeca_aguardando_revisao_e_tem_versao(conn: psycopg.Connection) -> None:
+    id_ = _relatorio(conn)
+    comando = "UPDATE app.relatorio_gerencial SET versao = versao + 1 WHERE id = %s AND versao = 1"
+    assert [conn.execute(comando, (id_,)).rowcount for _ in range(2)] == [1, 0]
+    with pytest.raises(errors.CheckViolation, match="aguardando_revisao"):
+        _relatorio(conn, "aprovado")
 
 
 # ---------------------------------------------------------------- demais regras
@@ -353,6 +416,18 @@ def test_permissoes_iguais_a_matriz_dos_requisitos(conn: psycopg.Connection, ope
     obtido = set(conn.execute("SELECT papel, permissao FROM app.papel_permissao").fetchall())
     assert obtido == esperado
     assert {p for _, p in obtido} == set(openapi["Permissao"]["enum"]) - {"publico", "cron"}
+
+
+def test_catalogo_de_permissoes_igual_ao_contrato(conn: psycopg.Connection) -> None:
+    """``publico`` e ``cron`` ficam de fora: nenhum perfil os recebe."""
+    definicao = conn.execute(
+        "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'ck_papel_permissao_catalogo'"
+    ).fetchone()[0]
+    contrato = yaml.safe_load((RAIZ / "contracts" / "openapi.yaml").read_text(encoding="utf-8"))
+    catalogo = set(contrato["x-catalogo-permissoes"]) - {p.value for p in PERMISSOES_FORA_DE_PAPEL}
+    assert set(re.findall(r"'([^']+)'", definicao)) == catalogo
+    with pytest.raises(errors.CheckViolation):
+        conn.execute("INSERT INTO app.papel_permissao VALUES ('solicitante', 'minuta:apagar')")
 
 
 def test_seeds_sao_idempotentes(conn: psycopg.Connection) -> None:
@@ -441,11 +516,11 @@ def test_mensagens_da_mesma_transacao_mantem_a_ordem(conn: psycopg.Connection) -
     textos = [f"mensagem {n}" for n in range(5)]
     for texto in textos:
         conn.execute(
-            "INSERT INTO app.mensagem (conversa_id, papel, conteudo) VALUES (%s, 'usuario', %s)",
-            (conversa, texto),
+            "INSERT INTO app.mensagem (conversa_id, papel, conteudo_cifrado) VALUES (%s, 'usuario', %s)",
+            (conversa, texto.encode()),
         )
-    consulta = "SELECT conteudo FROM app.mensagem WHERE conversa_id = %s ORDER BY ordem"
-    assert [r[0] for r in conn.execute(consulta, (conversa,))] == textos
+    consulta = "SELECT conteudo_cifrado FROM app.mensagem WHERE conversa_id = %s ORDER BY ordem"
+    assert [r[0].decode() for r in conn.execute(consulta, (conversa,))] == textos
 
 
 def test_refresh_e_codigo_so_podem_ser_consumidos_uma_vez(conn: psycopg.Connection) -> None:
@@ -481,6 +556,68 @@ def test_auditoria_so_aceita_insercao(conn: psycopg.Connection, comando: str) ->
     _evento(conn)
     with pytest.raises(errors.InsufficientPrivilege):
         conn.execute(comando)
+
+
+def test_papel_da_aplicacao_so_insere_e_le_a_auditoria(conn: psycopg.Connection) -> None:
+    """A recusa vem da falta de direito, não do trigger: o papel também não consegue desligá-lo."""
+    conn.execute("SET LOCAL ROLE seplag_app")
+    _evento(conn)
+    assert conn.execute("SELECT count(*), audit.verificar_cadeia() FROM audit.evento").fetchone()[1] is None
+    for comando in (
+        "UPDATE audit.evento SET tipo = 'x'",
+        "DELETE FROM audit.evento",
+        "TRUNCATE audit.evento",
+        "ALTER TABLE audit.evento DISABLE TRIGGER ALL",
+        "SET LOCAL session_replication_role = replica",
+    ):
+        with pytest.raises(errors.InsufficientPrivilege) as erro, conn.transaction():
+            conn.execute(comando)
+        assert "não permitida em" not in str(erro.value), comando  # seria a mensagem do trigger
+
+
+def test_direitos_do_papel_da_aplicacao(conn: psycopg.Connection) -> None:
+    login, dono = conn.execute(
+        "SELECT rolcanlogin, (SELECT count(*) FROM pg_class c WHERE c.relowner = r.oid)"
+        " FROM pg_roles r WHERE rolname = 'seplag_app'"
+    ).fetchone()
+    assert (login, dono) == (False, 0)
+    direitos: dict[str, set[str]] = {}
+    for tabela, direito in conn.execute(
+        "SELECT table_schema || '.' || table_name, privilege_type FROM information_schema.role_table_grants"
+        " WHERE grantee = 'seplag_app'"
+    ):
+        direitos.setdefault(tabela, set()).add(direito)
+    assert direitos["audit.evento"] == direitos["app.revisao"] == {"SELECT", "INSERT"}
+    for catalogo in ("papel", "papel_permissao", "transicao_permitida", "transicao_relatorio_permitida"):
+        assert direitos[f"app.{catalogo}"] == {"SELECT"}
+    tabelas = {
+        r[0] for r in conn.execute("SELECT 'app.' || tablename FROM pg_tables WHERE schemaname = 'app'")
+    }
+    assert tabelas <= set(direitos)  # tabela nova sem GRANT quebraria a API
+
+
+def test_fluxo_da_solicitacao_com_o_papel_da_aplicacao(conn: psycopg.Connection) -> None:
+    """Os direitos bastam para abrir a solicitação, com protocolo e histórico, e para anonimizar o motivo."""
+    conn.execute("SET LOCAL ROLE seplag_app")
+    id_, protocolo = _solicitacao(conn)
+    assert protocolo.startswith("SEPLAG-")
+    conn.execute("UPDATE app.solicitacao SET situacao = 'em_processamento' WHERE id = %s", (id_,))
+    conn.execute(
+        "INSERT INTO app.historico_situacao (solicitacao_id, para, ator_papel, motivo)"
+        " VALUES (%s, 'recebida', 'solicitante', 'texto')",
+        (id_,),
+    )
+    conn.execute("UPDATE app.historico_situacao SET motivo = '[removido]' WHERE solicitacao_id = %s", (id_,))
+    with pytest.raises(errors.InsufficientPrivilege):
+        conn.execute("DELETE FROM app.solicitacao WHERE id = %s", (id_,))
+
+
+@pytest.mark.parametrize("fuso", ["UTC", "America/Cuiaba", "Asia/Tokyo"])
+def test_horario_sem_fuso_no_canonico_e_lido_em_utc(conn: psycopg.Connection, fuso: str) -> None:
+    conn.execute(sql.SQL("SET LOCAL TimeZone = {}").format(sql.Literal(fuso)))
+    _evento(conn, horario_canonico="2026-12-12T22:00:00.123456")
+    conn.execute("SET LOCAL TimeZone = 'Pacific/Auckland'")
+    assert conn.execute("SELECT audit.verificar_cadeia()").fetchone()[0] is None
 
 
 def test_cadeia_de_hash_integra_em_qualquer_fuso(conn: psycopg.Connection) -> None:

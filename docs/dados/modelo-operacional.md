@@ -12,6 +12,7 @@ Guia para quem vai ler ou gravar nas tabelas dos schemas `app` e `audit` (e em `
 | `..1803__dados_solicitacoes` | protocolo, transições, solicitações, histórico, anexos, respostas, relatórios, revisões, notificações, idempotência |
 | `..1804__dados_auditoria` | eventos com cadeia de hash, execuções do agente, chamadas de ferramenta e de LLM |
 | `..1805__dados_papeis_permissoes` | papéis e permissões de `docs/01` §5 |
+| `..1806__dados_papel_aplicacao` | papel `seplag_app` e os direitos dele |
 
 As tabelas de `rag`, `silver`, `gold`, `quarentena` e `qualidade` virão com as issues de cada camada.
 
@@ -21,10 +22,23 @@ As tabelas de `rag`, `silver`, `gold`, `quarentena` e `qualidade` virão com as 
 |---|---|
 | **Protocolo (RN01)** | Não informe `protocolo` no `INSERT`: o banco gera e devolve com `RETURNING protocolo`. O ano segue o fuso America/Cuiaba. Criações simultâneas no mesmo ano esperam umas pelas outras até o fim da transação, então mantenha essa transação curta. |
 | **Situação da solicitação** | Começa em `recebida`. Mudança fora de `app.transicao_permitida` dá erro `check_violation` (23514). |
+| **Situação do relatório** | Começa em `aguardando_revisao`. Mudança fora de `app.transicao_relatorio_permitida` dá erro 23514. |
 | **Auditoria** | O domínio calcula `sequencia`, `canonico`, `hash_anterior` e `hash`; o banco confere tudo e recusa com erro 23000 o evento que não continua a cadeia. `UPDATE`, `DELETE` e `TRUNCATE` dão erro 42501. `SELECT audit.verificar_cadeia()` devolve nulo se a cadeia está íntegra. |
 | **Histórico** | `app.historico_situacao` não aceita `DELETE`, e o único campo que pode mudar é `motivo`, para anonimização. |
 | **Arquivo original** | `bronze.arquivo` confere tamanho e SHA-256 e não aceita `UPDATE`. Se o hash já existir, reaproveite a linha. |
 | **`atualizado_em`** | Atualizado por trigger. |
+
+## Com que papel a API se conecta
+
+A API deve usar o papel `seplag_app`, que não é dono das tabelas. Em `audit.evento` ele só insere e lê, e por não ser dono não consegue desligar os triggers. O dono fica para as migrações.
+
+`seplag_app` não faz login. Crie no servidor um usuário de login para a API, com senha fora do repositório, e dê o papel a ele:
+
+```sql
+GRANT seplag_app TO <usuario_de_login>;
+```
+
+Tabela nova precisa de `GRANT` na própria migração: sem ele, a API recebe erro 42501. Enquanto a API se conectar com o dono do banco, esta proteção não vale.
 
 ## O que fica com a aplicação
 
@@ -34,25 +48,30 @@ As tabelas de `rag`, `silver`, `gold`, `quarentena` e `qualidade` virão com as 
   2. Leia o último evento, calcule o próximo e faça o `INSERT`.
 
   A trava dura até o commit e bloqueia toda outra gravação de auditoria. Por isso, deixe a auditoria por último, não chame LLM nem e-mail dentro da transação e use `READ COMMITTED`.
-- **Concorrência:** `UPDATE app.solicitacao SET ..., versao = versao + 1 WHERE id = :id AND versao = :esperada`. Zero linhas alteradas significa conflito.
+- **Concorrência (solicitação e relatório):** `UPDATE app.solicitacao SET ..., versao = versao + 1 WHERE id = :id AND versao = :esperada`. Zero linhas alteradas significa conflito. No relatório, `versao` é este contador e `versao_atual` é o número do texto em vigor.
 - **Segregação de funções (RN10):** compare o revisor com `dicionario_resposta.editado_por` da versão atual. Nas versões geradas pela IA:
   - com orientação humana, grave quem orientou;
   - **sem orientação, copie o valor da versão anterior.** Senão, quem editou uma versão poderia regerar e aprovar a seguinte;
   - nulo significa que ninguém editou nenhuma versão.
 - **Ordem das mensagens:** ordene `app.mensagem` por `ordem`, não por `criado_em`.
 - **Idempotência (RF12):** `app.idempotencia` guarda o hash do corpo. `app.solicitacao.idempotency_key` é a última barreira contra solicitação duplicada.
-- **Dados pessoais:** cifre e calcule os HMAC na aplicação antes de gravar. Em `motivo`, `dados`, `entrada`, `saida` e `erro`, grave só texto mascarado. Em `dicionario_resposta.conteudo`, CPF, e-mail e telefone vão mascarados. `descricao` e `campos` da solicitação e `conteudo` das mensagens podem trazer dado pessoal digitado pelo usuário, hoje em claro: mascare antes de enviar ao LLM e nunca os copie para logs ou para `gold`.
+- **Dados pessoais:** cifre e calcule os HMAC na aplicação antes de gravar. Em `motivo`, `dados`, `entrada`, `saida` e `erro`, grave só texto mascarado. Em `dicionario_resposta.conteudo`, CPF, e-mail e telefone vão mascarados. O texto livre do usuário também é cifrado:
+  - `app.mensagem.conteudo_cifrado` e `app.solicitacao.descricao_cifrado`;
+  - `app.solicitacao.campos_cifrado`, um objeto JSON com os campos de texto livre do serviço. Em `campos` ficam só datas, números e opções de lista.
+
+  Se a cifragem é feita na aplicação ou no banco será decidido no ADR de criptografia do Núcleo. Depois de decifrar, mascare antes de enviar ao LLM e nunca copie o texto para logs ou para `gold`.
+- **Tamanho da descrição:** o banco não lê o texto cifrado. Confira na aplicação o mínimo de 20 caracteres, sem contar espaços nas pontas.
 
 ## Anonimização (LGPD)
 
 Contas com solicitações não são apagadas: anule os campos pessoais de `app.usuario`, preencha `anonimizado_em` e use o status `desativado`. O banco recusa a marcação se sobrar algum dado cifrado, HMAC ou hash de senha. Troque também o `nome_exibicao`, que é obrigatório e o banco não confere.
 
-- **Descrição da solicitação:** exige 20 caracteres sem contar espaços nas pontas. Na anonimização, use um texto como `[conteúdo removido a pedido do titular]`.
+- **Descrição da solicitação:** é obrigatória. Na anonimização, grave cifrado um texto como `[conteúdo removido a pedido do titular]` e anule `campos_cifrado`.
 - **Anexos:** excluir uma conversa não apaga os anexos dela. Apague antes as linhas de `app.anexo` sem solicitação e, depois, os arquivos de `bronze.arquivo` que ficaram sem uso.
 
 ## Limitações conhecidas
 
-- **O dono das tabelas pode desligar os triggers** e apagar a auditoria. A API deve usar um papel que não seja dono, com apenas `INSERT` e `SELECT` em `audit.evento`. Fica para a #37, junto com o RLS.
+- **O dono das tabelas ainda pode desligar os triggers** e apagar a auditoria. Por isso a API deve usar o `seplag_app`. O RLS fica para a #37.
 - `audit.verificar_cadeia()` não percebe a remoção dos últimos eventos. Para isso, guarde o último hash fora do banco.
 - A retenção de 5 anos da auditoria ainda não tem rotina: o bloqueio de `DELETE` também vale para ela (#49).
 - Ainda não há tabelas para convites, troca de e-mail pendente, pedidos de exclusão e preferências de notificação.
