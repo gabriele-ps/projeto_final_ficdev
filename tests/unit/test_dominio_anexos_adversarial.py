@@ -8,8 +8,13 @@ import zipfile
 import pytest
 
 from seplag_ia.core.erros import ArquivoGrandeDemais, TipoArquivoNaoPermitido
+from seplag_ia.dominio import anexos
 from seplag_ia.dominio.anexos import (
     LIMITE_BYTES,
+    MAXIMO_ENTRADAS_ZIP,
+    MSG_CSV_UTF8,
+    MSG_MACRO,
+    MSG_TIPO_NAO_PERMITIDO,
     TAMANHO_MAXIMO_NOME,
     TipoArquivo,
     detectar_tipo,
@@ -258,3 +263,87 @@ def test_nul_no_meio_da_extensao_nao_burla_a_conferencia():
         validar_arquivo("a.pdf\x00.exe", PDF)
     nome, tipo = validar_arquivo("a.exe\x00.pdf", PDF)
     assert tipo is TipoArquivo.PDF and "\x00" not in nome
+
+
+# ------------------------------------------------------------------ correções da revisão (#28)
+def _zip_office(*nomes: str) -> bytes:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as arquivo:
+        for nome in nomes:
+            arquivo.writestr(nome, "<x/>")
+    return buffer.getvalue()
+
+
+@pytest.mark.parametrize(
+    ("nome", "marcador", "macro"),
+    [
+        ("a.docx", "word/document.xml", "word/vbaProject.bin"),
+        ("a.xlsx", "xl/workbook.xml", "xl/vbaProject.bin"),
+        ("a.xlsx", "xl/workbook.xml", "xl/VBAPROJECTSIGNATURE.BIN"),
+        ("a.docx", "word/document.xml", "vbaProject2.bin"),
+    ],
+)
+def test_office_com_macro_e_recusado_com_mensagem_propria(nome, marcador, macro):
+    conteudo = _zip_office("[Content_Types].xml", marcador, macro)
+    with pytest.raises(TipoArquivoNaoPermitido) as erro:
+        validar_arquivo(nome, conteudo)
+    assert erro.value.detalhe == MSG_MACRO
+
+
+def test_zip_com_mais_de_10_mil_entradas_e_recusado_sem_ler_o_diretorio(monkeypatch):
+    nomes = ["[Content_Types].xml", "word/document.xml"] + [f"x/{i}" for i in range(MAXIMO_ENTRADAS_ZIP)]
+    conteudo = _zip_office(*nomes)
+    monkeypatch.setattr(zipfile, "ZipFile", lambda *a, **k: pytest.fail("leu o diretório central"))
+    with pytest.raises(TipoArquivoNaoPermitido):
+        validar_arquivo("a.docx", conteudo)
+
+
+def test_zip_com_eocd_mentindo_tambem_e_contado_no_diretorio(monkeypatch):
+    conteudo = _zip_office("[Content_Types].xml", "word/document.xml", "x/1", "x/2")
+    monkeypatch.setattr(anexos, "MAXIMO_ENTRADAS_ZIP", 3)
+    assert anexos._entradas_declaradas(conteudo) == 4
+    with pytest.raises(TipoArquivoNaoPermitido):
+        validar_arquivo("a.docx", conteudo)
+    monkeypatch.setattr(anexos, "MAXIMO_ENTRADAS_ZIP", 4)
+    assert validar_arquivo("a.docx", conteudo)[1] is TipoArquivo.DOCX
+
+
+def test_zip64_ou_sem_eocd_e_recusado():
+    assert anexos._entradas_declaradas(b"PK\x03\x04sem fim") is None
+    eocd = b"PK\x05\x06" + b"\0" * 6 + b"\xff\xff" + b"\0" * 10
+    assert anexos._entradas_declaradas(b"PK\x03\x04" + eocd) > MAXIMO_ENTRADAS_ZIP
+
+
+@pytest.mark.parametrize("marca", [b"M4A ", b"M4B ", b"mp42", b"isom", b"dash"])
+def test_m4a_so_com_marca_de_audio(marca):
+    assert validar_arquivo("a.m4a", b"\0\0\0\x20ftyp" + marca + b"\0" * 8)[1] is TipoArquivo.MP4
+
+
+@pytest.mark.parametrize(
+    ("nome", "marca"),
+    [("a.m4a", b"qt  "), ("a.m4a", b"mp41"), ("a.m4a", b"avc1"), ("a.mp4", b"M4A "), ("a.mp4", b"isom")],
+)
+def test_mp4_de_video_ou_extensao_mp4_e_recusado(nome, marca):
+    with pytest.raises(TipoArquivoNaoPermitido):
+        validar_arquivo(nome, b"\0\0\0\x20ftyp" + marca + b"\0" * 8)
+
+
+def test_csv_fora_de_utf8_tem_mensagem_propria():
+    with pytest.raises(TipoArquivoNaoPermitido) as erro:
+        validar_arquivo("planilha.csv", "nome;cidade\nJoão;Cuiabá\n".encode("latin-1"))
+    assert erro.value.detalhe == MSG_CSV_UTF8
+    with pytest.raises(TipoArquivoNaoPermitido) as erro:
+        validar_arquivo("planilha.csv", b"a;b\x00\n")
+    assert erro.value.detalhe == MSG_TIPO_NAO_PERMITIDO
+
+
+@pytest.mark.parametrize("nome", ["a.PDF ", "  a.pdf\t", "pasta/ a.Pdf  "])
+def test_espacos_nas_pontas_nao_derrubam_a_extensao(nome):
+    assert validar_arquivo(nome, b"%PDF-1.7 ficticio") == ("a.pdf", TipoArquivo.PDF)
+
+
+@pytest.mark.parametrize("controle", ["\x00", "\x08", "\x0b", "\x0c", "\x0e", "\x1f", "\x7f"])
+def test_texto_com_controle_e_recusado_e_tab_e_quebras_passam(controle):
+    assert validar_arquivo("a.csv", b"a;b\tc\r\nd;e\n")[1] is TipoArquivo.CSV
+    with pytest.raises(TipoArquivoNaoPermitido):
+        validar_arquivo("a.csv", f"a;b{controle}\n".encode())
