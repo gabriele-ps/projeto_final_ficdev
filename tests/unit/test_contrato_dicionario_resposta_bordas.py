@@ -89,30 +89,55 @@ def test_projetar_publico_pendencias_com_conteudo_nao_listada_fica_de_fora() -> 
     assert "pendencias" not in projetar_publico(dados)
 
 
+def _projetar_sem_vazar(construido: DicionarioResposta) -> dict[str, Any] | None:
+    """Modelo não validado: ou é rejeitado (ValidationError), ou a saída respeita a lista de permissão."""
+    try:
+        publico = projetar_publico(construido)
+    except ValidationError:
+        return None
+    assert set(publico) <= set(CAMPOS_PUBLICOS_PERMITIDOS)
+    return publico
+
+
 def test_projetar_publico_model_construct_com_campo_extra_nao_vaza() -> None:
     dados = _exemplo()
     construido = DicionarioResposta.model_construct(**dados, segredo_interno="nao-publicar")
-    publico = projetar_publico(construido)
-    assert "segredo_interno" not in publico
-    assert set(publico) <= set(CAMPOS_PUBLICOS_PERMITIDOS)
+    publico = _projetar_sem_vazar(construido)
+    assert publico is None or "segredo_interno" not in publico
 
 
 @pytest.mark.parametrize("campo", INTERNOS)
-def test_projetar_publico_model_construct_com_campo_interno_em_campos_publicos_nao_vaza(campo: str) -> None:
-    """Modelo sem validação cujo `campos_publicos` pede um campo interno: a lista de permissão vence."""
+def test_projetar_publico_model_construct_com_campo_interno_em_campos_publicos_e_rejeitado(
+    campo: str,
+) -> None:
+    """Modelo sem validação cujo `campos_publicos` pede um campo interno: revalidado e rejeitado."""
     dados = _exemplo()
     dados["campos_publicos"] = [*CAMPOS_PUBLICOS_OBRIGATORIOS, campo]
     construido = DicionarioResposta.model_construct(**dados)
-    publico = projetar_publico(construido)
-    assert campo not in publico
-    assert set(publico) <= set(CAMPOS_PUBLICOS_PERMITIDOS)
+    with pytest.raises(ValidationError):
+        projetar_publico(construido)
+    assert _projetar_sem_vazar(construido) is None
 
 
-def test_projetar_publico_model_construct_com_campos_publicos_vazio_devolve_vazio() -> None:
+def test_projetar_publico_model_construct_com_campos_publicos_vazio_e_rejeitado() -> None:
     dados = _exemplo()
     dados["campos_publicos"] = []
-    construido = DicionarioResposta.model_construct(**dados)
-    assert projetar_publico(construido) == {}
+    with pytest.raises(ValidationError):
+        projetar_publico(DicionarioResposta.model_construct(**dados))
+
+
+def test_projetar_publico_model_construct_incompleto_e_rejeitado_sem_keyerror() -> None:
+    dados = _exemplo()
+    del dados["fontes"]
+    with pytest.raises(ValidationError):
+        projetar_publico(DicionarioResposta.model_construct(**dados))
+
+
+def test_projetar_publico_instancia_mutada_e_revalidada() -> None:
+    modelo = DicionarioResposta.model_validate(_exemplo())
+    modelo.protocolo = "nao-e-protocolo"
+    with pytest.raises(ValidationError):
+        projetar_publico(modelo)
 
 
 def test_projetar_publico_e_idempotente_e_ordem_segue_lista_de_permissao() -> None:

@@ -20,7 +20,6 @@ Os exemplos são fictícios.
 ## Como regenerar e verificar?
 
 ```bash
-export PATH="$PWD/.venv/Scripts:$PATH"          # Windows (Git Bash)
 .venv/Scripts/python.exe scripts/gerar_schemas.py              # reescreve o schema
 .venv/Scripts/python.exe scripts/gerar_schemas.py --verificar  # sai com 1 se divergir do modelo
 .venv/Scripts/python.exe scripts/validar_contratos.py          # metaschema 2020-12 + exemplos
@@ -46,7 +45,7 @@ O solicitante só recebe campos que estejam **ao mesmo tempo** em:
 
 ## Como o Núcleo usa?
 
-- Em Python: `projetar_publico(dicionario)` (aceita o modelo ou um `dict`). Valida o contrato, devolve só os campos permitidos presentes em `campos_publicos`, na ordem da lista de permissão. Lança `pydantic.ValidationError` se o `dict` for inválido.
+- Em Python: `projetar_publico(dicionario)` (aceita o modelo ou um `dict`). Valida o contrato, devolve só os campos permitidos presentes em `campos_publicos`, na ordem da lista de permissão. Revalida sempre, inclusive instâncias (um modelo de `model_construct` ou mutado depois é rejeitado), e lança `pydantic.ValidationError` se a entrada for inválida. As mensagens de erro não trazem os valores recebidos (`hide_input_in_errors`), para não levar PII a logs.
 - Fora do Python: a lista está no schema em `x-campos-publicos-permitidos` (e `x-campos-publicos-obrigatorios`).
 
 ```python
@@ -70,6 +69,11 @@ publico = projetar_publico(dicionario_aprovado)
 | `Execucao.prompt_versao` | Formato `nome@semver`; `tokens_entrada`, `tokens_saida`, `custo_usd` e `latencia_ms` opcionais |
 | `dados_extraidos`, `alertas` | Opcionais, default vazio |
 | Campos extras | Proibidos (`additionalProperties: false`) |
+| `dados_extraidos.*.valor` | Escalar ou lista de escalares (planilhas, dependentes) |
+| Datas (`fontes[].data_acesso`, `pendencias[].prazo`) | Só `AAAA-MM-DD`; o Pydantic recusa hora e timestamp numérico, como o schema |
+| `revisao.data` | Exige fuso horário (`date-time`) |
+| `revisao.justificativa` | `reprovada`/`correcao` exigem 5+ caracteres sem contar espaços nas pontas (como o `btrim` do banco). O schema só expressa `minLength: 5` sobre o texto bruto |
+| `fontes[].url` | `http(s)://` seguido de host (rejeita `http://`) |
 
 ## Como evoluir o contrato?
 

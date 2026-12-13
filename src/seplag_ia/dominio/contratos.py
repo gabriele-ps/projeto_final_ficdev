@@ -14,12 +14,22 @@ Lista de permissão dos campos públicos (RF10): o solicitante só pode receber 
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from datetime import date, datetime
 from enum import StrEnum
 from typing import Annotated, Any, Final, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 SCHEMA_VERSION: Final = "1.0"
 PADRAO_PROTOCOLO: Final = r"^SEPLAG-\d{4}-\d{6}$"
@@ -27,7 +37,9 @@ PADRAO_IDENTIFICADOR: Final = r"^[a-z][a-z0-9_]*$"
 """Chaves de ``dados_extraidos`` e códigos de ``alertas`` (snake_case, sem acento)."""
 PADRAO_CODIGO_PENDENCIA: Final = r"^[A-Z][A-Z0-9_]*$"
 PADRAO_PROMPT_VERSAO: Final = r"^[a-z][a-z0-9_]*@\d+\.\d+\.\d+$"
-PADRAO_URL: Final = r"^https?://"
+PADRAO_URL: Final = r"^https?://[^\s/]+"
+"""Exige esquema http(s) e host não vazio (rejeita ``http://``)."""
+_DATA_ISO: Final = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 
 class CodigoServico(StrEnum):
@@ -117,10 +129,30 @@ Identificador = Annotated[str, StringConstraints(pattern=PADRAO_IDENTIFICADOR)]
 ValorEscalar = str | int | float | bool | None
 
 
-class _Fechado(BaseModel):
-    """Base dos submodelos: rejeita campos não previstos (``additionalProperties: false``)."""
+def _data_iso(valor: Any) -> Any:
+    """Aceita só ``date`` (não ``datetime``) ou texto ``AAAA-MM-DD``, como ``format: date`` do schema.
 
-    model_config = ConfigDict(extra="forbid")
+    Sem isso o Pydantic aceitaria timestamps numéricos e textos com hora, que o schema rejeita.
+    """
+    if isinstance(valor, datetime):
+        raise ValueError("esperada data sem hora (AAAA-MM-DD)")
+    if isinstance(valor, date) or (isinstance(valor, str) and _DATA_ISO.fullmatch(valor)):
+        return valor
+    raise ValueError("data no formato AAAA-MM-DD")
+
+
+DataIso = Annotated[date, BeforeValidator(_data_iso)]
+"""Data de calendário com validação igual à do JSON Schema (``format: date``)."""
+
+
+class _Fechado(BaseModel):
+    """Base dos modelos: rejeita campos não previstos (``additionalProperties: false``).
+
+    ``hide_input_in_errors`` evita que valores (possível PII de ``dados_extraidos``) apareçam em
+    mensagens de ``ValidationError`` e, por consequência, em logs.
+    """
+
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
 
 
 class Origem(_Fechado):
@@ -137,9 +169,12 @@ class Origem(_Fechado):
 
 
 class ValorExtraido(_Fechado):
-    """Valor de um campo extraído, com a origem. CPF, e-mail e telefone chegam sempre mascarados."""
+    """Valor de um campo extraído, com a origem. CPF, e-mail e telefone chegam sempre mascarados.
 
-    valor: ValorEscalar
+    ``valor`` é escalar ou lista de escalares (ex.: linhas de planilha, dependentes).
+    """
+
+    valor: ValorEscalar | list[ValorEscalar]
     origem: Origem
 
 
@@ -161,7 +196,7 @@ class Citacao(_Fechado):
     url: Annotated[str, StringConstraints(pattern=PADRAO_URL), Field(json_schema_extra={"format": "uri"})]
     trecho: TextoNaoVazio
     pagina: Annotated[int, Field(ge=1)] | None = None
-    data_acesso: date = Field(description="Data de acesso à fonte (fuso America/Cuiaba).")
+    data_acesso: DataIso = Field(description="Data de acesso à fonte (fuso America/Cuiaba).")
     revogado: bool = Field(default=False, description="RN07: norma revogada, contexto histórico.")
 
 
@@ -170,14 +205,20 @@ class Pendencia(_Fechado):
 
     codigo: Annotated[str, StringConstraints(pattern=PADRAO_CODIGO_PENDENCIA)]
     descricao: TextoNaoVazio
-    prazo: date | None = Field(default=None, description="Data limite em America/Cuiaba.")
+    prazo: DataIso | None = Field(default=None, description="Data limite em America/Cuiaba.")
 
 
 class Revisao(_Fechado):
-    """Última decisão humana sobre o dicionário. Nunca é preenchida pelo agente."""
+    """Última decisão humana sobre o dicionário. Nunca é preenchida pelo agente.
+
+    ``data`` exige fuso horário. ``reprovada`` e ``correcao`` exigem justificativa com pelo menos
+    5 caracteres além dos espaços (como o ``btrim`` do banco); o JSON Schema só consegue exigir
+    ``minLength: 5`` sobre o texto bruto, então essa parte só o Pydantic impõe.
+    """
 
     model_config = ConfigDict(
         extra="forbid",
+        hide_input_in_errors=True,
         json_schema_extra={
             "allOf": [
                 {
@@ -200,7 +241,7 @@ class Revisao(_Fechado):
 
     decisao: DecisaoRevisao
     revisor_id: TextoNaoVazio
-    data: datetime
+    data: AwareDatetime
     justificativa: str | None = None
     versao_aprovada: Annotated[int, Field(ge=1)] | None = None
 
@@ -208,7 +249,7 @@ class Revisao(_Fechado):
     def _coerente_com_decisao(self) -> Revisao:
         if self.decisao is DecisaoRevisao.APROVADA and self.versao_aprovada is None:
             raise ValueError("decisao 'aprovada' exige versao_aprovada")
-        if self.decisao is not DecisaoRevisao.APROVADA and len(self.justificativa or "") < 5:
+        if self.decisao is not DecisaoRevisao.APROVADA and len((self.justificativa or "").strip()) < 5:
             raise ValueError("decisao 'reprovada' ou 'correcao' exige justificativa (mín. 5 caracteres)")
         return self
 
@@ -283,15 +324,15 @@ def projetar_publico(dicionario: DicionarioResposta | Mapping[str, Any]) -> dict
     Entrada: um :class:`DicionarioResposta` ou um ``dict`` (validado contra o contrato antes).
     Saída: ``dict`` JSON-serializável só com os campos de :data:`CAMPOS_PUBLICOS_PERMITIDOS` que
     estiverem em ``campos_publicos``, na ordem da lista de permissão.
-    Erros: ``pydantic.ValidationError`` se o ``dict`` não seguir o contrato.
+    Erros: ``pydantic.ValidationError`` se a entrada não seguir o contrato. Instâncias também são
+    revalidadas, para que um modelo criado com ``model_construct`` ou mutado depois falhe aqui em vez
+    de gerar saída incompleta.
 
     Não decide se pode publicar (versão aprovada, situação): isso é do serviço de domínio.
     """
-    modelo = (
-        dicionario
-        if isinstance(dicionario, DicionarioResposta)
-        else DicionarioResposta.model_validate(dicionario)
-    )
+    if isinstance(dicionario, DicionarioResposta):
+        dicionario = dicionario.model_dump(warnings=False)
+    modelo = DicionarioResposta.model_validate(dicionario)
     pedidos = {str(c) for c in modelo.campos_publicos}
     campos = [c for c in CAMPOS_PUBLICOS_PERMITIDOS if c in pedidos]
     dados = modelo.model_dump(mode="json", include=set(campos))

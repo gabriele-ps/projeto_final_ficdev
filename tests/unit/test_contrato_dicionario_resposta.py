@@ -210,6 +210,83 @@ def test_revisao_incoerente_rejeitada(
     _rejeitado_pelos_dois(validador, exemplo)
 
 
+@pytest.mark.parametrize(
+    ("caminho", "valor"),
+    [
+        (
+            ("revisao",),
+            {"decisao": "aprovada", "revisor_id": "r1", "data": "2026-12-05T14:30:00", "versao_aprovada": 1},
+        ),
+        (("fontes", 0, "data_acesso"), "2026-12-01T00:00:00"),
+        (("fontes", 0, "data_acesso"), 1764547200),
+        (("fontes", 0, "data_acesso"), "01/12/2026"),
+        (("pendencias",), [{"codigo": "DOC_AUSENTE", "descricao": "x", "prazo": "2026-12-20T00:00:00Z"}]),
+        (("pendencias",), [{"codigo": "DOC_AUSENTE", "descricao": "x", "prazo": 20261220}]),
+        (("fontes", 0, "url"), "http://"),
+        (("fontes", 0, "url"), "https:// espaco"),
+        (("dados_extraidos", "cpf", "valor"), {"aninhado": 1}),
+        (("dados_extraidos", "cpf", "valor"), [[1, 2]]),
+    ],
+    ids=[
+        "revisao_data_sem_fuso",
+        "data_acesso_com_hora",
+        "data_acesso_timestamp",
+        "data_acesso_formato_br",
+        "prazo_com_hora",
+        "prazo_numero",
+        "url_sem_host",
+        "url_com_espaco",
+        "valor_objeto",
+        "valor_lista_aninhada",
+    ],
+)
+def test_concordancia_schema_pydantic_em_formatos(
+    caminho: tuple[Any, ...], valor: Any, validador: jsonschema.Draft202012Validator, exemplo: dict[str, Any]
+) -> None:
+    alvo = exemplo
+    for chave in caminho[:-1]:
+        alvo = alvo[chave]
+    alvo[caminho[-1]] = valor
+    _rejeitado_pelos_dois(validador, exemplo)
+
+
+def test_valor_extraido_aceita_lista_de_escalares(
+    validador: jsonschema.Draft202012Validator, exemplo: dict[str, Any]
+) -> None:
+    exemplo["dados_extraidos"]["dependentes"] = {
+        "valor": ["Ana Ficticia", 7, None, True],
+        "origem": {"arquivo_id": "planilha-ficticia", "linha": 2},
+    }
+    assert validador.is_valid(exemplo)
+    modelo = DicionarioResposta.model_validate(exemplo)
+    assert modelo.dados_extraidos["dependentes"].valor == ["Ana Ficticia", 7, None, True]
+
+
+def test_justificativa_so_com_espacos_rejeitada_pelo_pydantic(exemplo: dict[str, Any]) -> None:
+    """O schema só vê minLength sobre o texto bruto; o Pydantic conta sem espaços (btrim do banco)."""
+    exemplo["revisao"] = {
+        "decisao": "reprovada",
+        "revisor_id": "r1",
+        "data": "2026-12-05T14:30:00-04:00",
+        "justificativa": "  ab      ",
+    }
+    with pytest.raises(ValidationError):
+        DicionarioResposta.model_validate(exemplo)
+
+
+def test_erro_de_validacao_nao_expoe_valor(exemplo: dict[str, Any]) -> None:
+    """LGPD: ValidationError não carrega o valor recebido (pode ser PII e ir parar em log)."""
+    exemplo["dados_extraidos"]["nome_solicitante"] = {
+        "valor": {"nome": "Fulano Ficticio da Silva"},
+        "origem": {},
+    }
+    exemplo["dados_extraidos"]["Nome Errado"] = {"valor": "Fulano Ficticio da Silva", "origem": {}}
+    with pytest.raises(ValidationError) as erro:
+        DicionarioResposta.model_validate(exemplo)
+    assert "Fulano" not in str(erro.value)
+    assert "Fulano" not in repr(erro.value)
+
+
 # ---------------------------------------------------------------- projeção pública
 
 
@@ -239,11 +316,12 @@ def test_projetar_publico_aceita_modelo_e_nao_altera_entrada(exemplo: dict[str, 
     assert exemplo == original
 
 
-def test_projetar_publico_ignora_campo_interno_mesmo_em_modelo_nao_validado(exemplo: dict[str, Any]) -> None:
-    """Defesa em profundidade: a lista de permissão vale mesmo se alguém burlar a validação."""
+def test_projetar_publico_revalida_modelo_burlado(exemplo: dict[str, Any]) -> None:
+    """Defesa em profundidade: instância burlada (sem validação) é revalidada e rejeitada."""
     modelo = DicionarioResposta.model_validate(exemplo)
     burlado = modelo.model_copy(update={"campos_publicos": [*modelo.campos_publicos, "dados_extraidos"]})
-    assert "dados_extraidos" not in projetar_publico(burlado)
+    with pytest.raises(ValidationError):
+        projetar_publico(burlado)
 
 
 def test_projetar_publico_rejeita_dict_invalido(exemplo: dict[str, Any]) -> None:
@@ -292,3 +370,15 @@ def test_projecao_publica_cabe_na_resposta_publicada(openapi: dict[str, Any]) ->
     resposta = openapi["RespostaPublicada"]
     assert set(CAMPOS_PUBLICOS_PERMITIDOS) <= set(resposta["properties"])
     assert set(CAMPOS_PUBLICOS_OBRIGATORIOS) <= set(resposta["required"])
+
+
+def test_data_aceita_date_e_recusa_datetime_em_python() -> None:
+    from datetime import date, datetime
+
+    from seplag_ia.dominio.contratos import Pendencia
+
+    assert Pendencia(codigo="DOC_AUSENTE", descricao="x", prazo=date(2026, 12, 20)).prazo == date(
+        2026, 12, 20
+    )
+    with pytest.raises(ValidationError):
+        Pendencia(codigo="DOC_AUSENTE", descricao="x", prazo=datetime(2026, 12, 20, 10, 0))

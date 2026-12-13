@@ -56,7 +56,7 @@
         },
         "url": {
           "format": "uri",
-          "pattern": "^https?://",
+          "pattern": "^https?://[^\\s/]+",
           "title": "Url",
           "type": "string"
         },
@@ -379,7 +379,7 @@
           }
         }
       ],
-      "description": "Última decisão humana sobre o dicionário. Nunca é preenchida pelo agente.",
+      "description": "Última decisão humana sobre o dicionário. Nunca é preenchida pelo agente.\n\n``data`` exige fuso horário. ``reprovada`` e ``correcao`` exigem justificativa com pelo menos\n5 caracteres além dos espaços (como o ``btrim`` do banco); o JSON Schema só consegue exigir\n``minLength: 5`` sobre o texto bruto, então essa parte só o Pydantic impõe.",
       "properties": {
         "decisao": {
           "$ref": "#/$defs/DecisaoRevisao"
@@ -458,7 +458,7 @@
     },
     "ValorExtraido": {
       "additionalProperties": false,
-      "description": "Valor de um campo extraído, com a origem. CPF, e-mail e telefone chegam sempre mascarados.",
+      "description": "Valor de um campo extraído, com a origem. CPF, e-mail e telefone chegam sempre mascarados.\n\n``valor`` é escalar ou lista de escalares (ex.: linhas de planilha, dependentes).",
       "properties": {
         "valor": {
           "anyOf": [
@@ -473,6 +473,28 @@
             },
             {
               "type": "boolean"
+            },
+            {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
             },
             {
               "type": "null"
