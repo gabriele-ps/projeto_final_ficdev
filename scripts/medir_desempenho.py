@@ -73,7 +73,7 @@ VOLUME = (
                                               'aguardando_complementacao', 'em_processamento']
                                               )[1 + i / 10 % 4]
                    WHEN i % 10 = 1 THEN 'cancelada' ELSE 'respondida' END,
-              current_date + (i / 10 % 20) - 5, md5('u' || i % 20)::uuid,
+              current_date + (i / 10 % 20) - 5, md5('u' || i / 10 % 7)::uuid,
               CASE WHEN i % 2 = 0 THEN md5('c' || i / 2)::uuid END, now() - make_interval(hours => i % 8700)
        FROM generate_series(1, {n}) i""",
     """INSERT INTO app.historico_situacao (solicitacao_id, de, para, ator_papel, motivo, ocorrido_em)
@@ -166,6 +166,11 @@ CONSULTAS: tuple[tuple[str, int, str], ...] = (
     ("Painel: T2, sem filtro", 3000, "SELECT * FROM gold.tab_t2()"),
     ("Painel: T6, sem filtro", 3000, "SELECT * FROM gold.tab_t6()"),
     ("Relatório: snapshot, sem filtro", 3000, "SELECT gold.snapshot_indicadores()"),
+    (
+        "Relatório: snapshot, 30 dias",
+        3000,
+        "SELECT gold.snapshot_indicadores(jsonb_build_object('inicio', current_date - 30))",
+    ),
     ("Rotina: carga da gold", 60000, "SELECT gold.carregar()"),
     ("Rotina: qualidade dos dados", 60000, "SELECT qualidade.avaliar()"),
 )
@@ -180,6 +185,13 @@ def encher(conn: psycopg.Connection[Any], solicitacoes: int) -> None:
     conn.execute("VACUUM ANALYZE")
     conn.execute("SELECT gold.carregar()")
     conn.execute("VACUUM ANALYZE")
+
+
+def leitura(plano: dict[str, Any]) -> str:
+    """Tabelas lidas inteiras, para o relatório. O EXPLAIN não mostra o que uma função faz por dentro."""
+    if plano["Node Type"] in ("Function Scan", "Result"):
+        return "não visível (função)"
+    return ", ".join(f"`{t}`" for t in sorted(tabelas_inteiras(plano)))
 
 
 def tabelas_inteiras(no: dict[str, Any]) -> set[str]:
@@ -207,13 +219,49 @@ def _retencao(conn: psycopg.Connection[Any]) -> None:
         raise RuntimeError(f"a retenção falhou: {erros}")
 
 
-def medir_rotina(conn: psycopg.Connection[Any], rotina: Callable[[], object]) -> float:
+def medir_rotina(conn: psycopg.Connection[Any], rotina: Callable[[psycopg.Connection[Any]], None]) -> float:
     """Tempo (ms) de uma função Python, com o papel da API. Nada é gravado."""
     with conn.transaction(force_rollback=True):
         conn.execute("SET LOCAL ROLE seplag_app")
         inicio = time.monotonic()
-        rotina()
+        rotina(conn)
         return (time.monotonic() - inicio) * 1000
+
+
+def _excluir_conversa(conn: psycopg.Connection[Any]) -> None:
+    conta, conversa = conn.execute("SELECT usuario_id, id FROM app.conversa ORDER BY id LIMIT 1").fetchone()
+    excluir_conversa(conn, conta, conversa)
+
+
+# Nome, limite em milissegundos e função.
+ROTINAS: tuple[tuple[str, int, Callable[[psycopg.Connection[Any]], None]], ...] = (
+    ("Excluir uma conversa", 200, _excluir_conversa),
+    ("Rotina: retenção (metade das conversas vencida)", 60000, _retencao),
+)
+
+
+def _relatorio(url: str, solicitacoes: int, planos: Path | None) -> int:
+    """Imprime a tabela e devolve quantas consultas passaram do limite."""
+    acima = 0
+    with dicionario.banco_migrado(url) as conn:
+        inicio = time.monotonic()
+        encher(conn, solicitacoes)
+        print(f"Volume: {solicitacoes} solicitações ({time.monotonic() - inicio:.0f} s)\n")
+        print("| Consulta | Tempo (ms) | Limite (ms) | Blocos lidos | Tabelas lidas inteiras |")
+        print("|---|---:|---:|---:|---|")
+        for i, (nome, limite, consulta) in enumerate(CONSULTAS, 1):
+            tempo, blocos, plano = medir(conn, consulta, 1 if nome.startswith("Rotina") else REPETICOES)
+            print(f"| {nome} | {tempo:.1f} | {limite} | {blocos} | {leitura(plano['Plan'])} |", flush=True)
+            acima += tempo > limite
+            if planos and plano:
+                planos.mkdir(parents=True, exist_ok=True)
+                texto = json.dumps(plano, ensure_ascii=False, indent=2)
+                (planos / f"{i:02d}.json").write_text(texto, encoding="utf-8")
+        for nome, limite, rotina in ROTINAS:
+            tempo = medir_rotina(conn, rotina)
+            print(f"| {nome} | {tempo:.1f} | {limite} | | |", flush=True)
+            acima += tempo > limite
+    return acima
 
 
 def main(argumentos: list[str] | None = None) -> int:
@@ -222,34 +270,21 @@ def main(argumentos: list[str] | None = None) -> int:
     analisador.add_argument("--planos", type=Path, help="pasta onde gravar os planos em JSON")
     opcoes = analisador.parse_args(argumentos)
     url = os.environ.get("DATABASE_URL", "")
-    if not url or not dicionario._servidor_local(url):
+    migrate = dicionario.migrate
+    if opcoes.solicitacoes < 1000:
+        print("ERRO: use pelo menos 1000 solicitações.", file=sys.stderr)
+        return 2
+    if not url or migrate.url_malformada(url) or not dicionario._servidor_local(url):
         print("ERRO: defina DATABASE_URL com o endereço de um banco local.", file=sys.stderr)
-        return 1
-    acima = 0
-    with dicionario.banco_migrado(url) as conn:
-        inicio = time.monotonic()
-        encher(conn, opcoes.solicitacoes)
-        print(f"Volume: {opcoes.solicitacoes} solicitações ({time.monotonic() - inicio:.0f} s)\n")
-        print("| Consulta | Tempo (ms) | Limite (ms) | Blocos lidos | Tabelas lidas inteiras |")
-        print("|---|---:|---:|---:|---|")
-        for i, (nome, limite, consulta) in enumerate(CONSULTAS, 1):
-            tempo, blocos, plano = medir(conn, consulta, 1 if nome.startswith("Rotina") else REPETICOES)
-            inteiras = ", ".join(f"`{t}`" for t in sorted(tabelas_inteiras(plano["Plan"])))
-            print(f"| {nome} | {tempo:.1f} | {limite} | {blocos} | {inteiras} |", flush=True)
-            acima += tempo > limite
-            if opcoes.planos and plano:
-                opcoes.planos.mkdir(parents=True, exist_ok=True)
-                texto = json.dumps(plano, ensure_ascii=False, indent=2)
-                (opcoes.planos / f"{i:02d}.json").write_text(texto, encoding="utf-8")
-        conta, conversa = (conn.execute(f"SELECT md5('{x}')::uuid").fetchone()[0] for x in ("u102", "c102"))
-        rotinas: tuple[tuple[str, int, Callable[[], object]], ...] = (
-            ("Excluir uma conversa", 200, lambda: excluir_conversa(conn, conta, conversa)),
-            ("Rotina: retenção (metade das conversas vencida)", 60000, lambda: _retencao(conn)),
-        )
-        for nome, limite, rotina in rotinas:
-            tempo = medir_rotina(conn, rotina)
-            print(f"| {nome} | {tempo:.1f} | {limite} | | |", flush=True)
-            acima += tempo > limite
+        return 2
+    try:
+        acima = _relatorio(url, opcoes.solicitacoes, opcoes.planos)
+    except migrate.ErroMigracao as erro:
+        print(f"ERRO: {erro}", file=sys.stderr)
+        return 2
+    except psycopg.Error as erro:
+        print(f"ERRO: {migrate.mascarar_texto(str(erro), url)}", file=sys.stderr)
+        return 2
     print(f"\n{acima} consulta(s) acima do limite")
     return 1 if acima else 0
 

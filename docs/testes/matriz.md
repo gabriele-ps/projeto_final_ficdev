@@ -230,5 +230,5 @@ Guia e medições: [`docs/dados/desempenho.md`](../dados/desempenho.md). Testes 
 |---|---|---|---|
 | EXPLAIN das consultas críticas: fila e KPIs | `scripts/medir_desempenho.py`, `test_toda_consulta_critica_roda_com_o_papel_da_api`, `test_volume_e_coerente_*` | Passou | 2026-12-13 |
 | EXPLAIN das consultas críticas: RAG | Depende das tabelas `rag.*` (#52) | Pendente | |
-| Índices ajustados | `test_telas_nao_leem_tabela_grande_inteira`, `test_busca_por_alvo_usa_o_indice`, `test_jit_desligado_so_onde_a_compilacao_pesa` | Passou | 2026-12-13 |
+| Índices ajustados | `test_tela_usa_o_indice_e_traz_linhas` (9 consultas), `test_indice_de_execucoes_comeca_pelo_identificador`, `test_jit_desligado_so_onde_a_compilacao_pesa` | Passou | 2026-12-13 |
 | Refresh concorrente: não há view materializada; a leitura segue durante a carga | `test_painel_continua_respondendo_durante_a_carga` | Passou | 2026-12-13 |

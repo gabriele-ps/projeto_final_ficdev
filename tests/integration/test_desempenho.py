@@ -62,31 +62,39 @@ def test_volume_e_coerente_com_as_regras_do_banco(banco: psycopg.Connection) -> 
     assert contagens == (0, 0, 2000, 2000, 0)
 
 
-def test_telas_nao_leem_tabela_grande_inteira(banco: psycopg.Connection) -> None:
-    """Com a leitura sequencial desligada, sobra nela só a tabela sem índice que sirva."""
-    grandes = {"solicitacao", "conversa", "mensagem", "citacao", "historico_situacao", "notificacao"}
-    grandes |= {"execucao_agente", "chamada_ferramenta", "chamada_llm"}
-    banco.execute("SET enable_seqscan = off")
-    try:
-        for nome, limite, consulta in medidor.CONSULTAS:
-            if limite > 200:
-                continue
-            plano = medidor.medir(banco, consulta, 1)[2]["Plan"]
-            assert medidor.tabelas_inteiras(plano) & grandes == set(), nome
-    finally:
-        banco.execute("RESET enable_seqscan")
+INDICES = {
+    "Fila: primeira página": "ix_solicitacao_fila",
+    "Fila: atribuídas a mim": "ix_solicitacao_fila",
+    "Fila: total de itens": "ix_solicitacao_fila",
+    "Minhas solicitações": "ix_solicitacao_usuario",
+    "Minhas conversas": "ix_conversa_usuario",
+    "Mensagens e fontes de uma conversa": "ix_mensagem_conversa",
+    "Linha do tempo da solicitação": "ix_historico_solicitacao",
+    "Avisos do usuário": "ix_notificacao_usuario",
+    "Execuções do agente por alvo": "ix_execucao_alvo",
+}
 
 
-def test_busca_por_alvo_usa_o_indice(banco: psycopg.Connection) -> None:
-    consulta = next(c for n, _, c in medidor.CONSULTAS if n == "Execuções do agente por alvo")
+def test_toda_tela_tem_o_seu_indice_esperado() -> None:
+    assert set(INDICES) == {nome for nome, limite, _ in medidor.CONSULTAS if limite == 200}
+
+
+@pytest.mark.parametrize("nome, indice", INDICES.items())
+def test_tela_usa_o_indice_e_traz_linhas(banco: psycopg.Connection, nome: str, indice: str) -> None:
+    """Com pouco volume, o Postgres prefere ler a tabela inteira: a leitura sequencial fica desligada."""
+    consulta = next(c for n, _, c in medidor.CONSULTAS if n == nome)
     banco.execute("SET enable_seqscan = off")
     try:
-        plano = str(medidor.medir(banco, consulta, 1)[2])
+        plano = medidor.medir(banco, consulta, 1)[2]["Plan"]
     finally:
         banco.execute("RESET enable_seqscan")
-    assert "ix_execucao_alvo" in plano
-    colunas = banco.execute("SELECT pg_get_indexdef('audit.ix_execucao_alvo'::regclass)").fetchone()[0]
-    assert colunas.endswith("(alvo_id, alvo)")
+    assert f"'Index Name': '{indice}'" in str(plano)
+    assert plano["Actual Rows"] > 0
+
+
+def test_indice_de_execucoes_comeca_pelo_identificador(banco: psycopg.Connection) -> None:
+    definicao = banco.execute("SELECT pg_get_indexdef('audit.ix_execucao_alvo'::regclass)").fetchone()[0]
+    assert definicao.endswith("(alvo_id, alvo)")
 
 
 def test_jit_desligado_so_onde_a_compilacao_pesa(banco: psycopg.Connection) -> None:
@@ -110,14 +118,30 @@ def test_painel_continua_respondendo_durante_a_carga(banco: psycopg.Connection) 
         carga.rollback()
 
 
-def test_exclusao_e_retencao_medidas_rodam(banco: psycopg.Connection) -> None:
-    assert medidor.medir_rotina(banco, lambda: medidor._retencao(banco)) > 0
-    assert banco.execute("SELECT count(*) FROM app.conversa").fetchone() == (1000,)  # nada foi gravado
+@pytest.mark.parametrize("nome, rotina", [(n, r) for n, _, r in medidor.ROTINAS])
+def test_rotina_medida_roda_e_nao_grava_nada(banco: psycopg.Connection, nome: str, rotina: object) -> None:
+    assert medidor.medir_rotina(banco, rotina) > 0, nome
+    assert banco.execute("SELECT count(*) FROM app.conversa").fetchone() == (1000,)
 
 
-def test_medidor_recusa_servidor_remoto(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+@pytest.mark.parametrize(
+    "url",
+    [
+        "postgresql://usuario@banco.exemplo.invalid/app",
+        "postgresql://usuario:senha%zz@localhost/app",
+        "postgresql://usuario:senha com espaco@localhost/app",
+        "",
+    ],
+)
+def test_medidor_recusa_endereco_remoto_ou_malformado_sem_mostrar_a_senha(
+    url: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setenv("DATABASE_URL", "postgresql://usuario@banco.exemplo.invalid/app")
-    assert medidor.main([]) == 1
-    assert "banco local" in capsys.readouterr().err
+    monkeypatch.setenv("DATABASE_URL", url)
+    assert medidor.main([]) == 2
+    saida = "".join(capsys.readouterr())
+    assert "ERRO" in saida and "senha" not in saida
+
+
+def test_medidor_recusa_volume_pequeno_demais(capsys: pytest.CaptureFixture[str]) -> None:
+    assert medidor.main(["--solicitacoes", "999"]) == 2
+    assert "pelo menos 1000" in capsys.readouterr().err

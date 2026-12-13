@@ -111,7 +111,7 @@ SELECT gold.snapshot_indicadores('{"inicio": "2026-11-01", "fim": "2026-11-30"}'
 COMMIT;
 ```
 
-O custo de cada visualização passa a ser o do snapshot: cerca de 0,6 s com 30 dias, no volume medido abaixo. T1, T3 e T6 entram resumidas no snapshot; se só o detalhe mudar (um protocolo por outro, com os mesmos totais), o hash não muda.
+O custo de cada visualização passa a ser o do snapshot: cerca de 0,1 s com 30 dias e 0,4 s sem filtro, no volume medido em [`desempenho.md`](desempenho.md). T1, T3 e T6 entram resumidas no snapshot; se só o detalhe mudar (um protocolo por outro, com os mesmos totais), o hash não muda.
 
 ## Snapshot do relatório
 
