@@ -620,10 +620,13 @@ erDiagram
     }
     CHAMADA_LLM {
         uuid id PK
+        uuid execucao_id FK
+        text operacao
         text modelo
         text prompt_versao
         int tokens_entrada
         int tokens_saida
+        numeric custo_usd
         int latencia_ms
     }
 ```

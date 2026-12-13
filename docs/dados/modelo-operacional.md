@@ -60,6 +60,7 @@ Tabela nova que a API use precisa de `GRANT` na própria migração, e schema no
   - `app.solicitacao.campos_cifrado`, um objeto JSON com os campos de texto livre do serviço. Em `campos` ficam só datas, números e opções de lista.
 
   Se a cifragem é feita na aplicação ou no banco será decidido no ADR de criptografia do Núcleo. Depois de decifrar, mascare antes de enviar ao LLM e nunca copie o texto para logs ou para `gold`.
+- **Chamadas de LLM:** em `audit.chamada_llm`, custo e tokens desconhecidos ficam nulos, nunca zero. Ao somar, avise quantas chamadas estão sem custo, porque `sum()` ignora nulos. `erro` aceita só o nome da classe, e `prompt_versao`, só `nome@1.2.3`.
 - **Tamanho da descrição:** o banco não lê o texto cifrado. Confira na aplicação o mínimo de 20 caracteres, sem contar espaços nas pontas.
 
 ## Anonimização (LGPD)
