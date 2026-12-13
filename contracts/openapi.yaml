@@ -1,7 +1,7 @@
 # =====================================================================================
 # Contrato da API REST — Assistente Inteligente SEPLAG-MT (protótipo acadêmico)
 #
-# Versão do contrato: 1.0.0 (caminhos com prefixo /v1). Dono: Squad Núcleo.
+# Versão do contrato: 1.3.0 (caminhos com prefixo /v1; ver info.version). Dono: Squad Núcleo.
 # Consumidores: Squad Experiência (web/cliente_api.py) e Squad IA (serviço de chat).
 #
 # Regra de mudança (docs/03-git-e-coordenacao.md §5):
@@ -27,7 +27,7 @@
 openapi: 3.1.0
 info:
   title: API Assistente Inteligente SEPLAG-MT
-  version: 1.0.0
+  version: 1.3.0
   summary: Contrato v1 entre a API (Squad Núcleo), a web (Squad Experiência) e a IA (Squad IA).
   description: |
     Protótipo acadêmico (projeto final FIC Dev IA). **Não é canal oficial da SEPLAG-MT.**
@@ -51,12 +51,19 @@ info:
     | `dashboard:ver` | atendente, revisor, gestor, auditor, admin | "Ver dashboard operacional" |
     | `relatorio:gerar` | gestor | "Gerar minuta de relatório gerencial" |
     | `relatorio:aprovar` | gestor | "Aprovar relatório gerencial" |
-    | `acervo:gerenciar` | curador_acervo, admin | "Gerenciar acervo / autorizar fontes / reindexar" — registrada no catálogo; as rotas (tag `acervo`) entram na issue #78, em mudança compatível da v1 |
+    | `acervo:gerenciar` | curador_acervo, admin | "Gerenciar acervo / autorizar fontes / reindexar" — `GET /v1/acervo/perguntas-sem-evidencia` desde a 1.3.0 (#84); as demais rotas da tag `acervo` entram na issue #78, em mudança compatível da v1 |
     | `auditoria:ver` | auditor, admin | "Ver auditoria completa e logs" |
     | `admin:gerenciar` | admin | "Gerenciar usuários, papéis e configurações" |
     | `cron` | Vercel Cron (CRON_SECRET) | RNF-SEG-10 |
 
-    A atribuição papel → permissão fica em `app.papel_permissao` (seed dos 7 perfis), não no código.
+    A atribuição papel → permissão fica em `app.papel_permissao` (seed dos 7 perfis) em produção; o código
+    mantém uma cópia verificada por teste contra a seed.
+
+    Toda operação com `x-permissao` diferente de `publico` e `cron`, exceto as de `auth`, responde 401 (sem token ou sessão
+    inválida), 403 (`.../sem-permissao` com a extensão `permissao`, ou aceite pendente) e 503
+    (`.../servico-indisponivel`: autenticação sem persistência no ambiente). A permissão confere só o
+    papel; nas permissões de posse (`conta:propria`, `chat:usar`, `solicitacao:propria`) o recurso de
+    outro usuário responde 404, sem revelar que existe.
 
     **Pendente de confirmação com o professor — ver docs/perguntas-professor.md, item 1:** quem pede
     correção (`minuta:aprovar`) e quem pede complementação (`minuta:editar`) na revisão. A divisão atual
@@ -71,7 +78,8 @@ info:
     **Aceite pendente (LGPD):** se a versão vigente do termo de uso ou da política de privacidade não
     foi aceita (versão nova ou consentimento revogado), o login funciona, `UsuarioSessao.aceites_pendentes`
     lista o que falta e toda operação que não seja `auth_*`, `titular_*` ou `catalogo_*` responde 403 com
-    `type` `.../aceite-pendente` até `POST /v1/meus-dados/consentimentos`.
+    `type` `.../aceite-pendente` até `POST /v1/meus-dados/consentimentos`. `acessibilidade_registrar_relato`
+    também é isenta: é pública e ignora `Authorization` (1.3.0).
 
     **Limite de corpo da Vercel:** requisições acima de 4,5 MB são recusadas pela plataforma antes de
     chegar à API, com `413 FUNCTION_PAYLOAD_TOO_LARGE` no formato da Vercel (não é `problem+json` e não
@@ -100,6 +108,22 @@ info:
        **Risco aceito:** os anexos originais podem conter CPF e outros dados pessoais em claro (não
        há como mascarar o arquivo original). Mitigação: só `solicitacao:ver_conteudo` baixa, e todo
        download grava `audit.evento` e aparece no histórico de acessos do titular.
+    8. **Situação pública (1.3.0, ADR-006, RF06/RF19):** as rotas do solicitante (`solicitacoes_*`)
+       nunca devolvem o estado interno. `SolicitacaoResumo.situacao` e a linha do tempo usam
+       `SituacaoPublica`, já mapeada pelo domínio (tabela em docs/01 §10.2): `aguardando_revisao`,
+       `aprovada`, `reprovada`, `em_correcao` e `erro_processamento` aparecem como
+       `em_processamento`. Eventos seguidos com a mesma situação pública viram um só, para que a
+       quantidade de eventos não revele uma reprovação. Nas rotas `solicitacoes_*`, `situacao_atual`
+       e `detail` dos 409 usam só a situação pública; o mesmo vale para a ferramenta de andamento do
+       chat (RN11). As rotas da equipe (`revisao_*`)
+       continuam com `SituacaoSolicitacao`.
+    9. **Prazo da pendência (1.3.0, ADR-007, RN02):** `Pendencia.prazo` é calculado pelo domínio a
+       partir do prazo de complementação do serviço (`ServicoAdmin.prazos.complementacao`) e volta
+       com a fonte (`fonte_prazo`) ou com `prazo_interno_simulacao = true`. O valor enviado pelo
+       cliente é ignorado. `Pendencia.codigo` é o enum `CodigoPendencia`.
+    10. **Fases de implementação:** a 1.3.0 fecha o contrato da F1. Rotas novas de F2 e F3 já estão
+        aqui para o desenho das telas, mas só são implementadas na fase indicada em
+        `docs/evidencias/F1/84-lacunas-contrato.md`. Até lá, a web usa MOCK.
   contact:
     name: Squad Núcleo (issue com label contrato)
   license:
@@ -138,7 +162,11 @@ tags:
   - name: auth
     description: Cadastro com CPF, login com 2FA por e-mail, sessão e recuperação de senha (RF13–RF15, RNF-SEG-01..04).
   - name: catalogo
-    description: Catálogo público de serviços SEP01–SEP10 e tags do chat (§2).
+    description: Catálogo público de serviços SEP01–SEP10, tags do chat (§2) e versões vigentes dos termos (RNF-LGPD-04).
+  - name: acessibilidade
+    description: Relato público de problema de acessibilidade (RF27, eMAG; sem dado pessoal).
+  - name: acervo
+    description: Curadoria do acervo (RF24). Na 1.3.0, só as perguntas sem evidência; as demais rotas vêm na #78.
   - name: conversas
     description: Conversas múltiplas do chat (RF16).
   - name: mensagens
@@ -210,6 +238,7 @@ paths:
         "400": {$ref: "#/components/responses/RequisicaoInvalida"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/auth/confirmar-email:
     post:
       tags: [auth]
@@ -230,13 +259,15 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/auth/codigo/reenvio:
     post:
       tags: [auth]
       operationId: auth_reenviar_codigo
       summary: Reenvia o código de um desafio (após 60 s)
       description: |
-        Vale para confirmação de e-mail, 2FA e recuperação de senha (RF14). Para não revelar se o
+        Vale para confirmação de e-mail, 2FA, recuperação de senha (RF14) e troca de e-mail
+        (desafio do 202 de `PATCH /v1/meus-dados`, 1.3.0). Para não revelar se o
         desafio existe, a resposta é **sempre 202** com o mesmo `desafio_id`: o código só é enviado
         (e o anterior invalidado) quando o desafio existe e ainda está válido. O limite de 60 s entre
         reenvios (→ 429) é contado por `desafio_id`, exista ele ou não.
@@ -262,6 +293,7 @@ paths:
         "400": {$ref: "#/components/responses/RequisicaoInvalida"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/auth/login:
     post:
       tags: [auth]
@@ -296,6 +328,7 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/auth/2fa:
     post:
       tags: [auth]
@@ -344,7 +377,7 @@ paths:
               type: object
               required: [refresh_token]
               properties:
-                refresh_token: {type: string, minLength: 32}
+                refresh_token: {type: string, minLength: 32, maxLength: 128}
       responses:
         "200":
           description: Novo par de tokens.
@@ -355,6 +388,7 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/auth/logout:
     post:
       tags: [auth]
@@ -371,6 +405,7 @@ paths:
         "204": {description: Sessão revogada.}
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/auth/eu:
     get:
       tags: [auth]
@@ -387,6 +422,7 @@ paths:
               schema: {$ref: "#/components/schemas/UsuarioSessao"}
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/auth/senha/recuperacao:
     post:
       tags: [auth]
@@ -448,7 +484,22 @@ paths:
       tags: [auth]
       operationId: auth_aceitar_convite
       summary: Usuário da equipe SEPLAG aceita o convite e define a senha (RF23)
-      description: Não há autocadastro de servidor interno; o token do convite chega por e-mail.
+      description: |
+        Não há autocadastro de servidor interno; o token do convite chega por e-mail.
+
+        **Link do convite (1.3.0, #84 L03):** o e-mail traz `https://<web>/?convite=<token_convite>`.
+        O token é opaco (192 bits aleatórios em base64url), de uso único e vale até
+        `Convite.expira_em` (envio + 72 h). O banco guarda só o hash SHA-256 do token (sem pepper:
+        a entropia de 192 bits basta). Reenviar o convite gera token novo e invalida o anterior.
+        O token nunca aparece em resposta da API, em `audit.evento.detalhe` nem em log. A web lê o
+        parâmetro, **apaga-o da URL na hora** (`st.query_params.clear()`) e guarda o token só em
+        `st.session_state`. Convite cancelado, expirado ou já usado → 404 (mesma resposta, sem dizer
+        qual). 409: o e-mail do convite já tem conta ativa. As versões de `aceite_termos` vêm de
+        `GET /v1/termos/vigentes`.
+
+        **Risco residual aceito:** o token fica na URL da web e entra no log de acesso do host do
+        Streamlit Cloud. Mitigação: uso único, validade de 72 h, consumo só por este `POST` com a
+        senha nova (um scanner de link que pré-abre o e-mail faz só `GET`) e 2FA no login.
       security: []
       x-permissao: publico
       parameters:
@@ -492,6 +543,76 @@ paths:
                 type: array
                 items: {$ref: "#/components/schemas/Servico"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+  /v1/termos/vigentes:
+    get:
+      tags: [catalogo]
+      operationId: catalogo_termos_vigentes
+      summary: Versão vigente e endereço do termo de uso e da política de privacidade (RNF-LGPD-04)
+      description: |
+        Pública (1.3.0, #84 L02): a web precisa das versões **antes** do login, para o cadastro
+        (`CadastroEntrada.aceite_termos`), o aceite de convite e a tela de nova versão dos termos.
+        Sempre traz os dois documentos (`termo_uso` e `politica_privacidade`). As versões a enviar em
+        `AceiteTermos` são as `versao` daqui; versão diferente da vigente não é aceita.
+        Como é `catalogo_*`, também responde com aceite pendente.
+      security: []
+      x-permissao: publico
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      responses:
+        "200":
+          description: Documentos vigentes.
+          content:
+            application/json:
+              schema:
+                type: array
+                minItems: 2
+                maxItems: 2
+                items: {$ref: "#/components/schemas/TermoVigente"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+
+  # ------------------------------------------------------------------ acessibilidade
+  /v1/acessibilidade/relatos:
+    post:
+      tags: [acessibilidade]
+      operationId: acessibilidade_registrar_relato
+      summary: Recebe o relato de um problema de acessibilidade (tela Ajuda, RF27, eMAG)
+      description: |
+        Pública (1.3.0, #84 L19), para quem não consegue entrar por causa da própria barreira.
+        **Anônima por padrão:** a rota ignora `Authorization` (não liga o relato a usuário nem a
+        sessão) e fica isenta do 403 de aceite pendente. A API não usa nem grava IP
+        (minimização, RNF-LGPD-02). Antes de gravar, `texto` é mascarado com
+        `core.privacidade.mascarar()` nas categorias do RNF-LGPD-03 (ampliação na #107).
+        `codigo_suporte` só vai se a pessoa marcar a opção na tela, que avisa: "o código liga o
+        relato ao registro técnico do erro (guardado por 90 dias)". A tela orienta a não escrever
+        dados pessoais nem informações de saúde (deficiência é dado sensível, LGPD art. 11).
+        **Limites:** 5 relatos por hora por sessão da web (controle na web) e teto global de 30 por
+        hora e 200 por dia na API (tabela de rate limit, RNF-SEG-06, #38) → 429. O teto é global
+        porque a web Streamlit chama a API pelo servidor: o IP de origem é sempre o mesmo.
+        Quem quiser retorno é orientado, no texto da tela, a usar os canais de contato do protótipo.
+        A equipe lê os relatos em `GET /v1/admin/relatos-acessibilidade`. Implementação: F3.
+      security: []
+      x-permissao: publico
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/RelatoAcessibilidadeEntrada"}
+      responses:
+        "202":
+          description: Relato recebido.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [relato_id, recebido_em]
+                properties:
+                  relato_id: {type: string, format: uuid}
+                  recebido_em: {type: string, format: date-time}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
 
   # ------------------------------------------------------------------ conversas
   /v1/conversas:
@@ -525,6 +646,7 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
     post:
       tags: [conversas]
       operationId: conversas_criar
@@ -554,6 +676,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/conversas/{conversa_id}:
     parameters:
       - $ref: "#/components/parameters/ConversaId"
@@ -574,6 +697,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
     patch:
       tags: [conversas]
       operationId: conversas_atualizar
@@ -605,6 +729,7 @@ paths:
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
     delete:
       tags: [conversas]
       operationId: conversas_excluir
@@ -618,6 +743,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
 
   # ------------------------------------------------------------------ mensagens
   /v1/conversas/{conversa_id}/mensagens:
@@ -649,6 +775,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
     post:
       tags: [mensagens]
       operationId: mensagens_enviar
@@ -664,6 +791,14 @@ paths:
         - `Accept: application/json` → `RespostaAssistente` completa.
 
         Limite: 20 mensagens/min por usuário (RNF-SEG-06) → 429.
+
+        **Anexos no chat (1.3.0, #84 L07):** `anexo_ids` são anexos do próprio usuário, enviados
+        antes por `POST /v1/anexos` (de outro usuário → 404). Na v1 o assistente **não lê o
+        conteúdo** do anexo no chat: ele só recebe nome e tipo, não afirma ter lido o arquivo e
+        responde com `oferta_solicitacao = true`, oferecendo abrir a solicitação formal com esses
+        anexos. A extração (RF02/RF03), com máscara de dados pessoais, acontece só no Workflow
+        da solicitação. Os anexos ficam em `Mensagem.anexos`, para a web pré-preencher a
+        solicitação aberta a partir da conversa.
       x-permissao: chat:usar
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -703,6 +838,7 @@ paths:
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/conversas/{conversa_id}/mensagens/{mensagem_id}/feedback:
     parameters:
       - $ref: "#/components/parameters/ConversaId"
@@ -729,6 +865,7 @@ paths:
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/audio/transcricao:
     post:
       tags: [mensagens]
@@ -764,6 +901,7 @@ paths:
         "413": {$ref: "#/components/responses/MuitoGrande"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/audio/sintese:
     post:
       tags: [mensagens]
@@ -797,19 +935,23 @@ paths:
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
 
   # ------------------------------------------------------------------ anexos
   /v1/anexos:
     post:
       tags: [anexos]
       operationId: anexos_enviar
-      summary: Envia um arquivo (≤ 4 MB) para usar em solicitação ou complementação (RF02)
+      summary: Envia um arquivo (≤ 4 MB) para usar em solicitação, complementação ou mensagem do chat (RF02)
       description: |
         Validação: extensão e *magic bytes* da lista permitida, tamanho ≤ 4 194 304 bytes
         (limite de corpo da Vercel: 4,5 MB), nome sanitizado. O original fica em `bronze.arquivo`
         com SHA-256; arquivo repetido (mesmo SHA-256 e mesmo dono) devolve o anexo existente
         (RN05). Limite: 10 uploads/h por usuário (RNF-SEG-06).
         Tipo fora da lista → 422 com `type` `.../tipo-arquivo-nao-permitido`.
+        O upload do chat usa esta mesma rota e a mesma permissão (`solicitacao:propria`): todo
+        perfil que tem `chat:usar` também a tem (docs/01 §5), e o anexo existe para seguir para
+        uma solicitação formal (ver `mensagens_enviar`, #84 L07).
       x-permissao: solicitacao:propria
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -837,6 +979,7 @@ paths:
         "413": {$ref: "#/components/responses/MuitoGrande"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/anexos/{anexo_id}:
     parameters:
       - $ref: "#/components/parameters/AnexoId"
@@ -857,6 +1000,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
     delete:
       tags: [anexos]
       operationId: anexos_excluir
@@ -871,6 +1015,7 @@ paths:
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "409": {$ref: "#/components/responses/Conflito"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/anexos/{anexo_id}/conteudo:
     parameters:
       - $ref: "#/components/parameters/AnexoId"
@@ -891,6 +1036,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
 
   # ------------------------------------------------------------------ solicitações
   /v1/solicitacoes:
@@ -898,12 +1044,19 @@ paths:
       tags: [solicitacoes]
       operationId: solicitacoes_listar_minhas
       summary: Minhas solicitações (RF19)
-      description: Só as do usuário do token. Ordem por `criada_em` desc.
+      description: |
+        Só as do usuário do token. Ordem por `criada_em` desc. `situacao` de cada item é a
+        `SituacaoPublica` (decisão 8 do info, ADR-006).
       x-permissao: solicitacao:propria
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
         - name: situacao
           in: query
+          description: |
+            Filtra pela **situação pública**. A web envia só valores de `SituacaoPublica`. Para
+            manter a compatibilidade da 1.x, um valor interno ainda é aceito, mas é convertido
+            para a situação pública antes do filtro (ex.: `reprovada` filtra como
+            `em_processamento`), então o filtro nunca revela o estado interno.
           schema: {type: array, items: {$ref: "#/components/schemas/SituacaoSolicitacao"}}
           style: form
           explode: true
@@ -926,6 +1079,7 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
     post:
       tags: [solicitacoes]
       operationId: solicitacoes_criar
@@ -936,6 +1090,10 @@ paths:
         O protocolo é gerado por sequência no banco (sem colisão). Situação inicial: `recebida`.
         Descrição < 20 caracteres → 422. Faltas de campos/anexos obrigatórios do serviço NÃO
         bloqueiam a criação: o processamento leva a `aguardando_complementacao` (RN02).
+        `protocolo_origem` (1.3.0, #84 L05, RN03): reabertura de um protocolo do próprio usuário
+        encerrado por `cancelada_por_decurso`. Cria um protocolo **novo** e o domínio registra o
+        vínculo; protocolo de outro usuário, inexistente ou em outra situação → 422 com a mesma
+        mensagem (não revela existência).
       x-permissao: solicitacao:propria
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -966,6 +1124,7 @@ paths:
         "409": {$ref: "#/components/responses/Conflito"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/solicitacoes/{protocolo}:
     parameters:
       - $ref: "#/components/parameters/Protocolo"
@@ -977,6 +1136,10 @@ paths:
         Só do dono (protocolo de outro usuário → 404, para não revelar existência).
         Nunca contém minuta não aprovada: `resposta` só existe quando `situacao = respondida`
         e traz apenas os campos públicos da versão aprovada (RF10, RN08).
+        `situacao` e `linha_do_tempo` vêm já na **situação pública** (`SituacaoPublica`, decisão 8
+        do info, ADR-006): o estado interno (`reprovada`, `em_correcao`...) nunca sai por aqui.
+        Em `aguardando_complementacao`, `pendencias` traz o prazo calculado pelo domínio, com
+        fonte, e `mensagem_complementacao` traz o texto que a equipe escreveu (#84 L13, L17).
       x-permissao: solicitacao:propria
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -990,6 +1153,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/solicitacoes/{protocolo}/complementacao:
     parameters:
       - $ref: "#/components/parameters/Protocolo"
@@ -997,7 +1161,9 @@ paths:
       tags: [solicitacoes]
       operationId: solicitacoes_complementar
       summary: Solicitante envia a complementação pedida (aguardando_complementacao → em_processamento)
-      description: Fora de `aguardando_complementacao` → 409 (transição inválida). Exige `Idempotency-Key`.
+      description: |
+        Fora de `aguardando_complementacao` → 409 (transição inválida), com `situacao_atual` na
+        situação pública (ADR-006). Exige `Idempotency-Key`.
       x-permissao: solicitacao:propria
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -1020,6 +1186,7 @@ paths:
         "409": {$ref: "#/components/responses/TransicaoInvalida"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/solicitacoes/{protocolo}/cancelamento:
     parameters:
       - $ref: "#/components/parameters/Protocolo"
@@ -1027,6 +1194,7 @@ paths:
       tags: [solicitacoes]
       operationId: solicitacoes_cancelar
       summary: Solicitante cancela (só de recebida ou aguardando_complementacao → cancelada)
+      description: Fora dessas situações → 409, com `situacao_atual` na situação pública (ADR-006).
       x-permissao: solicitacao:propria
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -1049,6 +1217,7 @@ paths:
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "409": {$ref: "#/components/responses/TransicaoInvalida"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/solicitacoes/{protocolo}/resposta/exportacao:
     parameters:
       - $ref: "#/components/parameters/Protocolo"
@@ -1078,6 +1247,7 @@ paths:
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "409": {$ref: "#/components/responses/Conflito"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
 
   # ------------------------------------------------------------------ revisão
   /v1/revisao/fila:
@@ -1126,6 +1296,31 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
+  /v1/revisao/responsaveis:
+    get:
+      tags: [revisao]
+      operationId: revisao_listar_responsaveis
+      summary: Quem pode receber uma atribuição na fila (1.3.0, #84 L04)
+      description: |
+        Usuários **ativos** com `minuta:editar` (atendente e revisor), para o seletor de
+        `PUT .../atribuicao`. Só nome de exibição e papéis: sem e-mail, CPF ou telefone.
+        Implementação: F2 (#31); até lá a web oferece só "Atribuir a mim".
+      x-permissao: minuta:editar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      responses:
+        "200":
+          description: Responsáveis elegíveis, em ordem de nome de exibição.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: "#/components/schemas/Responsavel"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/revisao/{protocolo}:
     parameters:
       - $ref: "#/components/parameters/Protocolo"
@@ -1151,6 +1346,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/revisao/{protocolo}/atribuicao:
     parameters:
       - $ref: "#/components/parameters/Protocolo"
@@ -1158,6 +1354,9 @@ paths:
       tags: [revisao]
       operationId: revisao_atribuir
       summary: Atribui o item a um responsável (sem corpo = a mim)
+      description: |
+        `responsavel_id` precisa estar em `GET /v1/revisao/responsaveis` (usuário ativo com
+        `minuta:editar`); senão 422.
       x-permissao: minuta:editar
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -1180,6 +1379,7 @@ paths:
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/revisao/{protocolo}/versoes:
     parameters:
       - $ref: "#/components/parameters/Protocolo"
@@ -1202,12 +1402,15 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
     post:
       tags: [revisao]
       operationId: revisao_criar_versao
       summary: Edita a minuta — cria a versão N+1 (RF10, RN08)
       description: |
-        `versao_base` precisa ser a versão atual; senão 409 (edição concorrente).
+        `versao_base` precisa ser a versão atual; senão 409 com `type` `.../versao-desatualizada`
+        e `versao_atual` (edição concorrente, #84 L20). Em `pendencias`, `prazo`, `fonte_prazo` e
+        `prazo_interno_simulacao` são ignorados: quem calcula é o domínio (ADR-007).
         Efeitos de estado (validados no domínio; fora deles → 409):
         `aguardando_revisao` → continua `aguardando_revisao`; `em_correcao` → `aguardando_revisao`
         (edição manual concluída; é também o caminho depois de `reprovar`, que já deixa a
@@ -1237,6 +1440,7 @@ paths:
         "409": {$ref: "#/components/responses/TransicaoInvalida"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/revisao/{protocolo}/versoes/{versao}:
     parameters:
       - $ref: "#/components/parameters/Protocolo"
@@ -1259,6 +1463,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/revisao/{protocolo}/diff:
     parameters:
       - $ref: "#/components/parameters/Protocolo"
@@ -1283,6 +1488,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/revisao/{protocolo}/decisao:
     parameters:
       - $ref: "#/components/parameters/Protocolo"
@@ -1294,10 +1500,11 @@ paths:
         **Pendente de confirmação com o professor — ver docs/perguntas-professor.md, item 1**
         (quem pode pedir correção; hoje `corrigir` exige `minuta:aprovar`, opção "misto").
 
-        O domínio valida, nesta ordem: permissão; versão informada = versão atual (senão 409);
+        O domínio valida, nesta ordem: permissão; versão informada = versão atual (senão 409,
+        `type` `.../versao-desatualizada`, com `versao_atual`);
         segregação de funções, **só para `aprovar`** — quem é o último editor da versão atual
         não aprova (403, `type` `.../segregacao-de-funcoes`); transição permitida a partir de
-        `aguardando_revisao` (senão 409).
+        `aguardando_revisao` (senão 409, `type` `.../transicao-invalida`, com `situacao_atual`).
         - `aprovar` → `aprovada` → `respondida` numa única transação: o **sistema** publica os
           campos públicos da versão aprovada e grava o e-mail na outbox (RN08). Não existe endpoint
           humano de publicação. `DecisaoResultado.situacao = respondida`, `publicada = true`.
@@ -1328,6 +1535,7 @@ paths:
         "409": {$ref: "#/components/responses/TransicaoInvalida"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/revisao/{protocolo}/complementacao:
     parameters:
       - $ref: "#/components/parameters/Protocolo"
@@ -1339,9 +1547,16 @@ paths:
         **Pendente de confirmação com o professor — ver docs/perguntas-professor.md, item 1**
         (quem pode pedir complementação; hoje `minuta:editar`, atendente e revisor, como no §5).
 
-        Prazo padrão de `config/dominio` (RN02: 10 dias, salvo fonte), contado em dias corridos no
-        fuso America/Cuiaba. O solicitante recebe e-mail com as pendências e o prazo (RF21).
-        Fora de `aguardando_revisao` → 409. Não conta como edição para a segregação de funções.
+        **Prazo (ADR-007, #84 L17):** o domínio calcula o prazo de todas as pendências do pedido:
+        data do pedido + `prazos.complementacao.dias` do serviço (catálogo; RN02: padrão 10 dias),
+        em dias corridos no fuso America/Cuiaba, e devolve a fonte (`fonte_prazo`) ou
+        `prazo_interno_simulacao = true`. `prazo`, `fonte_prazo` e `prazo_interno_simulacao`
+        enviados no corpo são ignorados: o atendente não digita prazo.
+        `mensagem_ao_solicitante` é mostrada ao solicitante como está, no detalhe do protocolo
+        (`SolicitacaoDetalhe.mensagem_complementacao`) e no e-mail (#84 L13).
+        O solicitante recebe e-mail com as pendências e o prazo (RF21).
+        Fora de `aguardando_revisao` → 409; versão desatualizada → 409 `.../versao-desatualizada`.
+        Não conta como edição para a segregação de funções.
       x-permissao: minuta:editar
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -1363,6 +1578,7 @@ paths:
         "409": {$ref: "#/components/responses/TransicaoInvalida"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/revisao/{protocolo}/reprocessamento:
     parameters:
       - $ref: "#/components/parameters/Protocolo"
@@ -1398,6 +1614,7 @@ paths:
         "409": {$ref: "#/components/responses/TransicaoInvalida"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/revisao/{protocolo}/anexos/{anexo_id}/conteudo:
     parameters:
       - $ref: "#/components/parameters/Protocolo"
@@ -1426,6 +1643,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/revisao/{protocolo}/solicitante/cpf:
     parameters:
       - $ref: "#/components/parameters/Protocolo"
@@ -1476,6 +1694,7 @@ paths:
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
 
   # ------------------------------------------------------------------ dashboard
   /v1/dashboard/resumo:
@@ -1501,6 +1720,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/dashboard/visualizacoes/{codigo}:
     get:
       tags: [dashboard]
@@ -1533,6 +1753,7 @@ paths:
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
 
   # ------------------------------------------------------------------ relatório gerencial
   /v1/relatorios:
@@ -1564,6 +1785,7 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
     post:
       tags: [relatorio]
       operationId: relatorios_gerar
@@ -1605,6 +1827,7 @@ paths:
         "409": {$ref: "#/components/responses/Conflito"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/relatorios/{relatorio_id}:
     parameters:
       - $ref: "#/components/parameters/RelatorioId"
@@ -1625,6 +1848,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/relatorios/{relatorio_id}/versoes:
     parameters:
       - $ref: "#/components/parameters/RelatorioId"
@@ -1647,6 +1871,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
     post:
       tags: [relatorio]
       operationId: relatorios_editar
@@ -1654,6 +1879,8 @@ paths:
       description: |
         Vale em `aguardando_revisao` (continua `aguardando_revisao`) e em `em_correcao`
         (→ `aguardando_revisao`). `aprovado` é congelado e `reprovado` só sai por regeração → 409.
+        `versao_base` diferente da versão atual → 409 com `type` `.../versao-desatualizada` e
+        `versao_atual` (#84 L20).
       x-permissao: relatorio:gerar
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -1680,6 +1907,7 @@ paths:
         "409": {$ref: "#/components/responses/TransicaoInvalida"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/relatorios/{relatorio_id}/diff:
     parameters:
       - $ref: "#/components/parameters/RelatorioId"
@@ -1703,6 +1931,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/relatorios/{relatorio_id}/decisao:
     parameters:
       - $ref: "#/components/parameters/RelatorioId"
@@ -1737,6 +1966,7 @@ paths:
         "409": {$ref: "#/components/responses/TransicaoInvalida"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/relatorios/{relatorio_id}/regeracao:
     parameters:
       - $ref: "#/components/parameters/RelatorioId"
@@ -1759,6 +1989,7 @@ paths:
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "409": {$ref: "#/components/responses/TransicaoInvalida"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/relatorios/{relatorio_id}/exportacao:
     parameters:
       - $ref: "#/components/parameters/RelatorioId"
@@ -1788,6 +2019,7 @@ paths:
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "409": {$ref: "#/components/responses/Conflito"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
 
   # ------------------------------------------------------------------ admin
   /v1/admin/convites:
@@ -1815,6 +2047,68 @@ paths:
         "409": {$ref: "#/components/responses/Conflito"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
+    get:
+      tags: [admin]
+      operationId: admin_listar_convites
+      summary: Lista convites enviados (1.3.0, #84 L09)
+      description: "E-mail sempre mascarado. Padrão sem filtro = só os `pendente`. Implementação: F2 (#35)."
+      x-permissao: admin:gerenciar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+        - name: situacao
+          in: query
+          schema: {type: array, items: {$ref: "#/components/schemas/SituacaoConvite"}}
+          style: form
+          explode: true
+        - $ref: "#/components/parameters/Pagina"
+        - $ref: "#/components/parameters/PorPagina"
+      responses:
+        "200":
+          description: Página de convites, do mais recente para o mais antigo.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Paginacao"
+                  - type: object
+                    properties:
+                      itens:
+                        type: array
+                        items: {$ref: "#/components/schemas/Convite"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
+  /v1/admin/convites/{convite_id}:
+    parameters:
+      - name: convite_id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    delete:
+      tags: [admin]
+      operationId: admin_cancelar_convite
+      summary: Cancela um convite pendente (1.3.0, #84 L09)
+      description: |
+        Só `pendente` → `cancelado`; o link deixa de valer na hora. Convite aceito, expirado ou já
+        cancelado → 409. Grava `audit.evento` (`admin.convite_cancelado`). Implementação: F2 (#35).
+      x-permissao: admin:gerenciar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      responses:
+        "200":
+          description: Convite cancelado.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Convite"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "409": {$ref: "#/components/responses/Conflito"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/admin/usuarios:
     get:
       tags: [admin]
@@ -1847,6 +2141,7 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/admin/usuarios/{usuario_id}:
     parameters:
       - $ref: "#/components/parameters/UsuarioId"
@@ -1879,6 +2174,7 @@ paths:
         "409": {$ref: "#/components/responses/Conflito"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/admin/usuarios/{usuario_id}/papeis:
     parameters:
       - $ref: "#/components/parameters/UsuarioId"
@@ -1911,6 +2207,7 @@ paths:
         "409": {$ref: "#/components/responses/Conflito"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/admin/papeis:
     get:
       tags: [admin]
@@ -1935,6 +2232,7 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/admin/servicos:
     get:
       tags: [admin]
@@ -1954,6 +2252,7 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/admin/servicos/{codigo}:
     patch:
       tags: [admin]
@@ -1962,6 +2261,10 @@ paths:
       description: |
         Prazo diferente do padrão exige `fonte_prazo` (documento do acervo) ou
         `prazo_interno_simulacao = true` (RN02). Toda alteração grava audit.evento.
+        Desde a 1.3.0 (ADR-007), cada prazo pode ter fonte própria em `prazos`; `prazo_interno_simulacao`
+        e `fonte_prazo` continuam valendo para os dois prazos ao mesmo tempo. Mandar `prazos` junto
+        com `fonte_prazo`, `prazo_interno_simulacao`, `prazo_complementacao_dias` ou
+        `sla_revisao_dias_uteis` na mesma requisição → 422.
       x-permissao: admin:gerenciar
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -1986,6 +2289,67 @@ paths:
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
+  /v1/admin/retencao:
+    get:
+      tags: [admin]
+      operationId: admin_listar_retencao
+      summary: Regras de retenção vigentes, só leitura (1.3.0, #84 L09, RNF-LGPD-06)
+      description: |
+        Tags e retenção não são editadas pela tela na v1: ficam versionadas em `config/dominio/`
+        (mudança por PR com label `contrato`, com fonte). As tags já vêm em
+        `GET /v1/admin/servicos`; esta rota mostra a retenção que o job `retencao_lgpd` aplica.
+        Implementação: F3 (#49).
+      x-permissao: admin:gerenciar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      responses:
+        "200":
+          description: Regras de retenção.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: "#/components/schemas/RegraRetencao"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
+  /v1/admin/relatos-acessibilidade:
+    get:
+      tags: [admin]
+      operationId: admin_listar_relatos_acessibilidade
+      summary: Relatos de acessibilidade recebidos pela tela Ajuda (1.3.0, #84 L19)
+      description: |
+        Texto já mascarado ao gravar; sem dado de quem enviou. **Texto não confiável:** a web mostra
+        como texto puro (sem `unsafe_allow_html`) e nunca o envia ao LLM sem delimitação.
+        Implementação: F3 (#75).
+      x-permissao: admin:gerenciar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+        - $ref: "#/components/parameters/FiltroInicio"
+        - $ref: "#/components/parameters/FiltroFim"
+        - $ref: "#/components/parameters/Pagina"
+        - $ref: "#/components/parameters/PorPagina"
+      responses:
+        "200":
+          description: Página de relatos, do mais recente para o mais antigo.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Paginacao"
+                  - type: object
+                    properties:
+                      itens:
+                        type: array
+                        items: {$ref: "#/components/schemas/RelatoAcessibilidade"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/admin/auditoria:
     get:
       tags: [admin]
@@ -1998,6 +2362,9 @@ paths:
         - $ref: "#/components/parameters/FiltroFim"
         - name: tipo
           in: query
+          description: |
+            Tipo do evento. A web monta a lista a partir de `TipoEventoAuditoria` (1.3.0, #84 L18).
+            Continua texto (compatível com a 1.x): valor fora da lista devolve página vazia, não erro.
           schema: {type: string, maxLength: 60}
         - name: alvo
           in: query
@@ -2022,6 +2389,77 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
+
+  /v1/admin/auditoria/execucoes:
+    get:
+      tags: [admin]
+      operationId: admin_listar_execucoes
+      summary: Execuções do agente com custo, tokens e latência (1.3.0, #84 L10, RF12, RNF-QUA-04)
+      description: |
+        Lê `audit.execucao_agente` com os totais de `audit.chamada_llm`. Sem prompt, sem resposta e
+        sem dado pessoal: só metadados. Conversa aparece por pseudônimo (HMAC), nunca pelo id.
+        Implementação: F2 (#35), com os dados gravados pelo cliente LLM do Squad IA (#16).
+      x-permissao: auditoria:ver
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+        - $ref: "#/components/parameters/FiltroInicio"
+        - $ref: "#/components/parameters/FiltroFim"
+        - name: tipo
+          in: query
+          schema: {$ref: "#/components/schemas/TipoExecucaoAgente"}
+        - name: status
+          in: query
+          schema: {$ref: "#/components/schemas/StatusExecucaoAgente"}
+        - name: protocolo
+          in: query
+          schema: {$ref: "#/components/schemas/Protocolo"}
+        - $ref: "#/components/parameters/Pagina"
+        - $ref: "#/components/parameters/PorPagina"
+      responses:
+        "200":
+          description: Página de execuções, da mais recente para a mais antiga.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Paginacao"
+                  - type: object
+                    properties:
+                      itens:
+                        type: array
+                        items: {$ref: "#/components/schemas/ExecucaoAgente"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
+  /v1/admin/auditoria/execucoes/{execucao_id}:
+    parameters:
+      - name: execucao_id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    get:
+      tags: [admin]
+      operationId: admin_obter_execucao
+      summary: Detalhe de uma execução — ferramentas e chamadas ao LLM (1.3.0, #84 L10)
+      description: "Mesmas regras de `admin_listar_execucoes`. Implementação: F2 (#35)."
+      x-permissao: auditoria:ver
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      responses:
+        "200":
+          description: Execução com as chamadas.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ExecucaoAgenteDetalhe"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
 
   # ------------------------------------------------------------------ titular (LGPD)
   /v1/meus-dados:
@@ -2044,11 +2482,21 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
     patch:
       tags: [titular]
       operationId: titular_corrigir
       summary: Corrige dados pessoais (correção — RF25)
-      description: CPF não é editável. Troca de e-mail exige confirmação por código no novo endereço.
+      description: |
+        CPF não é editável. Troca de e-mail exige confirmação por código no novo endereço: a
+        resposta 202 traz o `DesafioCodigo` e a troca só vale depois de
+        `POST /v1/meus-dados/email/confirmacao` (1.3.0, #84 L16). Até lá, o e-mail antigo continua.
+        Com `email`, `senha_atual` é obrigatória (1.3.0): sem ela ou errada → 422 com `type`
+        `.../codigo-invalido` (genérico, nunca 401), e a falha conta para o bloqueio progressivo.
+        **E-mail novo já usado por outra conta:** a resposta é o mesmo 202, sem revelar o fato; o
+        endereço recebe um aviso, e não um código, e a confirmação falha com 422
+        `.../codigo-invalido`. 409: há pedido de exclusão da conta em andamento
+        (`titular_pedir_exclusao`), e os dados não podem mais ser corrigidos.
       x-permissao: conta:propria
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -2059,10 +2507,17 @@ paths:
             schema:
               type: object
               minProperties: 1
+              dependentRequired:
+                email: [senha_atual]
               properties:
                 nome: {type: string, minLength: 3, maxLength: 150}
                 nome_exibicao: {type: string, minLength: 1, maxLength: 60}
                 email: {type: string, format: email}
+                senha_atual:
+                  type: string
+                  format: password
+                  maxLength: 128
+                  description: "Obrigatória quando vier `email` (1.3.0, #84 L16). Nunca vai para log nem para auditoria."
                 telefone: {type: [string, "null"], pattern: "^\\+?[0-9 ()-]{8,20}$"}
       responses:
         "200":
@@ -2081,6 +2536,93 @@ paths:
         "409": {$ref: "#/components/responses/Conflito"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
+  /v1/meus-dados/email/confirmacao:
+    post:
+      tags: [titular]
+      operationId: titular_confirmar_email
+      summary: Confirma o código enviado ao e-mail novo e conclui a troca (1.3.0, #84 L16)
+      description: |
+        Usa o `desafio_id` devolvido no 202 de `PATCH /v1/meus-dados`. Só vale para desafio do
+        próprio usuário. Código errado, expirado, esgotado ou de outro usuário → 422 com `type`
+        `.../codigo-invalido` (nunca 401: a sessão continua válida e a web não deve sair). Mesmas
+        regras do código de 6 dígitos (10 min, 5 tentativas, reenvio por
+        `POST /v1/auth/codigo/reenvio`). Ao concluir, a troca **revoga as outras sessões** do
+        usuário (a atual continua), o e-mail antigo recebe um aviso que diz como agir se não foi a
+        pessoa, e o evento entra em `GET /v1/meus-dados/acessos` (tipo `correcao`).
+        Implementação: F3 (#39).
+      x-permissao: conta:propria
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/CodigoEntrada"}
+      responses:
+        "200":
+          description: E-mail trocado.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/MeusDados"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
+  /v1/meus-dados/preferencias-acessibilidade:
+    get:
+      tags: [titular]
+      operationId: titular_obter_preferencias_acessibilidade
+      summary: Preferências de acessibilidade salvas na conta (1.3.0, #84 L12, RF27)
+      description: |
+        Sem preferência salva, devolve os padrões. Antes do login, a web continua guardando as
+        escolhas no navegador; depois do login, salva aqui. Como é `titular_*`, funciona com aceite
+        pendente (a pessoa pode precisar de letra grande para ler os termos). Implementação: F3 (#74).
+      x-permissao: conta:propria
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      responses:
+        "200":
+          description: Preferências.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/PreferenciasAcessibilidade"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
+    put:
+      tags: [titular]
+      operationId: titular_definir_preferencias_acessibilidade
+      summary: Salva as preferências de acessibilidade (substitui as anteriores)
+      description: |
+        LGPD: só os quatro campos de `PreferenciasAcessibilidade`, sem inferência sobre a pessoa.
+        São dado pessoal (podem permitir inferir deficiência, art. 11): não aparecem em nenhuma rota
+        da equipe (`UsuarioAdmin`), em log nem em `audit.evento.detalhe`; não entram na camada gold
+        nem no dashboard; entram na exportação e são apagadas com a conta. Inventário e retenção
+        na #49.
+      x-permissao: conta:propria
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/PreferenciasAcessibilidade"}
+      responses:
+        "200":
+          description: Preferências salvas.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/PreferenciasAcessibilidade"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/meus-dados/exportacao:
     get:
       tags: [titular]
@@ -2106,6 +2648,7 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/meus-dados/exclusao:
     post:
       tags: [titular]
@@ -2144,6 +2687,7 @@ paths:
         "409": {$ref: "#/components/responses/Conflito"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/meus-dados/consentimentos:
     get:
       tags: [titular]
@@ -2163,6 +2707,7 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
     post:
       tags: [titular]
       operationId: titular_aceitar_termos
@@ -2190,9 +2735,11 @@ paths:
                 items: {$ref: "#/components/schemas/Consentimento"}
         "400": {$ref: "#/components/responses/RequisicaoInvalida"}
         "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
         "409": {$ref: "#/components/responses/Conflito"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/meus-dados/consentimentos/{consentimento_id}/revogacao:
     post:
       tags: [titular]
@@ -2220,6 +2767,7 @@ paths:
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "409": {$ref: "#/components/responses/Conflito"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/meus-dados/acessos:
     get:
       tags: [titular]
@@ -2252,6 +2800,7 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
 
   # ------------------------------------------------------------------ notificações
   /v1/notificacoes:
@@ -2284,6 +2833,43 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
+  /v1/notificacoes/leitura:
+    put:
+      tags: [notificacoes]
+      operationId: notificacoes_marcar_todas_lidas
+      summary: Marca todas as notificações como lidas (1.3.0, #84 L08)
+      description: |
+        Idempotente. Com `ate`, marca só as criadas até esse instante (a web envia o `criada_em` da
+        mais recente que mostrou, para não marcar uma que chegou depois). Implementação: F3 (#74).
+      x-permissao: conta:propria
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                ate: {type: string, format: date-time}
+      responses:
+        "200":
+          description: Notificações marcadas.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [marcadas]
+                properties:
+                  marcadas: {type: integer, minimum: 0}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/notificacoes/{notificacao_id}/leitura:
     put:
       tags: [notificacoes]
@@ -2302,6 +2888,7 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
   /v1/notificacoes/preferencias:
     get:
       tags: [notificacoes]
@@ -2319,6 +2906,7 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/Proibido"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
     put:
       tags: [notificacoes]
       operationId: notificacoes_definir_preferencias
@@ -2341,6 +2929,51 @@ paths:
         "403": {$ref: "#/components/responses/Proibido"}
         "422": {$ref: "#/components/responses/ErroValidacao"}
         "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
+
+  # ------------------------------------------------------------------ acervo
+  /v1/acervo/perguntas-sem-evidencia:
+    get:
+      tags: [acervo]
+      operationId: acervo_listar_perguntas_sem_evidencia
+      summary: Perguntas do chat sem evidência no acervo, para o curador (1.3.0, #84 L01, RF24)
+      description: |
+        Mesma fonte da tabela T4 e do gráfico G6 do dashboard (§8), mas com a permissão do curador
+        (`acervo:gerenciar`), que não tem `dashboard:ver`. Agregado por pergunta normalizada:
+        **sem usuário e sem conversa**. A pergunta é mascarada com `core.privacidade.mascarar()`
+        **antes de entrar na camada gold** (silver → gold, #46/#105): a API não recebe texto em
+        claro (RNF-LGPD-03/08). Até 300 caracteres e só perguntas com frequência ≥ 2, para que
+        uma pergunta única não identifique quem perguntou. As demais rotas da tag `acervo` entram na #78. Implementação: F2 (#78),
+        sobre a view gold do Squad Dados (#46).
+      x-permissao: acervo:gerenciar
+      parameters:
+        - $ref: "#/components/parameters/XCorrelationID"
+        - $ref: "#/components/parameters/FiltroInicio"
+        - $ref: "#/components/parameters/FiltroFim"
+        - $ref: "#/components/parameters/FiltroServico"
+        - $ref: "#/components/parameters/Pagina"
+        - $ref: "#/components/parameters/PorPagina"
+      responses:
+        "200":
+          description: Página ordenada por `frequencia` desc.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Paginacao"
+                  - type: object
+                    required: [filtros]
+                    properties:
+                      filtros: {$ref: "#/components/schemas/FiltrosIndicadores"}
+                      itens:
+                        type: array
+                        items: {$ref: "#/components/schemas/PerguntaSemEvidencia"}
+        "400": {$ref: "#/components/responses/RequisicaoInvalida"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/Proibido"}
+        "422": {$ref: "#/components/responses/ErroValidacao"}
+        "429": {$ref: "#/components/responses/MuitasRequisicoes"}
+        "503": {$ref: "#/components/responses/ServicoIndisponivel"}
 
   # ------------------------------------------------------------------ jobs
   /internal/jobs/diario:
@@ -2574,19 +3207,35 @@ components:
         application/problem+json:
           schema: {$ref: "#/components/schemas/Problema"}
     TransicaoInvalida:
-      description: Transição de estado não permitida (§10) ou versão desatualizada (edição concorrente).
+      description: |
+        Dois casos, com `type` diferente (1.3.0, #84 L20), para a web escolher a mensagem e a ação:
+        - `.../transicao-invalida`: transição não permitida (§10), com `situacao_atual`. Nas rotas
+          `solicitacoes_*`, `situacao_atual` e `detail` usam só a situação pública (ADR-006): o
+          texto nunca cita estado interno.
+        - `.../versao-desatualizada`: a versão enviada (`versao_base` ou `versao`) não é a atual
+          (edição concorrente), com `versao_atual`. A web oferece "ver diferenças" e recarregar.
       headers:
         X-Correlation-ID: {$ref: "#/components/headers/XCorrelationID"}
       content:
         application/problem+json:
           schema: {$ref: "#/components/schemas/Problema"}
-          example:
-            type: https://seplag-ia.exemplo.gov.br/problemas/transicao-invalida
-            title: Transição de estado inválida
-            status: 409
-            detail: A solicitação está em "respondida" e não pode ir para "em_correcao".
-            situacao_atual: respondida
-            correlation_id: 0b8f3c2e-5d1a-4c6b-9e7f-112233445566
+          examples:
+            transicao_invalida:
+              value:
+                type: https://seplag-ia.exemplo.gov.br/problemas/transicao-invalida
+                title: Transição de estado inválida
+                status: 409
+                detail: A solicitação está em "respondida" e não pode ir para "em_correcao".
+                situacao_atual: respondida
+                correlation_id: 0b8f3c2e-5d1a-4c6b-9e7f-112233445566
+            versao_desatualizada:
+              value:
+                type: https://seplag-ia.exemplo.gov.br/problemas/versao-desatualizada
+                title: Versão desatualizada
+                status: 409
+                detail: Outra pessoa salvou uma versão nova. Veja as diferenças antes de continuar.
+                versao_atual: 4
+                correlation_id: 0b8f3c2e-5d1a-4c6b-9e7f-112233445566
     MuitoGrande:
       description: |
         Arquivo acima de 4 MB (limite de corpo da Vercel 4,5 MB; ADR-002). Entre 4 MB e 4,5 MB a
@@ -2622,6 +3271,21 @@ components:
       content:
         application/problem+json:
           schema: {$ref: "#/components/schemas/Problema"}
+    ServicoIndisponivel:
+      description: |
+        Dependência do serviço não configurada no ambiente (ex.: autenticação sem persistência em
+        preview/produção). O resto da API continua no ar. `type` `.../servico-indisponivel`.
+      headers:
+        X-Correlation-ID: {$ref: "#/components/headers/XCorrelationID"}
+      content:
+        application/problem+json:
+          schema: {$ref: "#/components/schemas/Problema"}
+          example:
+            type: https://seplag-ia.exemplo.gov.br/problemas/servico-indisponivel
+            title: Serviço indisponível
+            status: 503
+            detail: "Autenticação indisponível: persistência não configurada."
+            correlation_id: 0b8f3c2e-5d1a-4c6b-9e7f-112233445566
 
   schemas:
     # ------------------------------------------------ erros
@@ -2649,10 +3313,16 @@ components:
           description: |
             Situação atual do recurso em conflito (409 de transição inválida): da solicitação
             (`SituacaoSolicitacao`) ou do relatório gerencial (`SituacaoRelatorio`). `anyOf` porque
-            os dois enums compartilham valores (`aguardando_revisao`, `em_correcao`).
+            os dois enums compartilham valores (`aguardando_revisao`, `em_correcao`). Nas rotas do
+            solicitante vem sempre um valor de `SituacaoPublica` (subconjunto de
+            `SituacaoSolicitacao`, ADR-006).
           anyOf:
             - $ref: "#/components/schemas/SituacaoSolicitacao"
             - $ref: "#/components/schemas/SituacaoRelatorio"
+        versao_atual:
+          type: integer
+          minimum: 1
+          description: Versão atual do recurso no 409 `.../versao-desatualizada` (1.3.0, #84 L20).
       additionalProperties: true
 
     # ------------------------------------------------ comuns
@@ -2854,6 +3524,21 @@ components:
         codigo: {$ref: "#/components/schemas/CodigoServico"}
         nome: {type: string, example: Licenças}
         tag: {type: string, example: Licenças}
+        descricao:
+          type: string
+          maxLength: 160
+          description: |
+            Texto curto em linguagem simples para os cartões da boas-vindas (1.3.0, #84 L15/L21,
+            PR #83). Vem de `config/dominio/servicos.json` e não afirma regra, prazo ou canal sem
+            fonte. Faz o papel da "descrição curta" pedida na L15.
+        perguntas_exemplo:
+          type: array
+          maxItems: 5
+          description: |
+            Perguntas de exemplo da boas-vindas e do chat vazio (RF29; 1.3.0, #84 L15). Só perguntas
+            que o acervo curado responde, vindas do catálogo (Squad Dados). Ausente ou vazia → a web
+            não mostra sugestões para o serviço; ela nunca inventa perguntas.
+          items: {type: string, minLength: 10, maxLength: 200}
         tipo_atendimento: {type: string}
         aceita_solicitacao_formal: {type: boolean}
         campos_obrigatorios:
@@ -2874,6 +3559,12 @@ components:
             properties:
               nome: {type: string}
               url: {type: string, format: uri}
+              fonte:
+                allOf:
+                  - $ref: "#/components/schemas/FonteDocumento"
+                description: |
+                  Documento do acervo que comprova o canal (1.3.0, PR #83). O catálogo exige a fonte,
+                  então a API só publica canal com fonte.
     ServicoAdmin:
       allOf:
         - $ref: "#/components/schemas/Servico"
@@ -2883,8 +3574,15 @@ components:
             ativo: {type: boolean}
             prazo_complementacao_dias: {type: integer, minimum: 1, maximum: 90, example: 10}
             sla_revisao_dias_uteis: {type: integer, minimum: 1, maximum: 60, example: 5}
-            prazo_interno_simulacao: {type: boolean, description: "true = prazo sem fonte legal (RN02)."}
-            fonte_prazo: {oneOf: [{$ref: "#/components/schemas/FontePrazo"}, {type: "null"}]}
+            prazo_interno_simulacao:
+              type: boolean
+              description: |
+                true = prazo sem fonte legal (RN02). Vale para os dois prazos juntos; com `prazos`
+                (1.3.0), é `true` se **qualquer** um dos dois for de simulação (leitura conservadora).
+            fonte_prazo:
+              description: Fonte comum aos dois prazos; `null` quando eles têm fontes diferentes (ver `prazos`).
+              oneOf: [{$ref: "#/components/schemas/FontePrazo"}, {type: "null"}]
+            prazos: {$ref: "#/components/schemas/PrazosServico"}
     ServicoAdminEdicao:
       type: object
       minProperties: 1
@@ -2894,14 +3592,117 @@ components:
         sla_revisao_dias_uteis: {type: integer, minimum: 1, maximum: 60}
         prazo_interno_simulacao: {type: boolean}
         fonte_prazo: {oneOf: [{$ref: "#/components/schemas/FontePrazo"}, {type: "null"}]}
+        prazos: {$ref: "#/components/schemas/PrazosServico"}
         justificativa: {type: string, minLength: 5, maxLength: 500}
-    FontePrazo:
+      not:
+        description: "`prazos` junto com qualquer campo de prazo antigo na mesma requisição → 422 (ADR-007)."
+        anyOf:
+          - required: [prazos, fonte_prazo]
+          - required: [prazos, prazo_interno_simulacao]
+          - required: [prazos, prazo_complementacao_dias]
+          - required: [prazos, sla_revisao_dias_uteis]
+    FonteDocumento:
       type: object
+      description: Trecho de documento do acervo que sustenta um dado do catálogo (canal, prazo).
       required: [documento_id, trecho]
       properties:
         documento_id: {type: string, example: SEP07-DOC-001}
         trecho: {type: string}
         url: {type: string, format: uri}
+    FontePrazo:
+      description: Fonte de um prazo (mesmo formato de `FonteDocumento`).
+      allOf:
+        - $ref: "#/components/schemas/FonteDocumento"
+    PrazoServico:
+      type: object
+      description: Um prazo do serviço com a própria fonte (1.3.0, ADR-007, PR #83).
+      required: [dias, unidade, prazo_interno_simulacao]
+      properties:
+        dias: {type: integer, minimum: 1, maximum: 90}
+        unidade: {type: string, enum: [dias_corridos, dias_uteis]}
+        prazo_interno_simulacao: {type: boolean, description: "true = sem fonte legal; aparece como \"prazo interno da simulação\" (RN02)."}
+        fonte: {oneOf: [{$ref: "#/components/schemas/FontePrazo"}, {type: "null"}]}
+      if:
+        properties:
+          prazo_interno_simulacao: {const: false}
+      then:
+        required: [fonte]
+        properties:
+          fonte: {$ref: "#/components/schemas/FontePrazo"}
+    PrazosServico:
+      type: object
+      description: |
+        Os dois prazos do serviço, cada um com a sua fonte (1.3.0, ADR-007): `complementacao`
+        (RN02, dias corridos, o que o solicitante vê) e `sla_revisao` (RN04, dias úteis, interno).
+        Nas respostas vem sempre que a API tiver os prazos; enquanto o catálogo tiver só a marca
+        comum, os dois herdam `prazo_interno_simulacao` e `fonte_prazo`. Na edição, os campos
+        enviados substituem os atuais.
+      properties:
+        complementacao:
+          allOf:
+            - $ref: "#/components/schemas/PrazoServico"
+            - properties:
+                unidade: {const: dias_corridos}
+        sla_revisao:
+          allOf:
+            - $ref: "#/components/schemas/PrazoServico"
+            - properties:
+                unidade: {const: dias_uteis}
+    TermoVigente:
+      type: object
+      description: Versão vigente de um documento LGPD (1.3.0, #84 L02).
+      required: [tipo, versao, vigente_desde]
+      properties:
+        tipo: {type: string, enum: [termo_uso, politica_privacidade]}
+        versao: {type: string, example: "1.0"}
+        vigente_desde: {type: string, format: date}
+        url: {type: string, format: uri-reference, description: Página da web com o texto completo.}
+        texto_markdown: {type: string, description: Texto completo, quando a web mostra o documento na própria tela.}
+      anyOf:
+        - required: [url]
+        - required: [texto_markdown]
+
+    # ------------------------------------------------ acessibilidade
+    RelatoAcessibilidadeEntrada:
+      type: object
+      required: [texto, pagina]
+      additionalProperties: false
+      properties:
+        texto:
+          type: string
+          minLength: 10
+          maxLength: 2000
+          description: O que aconteceu. Mascarado antes de gravar (categorias do RNF-LGPD-03, #107).
+        pagina:
+          type: string
+          pattern: "^[SE][0-9]{2}$"
+          description: "Código da tela (ex.: S08, E04), dos wireframes da #18."
+        codigo_suporte:
+          type: string
+          format: uuid
+          description: |
+            Opcional. Código para o suporte (`correlation_id` da tela de erro). Só vai se a pessoa
+            marcar a opção, porque liga o relato ao registro técnico do erro (guardado por 90 dias).
+    RelatoAcessibilidade:
+      type: object
+      required: [id, recebido_em, texto_mascarado, pagina]
+      properties:
+        id: {type: string, format: uuid}
+        recebido_em: {type: string, format: date-time}
+        texto_mascarado: {type: string}
+        pagina: {type: string}
+        codigo_suporte: {type: [string, "null"], format: uuid}
+    PreferenciasAcessibilidade:
+      type: object
+      description: |
+        Preferências da tela S20 (RF27; 1.3.0, #84 L12). Campo ausente = padrão. `alto_contraste`
+        `null` = seguir o sistema (`prefers-contrast`).
+      additionalProperties: false
+      properties:
+        tamanho_texto: {type: string, enum: [normal, grande, muito_grande], default: normal}
+        alto_contraste: {type: [boolean, "null"], default: null}
+        leitura_automatica: {type: boolean, default: false, description: Ouvir cada resposta automaticamente.}
+        resposta_completa: {type: boolean, default: false, description: Esperar a resposta completa para exibir (sem streaming na tela).}
 
     # ------------------------------------------------ chat
     Conversa:
@@ -2954,6 +3755,12 @@ components:
         citacoes: {type: array, items: {$ref: "#/components/schemas/Citacao"}}
         teve_evidencia: {type: [boolean, "null"]}
         feedback: {oneOf: [{$ref: "#/components/schemas/Feedback"}, {type: "null"}]}
+        anexos:
+          type: array
+          description: |
+            Anexos enviados com a mensagem do usuário (1.3.0, #84 L06/L07). A web usa a lista para
+            pré-preencher a solicitação aberta a partir da conversa. O assistente não lê o conteúdo.
+          items: {$ref: "#/components/schemas/Anexo"}
         criada_em: {type: string, format: date-time}
     RespostaAssistente:
       type: object
@@ -3084,43 +3891,134 @@ components:
           type: [string, "null"]
           format: uuid
           description: Conversa de origem quando aberta pelo atalho do chat.
+        protocolo_origem:
+          description: |
+            Reabertura (RN03; 1.3.0, #84 L05): protocolo do próprio usuário em
+            `cancelada_por_decurso`. Gera protocolo novo, ligado ao de origem.
+          oneOf: [{$ref: "#/components/schemas/Protocolo"}, {type: "null"}]
       example:
         servico: SEP07
         descricao: Gostaria de saber quais documentos preciso para pedir licença para capacitação.
         campos: {}
         anexo_ids: []
+    SituacaoPublica:
+      type: string
+      description: |
+        Situação da solicitação **vista pelo solicitante** (1.3.0, ADR-006, RF06/RF19, #84 L11).
+        Subconjunto de `SituacaoSolicitacao`; o mapeamento interno → público é do domínio e está
+        em docs/01 §10.2. `em_processamento` agrupa tudo o que ainda está com a equipe ou com a IA
+        (`aguardando_revisao`, `aprovada`, `reprovada`, `em_correcao`, `erro_processamento`).
+      enum:
+        - recebida
+        - em_processamento
+        - aguardando_complementacao
+        - respondida
+        - cancelada
+        - cancelada_por_decurso
     SolicitacaoResumo:
       type: object
+      description: Visão do solicitante. Nunca traz o estado interno (ADR-006).
       required: [protocolo, servico, situacao, criada_em]
       properties:
         protocolo: {$ref: "#/components/schemas/Protocolo"}
         servico: {$ref: "#/components/schemas/CodigoServico"}
-        situacao: {$ref: "#/components/schemas/SituacaoSolicitacao"}
-        prazo: {type: [string, "null"], format: date, description: Prazo de complementação do solicitante, quando houver (data em America/Cuiaba).}
+        situacao: {$ref: "#/components/schemas/SituacaoPublica"}
+        prazo: {type: [string, "null"], format: date, description: Prazo de complementação do solicitante, quando houver (data em America/Cuiaba; calculado pelo domínio, ADR-007).}
         criada_em: {type: string, format: date-time}
-        atualizada_em: {type: string, format: date-time}
+        atualizada_em:
+          type: string
+          format: date-time
+          description: |
+            Nas rotas do solicitante, é o `quando` do último evento público (mudança de situação
+            pública ou de dado visível ao solicitante), para que o horário não revele movimento
+            interno (docs/01 §10.2).
+    EventoLinhaTempoPublico:
+      type: object
+      description: |
+        Item da linha do tempo do **solicitante** (1.3.0, ADR-006, #84 L11). Gerado pelo domínio a
+        partir do `historico_situacao` já mapeado para `SituacaoPublica`; eventos seguidos com a
+        mesma situação pública viram um só (vale o primeiro `quando`). `descricao_publica` vem de
+        uma lista fixa de textos do domínio: nunca da justificativa, da minuta ou do nome de
+        servidor.
+      required: [situacao, quando]
+      additionalProperties: false
+      properties:
+        situacao: {$ref: "#/components/schemas/SituacaoPublica"}
+        quando: {type: string, format: date-time}
+        descricao_publica: {type: string, example: Recebemos sua complementação.}
     EventoLinhaTempo:
       type: object
-      description: Item público do historico_situacao (sem nome de servidor, sem minuta).
+      description: |
+        Item do historico_situacao na **visão da equipe** (mesa de revisão), com o estado interno.
+        Sem nome de servidor e sem minuta. O solicitante recebe `EventoLinhaTempoPublico`.
       required: [situacao, quando]
       properties:
         situacao: {$ref: "#/components/schemas/SituacaoSolicitacao"}
         situacao_anterior: {oneOf: [{$ref: "#/components/schemas/SituacaoSolicitacao"}, {type: "null"}]}
         quando: {type: string, format: date-time}
         descricao_publica: {type: string, example: Recebemos sua complementação.}
+    CodigoPendencia:
+      type: string
+      description: |
+        Códigos de pendência (1.3.0, ADR-007, #84 L17). A web mostra um rótulo por código; o texto
+        específico vai em `Pendencia.descricao`. A lista cresce só com valor novo; o cliente tolera
+        código desconhecido e mostra um rótulo genérico (como o de `OUTRO`).
+        - `DOC_AUSENTE`: anexo obrigatório do serviço não enviado (RN02).
+        - `CAMPO_AUSENTE`: campo obrigatório do serviço não informado (RN02).
+        - `DOC_ILEGIVEL`: anexo enviado, mas sem leitura possível (RF02/RF03).
+        - `DOC_INVALIDO`: anexo de tipo ou conteúdo diferente do pedido.
+        - `INFORMACAO_DIVERGENTE`: dados que não batem entre si ou com os anexos (RF03).
+        - `DESCRICAO_INSUFICIENTE`: o pedido não deixa claro o que se quer.
+        - `FUNDAMENTACAO_INSUFICIENTE`: sem evidência no acervo (RN06); pendência interna da
+          minuta, não é pedida ao solicitante.
+        - `OUTRO`: qualquer outro caso; `descricao` explica.
+      enum:
+        - DOC_AUSENTE
+        - CAMPO_AUSENTE
+        - DOC_ILEGIVEL
+        - DOC_INVALIDO
+        - INFORMACAO_DIVERGENTE
+        - DESCRICAO_INSUFICIENTE
+        - FUNDAMENTACAO_INSUFICIENTE
+        - OUTRO
     Pendencia:
       type: object
       required: [codigo, descricao]
       properties:
-        codigo: {type: string, example: DOC_AUSENTE}
+        codigo: {$ref: "#/components/schemas/CodigoPendencia"}
         descricao: {type: string}
-        prazo: {type: [string, "null"], format: date, description: Data limite em America/Cuiaba.}
+        prazo:
+          type: [string, "null"]
+          format: date
+          readOnly: true
+          description: |
+            Data limite em America/Cuiaba, **calculada pelo domínio** (ADR-007): data do pedido de
+            complementação + `prazos.complementacao.dias` do serviço. Enviada pelo cliente, é ignorada.
+        fonte_prazo:
+          readOnly: true
+          description: Fonte do prazo (1.3.0, RN02). `null` quando `prazo_interno_simulacao = true`.
+          oneOf: [{$ref: "#/components/schemas/FontePrazo"}, {type: "null"}]
+        prazo_interno_simulacao:
+          type: boolean
+          readOnly: true
+          description: true = prazo sem fonte legal; a web mostra "prazo interno da simulação" (RN02).
+    PendenciaPublica:
+      description: |
+        Pendência que pode ir ao solicitante (1.3.0, #84): qualquer código, menos
+        `FUNDAMENTACAO_INSUFICIENTE`, que é interna da minuta (RN06).
+      allOf:
+        - $ref: "#/components/schemas/Pendencia"
+        - not:
+            required: [codigo]
+            properties:
+              codigo: {const: FUNDAMENTACAO_INSUFICIENTE}
     CampoPublico:
       type: string
       description: |
         Lista permitida de campos do DicionarioResposta que podem ir ao solicitante (RF10).
         `protocolo`, `categoria`, `minuta_resposta` e `fontes` são sempre publicados; `pendencias`
-        é opcional (orientações sobre o que ainda falta). Qualquer outro campo (dados_extraidos,
+        é opcional (orientações sobre o que ainda falta) e publica só `PendenciaPublica`: a pendência
+        interna (`FUNDAMENTACAO_INSUFICIENTE`) é filtrada pelo domínio. Qualquer outro campo (dados_extraidos,
         verificacoes, alertas, revisao, execucao...) nunca é público.
       enum: [protocolo, categoria, minuta_resposta, fontes, pendencias]
     RespostaPublicada:
@@ -3136,7 +4034,10 @@ components:
         categoria: {$ref: "#/components/schemas/CodigoServico"}
         minuta_resposta: {type: string}
         fontes: {type: array, items: {$ref: "#/components/schemas/Citacao"}}
-        pendencias: {type: array, items: {$ref: "#/components/schemas/Pendencia"}}
+        pendencias:
+          type: array
+          description: Orientações publicadas da versão aprovada. `FUNDAMENTACAO_INSUFICIENTE` nunca aparece aqui.
+          items: {$ref: "#/components/schemas/PendenciaPublica"}
         versao: {type: integer, minimum: 1}
         publicada_em: {type: string, format: date-time}
     SolicitacaoDetalhe:
@@ -3148,8 +4049,25 @@ components:
             descricao: {type: string}
             campos: {type: object, additionalProperties: true}
             anexos: {type: array, items: {$ref: "#/components/schemas/Anexo"}}
-            linha_do_tempo: {type: array, items: {$ref: "#/components/schemas/EventoLinhaTempo"}}
-            pendencias: {type: array, items: {$ref: "#/components/schemas/Pendencia"}}
+            linha_do_tempo: {type: array, items: {$ref: "#/components/schemas/EventoLinhaTempoPublico"}}
+            pendencias:
+              type: array
+              description: |
+                Só as pendências do último `PedidoComplementacao` enviado pela equipe (ação humana,
+                `minuta:editar`) e só em `aguardando_complementacao`; nas outras situações, lista
+                vazia. Nunca vêm de minuta não aprovada. `FUNDAMENTACAO_INSUFICIENTE` nunca aparece
+                aqui nem em `RespostaPublicada.pendencias` (RF19, #84).
+              items: {$ref: "#/components/schemas/PendenciaPublica"}
+            mensagem_complementacao:
+              type: [string, "null"]
+              maxLength: 2000
+              description: |
+                Texto que a equipe escreveu ao pedir a complementação
+                (`PedidoComplementacao.mensagem_ao_solicitante`; 1.3.0, #84 L13). Só vem em
+                `aguardando_complementacao`; nas outras situações é `null` ou ausente.
+            protocolo_origem:
+              description: Protocolo reaberto por esta solicitação (RN03; 1.3.0, #84 L05).
+              oneOf: [{$ref: "#/components/schemas/Protocolo"}, {type: "null"}]
             resposta: {oneOf: [{$ref: "#/components/schemas/RespostaPublicada"}, {type: "null"}]}
     ComplementacaoEntrada:
       type: object
@@ -3173,6 +4091,14 @@ components:
         solicitante_mascarado: {type: string, example: "M*** F*** (CPF ***.230.123-**)"}
         responsavel: {type: [string, "null"], description: Nome de exibição do servidor atribuído.}
         alertas: {type: array, items: {type: string}, example: [duplicidade]}
+    Responsavel:
+      type: object
+      description: Quem pode receber uma atribuição (1.3.0, #84 L04). Sem e-mail, CPF ou telefone.
+      required: [id, nome_exibicao, papeis]
+      properties:
+        id: {type: string, format: uuid}
+        nome_exibicao: {type: string, example: Servidor Fictício}
+        papeis: {type: array, items: {$ref: "#/components/schemas/Papel"}}
     VersaoResumo:
       type: object
       required: [versao, criada_em, origem, situacao]
@@ -3265,8 +4191,17 @@ components:
       required: [pendencias, versao]
       properties:
         versao: {type: integer, minimum: 1}
-        pendencias: {type: array, minItems: 1, items: {$ref: "#/components/schemas/Pendencia"}}
-        mensagem_ao_solicitante: {type: string, maxLength: 2000}
+        pendencias:
+          type: array
+          minItems: 1
+          description: Vão ao solicitante. Uma pendência `FUNDAMENTACAO_INSUFICIENTE` (interna, RN06) → 422.
+          items: {$ref: "#/components/schemas/PendenciaPublica"}
+        mensagem_ao_solicitante:
+          type: string
+          maxLength: 2000
+          description: |
+            Vai ao solicitante **como está**, no detalhe do protocolo e no e-mail (1.3.0, #84 L13).
+            Não escreva aqui informação interna nem a decisão da revisão.
     DecisaoResultado:
       type: object
       required: [protocolo, situacao, versao, registrada_em]
@@ -3407,6 +4342,10 @@ components:
             allOf:
               - $ref: "#/components/schemas/Papel"
               - not: {const: solicitante}
+    SituacaoConvite:
+      type: string
+      description: "1.3.0, #84 L09. `pendente` → `aceito` | `cancelado` | `expirado`."
+      enum: [pendente, aceito, cancelado, expirado]
     Convite:
       type: object
       required: [id, email_mascarado, papeis, expira_em]
@@ -3415,6 +4354,8 @@ components:
         email_mascarado: {type: string}
         papeis: {type: array, items: {$ref: "#/components/schemas/Papel"}}
         expira_em: {type: string, format: date-time}
+        situacao: {$ref: "#/components/schemas/SituacaoConvite"}
+        criado_em: {type: string, format: date-time}
     UsuarioAdmin:
       type: object
       required: [id, nome_exibicao, email_mascarado, papeis, status, criado_em]
@@ -3426,18 +4367,138 @@ components:
         status: {$ref: "#/components/schemas/StatusUsuario"}
         ultimo_login_em: {type: [string, "null"], format: date-time}
         criado_em: {type: string, format: date-time}
+    RegraRetencao:
+      type: object
+      description: Uma regra de retenção (RNF-LGPD-06; 1.3.0, #84 L09). Só leitura na v1.
+      required: [categoria, prazo_dias, acao]
+      properties:
+        categoria: {type: string, example: conversas}
+        prazo_dias: {type: integer, minimum: 1, example: 180}
+        acao: {type: string, enum: [anonimizar, excluir]}
+        base: {type: string, description: "Por que este prazo (ex.: docs/01 RNF-LGPD-06)."}
+    TipoEventoAuditoria:
+      type: string
+      description: |
+        Tipos conhecidos de `audit.evento` (1.3.0, #84 L18), para o filtro da tela de auditoria.
+        A lista cresce de forma compatível: o cliente tolera um `EventoAuditoria.tipo` fora dela.
+      enum:
+        - auth.login
+        - solicitacao.transicao
+        - revisao.atribuicao
+        - revisao.versao_criada
+        - revisao.decisao
+        - revisao.complementacao_pedida
+        - revisao.cpf_visualizado
+        - revisao.anexo_baixado
+        - relatorio.versao_criada
+        - relatorio.decisao
+        - admin.convite_enviado
+        - admin.convite_cancelado
+        - admin.usuario_ativacao
+        - admin.papeis_alterados
+        - admin.servico_alterado
+        - titular.correcao
+        - titular.email_trocado
+        - titular.exportacao
+        - titular.exclusao_pedida
+        - titular.consentimento_aceito
+        - titular.consentimento_revogado
+        - acervo.fonte_autorizada
+        - acervo.fonte_desautorizada
+        - acervo.reindexacao
+        - job.execucao
     EventoAuditoria:
       type: object
       required: [id, quando, tipo, ator, hash]
       properties:
         id: {type: integer}
         quando: {type: string, format: date-time}
-        tipo: {type: string, example: revisao.decisao}
+        tipo: {type: string, example: revisao.decisao, description: "Em geral um valor de `TipoEventoAuditoria`; tolerar valor novo."}
         ator: {type: string, description: Pseudônimo/nome de exibição do ator ou "sistema".}
         alvo: {type: string}
         detalhe: {type: object, additionalProperties: true, description: Sem dado pessoal em claro.}
         hash: {type: string, description: "sha256(hash_anterior ‖ payload) — RNF-SEG-12."}
         hash_anterior: {type: [string, "null"]}
+
+    TipoExecucaoAgente:
+      type: string
+      enum: [chat, processar_solicitacao, relatorio_gerencial]
+    StatusExecucaoAgente:
+      type: string
+      enum: [em_andamento, concluida, erro, interrompida]
+    ExecucaoAgente:
+      type: object
+      description: |
+        Linha de `audit.execucao_agente` com totais de `audit.chamada_llm` (RF12, RNF-QUA-04;
+        1.3.0, #84 L10). Só metadados: sem prompt, sem resposta, sem dado pessoal.
+      required: [id, tipo, status, iniciada_em, passos, tokens_entrada, tokens_saida, custo_usd]
+      properties:
+        id: {type: string, format: uuid}
+        tipo: {$ref: "#/components/schemas/TipoExecucaoAgente"}
+        status: {$ref: "#/components/schemas/StatusExecucaoAgente"}
+        protocolo: {oneOf: [{$ref: "#/components/schemas/Protocolo"}, {type: "null"}]}
+        relatorio_id: {type: [string, "null"], format: uuid}
+        conversa_pseudonimo: {type: [string, "null"], description: HMAC da conversa (nunca o id).}
+        iniciada_em: {type: string, format: date-time}
+        concluida_em: {type: [string, "null"], format: date-time}
+        passos: {type: integer, minimum: 0, description: Chamadas de ferramenta (máximo 8, RF12).}
+        tokens_entrada: {type: integer, minimum: 0}
+        tokens_saida: {type: integer, minimum: 0}
+        custo_usd: {type: number, minimum: 0}
+        latencia_ms: {type: [integer, "null"], minimum: 0}
+        erro:
+          type: [string, "null"]
+          pattern: "^[a-z0-9_.]{1,60}$"
+          description: Só o código do erro (ex.`timeout.ferramenta`), sem mensagem nem dado pessoal.
+    ExecucaoAgenteDetalhe:
+      allOf:
+        - $ref: "#/components/schemas/ExecucaoAgente"
+        - type: object
+          required: [chamadas_ferramenta, chamadas_llm]
+          properties:
+            chamadas_ferramenta:
+              type: array
+              items:
+                type: object
+                required: [ferramenta, inicio, status]
+                properties:
+                  ferramenta: {type: string, example: buscar_acervo}
+                  inicio: {type: string, format: date-time}
+                  duracao_ms: {type: [integer, "null"], minimum: 0}
+                  status: {type: string, enum: [ok, erro, timeout]}
+                  tentativa: {type: integer, minimum: 1}
+            chamadas_llm:
+              type: array
+              items:
+                type: object
+                required: [modelo, prompt_versao, tokens_entrada, tokens_saida, custo_usd, latencia_ms]
+                properties:
+                  modelo: {type: string, example: gpt-5.6-luna}
+                  prompt_versao: {type: string, example: minuta_individual@1.2.0}
+                  tokens_entrada: {type: integer, minimum: 0}
+                  tokens_saida: {type: integer, minimum: 0}
+                  custo_usd: {type: number, minimum: 0}
+                  latencia_ms: {type: integer, minimum: 0}
+
+    # ------------------------------------------------ acervo
+    PerguntaSemEvidencia:
+      type: object
+      description: Linha agregada (mesma base da T4, §8.2). Sem usuário nem conversa (1.3.0, #84 L01).
+      required: [pergunta_mascarada, frequencia, ultima_ocorrencia]
+      properties:
+        pergunta_mascarada:
+          type: string
+          maxLength: 300
+          description: Pergunta normalizada, mascarada antes de entrar na camada gold (RNF-LGPD-03, #46/#105).
+        servico: {oneOf: [{$ref: "#/components/schemas/CodigoServico"}, {type: "null"}]}
+        frequencia:
+          type: integer
+          minimum: 2
+          description: |
+            Número de **pessoas distintas** que fizeram a pergunta (contagem por pseudônimo HMAC do
+            usuário na silver); só entram perguntas feitas por 2 pessoas ou mais. Implementação na
+            #46/#105.
+        ultima_ocorrencia: {type: string, format: date, description: Fuso America/Cuiaba.}
 
     # ------------------------------------------------ titular e notificações
     MeusDados:
@@ -3487,6 +4548,10 @@ components:
         titulo: {type: string}
         texto: {type: string}
         protocolo: {oneOf: [{$ref: "#/components/schemas/Protocolo"}, {type: "null"}]}
+        relatorio_id:
+          type: [string, "null"]
+          format: uuid
+          description: Em `relatorio_pronto_revisao`, o relatório a abrir (1.3.0, #84 L14).
         criada_em: {type: string, format: date-time}
         lida: {type: boolean}
     PreferenciasNotificacao:

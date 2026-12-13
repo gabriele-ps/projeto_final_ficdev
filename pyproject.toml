@@ -10,7 +10,7 @@ requires-python = ">=3.12"
 readme = "README.md"
 # Versões mínimas compatíveis; sem lock (cada instalação resolve a versão mais recente compatível).
 dependencies = [
-  "fastapi>=0.115",
+  "fastapi>=0.168",
   "uvicorn[standard]>=0.30",
   "pydantic>=2.7",
   "sqlalchemy>=2.0",
@@ -26,7 +26,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-web = ["streamlit>=1.40", "altair>=5"]
+web = ["streamlit>=1.68", "altair>=5"]
 dev = [
   "seplag-ia[web]",
   "pytest>=8",
@@ -67,14 +67,13 @@ ignore = ["S101", "RUF001", "RUF002", "RUF003"]
 "scripts/**" = ["S603", "S607"]
 
 # Cobertura (CLAUDE.md §3: mínimo de 80% em dominio/, core/ e ia/, exceto prompts).
-# O piso (fail_under) NÃO é imposto ainda: os pacotes estão vazios e quebrariam o CI.
-# TODO(#22): ativar fail_under = 80 em [tool.coverage.report] quando dominio/ e core/ tiverem código.
+# `source` + `omit` já restringem a medição a esses três pacotes, então o `fail_under`
+# global vale só para eles. O CI também tem um passo explícito (`coverage report`).
 [tool.coverage.run]
 source = ["seplag_ia.dominio", "seplag_ia.core", "seplag_ia.ia"]
 omit = ["*/ia/prompts/*"]
-# provisório até #22
-disable_warnings = ["module-not-imported", "no-data-collected"]
 
 [tool.coverage.report]
+fail_under = 80
 show_missing = true
 skip_empty = true
