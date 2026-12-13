@@ -40,6 +40,8 @@ TRECHO = "o servidor imaginário deve entregar o formulário azul em até 10 dia
 TRECHO2 = "a biblioteca inventada abre somente nas manhãs de terça para leitores cadastrados"
 TEXTO = f"[DOCUMENTO FICTÍCIO] Art. 1º Neste teste, {TRECHO}, contados do pedido."
 TEXTO2 = f"[DOCUMENTO FICTÍCIO] Neste teste, {TRECHO2}."
+# Página HTML com menos de 100 letras e números é recusada.
+COMPLEMENTO = "Parágrafo inventado para a página fictícia ter o tamanho de uma com conteúdo de verdade."
 
 
 def _importar(nome: str) -> Any:
@@ -451,7 +453,9 @@ def test_html_com_codigo_diferente_e_mesmo_texto_nao_cria_versao(cenario: Cenari
         nonlocal acessos
         acessos += 1
         texto = TEXTO if url == URL else TEXTO2
-        html = f"<html><body><script>token={acessos}</script><p>{texto}</p></body></html>".encode()
+        html = (
+            f"<html><body><script>token={acessos}</script><p>{texto} {COMPLEMENTO}</p></body></html>".encode()
+        )
         return ArquivoBaixado(html, "text/html", hashlib.sha256(html).hexdigest(), url)
 
     def rodar() -> carga.Resumo:
@@ -700,8 +704,10 @@ def test_ponta_a_ponta_pelo_cli_com_servidor_simulado(
         "/a.pdf": ("application/pdf", _pdf_do_lote()),
         "/b": (
             "text/html; charset=utf-8",
-            "<html><body><script>var t='x'</script><p>[FICTÍCIO] A taxa inventada de inscrição custa 45 reais"
-            " por candidato.</p></body></html>".encode(),
+            (
+                "<html><body><script>var t='x'</script><p>[FICTÍCIO] A taxa inventada de inscrição custa"
+                f" 45 reais por candidato. {COMPLEMENTO}</p></body></html>"
+            ).encode(),
         ),
         "/c.docx": (
             "application/octet-stream",
@@ -1024,7 +1030,10 @@ def test_versao_autorizada_precisa_ser_do_mesmo_documento(cenario: Cenario) -> N
         )
 
 
-def test_html_sem_texto_preserva_a_versao_boa(cenario: Cenario) -> None:
+@pytest.mark.parametrize(
+    ("corpo", "motivo"), [("", "sem_texto"), ("<p>Pular para o conteúdo principal</p>", "pouco_texto")]
+)
+def test_html_sem_conteudo_preserva_a_versao_boa(cenario: Cenario, corpo: str, motivo: str) -> None:
     """Página de bloqueio ou manutenção com status 200 não vira versão nem tira a autorização."""
     cenario.rodar()
     cenario.autorizar()
@@ -1034,7 +1043,7 @@ def test_html_sem_texto_preserva_a_versao_boa(cenario: Cenario) -> None:
     def baixar(url: str) -> ArquivoBaixado:
         if url != URL:
             return original(url)
-        html = f"<html><body><script>desafio={next(acessos)}</script></body></html>".encode()
+        html = f"<html><body><script>desafio={next(acessos)}</script>{corpo}</body></html>".encode()
         return ArquivoBaixado(html, "text/html", hashlib.sha256(html).hexdigest(), url)
 
     falso = cenario._extrair
@@ -1046,7 +1055,30 @@ def test_html_sem_texto_preserva_a_versao_boa(cenario: Cenario) -> None:
     assert cenario.versoes() == [(1, True, "extraido")]
     assert cenario.autorizados() == [DOC, DOC2]
     assert cenario.fato() == (True, 1.0, 1)
-    assert cenario.pendentes() == [("extracao", DOC, "sem_texto", 2)]
+    assert cenario.pendentes() == [("extracao", DOC, motivo, 2)]
+
+
+def test_pagina_so_com_menu_nao_vira_versao_e_se_resolve_com_o_conteudo(cenario: Cenario) -> None:
+    """Primeira carga: sem versão, sem texto para o RAG, e o fato fica por conferir."""
+    corpo = "Em construção"
+
+    def baixar(url: str) -> ArquivoBaixado:
+        html = (
+            f"<html><body><p>{corpo if url == URL else f'{TEXTO2} {COMPLEMENTO}'}</p></body></html>".encode()
+        )
+        return ArquivoBaixado(html, "text/html", hashlib.sha256(html).hexdigest(), url)
+
+    cenario._baixar, cenario._extrair = baixar, extracao.extrair
+    cenario.rodar()
+    assert cenario.versoes() == []
+    assert cenario.fato()[0] is False
+    assert cenario.pendentes() == [("extracao", DOC, "pouco_texto", 1)]
+
+    corpo = f"{TEXTO} {COMPLEMENTO}"
+    cenario.rodar()
+    assert cenario.versoes() == [(1, True, "extraido")]
+    assert cenario.fato() == (True, 1.0, 1)
+    assert cenario.pendentes() == []
 
 
 def test_trecho_nao_atravessa_pagina_que_falta(cenario: Cenario) -> None:
