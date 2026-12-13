@@ -94,8 +94,9 @@ COMMENT ON COLUMN app.solicitacao.versao IS 'Concorrência otimista: UPDATE ... 
 COMMENT ON COLUMN app.solicitacao.criado_em IS 'Recebimento';
 COMMENT ON COLUMN app.solicitacao.atualizado_em IS 'Última alteração';
 
+-- Roda com os direitos do dono, para a aplicação não precisar chamar app.proximo_protocolo por conta própria.
 CREATE FUNCTION app.preparar_solicitacao() RETURNS trigger
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
     IF NEW.situacao <> 'recebida' THEN
         RAISE EXCEPTION 'solicitação deve começar como recebida, e não %', NEW.situacao
@@ -297,6 +298,23 @@ COMMENT ON COLUMN app.dicionario_resposta.criado_em IS 'Criação da versão';
 CREATE FUNCTION app.proteger_dicionario() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.situacao IN ('aprovada', 'respondida') OR NEW.publicado_em IS NOT NULL THEN
+            RAISE EXCEPTION 'versão de resposta não pode nascer aprovada nem publicada'
+                USING ERRCODE = 'check_violation';
+        END IF;
+        RETURN NEW;
+    END IF;
+    IF NEW.situacao IS DISTINCT FROM OLD.situacao AND (
+        (NEW.situacao = 'aprovada' AND OLD.situacao <> 'aguardando_revisao')
+        OR (NEW.situacao = 'respondida' AND OLD.situacao <> 'aprovada'))
+    THEN
+        RAISE EXCEPTION 'transição não permitida na versão da resposta: % para %', OLD.situacao, NEW.situacao
+            USING ERRCODE = 'check_violation';
+    END IF;
+    IF OLD.publicado_em IS NOT NULL AND NEW.publicado_em IS DISTINCT FROM OLD.publicado_em THEN
+        RAISE EXCEPTION 'a data de publicação não pode ser alterada' USING ERRCODE = 'check_violation';
+    END IF;
     IF (NEW.id, NEW.solicitacao_id, NEW.versao, NEW.origem, NEW.editado_por, NEW.criado_em)
         IS DISTINCT FROM (OLD.id, OLD.solicitacao_id, OLD.versao, OLD.origem, OLD.editado_por, OLD.criado_em)
         OR (NEW.conteudo IS DISTINCT FROM OLD.conteudo AND NEW.conteudo <> '{"removido": true}')
@@ -308,8 +326,8 @@ BEGIN
 END
 $$;
 COMMENT ON FUNCTION app.proteger_dicionario() IS
-    'Trigger: versão do dicionário só muda de situação e de data de publicação';
-CREATE TRIGGER tg_proteger BEFORE UPDATE ON app.dicionario_resposta
+    'Trigger: versão do dicionário não nasce aprovada, só é aprovada a partir de aguardando_revisao e não muda de conteúdo';
+CREATE TRIGGER tg_proteger BEFORE INSERT OR UPDATE ON app.dicionario_resposta
     FOR EACH ROW EXECUTE FUNCTION app.proteger_dicionario();
 
 CREATE TABLE app.transicao_relatorio_permitida (
@@ -376,12 +394,17 @@ BEGIN
     ) THEN
         RAISE EXCEPTION 'transição não permitida: % para %', OLD.situacao, NEW.situacao
             USING ERRCODE = 'check_violation';
+    ELSIF NEW.situacao = 'aprovado' AND OLD.situacao <> 'aprovado' AND NOT EXISTS (
+        SELECT 1 FROM app.relatorio_versao v WHERE v.relatorio_id = NEW.id AND v.versao = NEW.versao_atual
+    ) THEN
+        RAISE EXCEPTION 'relatório sem o texto da versão % não pode ser aprovado', NEW.versao_atual
+            USING ERRCODE = 'check_violation';
     END IF;
     RETURN NEW;
 END
 $$;
 COMMENT ON FUNCTION app.validar_situacao_relatorio() IS
-    'Trigger: exige a situação inicial aguardando_revisao, recusa transição fora de app.transicao_relatorio_permitida e mudança de conteúdo sem nova revisão';
+    'Trigger: exige a situação inicial aguardando_revisao, recusa transição fora de app.transicao_relatorio_permitida mudança de conteúdo sem nova revisão e aprovação sem texto';
 CREATE TRIGGER tg_validar_situacao BEFORE INSERT OR UPDATE ON app.relatorio_gerencial
     FOR EACH ROW EXECUTE FUNCTION app.validar_situacao_relatorio();
 CREATE TRIGGER tg_atualizado_em BEFORE UPDATE ON app.relatorio_gerencial
@@ -468,7 +491,7 @@ CREATE TABLE app.notificacao (
     email_status     text NOT NULL DEFAULT 'pendente' CHECK (email_status IN ('pendente', 'enviada', 'falhou', 'nao_enviar')),
     email_tentativas smallint NOT NULL DEFAULT 0 CHECK (email_tentativas >= 0),
     email_enviado_em timestamptz,
-    email_erro       text,
+    email_erro       text CHECK (email_erro ~ '^[a-z0-9_.]{1,60}$'),
     chave_unica      text,
     lida_em          timestamptz,
     criado_em        timestamptz NOT NULL DEFAULT now(),
@@ -495,7 +518,7 @@ COMMENT ON COLUMN app.notificacao.texto IS 'Texto do aviso. Nunca contém o cód
 COMMENT ON COLUMN app.notificacao.email_status IS 'Envio por e-mail. nao_enviar quando o usuário desligou o aviso';
 COMMENT ON COLUMN app.notificacao.email_tentativas IS 'Tentativas de envio';
 COMMENT ON COLUMN app.notificacao.email_enviado_em IS 'Envio concluído';
-COMMENT ON COLUMN app.notificacao.email_erro IS 'Último erro, sem dado pessoal';
+COMMENT ON COLUMN app.notificacao.email_erro IS 'Só o código do último erro, nunca a mensagem';
 COMMENT ON COLUMN app.notificacao.chave_unica IS 'Evita aviso repetido ao mesmo usuário (ex.: minuta_sla_d2:protocolo:data)';
 COMMENT ON COLUMN app.notificacao.lida_em IS 'Quando foi lida na aplicação';
 COMMENT ON COLUMN app.notificacao.criado_em IS 'Criação';

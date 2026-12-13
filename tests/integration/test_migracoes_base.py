@@ -410,12 +410,20 @@ def test_reabertura_aponta_para_a_solicitacao_de_origem(conn: psycopg.Connection
 # ---------------------------------------------------------------- relatório gerencial
 
 
+VERSAO_DO_RELATORIO = (
+    "INSERT INTO app.relatorio_versao (relatorio_id, versao, origem, texto_markdown, snapshot, versao_dados)"
+    " VALUES (%s, %s, 'ia', 'texto', '{}', 'h')"
+)
+
+
 def _relatorio(c: psycopg.Connection, situacao: str = "aguardando_revisao") -> uuid.UUID:
-    return c.execute(
+    id_ = c.execute(
         "INSERT INTO app.relatorio_gerencial (situacao, periodo_inicio, periodo_fim, criado_por)"
         " VALUES (%s, '2026-11-01', '2026-11-30', %s) RETURNING id",
         (situacao, _usuario(c)),
     ).fetchone()[0]
+    c.execute(VERSAO_DO_RELATORIO, (id_, 1))
+    return id_
 
 
 def test_relatorio_segue_as_transicoes_do_dominio(conn: psycopg.Connection, openapi: dict) -> None:
@@ -457,11 +465,6 @@ def test_relatorio_comeca_aguardando_revisao_e_tem_versao(conn: psycopg.Connecti
 def test_relatorio_so_muda_de_conteudo_com_nova_revisao(conn: psycopg.Connection) -> None:
     conn.execute("SET LOCAL ROLE seplag_app")
     id_ = _relatorio(conn)
-    versao = (
-        "INSERT INTO app.relatorio_versao"
-        " (relatorio_id, versao, origem, texto_markdown, snapshot, versao_dados)"
-        " VALUES (%s, %s, 'ia', 'texto', '{}', 'h')"
-    )
     mudancas = (
         "versao_atual = versao_atual + 1",
         'filtros = \'{"servicos": ["SEP07"]}\'',
@@ -469,9 +472,8 @@ def test_relatorio_so_muda_de_conteudo_com_nova_revisao(conn: psycopg.Connection
         "periodo_fim = '2026-12-01'",
     )
     mudar = "UPDATE app.relatorio_gerencial SET {} WHERE id = %s"
-    conn.execute(versao, (id_, 1))
     for n, mudanca in enumerate(mudancas, start=2):  # autopar: edição durante a revisão
-        conn.execute(versao, (id_, n))
+        conn.execute(VERSAO_DO_RELATORIO, (id_, n))
         with pytest.raises(errors.CheckViolation, match="nova revisão"), conn.transaction():
             conn.execute(mudar.format(f"situacao = 'aprovado', {mudanca}"), (id_,))
         with conn.transaction(force_rollback=True):
@@ -488,18 +490,22 @@ def test_relatorio_so_muda_de_conteudo_com_nova_revisao(conn: psycopg.Connection
         with pytest.raises(errors.CheckViolation), conn.transaction():
             conn.execute(mudar.format(mudanca), (id_,))
     with pytest.raises(errors.CheckViolation, match="aprovado não aceita"):
-        conn.execute(versao, (id_, 99))
+        conn.execute(VERSAO_DO_RELATORIO, (id_, 99))
+
+
+def test_relatorio_sem_texto_nao_e_aprovado(conn: psycopg.Connection) -> None:
+    conn.execute("SET LOCAL ROLE seplag_app")
+    id_ = _relatorio(conn)
+    conn.execute("UPDATE app.relatorio_gerencial SET versao_atual = 99 WHERE id = %s", (id_,))
+    with pytest.raises(errors.CheckViolation, match="sem o texto da versão 99"):
+        conn.execute("UPDATE app.relatorio_gerencial SET situacao = 'aprovado' WHERE id = %s", (id_,))
 
 
 def test_aprovacao_espera_a_versao_que_esta_sendo_gravada(url_banco: str) -> None:
     with psycopg.connect(url_banco) as editor, psycopg.connect(url_banco) as gestor:
         id_ = _relatorio(editor)
         editor.commit()
-        editor.execute(
-            "INSERT INTO app.relatorio_versao (relatorio_id, versao, origem, texto_markdown, snapshot,"
-            " versao_dados) VALUES (%s, 1, 'ia', 'texto', '{}', 'h')",
-            (id_,),
-        )
+        editor.execute(VERSAO_DO_RELATORIO, (id_, 2))
         gestor.execute("SET LOCAL lock_timeout = '200ms'")
         with pytest.raises(errors.LockNotAvailable):
             gestor.execute("UPDATE app.relatorio_gerencial SET situacao = 'aprovado' WHERE id = %s", (id_,))
@@ -811,8 +817,10 @@ def test_colunas_que_a_aplicacao_pode_alterar(conn: psycopg.Connection) -> None:
     ):
         colunas.setdefault(tabela, set()).add(coluna)
     assert {t: " ".join(sorted(c)) for t, c in colunas.items()} == {
+        "app.anexo": "mensagem_id nome_arquivo situacao_extracao solicitacao_id",
         "app.citacao": "revogado",
         "app.consentimento": "revogado_em",
+        "app.conversa": "arquivada atualizado_em fixada resumo_cifrado tags titulo_cifrado",
         "app.dicionario_resposta": "publicado_em situacao",
         "app.historico_situacao": "motivo",
         "app.mensagem": "bloqueada_por_guardrail conteudo_cifrado oferta_solicitacao teve_evidencia",
@@ -821,6 +829,7 @@ def test_colunas_que_a_aplicacao_pode_alterar(conn: psycopg.Connection) -> None:
         "app.revisao": "justificativa",
         "app.solicitacao": "campos campos_cifrado conversa_id descricao_cifrado pendencias prazo prazo_sla"
         " responsavel_id situacao versao",
+        "audit.execucao_agente": "concluido_em custo_usd erro passos status",
     }
 
 
@@ -856,6 +865,43 @@ def test_resposta_aprovada_nao_muda_sem_nova_revisao(conn: psycopg.Connection, m
     conn.execute("RESET ROLE")
     with pytest.raises(errors.CheckViolation, match="crie outra versão"):
         conn.execute(comando, (id_,))
+
+
+def test_versao_da_resposta_so_e_aprovada_depois_da_revisao(conn: psycopg.Connection) -> None:
+    conn.execute("SET LOCAL ROLE seplag_app")
+    solicitacao, _ = _solicitacao(conn)
+    gravar = (
+        "INSERT INTO app.dicionario_resposta"
+        " (solicitacao_id, versao, conteudo, origem, situacao, publicado_em)"
+        " VALUES (%s, %s, '{}', 'ia', %s, %s) RETURNING id"
+    )
+    for situacao, publicado in (("aprovada", None), ("respondida", None), ("aprovada", "2026-12-01")):
+        with pytest.raises(errors.CheckViolation, match="não pode nascer"), conn.transaction():
+            conn.execute(gravar, (solicitacao, 1, situacao, publicado))
+    id_ = conn.execute(gravar, (solicitacao, 1, "aguardando_revisao", None)).fetchone()[0]
+    mudar = "UPDATE app.dicionario_resposta SET {} WHERE id = %s"
+    for situacao in ("reprovada", "em_correcao"):
+        with conn.transaction(force_rollback=True):
+            conn.execute(mudar.format(f"situacao = '{situacao}'"), (id_,))
+            with pytest.raises(errors.CheckViolation, match="transição não permitida"):
+                conn.execute(mudar.format("situacao = 'aprovada'"), (id_,))
+    with pytest.raises(errors.CheckViolation, match="transição não permitida"), conn.transaction():
+        conn.execute(mudar.format("situacao = 'respondida'"), (id_,))
+    conn.execute(mudar.format("situacao = 'aprovada'"), (id_,))
+    conn.execute(mudar.format("situacao = 'respondida', publicado_em = now()"), (id_,))
+    for valor in ("NULL", "'2020-01-01'"):
+        with pytest.raises(errors.CheckViolation, match="data de publicação"), conn.transaction():
+            conn.execute(mudar.format(f"publicado_em = {valor}"), (id_,))
+
+
+def test_aviso_so_guarda_o_codigo_do_erro_de_email(conn: psycopg.Connection) -> None:
+    comando = (
+        "INSERT INTO app.notificacao (usuario_id, tipo, titulo, email_erro) VALUES (%s, %s, 'Aviso', %s)"
+    )
+    usuario = _usuario(conn)
+    conn.execute(comando, (usuario, "resposta_aprovada", "smtp.recusado"))
+    with pytest.raises(errors.CheckViolation):
+        conn.execute(comando, (usuario, "resposta_aprovada", "fulana@exemplo.invalid recusou"))
 
 
 def test_anonimizacao_da_resposta_e_so_do_dono(conn: psycopg.Connection) -> None:
@@ -898,6 +944,7 @@ def test_aplicacao_nao_mexe_na_sequencia_de_protocolos(conn: psycopg.Connection)
         "UPDATE app.protocolo_sequencia SET ultimo = 1",
         "INSERT INTO app.protocolo_sequencia VALUES (2051, 5)",
         "DELETE FROM app.protocolo_sequencia",
+        "SELECT app.proximo_protocolo(2050)",
     ):
         with pytest.raises(errors.InsufficientPrivilege), conn.transaction():
             conn.execute(comando)

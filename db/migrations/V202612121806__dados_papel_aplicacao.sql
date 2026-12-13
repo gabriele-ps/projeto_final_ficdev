@@ -21,11 +21,13 @@ GRANT SELECT ON ALL TABLES IN SCHEMA app TO seplag_app;
 -- Dados que a aplicação cria, altera e apaga.
 GRANT INSERT, UPDATE, DELETE ON
     app.usuario, app.usuario_papel, app.sessao, app.refresh_token, app.otp, app.limite_requisicao,
-    app.conversa, app.feedback, app.anexo, app.notificacao, app.idempotencia
+    app.feedback, app.notificacao, app.idempotencia
 TO seplag_app;
 
--- A aplicação completa a mensagem depois do streaming e marca a norma revogada. O resto da linha não muda.
-GRANT INSERT, DELETE ON app.mensagem, app.citacao TO seplag_app;
+-- Idem, mas só algumas colunas mudam: dono, arquivo, datas e texto citado ficam como foram gravados.
+GRANT INSERT, DELETE ON app.conversa, app.mensagem, app.citacao, app.anexo TO seplag_app;
+GRANT UPDATE (titulo_cifrado, resumo_cifrado, tags, fixada, arquivada, atualizado_em) ON app.conversa TO seplag_app;
+GRANT UPDATE (solicitacao_id, mensagem_id, nome_arquivo, situacao_extracao) ON app.anexo TO seplag_app;
 GRANT UPDATE (conteudo_cifrado, teve_evidencia, oferta_solicitacao, bloqueada_por_guardrail) ON app.mensagem
 TO seplag_app;
 GRANT UPDATE (revogado) ON app.citacao TO seplag_app;
@@ -42,9 +44,6 @@ GRANT UPDATE (situacao, publicado_em) ON app.dicionario_resposta TO seplag_app;
 GRANT UPDATE (situacao, periodo_inicio, periodo_fim, filtros, versao_atual, versao) ON app.relatorio_gerencial
 TO seplag_app;
 
--- O protocolo sai só pela função. A aplicação não escreve na sequência, para não gerar número repetido.
-GRANT EXECUTE ON FUNCTION app.proximo_protocolo(integer) TO seplag_app;
-
 -- Registros que não mudam. Só o texto livre (motivo e justificativa) pode ser trocado, para a anonimização.
 GRANT INSERT ON app.historico_situacao, app.relatorio_versao, app.revisao TO seplag_app;
 GRANT UPDATE (motivo) ON app.historico_situacao TO seplag_app;
@@ -55,4 +54,5 @@ GRANT SELECT, INSERT, DELETE ON bronze.arquivo TO seplag_app;
 
 -- Auditoria: em audit.evento, só gravar e ler.
 GRANT SELECT, INSERT ON audit.evento, audit.chamada_ferramenta, audit.chamada_llm TO seplag_app;
-GRANT SELECT, INSERT, UPDATE ON audit.execucao_agente TO seplag_app;
+GRANT SELECT, INSERT ON audit.execucao_agente TO seplag_app;
+GRANT UPDATE (status, passos, custo_usd, erro, concluido_em) ON audit.execucao_agente TO seplag_app;
