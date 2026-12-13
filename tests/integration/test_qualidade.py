@@ -117,7 +117,7 @@ def _solicitacao(c: psycopg.Connection, *caminho: str, historico: bool = True, *
 def _aprovar(c: psycopg.Connection, solicitacao_id: uuid.UUID) -> None:
     dicionario = c.execute(
         "INSERT INTO app.dicionario_resposta (solicitacao_id, versao, conteudo, origem, situacao)"
-        " VALUES (%s, 1, '{}', 'ia', 'aprovada') RETURNING id",
+        " VALUES (%s, 1, '{}', 'ia', 'aguardando_revisao') RETURNING id",
         (solicitacao_id,),
     ).fetchone()[0]
     c.execute(
@@ -179,7 +179,7 @@ def _versao(
     sha = hashlib.sha256(conteudo).hexdigest()
     c.execute(
         "INSERT INTO bronze.arquivo (sha256, mime, tamanho_bytes, conteudo, origem_dado)"
-        " VALUES (%s, 'application/pdf', %s, %s, 'acervo') ON CONFLICT (sha256) DO NOTHING",
+        " VALUES (%s, 'application/pdf', %s, %s, 'acervo') ON CONFLICT (sha256, origem_dado) DO NOTHING",
         (sha, len(conteudo), conteudo),
     )
     arquivo = c.execute("SELECT id FROM bronze.arquivo WHERE sha256 = %s", (sha,)).fetchone()[0]
@@ -326,13 +326,13 @@ def _dq10_falha(c: psycopg.Connection) -> None:
 
 
 def _dq13_ok(c: psycopg.Connection) -> None:
-    c.execute("INSERT INTO audit.execucao_agente (alvo) VALUES ('solicitacao')")
+    c.execute("INSERT INTO audit.execucao_agente (alvo) VALUES ('processar_solicitacao')")
 
 
 def _dq13_falha(c: psycopg.Connection) -> None:
     c.execute(
         "INSERT INTO audit.execucao_agente (alvo, iniciado_em)"
-        " VALUES ('solicitacao', now() - interval '2 hours')"
+        " VALUES ('processar_solicitacao', now() - interval '2 hours')"
     )
 
 
@@ -666,11 +666,12 @@ def test_toda_regra_esta_documentada(conn: psycopg.Connection) -> None:
 
 def test_um_falho_em_20001_nao_chega_a_100_por_cento(conn: psycopg.Connection) -> None:
     conn.execute(
-        "INSERT INTO audit.execucao_agente (alvo) SELECT 'solicitacao' FROM generate_series(1, 20000)"
+        "INSERT INTO audit.execucao_agente (alvo)"
+        " SELECT 'processar_solicitacao' FROM generate_series(1, 20000)"
     )
     conn.execute(
         "INSERT INTO audit.execucao_agente (alvo, iniciado_em)"
-        " VALUES ('solicitacao', now() - interval '2 hours')"
+        " VALUES ('processar_solicitacao', now() - interval '2 hours')"
     )
     conn.execute("SELECT qualidade.avaliar()")
     assert conn.execute(
@@ -691,7 +692,7 @@ def test_dq01_exige_aprovacao_da_versao_mais_recente(conn: psycopg.Connection) -
     assert _medir(conn, "DQ01") == (1, 0)
     nova = conn.execute(
         "INSERT INTO app.dicionario_resposta (solicitacao_id, versao, conteudo, origem, situacao)"
-        " VALUES (%s, 2, '{}', 'ia', 'aprovada') RETURNING id",
+        " VALUES (%s, 2, '{}', 'ia', 'aguardando_revisao') RETURNING id",
         (id_,),
     ).fetchone()[0]
     assert _medir(conn, "DQ01") == (1, 1)  # versão 2 publicada sem revisão
