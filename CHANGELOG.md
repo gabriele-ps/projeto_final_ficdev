@@ -4,6 +4,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · Versiona
 
 ## [Não lançado]
 ### Adicionado
+- Piso de cobertura de 80% em `dominio/`, `core/` e `ia/` (exceto prompts): `fail_under = 80` no `pyproject.toml` e passo `coverage report --fail-under=80` no CI, fixado por teste (#22).
+- Extra `web` passa a exigir `streamlit>=1.68` (`st.badge`, `st.html`, chaves de tema e `st.navigation(position="hidden")`) (#90).
 - Bootstrap do projeto: requisitos, arquitetura e fluxogramas, regras de Git, equipes de agentes do Claude Code, prompt de pesquisa de fontes (Gemini) com JSON Schema, CI, Docker Compose do banco e notificações por WhatsApp.
 - Estrutura `src/seplag_ia/` (api, core, dominio, ia, dados, notificacoes), pre-commit com ruff e verificador de segredos, cobertura configurada (piso de 80% a ativar na F1) e badge do CI no README (#6).
 - Testes de estrutura de pacotes, do verificador de segredos e do workflow de CI; matriz de testes (`docs/testes/matriz.md`) e evidências da #6 (`docs/evidencias/F0/`) (#6).
@@ -18,3 +20,17 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · Versiona
 - Autorização por perfil (RBAC, #27, parte sem banco): a dependência `exige(...)` protege as rotas pela matriz de perfis do §5. Quem não tem a permissão recebe 403 `sem-permissao` com o nome da permissão, sem outros dados. Retirar um papel vale na próxima requisição. A matriz fica num único lugar no código (`dominio/permissoes.py`), e testes conferem que ela é igual ao §5, ao contrato e à seed do banco. Um teste também garante que toda rota `/v1/*` protegida usa `exige` com a permissão do contrato.
 - Contrato da API 1.2.0 (label `contrato`): as operações protegidas (todas, exceto as públicas, as de `auth` e os jobs) passam a documentar o 503 `ServicoIndisponivel`, herdado da autenticação desligada, e `titular_aceitar_termos` passa a documentar o 403. Mudança só de documentação, sem impacto nos clientes (#27).
 - Parâmetros das regras de negócio (`config/dominio/regras.json`): mínimo da descrição, alertas D-2, duplicidade e retomada, todos marcados como simulação; prazo da LAI registrado com verificação pendente; JSON Schema (`contracts/schemas/regras.v1.json`) validado no CI (#44).
+- Contrato da API 1.3.0 (label `contrato`, #84): resolve as lacunas L01–L21 dos wireframes e os 3 pontos do PR #83. **O solicitante passa a ver só a situação pública** (`SituacaoPublica`, ADR-006): estados internos como `reprovada` e `em_correcao` aparecem como `em_processamento`, inclusive na linha do tempo, que junta os eventos repetidos. O prazo das pendências é calculado pelo domínio e vem com fonte ou com o aviso "prazo interno da simulação" (`CodigoPendencia`, ADR-007), e cada prazo do serviço pode ter fonte própria. O solicitante passa a ver a mensagem do pedido de complementação. Campos novos: `descricao` e `perguntas_exemplo` do serviço, fonte dos canais oficiais, `protocolo_origem` na reabertura, `relatorio_id` na notificação, anexos da mensagem e o 409 `versao-desatualizada`. Rotas novas (as de F2 e F3 ficam só no contrato): termos vigentes, relato de acessibilidade, responsáveis da fila, convites, retenção, execuções do agente, confirmação do e-mail novo, preferências de acessibilidade, marcar todas as notificações como lidas e perguntas sem evidência para o curador. Decisões em `docs/evidencias/F1/84-lacunas-contrato.md`.
+- Contrato 1.3.0, ajustes da revisão de arquitetura e de segurança (#84):
+  - **Pendências:** o solicitante vê só as pendências do último pedido de complementação feito pela equipe. A pendência interna `FUNDAMENTACAO_INSUFICIENTE` nunca chega a ele e é recusada no pedido.
+  - **409:** nas rotas do solicitante, o 409 também não cita o estado interno no `detail`.
+  - **Relato de acessibilidade:** anônimo por padrão, sem IP, com teto global de envios e aviso sobre dado de saúde.
+  - **Perguntas sem evidência:** são mascaradas antes da camada gold e só entram as repetidas.
+  - **Convite:** validade de 72 h e risco residual documentado.
+  - **Operações renomeadas:** as de auditoria das execuções passam a se chamar `admin_listar_execucoes` e `admin_obter_execucao`.
+  - **Troca de e-mail:** agora exige `senha_atual`. É uma restrição na entrada de uma rota ainda não implementada (#39), aceita na 1.x pelo mesmo motivo do ADR-007: não há cliente afetado. Um e-mail já usado por outra conta recebe a mesma resposta 202, sem revelar a conta, e a confirmação encerra as outras sessões.
+- Contrato 1.3.0, segunda rodada da revisão (#84). As decisões de arquitetura ADR-006 (situação pública) e ADR-007 (prazo da pendência) foram aceitas.
+  - **Perguntas sem evidência:** a lista conta **pessoas distintas**, não repetições da mesma pessoa.
+  - **Troca de e-mail:** a senha atual é obrigatória e nunca vai para log nem para auditoria.
+  - **Edição de prazos:** não aceita misturar `prazos` com os campos antigos de prazo.
+  - **Relato de acessibilidade:** identifica a tela pelo código dos wireframes (ex.: `S08`).
