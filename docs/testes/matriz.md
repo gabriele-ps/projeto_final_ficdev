@@ -154,3 +154,18 @@ Evidências completas: [`docs/evidencias/F1/27-rbac.md`](../evidencias/F1/27-rba
 | `exige('perm')` em todas as rotas | `test_api_conformidade_rbac.py` (percorre as rotas `/v1/*`, cruza com `app.openapi()` e compara com `x-permissao`; aponta Mount/WebSocket, `auth_*` sem `usuario_atual` e contrato incompleto) | Passou | 2026-12-12 |
 | 401/403/503 documentados no contrato (1.2.0) | `test_contrato_openapi.py::test_operacoes_protegidas_documentam_401_403_e_503`; `scripts/validar_contratos.py` | Passou | 2026-12-12 |
 | DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 1017 testes; total 99%, `dominio/permissoes.py` 100% | Passou | 2026-12-12 |
+
+## Issue #47: qualidade de dados e tabela T5 (Fase F2)
+
+Guia: [`docs/dados/qualidade.md`](../dados/qualidade.md). Testes em `tests/integration/test_qualidade.py`.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Regras nas cinco dimensões (14 regras, 10 a 15) | `test_ha_um_caso_por_regra_e_de_10_a_15_regras` | Passou | 2026-12-13 |
+| Cada regra tem um caso que passa e um que falha | `test_regra_passa_no_caso_correto[DQ01..DQ14]`, `test_regra_falha_no_caso_incorreto[DQ01..DQ14]`, mais `test_dq08_*` e `test_dq14_*` | Passou | 2026-12-13 |
+| Resultados por execução; regra com erro não derruba as outras nem vira 100% | `test_avaliar_grava_resultado_e_t5_com_percentual`, `test_regra_com_erro_nao_derruba_as_outras_nem_vira_100`, `test_resultado_incoerente_e_recusado` | Passou | 2026-12-13 |
+| Regra sem registros tem percentual nulo | `test_avaliar_sem_dados_nao_da_100_por_cento` | Passou | 2026-12-13 |
+| View da T5 (regra, avaliados, falhas, % conformidade) da última execução | `test_avaliar_grava_resultado_e_t5_com_percentual`, `test_t5_mostra_a_ultima_execucao`, `test_regra_desligada_nao_e_medida` | Passou | 2026-12-13 |
+| `avaliar()` com `seplag_app`: só ele executa, a API lê e não grava, `search_path` fixo | `test_aplicacao_executa_avaliar_e_le_mas_nao_grava`, `test_so_a_aplicacao_executa_avaliar`, `test_funcoes_sao_definer_com_search_path_fixo`, `test_avaliar_resiste_a_search_path_malicioso` | Passou | 2026-12-13 |
+| Amostra só com identificadores e limitada; parâmetros num lugar só; datas em America/Cuiaba | `test_amostra_*`, `test_dq10_amostra_*`, `test_parametros_*`, `test_datas_de_negocio_seguem_cuiaba_*` | Passou | 2026-12-13 |
+| Toda tabela e coluna com `COMMENT`; regras documentadas | `test_migracoes_base.py::test_toda_tabela_e_coluna_tem_comentario` (inclui `qualidade`), `test_toda_regra_esta_documentada` | Passou | 2026-12-13 |
