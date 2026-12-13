@@ -1,6 +1,6 @@
 # ADR-007 — Prazo da pendência calculado pelo domínio, com fonte por prazo
 
-**Status:** proposto (12/12/2026), aprovação no PR da #84 · **Proponente:** Squad Núcleo (arquiteta), issue #84 (L17) e PR #83 (ponto 3) · **Decisora:** Gabriele
+**Status:** proposto (13/12/2026), aprovação no PR da #84 · **Proponente:** Squad Núcleo (arquiteta), issue #84 (L17) e PR #83 (ponto 3) · **Decisora:** Gabriele
 
 ## Contexto
 - `Pendencia.codigo` era texto livre e o contrato não dizia quem define `Pendencia.prazo`. O atendente poderia digitar um prazo sem fonte, o que viola a RN02: o prazo só muda com fonte; sem ela, é "prazo interno da simulação".
@@ -21,7 +21,8 @@
   - as rotas de revisão não estão implementadas (#31);
   - o `dicionario_resposta.v1.json` do Squad IA ainda não foi publicado (#15, #82).
 
-  O único código citado nos documentos (`DOC_AUSENTE`) foi mantido. Depois da 1.3.0, código novo entra só como valor novo do enum.
+  O único código citado nos documentos (`DOC_AUSENTE`) foi mantido. Depois da 1.3.0, código novo entra só como valor novo do enum, e **o cliente tolera código desconhecido**, mostrando um rótulo genérico (como o de `OUTRO`).
+- `FUNDAMENTACAO_INSUFICIENTE` é interna (RN06): o schema `PendenciaPublica` a exclui do que vai ao solicitante (`SolicitacaoDetalhe.pendencias`, `RespostaPublicada.pendencias`), e `PedidoComplementacao` com ela → 422.
 
 ## Alternativas
 1. **O atendente digita o prazo e o domínio só valida:** a fonte teria de ser enviada a cada pedido e o erro humano seria possível. Descartada.

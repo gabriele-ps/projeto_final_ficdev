@@ -326,6 +326,9 @@ Regras:
 - **Linha do tempo:** eventos seguidos com a mesma situação pública viram um só (vale o primeiro horário). Assim, `aguardando_revisao → reprovada → em_correcao → aguardando_revisao` aparece como um único "em análise", e a quantidade de eventos não revela uma reprovação.
 - **Textos:** `descricao_publica` vem de uma lista fixa do domínio; nunca da justificativa da revisão, da minuta ou do nome de servidor. A única exceção é a mensagem do pedido de complementação, escrita para o solicitante (`mensagem_complementacao`).
 - **`aprovada`** aparece como `em_processamento` porque aprovar e publicar são uma transação só; se a solicitação ficar parada em `aprovada`, a resposta ainda não foi publicada.
+- **`atualizada_em`** nas rotas do solicitante é o horário do último evento público (mudança de situação pública ou de dado visível a ele), para que o horário não revele movimento interno.
+- **Pendências:** o solicitante vê só as do último pedido de complementação feito pela equipe, e só em `aguardando_complementacao`; `FUNDAMENTACAO_INSUFICIENTE` (RN06) nunca vai a ele.
+- **409:** `situacao_atual` e `detail` usam só a situação pública.
 - As rotas da equipe (`revisao_*`, dashboard) continuam com o estado interno.
 
 ## 11. Contrato do dicionário de resposta (PDF §9 / RF10)
