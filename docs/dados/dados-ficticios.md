@@ -29,7 +29,7 @@ Nos testes, gere direto em memória: `gerar(Parametros(data_referencia=date(2026
 
 **Sem marca própria:** justificativas da revisão, a maioria dos motivos do histórico e os protocolos. Eles só se reconhecem pela solicitação a que pertencem.
 
-As distribuições (demanda por dia e hora, serviços, prazos, reprovações) são hipóteses nossas, em `src/seplag_ia/dados/ficticios/parametros.py`. Não vêm de estatística da SEPLAG. Feriados não são considerados.
+As distribuições (demanda por dia e hora, serviços, tempos de resposta, reprovações) são hipóteses nossas, em `src/seplag_ia/dados/ficticios/parametros.py`. Não vêm de estatística da SEPLAG. Feriados não são considerados.
 
 ## Números do lote padrão
 
@@ -37,12 +37,12 @@ Com `--data-referencia 2026-12-12`:
 
 | Indicador | Valor |
 |---|---|
-| Solicitações por serviço | SEP07 142, SEP09 129, SEP06 99, SEP01 80 |
-| Solicitações por situação | 385 respondidas, 13 aguardando revisão, 9 aguardando complementação, 1 em correção, 27 canceladas por decurso, 15 canceladas |
-| Decisões de revisão | 385 aprovações, 39 reprovações, 55 pedidos de correção |
-| Pedidos de complementação | 150 |
+| Solicitações por serviço | SEP07 154, SEP09 120, SEP06 113, SEP01 63 |
+| Solicitações por situação | 370 respondidas, 21 aguardando revisão, 10 aguardando complementação, 1 em correção, 1 em processamento, 1 recebida, 29 canceladas por decurso, 17 canceladas |
+| Decisões de revisão | 370 aprovações, 57 reprovações, 51 pedidos de correção |
+| Pedidos de complementação | 129 |
 | Revisões dentro do SLA | 87% |
-| Tempo até a resposta | mediana de 103 h, p90 de 284 h |
+| Tempo até a resposta | mediana de 92 h, p90 de 285 h |
 
 - **Serviços e prazos** vêm do catálogo (`config/dominio/servicos.json`). Só os serviços com `aceita_solicitacao_formal` geram solicitação: hoje, SEP01, SEP06, SEP07 e SEP09. Os demais aparecem só nas conversas. Se o catálogo mudar, o lote muda e ganha outro `lote_id`.
 - **Prazo de complementação:** sem fonte no catálogo, a pendência leva `prazo_interno_simulacao: true` e `fonte_prazo: null` (RN02).

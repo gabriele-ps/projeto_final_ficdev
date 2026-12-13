@@ -217,7 +217,7 @@ def _inserir_solicitacao(cur: psycopg.Cursor, s: Solicitacao) -> str:
         VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         RETURNING protocolo
         """,
-        (*_campos(s, colunas), _sem_cifra(s.descricao), Jsonb(s.pendencias), f"ficticio:{s.id}"),
+        (*_campos(s, colunas), _sem_cifra(s.descricao), Jsonb(s.pendencias), str(s.id)),
     )
     linha = cur.fetchone()
     assert linha is not None

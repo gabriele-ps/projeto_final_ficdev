@@ -71,12 +71,13 @@ class _Gerador:
     def __init__(self, parametros: Parametros, servicos: Mapping[str, ServicoFormal]) -> None:
         self.parametros = parametros
         self.servicos = servicos
-        # O catálogo entra na chave: se um prazo ou um serviço mudar, o lote passa a ter outro identificador.
+        # O catálogo entra na chave: se um serviço, um prazo ou a fonte mudar, o lote muda de identificador.
         prazos = [
             (
                 s.codigo,
                 s.complementacao.dias,
                 s.complementacao.prazo_interno_simulacao,
+                sorted((s.complementacao.fonte or {}).items()),
                 s.sla_revisao_dias_uteis,
             )
             for s in servicos.values()

@@ -199,8 +199,14 @@ def test_transicoes_iguais_as_do_dominio():
 
 
 def test_prazo_da_pendencia_vem_do_catalogo_sem_fonte_inventada(lote):
-    pendencias = [p for pedido in lote.pedidos_complementacao for p in pedido.pendencias]
-    assert {(p["prazo_interno_simulacao"], p["fonte_prazo"]) for p in pendencias} == {(True, None)}
+    servico = {s.id: s.servico_codigo for s in lote.solicitacoes}
+    catalogo = {s["codigo"]: s for s in json.loads(CATALOGO.read_text(encoding="utf-8"))["servicos"]}
+    assert lote.pedidos_complementacao
+    for pedido in lote.pedidos_complementacao:
+        item = catalogo[servico[pedido.solicitacao_id]]
+        for p in pedido.pendencias:
+            assert p["prazo_interno_simulacao"] is item["prazo_interno_simulacao"]
+            assert p["fonte_prazo"] == item["fonte_prazo"]
 
 
 def test_mudar_o_catalogo_muda_os_servicos_e_os_prazos(tmp_path):
@@ -225,6 +231,9 @@ def test_mudar_o_catalogo_muda_os_servicos_e_os_prazos(tmp_path):
     for pedido in lote.pedidos_complementacao:
         limite = (pedido.registrado_em.date() + timedelta(days=3)).isoformat()
         assert [(p["prazo"], p["fonte_prazo"]) for p in pedido.pendencias] == [(limite, fonte)]
+    # Mudar só a fonte também é outro lote: senão, a carga acharia que ele já está no banco.
+    catalogo.write_text(json.dumps(dados).replace("SEP04-DOC-001", "SEP04-DOC-002"), encoding="utf-8")
+    assert gerar(parametros, carregar_servicos_formais(catalogo)).lote_id != lote.lote_id
     inicial = [s for s in lote.solicitacoes if s.situacao == "respondida"]
     sem_pedido = {s.id for s in inicial} - {p.solicitacao_id for p in lote.pedidos_complementacao}
     assert sem_pedido
