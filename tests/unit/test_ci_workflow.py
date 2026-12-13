@@ -76,9 +76,10 @@ def test_readme_tem_badge_do_ci():
 
 
 def test_ci_tem_passo_do_piso_de_cobertura_de_80():
-    m = re.search(r"^\s+run: coverage report .*--fail-under=(\d+)", _texto(), re.M)
+    m = re.search(r"^\s+run: coverage report --fail-under=(\d+) --skip-empty\s*$", _texto(), re.M)
     assert m, "passo do piso de cobertura (coverage report --fail-under) ausente"
     assert m.group(1) == "80"
+    assert "continue-on-error" not in _texto()
 
 
 def test_pyproject_impoe_piso_de_80_so_nos_pacotes_do_claude_md():
@@ -86,6 +87,10 @@ def test_pyproject_impoe_piso_de_80_so_nos_pacotes_do_claude_md():
     assert re.search(r"^fail_under = 80\s*$", texto, re.M)
     assert 'source = ["seplag_ia.dominio", "seplag_ia.core", "seplag_ia.ia"]' in texto
     assert "TODO(#22)" not in texto
+    assert "disable_warnings" not in texto
+    assert 'omit = ["*/ia/prompts/*"]' in texto
+    secao = texto.split("[tool.coverage.report]", 1)[1].split("\n[", 1)[0]
+    assert re.search(r"^fail_under = 80\s*$", secao, re.M)
 
 
 def test_pyproject_exige_streamlit_168_no_extra_web():

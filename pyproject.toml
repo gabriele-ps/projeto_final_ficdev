@@ -72,8 +72,6 @@ ignore = ["S101", "RUF001", "RUF002", "RUF003"]
 [tool.coverage.run]
 source = ["seplag_ia.dominio", "seplag_ia.core", "seplag_ia.ia"]
 omit = ["*/ia/prompts/*"]
-# pacotes ainda sem código (ex.: ia/) não devem gerar aviso
-disable_warnings = ["module-not-imported", "no-data-collected"]
 
 [tool.coverage.report]
 fail_under = 80

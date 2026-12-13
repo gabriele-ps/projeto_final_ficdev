@@ -2,6 +2,8 @@
 
 Data: 2026-12-12 · Branch: `feat/nucleo/22-cobertura-streamlit` · Linux, Python 3.12.
 
+Requisito: RNF-QUA-02 (cobertura ≥ 80% em `dominio`, `core` e `ia`, exceto prompts).
+
 ## Forma escolhida
 - `[tool.coverage.run] source` já limita a medição a `seplag_ia.dominio`, `seplag_ia.core` e `seplag_ia.ia`, e `omit` exclui `*/ia/prompts/*`. Por isso o `fail_under = 80` de `[tool.coverage.report]` mede só o que o CLAUDE.md §3 manda, sem precisar de `include`.
 - O CI tem um passo explícito depois dos testes: `coverage report --fail-under=80 --skip-empty`. Ele falha com exit 2 se o piso não for cumprido e deixa o requisito visível no log. Os dois mecanismos usam o mesmo `.coverage`.
