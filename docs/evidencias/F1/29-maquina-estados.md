@@ -4,7 +4,7 @@ Data: 2026-12-12 · Branch: `feat/nucleo/29-maquina-estados-dominio` · Linux, P
 
 Escopo desta entrega: validação das transições **em código** (`src/seplag_ia/dominio/`). A validação no
 banco (`app.transicao_permitida` + *trigger*) e a implementação Postgres dos repositórios dependem das
-tabelas pedidas ao Squad Dados no handoff #81 (`# TODO(#81)` em `repositorios.py`). O PR usa "Parte de #29".
+tabelas pedidas no handoff #81 e criadas no PR #86 do Squad Dados (`# TODO(#29)` em `repositorios.py`). O PR usa "Parte de #29".
 
 ## Como reproduzir
 ```bash
@@ -36,32 +36,35 @@ pytest -q --cov
 | Sem PII no log nem no evento | `test_evento_e_log_nao_trazem_pii_alem_do_necessario` | Passou |
 | Ordem do contrato: posse (404) → permissão (403) → versão (409) → segregação (403) → transição (409) → motivo (400); 403 sem `situacao_atual` | `test_ordem_das_validacoes_posse_permissao_versao_segregacao_transicao_motivo` | Passou |
 | Não dono nunca descobre a solicitação (404 sem extensões) | `test_nao_dono_recebe_404_sem_situacao_atual_em_qualquer_transicao` (18 casos) | Passou |
-| RN10: último editor não aprova (403 `segregacao-de-funcoes`), outro aprova; não vale para reprovar; `ultimo_editor_id` obrigatório ao aprovar | `test_segregacao_ultimo_editor_nao_aprova`, `test_segregacao_vale_so_para_aprovar`, `test_aprovar_sem_ultimo_editor_e_erro_de_programacao`, `test_segregacao_vira_problem_json_com_type_do_contrato` | Passou |
+| RN10: último editor não aprova (403 `segregacao-de-funcoes`), outro aprova; não vale para reprovar; `ultimo_editor_id` obrigatório ao aprovar | `test_segregacao_ultimo_editor_nao_aprova`, `test_segregacao_vale_so_para_aprovar`, `test_aprovar_sem_ultimo_editor_e_erro_de_programacao`, `test_api_erros_dominio.py::test_segregacao_vira_problem_json_com_type_do_contrato` | Passou |
 | Repositório de auditoria confere gênese e recalcula o hash | `test_repositorio_recusa_primeiro_evento_sem_genesis`, `test_repositorio_recusa_evento_com_hash_que_nao_confere` | Passou |
 | `correlation_id` só UUID; relógio com fuso; limite do laço de automáticas | `test_correlation_id_precisa_ser_uuid` (4), `test_correlation_id_maiusculo_e_normalizado`, `test_relogio_sem_fuso_e_recusado_e_nada_e_gravado`, `test_laco_de_automaticas_e_interrompido` | Passou |
+| RN10 com versão só da IA (`ultimo_editor_id=None`) aprovável; não informado (`NAO_INFORMADO`) → `ValueError` | `test_versao_gerada_pela_ia_sem_editor_pode_ser_aprovada`, `test_ultimo_editor_nao_informado_ao_aprovar_e_value_error` | Passou |
+| Destino que nenhuma transição alcança (`recebida`) → 403 sem `situacao_atual` | `test_destino_sem_transicao_recebida_e_403_sem_situacao_atual` (44 casos) | Passou |
+| `ator_papel` sempre no CHECK do PR #86 (`sistema` + enum `Papel`); equipe exige papel do contrato | `test_papeis_de_ator_iguais_ao_check_do_historico`, `test_enum_igual_ao_contrato[Papel]`, `test_ator_da_equipe_exige_papel_do_contrato` (5), `test_ator_papel_gravado_esta_sempre_no_check_do_banco` | Passou |
 | Cobertura ≥ 80% em `dominio/` | `pytest -q --cov` | 99% |
 
-## Saídas (depois das correções da revisão)
+## Saídas (rodada final da revisão)
 ```
 $ python scripts/verificar_segredos.py --todos
-ok: 133 arquivo(s) sem segredos
+ok: 136 arquivo(s) sem segredos
 $ ruff check .
 All checks passed!
 $ ruff format --check .
-113 files already formatted
+116 files already formatted
 $ python scripts/validar_contratos.py
 contratos ok
 $ pytest -q tests/unit/test_dominio_*.py
-259 passed in 1.92s
+309 passed in 1.02s
 $ pytest -q --cov
 src/seplag_ia/core/erros.py                   33      0   100%
 src/seplag_ia/dominio/auditoria.py            59      0   100%
 src/seplag_ia/dominio/estados.py              57      0   100%
-src/seplag_ia/dominio/maquina_estados.py     132      1    99%   311
-src/seplag_ia/dominio/permissoes.py           19      0   100%
+src/seplag_ia/dominio/maquina_estados.py     144      1    99%   350
+src/seplag_ia/dominio/permissoes.py           31      0   100%
 src/seplag_ia/dominio/repositorios.py        137      2    99%   242, 299
-TOTAL                                        528      4    99%
-531 passed, 16 skipped in 25.72s   (os 16 pulados são de integração: sem DATABASE_URL)
+TOTAL                                        552      4    99%
+606 passed, 16 skipped in 23.60s   (os 16 pulados são de integração: sem DATABASE_URL)
 ```
 
 ## Demonstração (armazenamento em memória, CPF fictício no motivo)
