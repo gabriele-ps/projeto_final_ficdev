@@ -131,6 +131,30 @@ def test_pdf_com_paginas_demais(monkeypatch):
 # --- HTML
 
 
+@pytest.fixture
+def html_curto(monkeypatch):
+    """Aceita os exemplos de poucas palavras dos testes que conferem só a leitura das tags."""
+    monkeypatch.setattr(extracao, "MINIMO_ALFANUMERICOS_HTML", 1)
+
+
+@pytest.mark.parametrize(
+    "corpo",
+    [
+        "<a href='#c'>Pular para o conteúdo principal</a> [1]<div id='root'></div>",
+        "<p>Menu</p><p>Macroprocesso</p><p>Em construção</p>",
+        "<form><p>CPF:</p><input><p>Nº. Protocolo:</p><input></form>",
+        f"<p>{'a1 ' * 49}b</p>",  # 99
+    ],
+)
+def test_html_com_pouco_texto(corpo):
+    assert _motivo(f"<html><body>{corpo}</body></html>".encode(), MIME_HTML) == "pouco_texto"
+
+
+def test_html_no_limite_de_texto():
+    assert _texto(f"<p>{'a1 ' * 50}</p>".encode(), MIME_HTML)  # 100
+
+
+@pytest.mark.usefixtures("html_curto")
 def test_html_so_conteudo():
     html = f"""<html><head><title>Portal</title><style>p{{}}</style><script>var x="<p>js</p>";</script></head>
     <body><header>Topo</header><nav><ul><li>Menu</li></ul></nav>
@@ -143,6 +167,7 @@ def test_html_so_conteudo():
     )
 
 
+@pytest.mark.usefixtures("html_curto")
 def test_html_tabela_de_dados_e_de_diagramacao():
     dados = "<table><tr><th>Classe<th>Valor<tr><td><p>A</p></td><td>R$ 1.234,50</td></table>"
     assert _texto(dados.encode(), MIME_HTML) == "Classe | Valor\n\nA | R$ 1.234,50"
@@ -168,6 +193,7 @@ def test_html_tabela_de_dados_e_de_diagramacao():
         f"<p>{ARTIGO}</p><![endif",
     ],
 )
+@pytest.mark.usefixtures("html_curto")
 def test_html_malformado_nao_perde_texto(html):
     assert ARTIGO in _texto(html.encode(), MIME_HTML)
 
@@ -183,15 +209,18 @@ def test_html_malformado_nao_perde_texto(html):
         ("utf-16", ""),
     ],
 )
+@pytest.mark.usefixtures("html_curto")
 def test_html_charset(codificacao, meta):
     texto = "Seção, órgão e situação" if codificacao != "iso-8859-2" else "Łódź"
     assert _texto(f"{meta}<p>{texto}</p>".encode(codificacao), MIME_HTML) == texto
 
 
+@pytest.mark.usefixtures("html_curto")
 def test_html_utf8_com_um_byte_ruim_continua_utf8():
     assert "Seção órgão" in _texto("<p>Seção órgão ação útil é ê í ó ú à</p>".encode() + b"\xff", MIME_HTML)
 
 
+@pytest.mark.usefixtures("html_curto")
 def test_html_exportado_do_word():
     html = (
         "<!--[if gte mso 9]><xml><w:x>lixo</w:x></xml><![endif]-->"
@@ -263,6 +292,7 @@ def test_zip_bomb(monkeypatch):
     assert _motivo(bomba, MIME_DOCX) == "muito_grande"
 
 
+@pytest.mark.usefixtures("html_curto")
 @pytest.mark.parametrize("trecho", ["<!--", "<a", "</a"])
 def test_html_com_marcacao_aberta_repetida_nao_trava(trecho):
     inicio = time.perf_counter()

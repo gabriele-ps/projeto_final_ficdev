@@ -164,7 +164,7 @@ ORDER BY etapa, motivo;
 |---|---|---|
 | `validacao` | nome do arquivo do lote | Rode `scripts/validar_acervo.py` no arquivo, corrija o JSON e ingira de novo. |
 | `download` | id do documento | Confira `url` e `url_arquivo` no navegador. Se mudou, corrija o JSON (versão nova do lote) e reingira. Se já havia versão ativa, ela continua em uso. Se a fonte saiu do ar antes do primeiro download, o documento fica sem texto: avise o Núcleo. |
-| `extracao` | id do documento | Abra o arquivo original (`bronze.arquivo`) e veja se tem texto. Imagem sem texto vira `aguarda_ocr` (ver Limitações). Arquivo corrompido: troque a fonte. |
+| `extracao` | id do documento | Abra o arquivo original (`bronze.arquivo`) e veja se tem texto. Imagem sem texto vira `aguarda_ocr` (ver Limitações). Arquivo corrompido: troque a fonte. `pouco_texto`: a página só trouxe menu, formulário ou aviso. Abra no navegador e, se houver conteúdo, aponte `url_arquivo` para um PDF ou outra página oficial com o mesmo texto. |
 | `verificacao` | id do fato | Compare `trecho_literal` com o texto da página (`documento_pagina`). Se o trecho está errado, corrija no JSON; se o documento mudou, o curador decide. O fato continua `verificado = false`. |
 
 Os códigos de `motivo` são estáveis e ficam no código, não aqui. Consulte as docstrings de `src/seplag_ia/dados/pipelines/acervo/download.py` e `extracao.py`. A carga acrescenta `lote_invalido`, `erro_gravacao`, `erro_inesperado`, `trecho_nao_encontrado` e `numero_divergente`. O formato geral está em `ErroAcervo` (`modelos.py`). A coluna `detalhe` explica cada caso e nunca traz dado pessoal.
@@ -183,9 +183,11 @@ Quando o problema deixa de ocorrer em uma nova execução, o pipeline preenche `
   ```
 
   Quando o OCR gravar as páginas, use `metodo = 'ocr'` e mude `status_extracao` para `extraido`. Na mesma transação, retire a autorização (`UPDATE` acima). Só então a próxima execução confere os fatos e resolve a pendência `sem_texto`.
-- **HTML sem texto:** é tratado como página de bloqueio ou manutenção. Vai para a quarentena e a versão anterior continua em uso. O original fica em `bronze.arquivo` para análise, uma cópia por conteúdo diferente.
+- **HTML sem texto ou com menos de 100 letras e números:** é tratado como página de bloqueio, em manutenção ou montada por JavaScript, que o pipeline não executa. Vai para a quarentena e a versão anterior continua em uso. O original fica em `bronze.arquivo` para análise, uma cópia por conteúdo diferente.
 - **Extrator melhorado:** versão já extraída não é relida quando o extrator muda; só quando o arquivo muda.
 - **PDF digitalizado com carimbo em texto:** se o carimbo tiver 30 letras ou números, o arquivo passa como legível. O curador deve abrir o texto antes de autorizar.
+- **PDF com fonte sem tabela de caracteres:** abre normal na tela, mas o texto não pode ser lido e o arquivo fica em `aguarda_ocr`. Aconteceu com o `SEP05-DOC-004`.
+- **PDF só com a capa:** passa, porque a capa tem texto. Aconteceu com o `GERAL-DOC-011`. O curador deve recusar.
 - **PDF com parte das páginas em imagem:** só entram as páginas com texto, e a numeração pula as outras.
 - **Numeração automática:** "Art. 1º" ou "I -" gerados por lista do Word, do ODT ou do HTML não estão no texto do arquivo e se perdem na extração.
 - **Autorização é manual:** nada do que o pipeline faz libera documento para a busca.
