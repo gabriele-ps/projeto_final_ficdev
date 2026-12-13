@@ -81,9 +81,9 @@ def test_x_permissao_do_contrato_existe_no_enum_e_todo_valor_e_usado_ou_justific
         if metodo in METODOS
     }
     assert usadas <= {str(p) for p in Permissao}
-    # acervo:gerenciar está no catálogo, mas as rotas (tag acervo) entram na #78 (info do contrato).
-    justificadas = {"acervo:gerenciar"}
-    assert {str(p) for p in Permissao} - usadas == justificadas
+    # Desde o contrato 1.3.0 (#84) toda permissão tem ao menos uma operação: acervo:gerenciar
+    # entrou com GET /v1/acervo/perguntas-sem-evidencia (as demais rotas do acervo vêm na #78).
+    assert {str(p) for p in Permissao} - usadas == set()
 
 
 def test_permissoes_fora_de_papel_e_de_posse() -> None:
