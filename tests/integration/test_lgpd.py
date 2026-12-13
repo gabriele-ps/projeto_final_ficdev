@@ -232,6 +232,10 @@ def _solicitacao(c: psycopg.Connection, usuario: uuid.UUID, situacao: str, **dad
             revisor_id=usuario,
             justificativa=texto,
         )
+    if situacao == "respondida":
+        for passo in ("aprovada", "respondida"):
+            c.execute("UPDATE app.dicionario_resposta SET situacao = %s WHERE id = %s", (passo, minuta))
+        c.execute("UPDATE app.dicionario_resposta SET publicado_em = now() WHERE id = %s", (minuta,))
     _execucao(c, "processar_solicitacao", id_)
     return id_
 
@@ -643,6 +647,7 @@ def test_anonimizacao_preserva_o_que_o_orgao_precisa(
         " (SELECT jsonb_agg(jsonb_build_array(s.protocolo, s.servico_codigo, s.situacao, s.criado_em)"
         " ORDER BY s.protocolo) FROM app.solicitacao s),"
         " (SELECT jsonb_agg(to_jsonb(c)) FROM app.consentimento c),"
+        " (SELECT jsonb_agg(to_jsonb(d) - 'conteudo' ORDER BY d.id) FROM app.dicionario_resposta d),"
         " (SELECT count(*) FROM audit.chamada_ferramenta)"
     )
     antes = conn.execute(preservado).fetchone()
@@ -718,6 +723,21 @@ def test_resposta_de_conta_ativa_nao_pode_ser_removida(
         conn.execute("SELECT app.remover_respostas_do_titular(%s)", (titular.id,))
     with pytest.raises(errors.InsufficientPrivilege), conn.transaction():
         conn.execute("UPDATE app.dicionario_resposta SET conteudo = '{\"removido\": true}'")
+
+
+def test_remover_respostas_recusa_solicitacao_em_andamento(
+    conn: psycopg.Connection, titular: SimpleNamespace
+) -> None:
+    _anonimizar(conn, titular.id)
+    _solicitacao(conn, titular.id, "recebida")
+    with pytest.raises(errors.CheckViolation, match="em andamento"), conn.transaction():
+        conn.execute("SELECT app.remover_respostas_do_titular(%s)", (titular.id,))
+
+
+def test_so_a_aplicacao_pode_remover_respostas(conn: psycopg.Connection) -> None:
+    consulta = "SELECT has_function_privilege(%s, 'app.remover_respostas_do_titular(uuid)', 'EXECUTE')"
+    # pg_monitor é um papel comum do Postgres: só teria o direito se ele fosse de todos.
+    assert (_um(conn, consulta, "seplag_app"), _um(conn, consulta, "pg_monitor")) == (True, False)
 
 
 def test_anonimizar_recusa_solicitacao_em_andamento(
