@@ -315,8 +315,7 @@ def test_idempotencia_por_usuario(conn: psycopg.Connection) -> None:
         _solicitacao(conn, usuario, idempotency_key="k1")
 
 
-def test_texto_livre_do_usuario_so_existe_cifrado(conn: psycopg.Connection) -> None:
-    """LGPD: nenhuma coluna em claro para a descrição, os campos de texto livre e as mensagens."""
+def test_descricao_campos_e_mensagens_so_existem_cifrados(conn: psycopg.Connection) -> None:
     colunas = dict(
         conn.execute(
             "SELECT table_name || '.' || column_name, data_type FROM information_schema.columns"
@@ -588,6 +587,7 @@ def test_direitos_do_papel_da_aplicacao(conn: psycopg.Connection) -> None:
     ):
         direitos.setdefault(tabela, set()).add(direito)
     assert direitos["audit.evento"] == direitos["app.revisao"] == {"SELECT", "INSERT"}
+    assert direitos["bronze.arquivo"] == {"SELECT", "INSERT", "DELETE"}
     for catalogo in ("papel", "papel_permissao", "transicao_permitida", "transicao_relatorio_permitida"):
         assert direitos[f"app.{catalogo}"] == {"SELECT"}
     tabelas = {
@@ -610,6 +610,51 @@ def test_fluxo_da_solicitacao_com_o_papel_da_aplicacao(conn: psycopg.Connection)
     conn.execute("UPDATE app.historico_situacao SET motivo = '[removido]' WHERE solicitacao_id = %s", (id_,))
     with pytest.raises(errors.InsufficientPrivilege):
         conn.execute("DELETE FROM app.solicitacao WHERE id = %s", (id_,))
+
+
+def test_exclusao_de_conversa_e_anexo_com_o_papel_da_aplicacao(conn: psycopg.Connection) -> None:
+    """LGPD: apagar o anexo tem de permitir apagar o original, que pode ter dado pessoal."""
+    conn.execute("SET LOCAL ROLE seplag_app")
+    usuario, conteudo = _usuario(conn), b"anexo ficticio"
+    conversa = conn.execute(
+        "INSERT INTO app.conversa (usuario_id) VALUES (%s) RETURNING id", (usuario,)
+    ).fetchone()[0]
+    mensagem = conn.execute(
+        "INSERT INTO app.mensagem (conversa_id, papel, conteudo_cifrado) VALUES (%s, 'usuario', %s)"
+        " RETURNING id",
+        (conversa, CIFRADO),
+    ).fetchone()[0]
+    arquivo = conn.execute(
+        "INSERT INTO bronze.arquivo (sha256, mime, tamanho_bytes, conteudo, origem_dado)"
+        " VALUES (%s, 'text/csv', %s, %s, 'anexo') RETURNING id",
+        (hashlib.sha256(conteudo).hexdigest(), len(conteudo), conteudo),
+    ).fetchone()[0]
+    conn.execute(
+        "INSERT INTO app.anexo (usuario_id, mensagem_id, arquivo_id, nome_arquivo, tipo, tamanho_bytes)"
+        " VALUES (%s, %s, %s, 'a.csv', 'text/csv', %s)",
+        (usuario, mensagem, arquivo, len(conteudo)),
+    )
+    conn.execute("DELETE FROM app.conversa WHERE id = %s", (conversa,))
+    assert conn.execute("SELECT count(*) FROM app.mensagem WHERE id = %s", (mensagem,)).fetchone() == (0,)
+    with pytest.raises(errors.ForeignKeyViolation), conn.transaction():
+        conn.execute("DELETE FROM bronze.arquivo WHERE id = %s", (arquivo,))  # ainda em uso
+    conn.execute("DELETE FROM app.anexo WHERE arquivo_id = %s", (arquivo,))
+    assert conn.execute("DELETE FROM bronze.arquivo WHERE id = %s", (arquivo,)).rowcount == 1
+
+
+def test_aprovacao_do_relatorio_com_o_papel_da_aplicacao(conn: psycopg.Connection) -> None:
+    conn.execute("SET LOCAL ROLE seplag_app")
+    id_ = _relatorio(conn)
+    conn.execute(
+        "INSERT INTO app.revisao (alvo_tipo, alvo_id, versao, decisao, revisor_id)"
+        " VALUES ('relatorio_gerencial', %s, 1, 'aprovar', %s)",
+        (id_, _usuario(conn)),
+    )
+    comando = "UPDATE app.relatorio_gerencial SET situacao = 'aprovado' WHERE id = %s"
+    assert conn.execute(comando, (id_,)).rowcount == 1
+    conn.execute("UPDATE app.revisao SET justificativa = '[removido]' WHERE alvo_id = %s", (id_,))
+    with pytest.raises(errors.InsufficientPrivilege):
+        conn.execute("UPDATE app.revisao SET decisao = 'reprovar' WHERE alvo_id = %s", (id_,))
 
 
 @pytest.mark.parametrize("fuso", ["UTC", "America/Cuiaba", "Asia/Tokyo"])

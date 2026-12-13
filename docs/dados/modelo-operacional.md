@@ -32,13 +32,13 @@ As tabelas de `rag`, `silver`, `gold`, `quarentena` e `qualidade` virão com as 
 
 A API deve usar o papel `seplag_app`, que não é dono das tabelas. Em `audit.evento` ele só insere e lê, e por não ser dono não consegue desligar os triggers. O dono fica para as migrações.
 
-`seplag_app` não faz login. Crie no servidor um usuário de login para a API, com senha fora do repositório, e dê o papel a ele:
+`seplag_app` não faz login. Crie um usuário de login para a API **por SQL** (`CREATE ROLE ... LOGIN`), com o mesmo usuário que rodou as migrações e com a senha fora do repositório. Depois, dê o papel a ele. No Neon, não use o usuário criado pelo console: ele recebe direito de escrita em todas as tabelas, inclusive na auditoria.
 
 ```sql
 GRANT seplag_app TO <usuario_de_login>;
 ```
 
-Tabela nova precisa de `GRANT` na própria migração: sem ele, a API recebe erro 42501. Enquanto a API se conectar com o dono do banco, esta proteção não vale.
+Tabela nova que a API use precisa de `GRANT` na própria migração, e schema novo, de `GRANT USAGE`: sem eles, a API recebe erro 42501. `REFRESH MATERIALIZED VIEW` só funciona para o dono. Enquanto a API se conectar com o dono do banco, esta proteção não vale.
 
 ## O que fica com a aplicação
 
@@ -55,7 +55,7 @@ Tabela nova precisa de `GRANT` na própria migração: sem ele, a API recebe err
   - nulo significa que ninguém editou nenhuma versão.
 - **Ordem das mensagens:** ordene `app.mensagem` por `ordem`, não por `criado_em`.
 - **Idempotência (RF12):** `app.idempotencia` guarda o hash do corpo. `app.solicitacao.idempotency_key` é a última barreira contra solicitação duplicada.
-- **Dados pessoais:** cifre e calcule os HMAC na aplicação antes de gravar. Em `motivo`, `dados`, `entrada`, `saida` e `erro`, grave só texto mascarado. Em `dicionario_resposta.conteudo`, CPF, e-mail e telefone vão mascarados. O texto livre do usuário também é cifrado:
+- **Dados pessoais:** grave cifrados, com os HMAC para busca. Em `motivo`, `justificativa`, `dados`, `entrada`, `saida` e `erro`, grave só texto mascarado. Em `dicionario_resposta.conteudo`, CPF, e-mail e telefone vão mascarados. O texto livre do usuário também é cifrado:
   - `app.mensagem.conteudo_cifrado` e `app.solicitacao.descricao_cifrado`;
   - `app.solicitacao.campos_cifrado`, um objeto JSON com os campos de texto livre do serviço. Em `campos` ficam só datas, números e opções de lista.
 
@@ -72,6 +72,8 @@ Contas com solicitações não são apagadas: anule os campos pessoais de `app.u
 ## Limitações conhecidas
 
 - **O dono das tabelas ainda pode desligar os triggers** e apagar a auditoria. Por isso a API deve usar o `seplag_app`. O RLS fica para a #37.
+- **Ainda há texto em claro:** `conversa.titulo` e `resumo`, `feedback.comentario`, `anexo.nome_arquivo`, `usuario.nome_exibicao`, `revisao.justificativa`, `solicitacao.pendencias`, `dicionario_resposta.conteudo` e os originais em `bronze.arquivo`. Quais serão cifrados depende do ADR de criptografia.
+- **O texto da complementação** (`ComplementacaoEntrada.texto` no contrato) ainda não tem coluna. Não o grave em `historico_situacao.motivo`, que fica em claro.
 - `audit.verificar_cadeia()` não percebe a remoção dos últimos eventos. Para isso, guarde o último hash fora do banco.
 - A retenção de 5 anos da auditoria ainda não tem rotina: o bloqueio de `DELETE` também vale para ela (#49).
 - Ainda não há tabelas para convites, troca de e-mail pendente, pedidos de exclusão e preferências de notificação.

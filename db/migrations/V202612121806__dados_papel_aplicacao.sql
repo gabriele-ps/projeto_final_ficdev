@@ -9,6 +9,9 @@ EXCEPTION WHEN duplicate_object OR unique_violation THEN
     NULL;
 END
 $$;
+-- Atualiza o cache de papéis desta sessão: sem isto, o GRANT pode não enxergar o papel que a outra migração acabou
+-- de criar. O bloqueio em si não atrapalha ninguém.
+LOCK TABLE app.papel IN ACCESS SHARE MODE;
 
 GRANT USAGE ON SCHEMA app, audit, bronze TO seplag_app;
 GRANT SELECT ON ALL TABLES IN SCHEMA app TO seplag_app;
@@ -24,12 +27,13 @@ GRANT INSERT, UPDATE ON
     app.consentimento, app.protocolo_sequencia, app.solicitacao, app.dicionario_resposta, app.relatorio_gerencial
 TO seplag_app;
 
--- Registros que não mudam. No histórico, só o motivo, para a anonimização.
+-- Registros que não mudam. Só o texto livre (motivo e justificativa) pode ser trocado, para a anonimização.
 GRANT INSERT ON app.historico_situacao, app.relatorio_versao, app.revisao TO seplag_app;
 GRANT UPDATE (motivo) ON app.historico_situacao TO seplag_app;
+GRANT UPDATE (justificativa) ON app.revisao TO seplag_app;
 
--- Originais dos anexos.
-GRANT SELECT, INSERT ON bronze.arquivo TO seplag_app;
+-- Originais dos anexos. Não mudam (trigger), mas são apagados com o anexo (LGPD).
+GRANT SELECT, INSERT, DELETE ON bronze.arquivo TO seplag_app;
 
 -- Auditoria: em audit.evento, só gravar e ler.
 GRANT SELECT, INSERT ON audit.evento, audit.chamada_ferramenta, audit.chamada_llm TO seplag_app;
