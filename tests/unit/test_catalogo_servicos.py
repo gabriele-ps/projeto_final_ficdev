@@ -6,6 +6,7 @@ import copy
 import importlib.util
 import json
 import re
+import shutil
 from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
@@ -249,6 +250,91 @@ def test_pergunta_de_exemplo_precisa_ter_resposta_no_acervo(
         )
     assert script._validar_perguntas(arquivo, lotes) == erros
     assert (pergunta in capsys.readouterr().out) == bool(erros)
+
+
+def _gravar_catalogo(pasta: Path, catalogo: dict, perguntas: dict[int, list[str]]) -> Path:
+    for indice, textos in perguntas.items():
+        catalogo["servicos"][indice]["perguntas_exemplo"] = textos
+    arquivo = pasta / "servicos.json"
+    arquivo.write_text(json.dumps(catalogo), encoding="utf-8")
+    return arquivo
+
+
+def _gravar_lote(pasta: Path, codigo: str, *perguntas: str) -> Path:
+    fato = f"{codigo}-FATO-001"
+    itens = [{"pergunta": p, "respondivel": True, "fatos_ids": [fato]} for p in perguntas]
+    arquivo = pasta / f"{codigo}.json"
+    dados = {"lote": codigo, "fatos": [{"id": fato}], "perguntas_exemplo": itens}
+    arquivo.write_text(json.dumps(dados), encoding="utf-8")
+    return arquivo
+
+
+@pytest.mark.parametrize("caractere", ["\n", "\r", "\t", "\x00", "\x1b", "\x7f", "\x85", "\u2028"])
+@pytest.mark.parametrize(
+    "modelo", ["Qual o{}prazo fictício?", "{}Qual o prazo fictício?", "Qual o prazo fictício?{}"]
+)
+def test_pergunta_com_caractere_de_controle_e_recusada(
+    catalogo: dict, esquema: jsonschema.Draft202012Validator, modelo: str, caractere: str
+) -> None:
+    catalogo["servicos"][0]["perguntas_exemplo"] = [modelo.format(" ")]
+    assert esquema.is_valid(catalogo)
+    catalogo["servicos"][0]["perguntas_exemplo"] = [modelo.format(caractere)]
+    assert not esquema.is_valid(catalogo)
+
+
+def test_pergunta_nao_injeta_comando_no_log(
+    script: ModuleType, catalogo: dict, tmp_path: Path, capsys: pytest.CaptureFixture
+) -> None:
+    arquivo = _gravar_catalogo(tmp_path, catalogo, {0: ["Qual o prazo?\n::error title=x::injetado"]})
+    assert script._validar_perguntas(arquivo, []) == 1
+    linhas = capsys.readouterr().out.splitlines()
+    assert len(linhas) == 1
+    assert linhas[0].startswith("ERRO ") and "injetado" in linhas[0]
+
+
+@pytest.mark.parametrize("dado", ["529.982.247-25", "pessoa@exemplo.com", "(65) 99999-9999"])
+def test_pergunta_com_dado_pessoal_e_recusada_e_nao_vai_para_o_log(
+    script: ModuleType, catalogo: dict, tmp_path: Path, capsys: pytest.CaptureFixture, dado: str
+) -> None:
+    """Mesmo que o lote traga a pergunta igual."""
+    pergunta = f"Meu dado é {dado}, qual o prazo?"
+    arquivo = _gravar_catalogo(tmp_path, catalogo, {0: [pergunta]})
+    assert script._validar_perguntas(arquivo, [_gravar_lote(tmp_path, "SEP01", pergunta)]) == 1
+    saida = capsys.readouterr().out
+    assert "CPF, e-mail ou telefone" in saida
+    assert dado not in saida
+
+
+@pytest.mark.parametrize(
+    "conteudo", [b"{ruim", b"\xff", b"[]", b"{}", b'{"lote": "SEP02", "fatos": [1]}', None]
+)
+def test_lote_ilegivel_conta_um_erro_e_nao_esconde_os_outros(
+    script: ModuleType, catalogo: dict, tmp_path: Path, capsys: pytest.CaptureFixture, conteudo: bytes | None
+) -> None:
+    boa, sem_lote = "Pergunta fictícia de teste?", "Pergunta fictícia sem resposta?"
+    ruim = tmp_path / "SEP02.json"
+    if conteudo is not None:
+        ruim.write_bytes(conteudo)
+    lotes = [ruim, _gravar_lote(tmp_path, "SEP01", boa)]
+    arquivo = _gravar_catalogo(tmp_path, catalogo, {0: [boa], 1: ["Pergunta não conferida?"]})
+    assert script._validar_perguntas(arquivo, lotes) == 1
+    assert "SEP02.json: lote ilegível" in capsys.readouterr().out
+    # O lote ruim não impede de acusar a pergunta errada de outro serviço.
+    arquivo = _gravar_catalogo(tmp_path, catalogo, {0: [boa, sem_lote]})
+    assert script._validar_perguntas(arquivo, lotes) == 2
+    assert sem_lote in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("conteudo", ["{", "[]", "{}", '{"servicos": [{}]}'])
+def test_catalogo_invalido_nao_quebra_o_script(
+    script: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, conteudo: str
+) -> None:
+    """As perguntas só são conferidas num catálogo que passou pelo schema."""
+    shutil.copytree(RAIZ / "contracts", tmp_path / "contracts")
+    (tmp_path / "config" / "dominio").mkdir(parents=True)
+    (tmp_path / "config" / "dominio" / "servicos.json").write_text(conteudo, encoding="utf-8")
+    monkeypatch.setattr(script, "RAIZ", tmp_path)
+    assert script.main() == 1
 
 
 def test_script_confere_as_perguntas(script: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:

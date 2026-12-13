@@ -265,7 +265,11 @@
             "type": "string",
             "minLength": 10,
             "maxLength": 200,
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "not": {
+              "$comment": "Sem quebra de linha nem outro caractere de controle.",
+              "pattern": "[\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029]"
+            }
           }
         },
         "campos_obrigatorios": {

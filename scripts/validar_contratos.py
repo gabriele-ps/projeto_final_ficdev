@@ -9,6 +9,8 @@ import json
 import sys
 from pathlib import Path
 
+from seplag_ia.core.privacidade import mascarar
+
 RAIZ = Path(__file__).resolve().parents[1]
 
 
@@ -60,34 +62,51 @@ def _validar_servicos(caminho: Path, esquema: Path) -> int:
     return len(erros)
 
 
-def _validar_perguntas(catalogo: Path, lotes: list[Path]) -> int:
-    """Confere se cada pergunta de exemplo vem do lote do mesmo serviço e tem resposta no acervo (RF29).
+def _perguntas_com_resposta(lote: Path) -> set[tuple[str, str]]:
+    """Pares (serviço, pergunta) do lote com ``respondivel = true`` e fatos que existem no próprio lote."""
+    dados = json.loads(lote.read_text(encoding="utf-8"))
+    fatos = {f["id"] for f in dados["fatos"]}
+    return {
+        (dados["lote"], q["pergunta"])
+        for q in dados["perguntas_exemplo"]
+        if q["respondivel"] is True and q["fatos_ids"] and fatos.issuperset(q["fatos_ids"])
+    }
 
-    JSON inválido é ignorado aqui: os outros validadores já o acusam.
+
+def _validar_perguntas(catalogo: Path, lotes: list[Path]) -> int:
+    """Confere cada pergunta de exemplo do catálogo (RF29) e devolve o número de erros.
+
+    A pergunta precisa vir do lote do mesmo serviço, ter resposta no acervo e não ter dado pessoal. O catálogo
+    já deve ter passado pelo schema. Um lote ilegível conta um erro e não impede a conferência dos outros.
     """
+    erros = 0
     respondiveis: set[tuple[str, str]] = set()
-    try:
-        servicos = json.loads(catalogo.read_text(encoding="utf-8"))["servicos"]
-        for p in lotes:
-            lote = json.loads(p.read_text(encoding="utf-8"))
-            fatos = {f["id"] for f in lote["fatos"]}
-            for q in lote["perguntas_exemplo"]:
-                if q["respondivel"] is True and q["fatos_ids"] and fatos.issuperset(q["fatos_ids"]):
-                    respondiveis.add((lote["lote"], q["pergunta"]))
-        faltando = [
-            (s["codigo"], pergunta)
-            for s in servicos
-            for pergunta in s.get("perguntas_exemplo", [])
-            if (s["codigo"], pergunta) not in respondiveis
-        ]
-    except (OSError, ValueError, KeyError, TypeError):
-        return 0
-    for codigo, pergunta in faltando:
-        print(
-            f"ERRO {_rel(catalogo)} {codigo}: pergunta não encontrada no lote do serviço com "
-            f"respondivel = true e fatos existentes (copie o texto sem mudar): {pergunta[:200]}"
-        )
-    return len(faltando)
+    ilegiveis: set[str] = set()
+    for lote in lotes:
+        try:
+            respondiveis |= _perguntas_com_resposta(lote)
+        except (OSError, ValueError, KeyError, TypeError) as e:  # malformado ou fora do schema do acervo
+            print(
+                f"ERRO {_rel(lote)}: lote ilegível ({type(e).__name__}); "
+                "perguntas deste serviço não conferidas"
+            )
+            erros += 1
+            ilegiveis.add(lote.stem)
+    for servico in json.loads(catalogo.read_text(encoding="utf-8"))["servicos"]:
+        codigo = servico["codigo"]
+        for pergunta in servico.get("perguntas_exemplo", []):
+            # O texto vem do acervo, que não é confiável: json.dumps escapa o que viraria comando no CI.
+            no_log = json.dumps(mascarar(pergunta)[:200], ensure_ascii=False)
+            if mascarar(pergunta) != pergunta:
+                print(f"ERRO {_rel(catalogo)} {codigo}: pergunta com CPF, e-mail ou telefone: {no_log}")
+                erros += 1
+            if codigo not in ilegiveis and (codigo, pergunta) not in respondiveis:
+                print(
+                    f"ERRO {_rel(catalogo)} {codigo}: pergunta não encontrada no lote do serviço com "
+                    f"respondivel = true e fatos existentes (copie o texto sem mudar): {no_log}"
+                )
+                erros += 1
+    return erros
 
 
 def main() -> int:
@@ -101,9 +120,9 @@ def main() -> int:
             print(f"ERRO {p.relative_to(RAIZ)}: {e}")
             falhas += 1
     falhas += _validar_openapi(RAIZ / "contracts" / "openapi.yaml")
-    falhas += _validar_servicos(catalogo, RAIZ / "contracts" / "schemas" / "servicos.v1.json")
     lotes = sorted(RAIZ.glob("data/acervo/gemini/*.json"))
-    falhas += _validar_perguntas(catalogo, lotes)
+    erros_catalogo = _validar_servicos(catalogo, RAIZ / "contracts" / "schemas" / "servicos.v1.json")
+    falhas += erros_catalogo or _validar_perguntas(catalogo, lotes)
     if lotes:
         import jsonschema
 
