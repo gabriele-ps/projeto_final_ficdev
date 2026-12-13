@@ -32,7 +32,7 @@ Escopo: a parte que não depende do banco. A persistência em `app.usuario`, ses
 | Respostas iguais ao contrato | `test_api_auth.py` valida `DesafioCodigo`, `LoginResposta`, `Tokens`, `UsuarioSessao` e `Problema` lidos de `contracts/openapi.yaml` | Passou |
 | 403 aceite-pendente | `test_aceite_pendente_403_fora_do_auth_mas_eu_funciona` | Passou |
 | Nenhuma PII nos logs | `test_fluxo_completo_nao_registra_pii_nem_segredos`, `test_fluxo_http_nao_registra_pii_nem_segredos` (registros brutos e JSON) | Passou |
-| Sem `JWT_SEGREDO` em produção, a API não sobe | `test_app_publicado_sem_jwt_segredo_nao_sobe` | Passou |
+| Sem `JWT_SEGREDO` em produção, a chave não é resolvida (`ChaveJwtAusente`) | `test_seguranca_tokens.py::test_sem_segredo_em_ambiente_publicado_falha` | Passou |
 
 ## Validação ao vivo (uvicorn :8026, AMBIENTE=desenvolvimento, processo encerrado depois)
 ```
@@ -49,11 +49,11 @@ Achado na validação ao vivo: o primeiro login de usuário inexistente levou 12
 
 ## Saídas
 ```
-python scripts/verificar_segredos.py --todos  -> ok: 141 arquivo(s) sem segredos
+python scripts/verificar_segredos.py --todos  -> ok: 157 arquivo(s) sem segredos
 ruff check .                                  -> All checks passed!
-ruff format --check .                         -> 120 files already formatted
+ruff format --check .                         -> 130 files already formatted
 python scripts/validar_contratos.py           -> contratos ok
-pytest -q --cov                               -> 555 passed, 16 skipped (integração sem DATABASE_URL)
+pytest -q --cov                               -> 872 passed, 16 skipped (integração sem DATABASE_URL; inclui a #29 vinda da develop)
   core/seguranca/{codigos,cpf,senhas,tokens}.py 100% · dominio/autenticacao.py 99% · TOTAL 99%
 ```
 
@@ -75,7 +75,7 @@ Acrescentados 14 casos em `test_api_auth.py`: Bearer forjado (`alg=none`, chave 
 | Escritas desiguais no login de conta inexistente | `incrementar_contador("login:<sha256>")`, uma escrita como em "senha errada" | `test_login_inexistente_grava_contador_sem_pii` |
 | Recadastro de conta pendente | o hash da senha nova fica no desafio e só é aplicado na confirmação | `test_recadastro_pendente_*` |
 | `refresh_token` sem limite | `max_length=128` na API e `maxLength: 128` no contrato (1.1.0). O logout não tem corpo no contrato (usa o `sid` do access) | `test_contrato_limita_refresh_token_a_128`, `test_refresh_acima_de_128_caracteres_422` |
-| `preview`/`producao` com repositório em memória | `ConfiguracaoInsegura` na inicialização | `test_app_publicado_com_repositorio_em_memoria_nao_sobe` |
+| `preview`/`producao` com repositório em memória | A API sobe; `/v1/auth/*`, `usuario_atual` e `usuario_com_aceites_em_dia` respondem 503 `servico-indisponivel`; log de erro `autenticacao_indisponivel` na inicialização; resposta `ServicoIndisponivel` no contrato | `test_publicado_sem_persistencia_sobe_e_so_a_auth_responde_503` (`/health` 200, `/v1/auth/login` 503) e afins |
 | Nomes diferentes do PR #86 | `criado_em`/`revogado_em` nas entidades, com `criado_em` vindo do relógio injetado | `test_login_ok_grava_ultimo_login_e_datas_vem_do_relogio` |
 
 Sonda do revisor executada de novo. Partes 1 a 3 sem mudança; partes 4 a 7 adaptadas à API nova em `sonda_v2.py`. Na original, a parte 4 chama `salvar_desafio`, que não existe mais.
@@ -94,6 +94,6 @@ janelas 61 s depois (expiradas removidas): 1 | teto: 10000
 
 ## Pendências
 - Repositório Postgres (`TODO(#26): repositório Postgres (tabelas do PR #86)`): implementar o Protocol com `UPDATE ... WHERE ... RETURNING` (já especificado na docstring) e `app.limite_requisicao` para as janelas. `app.otp` precisa de uma coluna para o hash da senha pendente do recadastro (`senha_hash_pendente`), ou de uma alternativa; isso vai como handoff para o Squad Dados.
-- Enquanto o repositório Postgres não existir, o deploy de `preview` e `producao` não sobe (`ConfiguracaoInsegura`), por decisão da revisão.
+- Enquanto o repositório Postgres não existir, a autenticação em `preview` e `producao` responde 503 (o resto da API, inclusive o `/health`, continua no ar).
 - Notificador SMTP (RF21), 2FA no login (#36), recuperação de senha (RF15) e rate limit por tabela (RNF-SEG-06).
 - `.env.example`: `JWT_SEGREDO` já incluído (commit `1feb89c`).

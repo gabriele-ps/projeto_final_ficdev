@@ -15,7 +15,6 @@ from fastapi.testclient import TestClient
 from jsonschema import Draft202012Validator
 
 from seplag_ia.api.auth import (
-    ConfiguracaoInsegura,
     UsuarioAutenticado,
     criar_servico_padrao,
     usuario_com_aceites_em_dia,
@@ -25,6 +24,7 @@ from seplag_ia.core.config import carregar_configuracao
 from seplag_ia.core.seguranca.tokens import ChaveJwtAusente, EmissorTokens
 from seplag_ia.dominio.autenticacao import (
     VERSOES_VIGENTES,
+    NotificadorConsole,
     NotificadorMemoria,
     RepositorioMemoria,
     ServicoAutenticacao,
@@ -377,21 +377,98 @@ def test_rota_protegida_com_aceites_em_dia(cli, notif):
 
 
 # ------------------------------------------------------------------ configuração
+class _RepositorioPersistenteFalso:
+    """Simula um repositório que não é o de memória (como será o Postgres), delegando à memória."""
+
+    def __init__(self) -> None:
+        self._interno = RepositorioMemoria()
+
+    def __getattr__(self, nome):
+        return getattr(self._interno, nome)
+
+
+def _app_publicado(ambiente, autenticacao=None, com_segredo=True):
+    env = {"AMBIENTE": ambiente}
+    if com_segredo:
+        env["JWT_SEGREDO"] = CHAVE_JWT_TESTE.decode()
+    app = criar_app(carregar_configuracao(env), autenticacao=autenticacao)
+
+    @app.get(PREFIXO_V1 + "/_teste/protegida")
+    def protegida(u: Annotated[UsuarioAutenticado, Depends(usuario_com_aceites_em_dia)]) -> dict:
+        return {"ok": True}
+
+    return TestClient(app)
+
+
+def _servico_indisponivel(resp) -> None:
+    corpo = problema(resp, 503)
+    assert corpo["type"].endswith("/servico-indisponivel")
+    assert corpo["detail"] == "Autenticação indisponível: persistência não configurada."
+
+
 @pytest.mark.parametrize("ambiente", ["producao", "preview"])
-def test_app_publicado_com_repositorio_em_memoria_nao_sobe(ambiente):
-    for env in ({"AMBIENTE": ambiente}, {"AMBIENTE": ambiente, "JWT_SEGREDO": CHAVE_JWT_TESTE.decode()}):
-        with pytest.raises(ConfiguracaoInsegura, match="Postgres"):
-            criar_app(carregar_configuracao(env))
+@pytest.mark.parametrize("com_segredo", [True, False])
+def test_publicado_sem_persistencia_sobe_e_so_a_auth_responde_503(ambiente, com_segredo, registros_log):
+    cli = _app_publicado(ambiente, com_segredo=com_segredo)
+    assert cli.get("/health").status_code == 200
+    _servico_indisponivel(cli.post(AUTH + "/login", json={"login": CPF_FMT, "senha": SENHA}))
+    _servico_indisponivel(cli.post(AUTH + "/cadastro", json=CADASTRO))
+    _servico_indisponivel(cli.get(AUTH + "/eu"))
+    _servico_indisponivel(cli.get(AUTH + "/eu", headers=bearer("abc.def.ghi")))
+    _servico_indisponivel(cli.post(AUTH + "/logout"))
+    _servico_indisponivel(cli.get(PREFIXO_V1 + "/_teste/protegida"))
+    erros = [r for r in registros_log.registros if r.getMessage() == "autenticacao_indisponivel"]
+    assert erros and erros[0].levelname == "ERROR"
+
+
+def test_publicado_nao_usa_memoria_injetada_em_silencio(svc):
+    """Mesmo injetado, repositório em memória em produção deixa a auth em 503."""
+    cli = _app_publicado("producao", autenticacao=svc)
+    assert cli.get("/health").status_code == 200
+    _servico_indisponivel(cli.post(AUTH + "/login", json={"login": CPF_FMT, "senha": SENHA}))
+
+
+def test_publicado_com_notificador_de_console_tambem_fica_indisponivel(relogio):
+    svc = ServicoAutenticacao(
+        _RepositorioPersistenteFalso(),
+        NotificadorConsole(),
+        EmissorTokens(CHAVE_JWT_TESTE),
+        CHAVE_CODIGOS_TESTE,
+    )
+    _servico_indisponivel(
+        _app_publicado("producao", autenticacao=svc).post(AUTH + "/cadastro", json=CADASTRO)
+    )
+
+
+def test_publicado_com_persistencia_configurada_funciona(notif, relogio):
+    svc = ServicoAutenticacao(
+        _RepositorioPersistenteFalso(),
+        notif,
+        EmissorTokens(CHAVE_JWT_TESTE),
+        CHAVE_CODIGOS_TESTE,
+        relogio=relogio,
+    )
+    cli = _app_publicado("producao", autenticacao=svc)
+    cadastrar_e_confirmar(cli, notif)
+    assert cli.get(AUTH + "/eu", headers=bearer(logar(cli)["access_token"])).status_code == 200
+
+
+def test_503_esta_no_contrato_das_operacoes_de_auth():
+    for caminho, metodo in [
+        ("/v1/auth/cadastro", "post"),
+        ("/v1/auth/confirmar-email", "post"),
+        ("/v1/auth/codigo/reenvio", "post"),
+        ("/v1/auth/login", "post"),
+        ("/v1/auth/refresh", "post"),
+        ("/v1/auth/logout", "post"),
+        ("/v1/auth/eu", "get"),
+    ]:
+        assert 503 in status_do_contrato(caminho, metodo), caminho
 
 
 def test_jwt_segredo_curto_nao_sobe():
     with pytest.raises(ChaveJwtAusente):
         criar_app(carregar_configuracao({"AMBIENTE": "desenvolvimento", "JWT_SEGREDO": "curto"}))
-
-
-def test_app_publicado_sobe_com_servico_injetado(svc):
-    config = carregar_configuracao({"AMBIENTE": "producao", "JWT_SEGREDO": CHAVE_JWT_TESTE.decode()})
-    assert TestClient(criar_app(config, autenticacao=svc)).get("/health").status_code == 200
 
 
 def test_jwt_segredo_nao_aparece_no_repr_da_config():

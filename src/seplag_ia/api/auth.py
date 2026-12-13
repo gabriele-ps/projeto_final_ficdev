@@ -29,7 +29,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from seplag_ia.core.config import Configuracao
-from seplag_ia.core.erros import ErroValidacaoPublica, NaoAutenticado
+from seplag_ia.core.erros import ErroValidacaoPublica, NaoAutenticado, ServicoIndisponivel
 from seplag_ia.core.seguranca.cpf import cpf_valido
 from seplag_ia.core.seguranca.tokens import (
     EmissorTokens,
@@ -48,10 +48,7 @@ from seplag_ia.dominio.autenticacao import (
 log = logging.getLogger("seplag_ia.api.auth")
 
 AMBIENTES_PUBLICADOS = frozenset({"preview", "producao"})
-
-
-class ConfiguracaoInsegura(RuntimeError):
-    """Ambiente publicado tentando subir com repositório em memória ou notificador de console."""
+MSG_AUTH_INDISPONIVEL = "Autenticação indisponível: persistência não configurada."
 
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -59,21 +56,49 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 _EMAIL = re.compile(r"^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63}){1,8}$")
 
 
+def _inseguro_em_ambiente_publicado(servico: ServicoAutenticacao) -> bool:
+    return isinstance(servico.repo, RepositorioMemoria) or isinstance(servico.notificador, NotificadorConsole)
+
+
+def preparar_autenticacao(
+    config: Configuracao, servico: ServicoAutenticacao | None = None
+) -> ServicoAutenticacao | None:
+    """Serviço que a API vai usar, ou ``None`` se a autenticação deve ficar indisponível.
+
+    Em ``preview``/``producao``, repositório em memória ou notificador de console seriam um
+    perigo silencioso (contas sumindo entre instâncias, códigos que nunca chegam). Nesse caso a
+    API **sobe normalmente** (``/health`` segue no ar), mas a autenticação fica desligada: o
+    router ``/v1/auth`` e as dependências ``usuario_atual``/``usuario_com_aceites_em_dia``
+    respondem 503 ``servico-indisponivel``. Um log de erro registra o motivo na inicialização.
+
+    Raises:
+        ChaveJwtAusente: ``JWT_SEGREDO`` curto em qualquer ambiente (só quando o serviço padrão
+            é criado, isto é, em ``desenvolvimento``/``teste``).
+    """
+    publicado = config.ambiente in AMBIENTES_PUBLICADOS
+    if publicado and (servico is None or _inseguro_em_ambiente_publicado(servico)):
+        log.error(
+            "autenticacao_indisponivel",
+            extra={
+                "dados": {
+                    "ambiente": config.ambiente,
+                    "motivo": "repositório em memória ou notificador de console em ambiente publicado; "
+                    "configure o repositório Postgres e o SMTP",
+                }
+            },
+        )
+        return None
+    return servico or criar_servico_padrao(config)
+
+
 def criar_servico_padrao(config: Configuracao) -> ServicoAutenticacao:
     """Serviço com repositório em memória e notificador de console (até a #11 e o RF21).
 
-    Só para ``desenvolvimento`` e ``teste``: em ``preview``/``producao`` contas sumiriam a cada
-    instância e nenhum código chegaria ao usuário, então a API se recusa a subir.
+    Só para ``desenvolvimento`` e ``teste`` (ver :func:`preparar_autenticacao`).
 
     Raises:
-        ConfiguracaoInsegura: ambiente publicado sem repositório persistente.
-        ChaveJwtAusente: ``JWT_SEGREDO`` ausente ou curto em ``preview``/``producao``.
+        ChaveJwtAusente: ``JWT_SEGREDO`` ausente ou curto num ambiente que o exige.
     """
-    if config.ambiente in AMBIENTES_PUBLICADOS:
-        raise ConfiguracaoInsegura(
-            f"ambiente {config.ambiente}: a autenticação exige repositório Postgres e notificador SMTP; "
-            "o repositório em memória e o notificador de console só valem em desenvolvimento/teste"
-        )
     segredo = config.jwt_segredo.get_secret_value() if config.jwt_segredo else None
     mestra = resolver_chave_jwt(config.ambiente, segredo)
     if config.ambiente != "teste":
@@ -90,8 +115,15 @@ def criar_servico_padrao(config: Configuracao) -> ServicoAutenticacao:
 
 
 def servico(request: Request) -> ServicoAutenticacao:
-    """Serviço de autenticação guardado em ``app.state.autenticacao``."""
-    return request.app.state.autenticacao
+    """Serviço de autenticação guardado em ``app.state.autenticacao``.
+
+    Raises:
+        ServicoIndisponivel: autenticação desligada (ver :func:`preparar_autenticacao`) → 503.
+    """
+    svc = getattr(request.app.state, "autenticacao", None)
+    if svc is None:
+        raise ServicoIndisponivel(MSG_AUTH_INDISPONIVEL)
+    return svc
 
 
 Servico = Annotated[ServicoAutenticacao, Depends(servico)]

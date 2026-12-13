@@ -39,8 +39,11 @@ router_v1.include_router(auth.router)
 def criar_app(config: Configuracao | None = None, autenticacao: ServicoAutenticacao | None = None) -> FastAPI:
     """Fábrica da aplicação. ``config`` e ``autenticacao`` explícitos facilitam os testes.
 
+    Em ``preview``/``producao`` sem persistência, a API sobe e só a autenticação responde 503
+    (ver ``auth.preparar_autenticacao``).
+
     Raises:
-        ChaveJwtAusente: ``JWT_SEGREDO`` ausente ou curto em ``preview``/``producao``.
+        ChaveJwtAusente: ``JWT_SEGREDO`` curto, ou ausente onde o serviço padrão o exige.
     """
     config = config or carregar_configuracao()
     configurar_logs(config.nivel_log)
@@ -54,7 +57,7 @@ def criar_app(config: Configuracao | None = None, autenticacao: ServicoAutentica
         openapi_url=None if em_producao else "/openapi.json",
     )
     app.state.config = config
-    app.state.autenticacao = autenticacao or auth.criar_servico_padrao(config)
+    app.state.autenticacao = auth.preparar_autenticacao(config, autenticacao)
 
     registrar_tratadores(app)
     app.include_router(saude.router)
