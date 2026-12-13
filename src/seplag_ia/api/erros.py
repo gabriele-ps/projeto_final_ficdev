@@ -184,6 +184,7 @@ async def _tratar_dominio(request: Request, exc: Exception) -> JSONResponse:
         titulo=exc.titulo,
         detalhe=exc.detalhe,
         extensoes=exc.extensoes,
+        cabecalhos=exc.cabecalhos,
     )
 
 

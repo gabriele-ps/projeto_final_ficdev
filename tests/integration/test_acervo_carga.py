@@ -1073,3 +1073,17 @@ def test_curador_nao_grava_enquanto_os_metadados_mudam(
     monkeypatch.setattr(carga, "_upsert", upsert)
     cenario.rodar()
     assert bloqueios == [DOC, DOC2]
+
+
+def test_papel_da_aplicacao_so_grava_a_autorizacao(cenario: Cenario) -> None:
+    cenario.rodar()
+    cenario.conn.execute("SET ROLE seplag_app")
+    cenario.autorizar()
+    assert {linha[0] for linha in cenario.ler(_blocos_sql_da_documentacao()[0])} == {DOC, DOC2}
+    for comando in (
+        "UPDATE silver.documento SET titulo = 'x'",
+        "UPDATE silver.documento_pagina SET texto = 'x'",
+        "DELETE FROM silver.fato",
+    ):
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            cenario.conn.execute(comando)

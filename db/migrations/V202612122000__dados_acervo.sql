@@ -234,3 +234,9 @@ END
 $$;
 COMMENT ON FUNCTION silver.conferir_trecho(text, text) IS
     'Semelhança de 0 a 1 entre um trecho e o melhor ponto do texto, e se cada número do trecho aparece no texto com a palavra seguinte';
+
+-- A API lê o acervo e grava só a decisão do curador (#78). O pipeline roda com o dono do banco.
+GRANT USAGE ON SCHEMA silver, quarentena TO seplag_app;
+GRANT SELECT ON silver.execucao_pipeline, silver.documento, silver.documento_versao, silver.documento_pagina,
+    silver.fato, quarentena.registro TO seplag_app;
+GRANT UPDATE (autorizado, autorizado_por, autorizado_em, versao_autorizada_id) ON silver.documento TO seplag_app;

@@ -51,12 +51,27 @@ COMMENT ON COLUMN app.papel.descricao IS 'Descrição do perfil';
 
 CREATE TABLE app.papel_permissao (
     papel     app.codigo_papel NOT NULL REFERENCES app.papel,
-    permissao text NOT NULL CHECK (permissao ~ '^[a-z]+:[a-z_]+$'),
-    PRIMARY KEY (papel, permissao)
+    permissao text NOT NULL,
+    PRIMARY KEY (papel, permissao),
+    CONSTRAINT ck_papel_permissao_catalogo CHECK (permissao IN (
+        'conta:propria',
+        'chat:usar',
+        'solicitacao:propria',
+        'fila:ver',
+        'solicitacao:ver_conteudo',
+        'minuta:editar',
+        'minuta:aprovar',
+        'cpf:ver_completo',
+        'dashboard:ver',
+        'relatorio:gerar',
+        'relatorio:aprovar',
+        'acervo:gerenciar',
+        'auditoria:ver',
+        'admin:gerenciar'))
 );
 COMMENT ON TABLE app.papel_permissao IS 'Permissões de cada perfil. Os códigos são os de x-permissao em contracts/openapi.yaml';
 COMMENT ON COLUMN app.papel_permissao.papel IS 'Perfil';
-COMMENT ON COLUMN app.papel_permissao.permissao IS 'Permissão concedida, no formato recurso:acao';
+COMMENT ON COLUMN app.papel_permissao.permissao IS 'Permissão concedida. Todas as do contrato, menos publico e cron, que nenhum perfil recebe';
 
 CREATE TABLE app.usuario_papel (
     usuario_id    uuid NOT NULL REFERENCES app.usuario ON DELETE CASCADE,

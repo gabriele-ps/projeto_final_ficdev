@@ -45,6 +45,11 @@ Todos os testes estão em `tests/integration/test_migracoes_base.py` e rodam num
 | Protocolo sequencial por ano, sem colisão | `test_protocolo_*` (inclui 4 conexões simultâneas e virada de ano em Cuiabá) | Passou | 2026-12-12 |
 | `audit.evento` append-only com cadeia de hash | `test_auditoria_so_aceita_insercao`, `test_evento_inconsistente_e_recusado`, `test_cadeia_*`, `test_adulteracao_e_detectada` | Passou | 2026-12-12 |
 | Permissões iguais à matriz do `docs/01` §5 e ao contrato (#81) | `test_permissoes_iguais_a_matriz_dos_requisitos` | Passou | 2026-12-12 |
+| Papel da aplicação só insere e lê `audit.evento` e não desliga triggers (revisão do PR #86) | `test_papel_da_aplicacao_so_insere_e_le_a_auditoria`, `test_direitos_do_papel_da_aplicacao`, `test_fluxo_da_solicitacao_com_o_papel_da_aplicacao`, `test_exclusao_de_conversa_e_anexo_com_o_papel_da_aplicacao`, `test_aprovacao_do_relatorio_com_o_papel_da_aplicacao` | Passou | 2026-12-12 |
+| Catálogo de permissões do banco igual ao contrato (revisão do PR #86) | `test_catalogo_de_permissoes_igual_ao_contrato` | Passou | 2026-12-12 |
+| Transições do relatório gerencial iguais às do domínio (revisão do PR #86) | `test_relatorio_segue_as_transicoes_do_dominio`, `test_relatorio_comeca_aguardando_revisao_e_tem_versao` | Passou | 2026-12-12 |
+| Hash da auditoria não depende do fuso da sessão (revisão do PR #86) | `test_horario_sem_fuso_no_canonico_e_lido_em_utc`, `test_cadeia_de_hash_integra_em_qualquer_fuso` | Passou | 2026-12-12 |
+| Descrição, campos de texto livre e mensagens só em colunas cifradas (revisão do PR #86) | `test_descricao_campos_e_mensagens_so_existem_cifrados` | Passou | 2026-12-12 |
 | Seeds idempotentes e `migrate.py` limpo duas vezes (#81) | `test_seeds_sao_idempotentes`; `test_aplica_migracoes_do_repositorio_duas_vezes` (`test_migrate_banco.py`) | Passou | 2026-12-12 |
 
 ## Issue #13: validador do acervo (Fase F0)
@@ -80,3 +85,72 @@ Testes em `tests/unit/test_acervo_download.py`, `tests/unit/test_acervo_extracao
 | Arquivos hostis: gzip que não produz saída, DOCTYPE em aba `.bin`, página faltante na quebra | `test_limites_valem_para_gzip_que_nao_produz_saida`, `test_xlsx_recusa_doctype_em_aba_com_outra_extensao`, `test_trecho_nao_atravessa_pagina_que_falta` | Passou | 2026-12-12 |
 
 Mutação (cópia fora do repositório, 20 mutantes): 14 mortos pela suíte existente; 6 sobreviveram. Três (M01 limite 0,5, M05 `ck_fato_verificado` 0,5, M07 número sem a palavra seguinte) foram mortos pelos testes novos desta seção. Mutantes equivalentes: M12 (HTML tem uma página só) e M15 (Python 3.13 já trata IPv4 mapeado em `is_global`). M03 (`>=` vira `>`) é coberto por `test_semelhanca_exatamente_0_8_verifica`. A mutação foi feita antes das correções da revisão.
+
+## Issue #12: catálogo de serviços v1 (Fase F0)
+
+Todos os testes estão em `tests/unit/test_catalogo_servicos.py`.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| SEP01–SEP10 + GERAL com nome, tag e tipo de atendimento iguais ao `docs/01` §2 | `test_catalogo_igual_a_tabela_dos_requisitos`, `test_solicitacao_formal_so_onde_o_tipo_de_atendimento_preve` | Passou | 2026-12-12 |
+| Descrição simples em todos os serviços | `test_catalogo_valido` (schema exige de 20 a 160 caracteres) | Passou | 2026-12-12 |
+| Prazos marcados como simulação até haver fonte | `test_prazos_sem_fonte_sao_simulacao`, `test_schema_rejeita` (prazo legal sem fonte e simulação com fonte) | Passou | 2026-12-12 |
+| JSON Schema do arquivo, validado no CI | `test_schema_rejeita` (11 casos), `test_script_acusa_catalogo_ruim`, `test_script_acusa_schema_ruim`; `python scripts/validar_contratos.py` | Passou | 2026-12-12 |
+| Compatível com `ServicoAdmin` do OpenAPI | `test_compativel_com_a_api`, `test_servico_preenchido_atende_ao_schema_e_a_api` | Passou | 2026-12-12 |
+
+## Issue #26: cadastro e login com CPF, senha forte e JWT (parte sem banco, Fase F1)
+
+Testes em `tests/unit/test_seguranca_*.py`, `test_dominio_autenticacao.py` e `test_api_auth.py`. Evidências: [`docs/evidencias/F1/26-auth.md`](../evidencias/F1/26-auth.md).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| CPF válido/inválido/repetido; dígitos Unicode recusados (cadastro 422, login 401 genérico) | `test_cpf_*`, `test_cpf_com_digitos_unicode_e_recusado_no_cadastro_e_generico_no_login` | Passou | 2026-12-12 |
+| Política de senha e scrypt (RNF-SEG-01/02) | `test_senha_*`, `test_hash_*` | Passou | 2026-12-12 |
+| JWT: `alg=none`, outro algoritmo, chave errada, sem `exp`, `tipo` errado, expirado, adulterado | `test_seguranca_tokens.py`; na API `test_bearer_forjado_ou_invalido_401_com_www_authenticate` (401 com `WWW-Authenticate: Bearer`) | Passou | 2026-12-12 |
+| Refresh opaco não serve como Bearer e access não serve como refresh | `test_refresh_opaco_nao_serve_como_bearer` | Passou | 2026-12-12 |
+| Rotação, reuso revoga a família, refresh após logout (erro igual ao desconhecido) | `test_rotacao_do_refresh`, `test_reuso_*`, `test_refresh_depois_do_logout_401_e_erro_identico_ao_desconhecido` | Passou | 2026-12-12 |
+| Logout revoga o `sid`; access de sessão revogada é recusado | `test_logout_*`, `test_refresh_rotaciona_e_reuso_derruba_a_sessao` | Passou | 2026-12-12 |
+| Código: expirado, 5 tentativas, uso único, de outro desafio/finalidade | `test_codigo_*`, `test_codigo_de_outro_desafio_nao_confirma` | Passou | 2026-12-12 |
+| Sem enumeração: login genérico; cadastro duplicado indistinguível (status, cabeçalhos, tamanho, forma) | `test_login_erro_generico_*`, `test_cadastro_duplicado_indistinguivel_do_novo_em_status_cabecalhos_e_forma` | Passou | 2026-12-12 |
+| Bloqueio progressivo com teto de 60 min | `test_bloqueio_progressivo`, `test_bloqueio_tem_teto_de_60_minutos` | Passou | 2026-12-12 |
+| Regressão R2: acerto numa rajada de falhas não desfaz o bloqueio (`registrar_login_ok` condicionado a `bloqueado_ate`) | `test_corrida_acerto_nao_desfaz_bloqueio_gravado_pelas_falhas` (Barrier), `test_registrar_login_ok_respeita_bloqueio_vigente`; sonda_v3 caso B | Passou | 2026-12-12 |
+| Respostas iguais ao contrato (`DesafioCodigo`, `LoginResposta`, `Tokens`, `UsuarioSessao`, `Problema`) | `test_api_auth.py` (schemas lidos de `contracts/openapi.yaml`) | Passou | 2026-12-12 |
+| Sem PII/segredos em log e em erro (todos os atributos do `LogRecord`, inclusive `extra`) | `test_respostas_de_erro_e_logs_completos_sem_pii`, `test_fluxo_*_nao_registra_pii_nem_segredos` | Passou | 2026-12-12 |
+| Atomicidade: 20 palpites paralelos → 5 comparações; desafio consumido nunca reabre; 10 falhas paralelas → `falhas_login=10` e bloqueio; refresh simultâneo revoga a sessão | `test_corrida_*` (com `threading.Barrier`); sonda do revisor | Passou | 2026-12-12 |
+| scrypt com `maxmem` calculado (n=2¹⁶, r=8), parâmetros fora do limite, `ValueError` do OpenSSL e hash `None` → `False` | `test_scrypt_*`, `test_hash_ausente_ou_de_tipo_errado_nao_verifica` | Passou | 2026-12-12 |
+| Convidado sem senha (`senha_hash`/`cpf` nulos): o mesmo 401 com scrypt fictício | `test_convidado_sem_senha_recebe_o_mesmo_401_e_roda_scrypt` | Passou | 2026-12-12 |
+| Regressão R1: cadastro com o e-mail de conta pendente (CPF e senha diferentes) não troca `senha_hash`; depois da confirmação, a senha original entra e a do atacante dá 401 | `test_regressao_cadastro_com_email_de_conta_pendente_nunca_troca_a_senha`, `test_recadastro_pendente_qualquer_codigo_confirma_e_a_senha_e_a_original`; sonda_v3 caso A | Passou | 2026-12-12 |
+| Janela de reenvio igual para desafio real e falso; janelas expiram e têm teto; contador de login inexistente sem PII | `test_janela_*`, `test_janelas_expiradas_sao_removidas_e_ha_teto`, `test_login_inexistente_grava_contador_sem_pii` | Passou | 2026-12-12 |
+| Versão do termo/política diferente da vigente → 422 `aceite_termos.*` | `test_cadastro_com_versao_dos_termos_diferente_da_vigente*` | Passou | 2026-12-12 |
+| JWT: `exp`/`iat` booleanos ou de outro tipo e `iat` no futuro recusados | `test_claims_com_valor_ou_tipo_invalido` | Passou | 2026-12-12 |
+| `autenticar` recusa usuário não ativo; revogar todas as sessões do usuário | `test_autenticar_recusa_usuario_nao_ativo_com_sessao_valida`, `test_revogar_todas_as_sessoes_do_usuario` | Passou | 2026-12-12 |
+| `preview`/`producao` sem persistência: a API sobe, `/health` 200 e a auth responde 503 `servico-indisponivel` (inclusive com memória injetada ou notificador de console), com log de erro | `test_publicado_sem_persistencia_sobe_e_so_a_auth_responde_503`, `test_publicado_nao_usa_memoria_injetada_em_silencio`, `test_publicado_com_*`, `test_503_esta_no_contrato_das_operacoes_de_auth` | Passou | 2026-12-12 |
+| `refresh_token` ≤ 128 caracteres na API e no contrato 1.1.0 | `test_contrato_limita_refresh_token_a_128`, `test_refresh_acima_de_128_caracteres_422` | Passou | 2026-12-12 |
+| DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 555 testes; `core/seguranca` 100%, `dominio/autenticacao.py` 99% | Passou | 2026-12-12 |
+| Repositório Postgres, 2FA, SMTP, rate limit por tabela | Dependem da #11 / #36 / RF21 | Pendente | 2026-12-12 |
+## Issue #29: máquina de estados no domínio (Fase F1, parte sem banco)
+
+Evidências completas: [`docs/evidencias/F1/29-maquina-estados.md`](../evidencias/F1/29-maquina-estados.md).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Transições do §10 validadas em código | `test_dominio_estados.py` (tabela = §10, enums = contrato) e 19 casos válidos em `test_dominio_maquina_estados.py` | Passou | 2026-12-12 |
+| Transições do §10 validadas no banco | *Trigger* `app.transicao_permitida` | Tabelas e *trigger* propostas no PR #86 (em revisão); repositório Postgres pendente (TODO(#29)) | 2026-12-12 |
+| Inválida → 409 (`TransicaoInvalida`, também para versão desatualizada) com `situacao_atual` | 103 pares inválidos, situação atual ≠ `de`, versão desatualizada, ordem das validações | Passou | 2026-12-12 |
+| Cada transição grava histórico e `audit.evento` com cadeia de hash | Testes de atomicidade (falha → nada gravado) e `test_dominio_auditoria.py` (adulteração, remoção, reordenação) | Passou (em memória; Postgres pendente, tabelas propostas no PR #86, em revisão) | 2026-12-12 |
+| Ordem do contrato, 404 para não dono, RN10 (segregação), gênese/hash no repositório | `test_ordem_das_validacoes_*`, `test_nao_dono_*`, `test_segregacao_*`, `test_repositorio_recusa_*` | Passou | 2026-12-12 |
+| RN10 com versão da IA e `ultimo_editor_id` só UUID/None (`TypeError`), `recebida` → 403, `ator_papel` no CHECK do PR #86 | `test_versao_gerada_pela_ia_*`, `test_destino_sem_transicao_*`, `test_ator_da_equipe_*`, `test_papeis_de_ator_*` | Passou | 2026-12-12 |
+| DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 608 testes; `dominio/` 99% | Passou | 2026-12-12 |
+
+## Issue #27: RBAC, papéis e permissões + `exige()` (Fase F1, parte sem banco)
+
+Evidências completas: [`docs/evidencias/F1/27-rbac.md`](../evidencias/F1/27-rbac.md).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Matriz do §5 coberta por testes (403 quando não permitido) | `test_api_permissoes.py::test_matriz_do_paragrafo_5` (7 papéis × 14 permissões = 98 casos) | Passou | 2026-12-12 |
+| Fonte única papel → permissões igual ao §5 e ao contrato | `test_dominio_permissoes.py` (§5 lido do Markdown; enums e `x-permissao` lidos do contrato) | Passou | 2026-12-12 |
+| Tabelas papel/permissão com seed dos 7 perfis | Seed no PR #86 (Squad Dados, em revisão); `test_catalogo_igual_a_seed_do_banco` pulado até o merge, conferido à mão com o diff do #86 (46 pares iguais) | Pendente do PR #86 | 2026-12-12 |
+| `exige('perm')` em todas as rotas | `test_api_conformidade_rbac.py` (percorre as rotas `/v1/*`, cruza com `app.openapi()` e compara com `x-permissao`; aponta Mount/WebSocket, `auth_*` sem `usuario_atual` e contrato incompleto) | Passou | 2026-12-12 |
+| 401/403/503 documentados no contrato (1.2.0) | `test_contrato_openapi.py::test_operacoes_protegidas_documentam_401_403_e_503`; `scripts/validar_contratos.py` | Passou | 2026-12-12 |
+| DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 1017 testes; total 99%, `dominio/permissoes.py` 100% | Passou | 2026-12-12 |

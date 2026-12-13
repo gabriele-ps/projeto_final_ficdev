@@ -137,6 +137,8 @@ UPDATE silver.documento
  WHERE id = :documento_id;
 ```
 
+O papel `seplag_app`, usado pela API, pode ler o acervo e a quarentena e mudar só esses quatro campos. O pipeline roda com o dono do banco.
+
 Registre as duas ações na auditoria (`audit.evento`, ver [`modelo-operacional.md`](modelo-operacional.md)) e dispare a reindexação depois.
 
 ## O que fazer com a quarentena?
