@@ -91,7 +91,7 @@ CREATE TABLE audit.execucao_agente (
     alvo_id        uuid,
     status         text NOT NULL DEFAULT 'em_andamento' CHECK (status IN ('em_andamento', 'concluida', 'erro')),
     passos         integer NOT NULL DEFAULT 0 CHECK (passos >= 0),
-    custo_usd      numeric(12,6) NOT NULL DEFAULT 0 CHECK (custo_usd >= 0),
+    custo_usd      numeric(14,8) CHECK (custo_usd >= 0),
     erro           text,
     correlation_id text,
     iniciado_em    timestamptz NOT NULL DEFAULT now(),
@@ -103,7 +103,7 @@ COMMENT ON COLUMN audit.execucao_agente.alvo IS 'O que foi processado (ex.: soli
 COMMENT ON COLUMN audit.execucao_agente.alvo_id IS 'Identificador do alvo';
 COMMENT ON COLUMN audit.execucao_agente.status IS 'Andamento';
 COMMENT ON COLUMN audit.execucao_agente.passos IS 'Etapas executadas';
-COMMENT ON COLUMN audit.execucao_agente.custo_usd IS 'Custo total em dólares';
+COMMENT ON COLUMN audit.execucao_agente.custo_usd IS 'Custo total em dólares. Nulo se o custo de alguma chamada for desconhecido';
 COMMENT ON COLUMN audit.execucao_agente.erro IS 'Erro, sem dado pessoal';
 COMMENT ON COLUMN audit.execucao_agente.correlation_id IS 'Liga a execução aos logs da requisição';
 COMMENT ON COLUMN audit.execucao_agente.iniciado_em IS 'Início';
@@ -134,29 +134,45 @@ COMMENT ON COLUMN audit.chamada_ferramenta.criado_em IS 'Chamada';
 CREATE INDEX ix_chamada_ferramenta_execucao ON audit.chamada_ferramenta (execucao_id);
 
 CREATE TABLE audit.chamada_llm (
-    id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    execucao_id    uuid REFERENCES audit.execucao_agente ON DELETE CASCADE,
-    modelo         text NOT NULL,
-    prompt_versao  text,
-    tokens_entrada integer NOT NULL DEFAULT 0 CHECK (tokens_entrada >= 0),
-    tokens_saida   integer NOT NULL DEFAULT 0 CHECK (tokens_saida >= 0),
-    custo_usd      numeric(12,6) NOT NULL DEFAULT 0 CHECK (custo_usd >= 0),
-    latencia_ms    integer CHECK (latencia_ms >= 0),
-    status         text NOT NULL DEFAULT 'ok' CHECK (status IN ('ok', 'erro', 'tempo_esgotado')),
-    erro           text,
-    criado_em      timestamptz NOT NULL DEFAULT now()
+    id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    execucao_id          uuid REFERENCES audit.execucao_agente ON DELETE CASCADE,
+    operacao             text NOT NULL
+        CHECK (operacao IN ('completar', 'completar_estruturado', 'transmitir', 'embeddings')),
+    modelo               text NOT NULL,
+    prompt_versao        text CHECK (prompt_versao ~ '^[a-z][a-z0-9_]*@[0-9]+\.[0-9]+\.[0-9]+$'),
+    tokens_entrada       integer CHECK (tokens_entrada >= 0),
+    tokens_entrada_cache integer CHECK (tokens_entrada_cache >= 0),
+    tokens_saida         integer CHECK (tokens_saida >= 0),
+    custo_usd            numeric(14,8) CHECK (custo_usd >= 0),
+    tabela_precos_versao text,
+    custo_conferido      boolean NOT NULL DEFAULT false,
+    latencia_ms          integer CHECK (latencia_ms >= 0),
+    primeiro_token_ms    integer CHECK (primeiro_token_ms >= 0),
+    tentativas           smallint NOT NULL DEFAULT 1 CHECK (tentativas >= 1),
+    status               text NOT NULL DEFAULT 'ok' CHECK (status IN ('ok', 'erro', 'tempo_esgotado')),
+    erro                 text CHECK (erro ~ '^[A-Za-z_][A-Za-z0-9_.]*$'),
+    correlation_id       text,
+    criado_em            timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT ck_chamada_llm_erro CHECK (erro IS NULL OR status <> 'ok')
 );
-COMMENT ON TABLE audit.chamada_llm IS 'Chamadas a modelos de IA, com consumo e custo';
-COMMENT ON COLUMN audit.chamada_llm.id IS 'Identificador';
-COMMENT ON COLUMN audit.chamada_llm.execucao_id IS 'Execução. Nula em chamada avulsa (ex.: título da conversa)';
+COMMENT ON TABLE audit.chamada_llm IS 'Chamadas a modelos de IA, com consumo e custo. Só metadados, nunca o texto enviado ou recebido';
+COMMENT ON COLUMN audit.chamada_llm.id IS 'Identificador desta chamada (chamada_id no cliente LLM)';
+COMMENT ON COLUMN audit.chamada_llm.execucao_id IS 'Execução do agente, que reúne várias chamadas. Nula em chamada avulsa (ex.: título da conversa)';
+COMMENT ON COLUMN audit.chamada_llm.operacao IS 'Tipo de chamada do cliente LLM';
 COMMENT ON COLUMN audit.chamada_llm.modelo IS 'Modelo usado';
-COMMENT ON COLUMN audit.chamada_llm.prompt_versao IS 'Versão do prompt';
-COMMENT ON COLUMN audit.chamada_llm.tokens_entrada IS 'Tokens enviados';
-COMMENT ON COLUMN audit.chamada_llm.tokens_saida IS 'Tokens recebidos';
-COMMENT ON COLUMN audit.chamada_llm.custo_usd IS 'Custo em dólares';
+COMMENT ON COLUMN audit.chamada_llm.prompt_versao IS 'Prompt e versão, no formato nome@1.2.3';
+COMMENT ON COLUMN audit.chamada_llm.tokens_entrada IS 'Tokens enviados. Nulo = desconhecido';
+COMMENT ON COLUMN audit.chamada_llm.tokens_entrada_cache IS 'Parte dos tokens enviados lida do cache. Nulo = desconhecido';
+COMMENT ON COLUMN audit.chamada_llm.tokens_saida IS 'Tokens recebidos. Nulo = desconhecido';
+COMMENT ON COLUMN audit.chamada_llm.custo_usd IS 'Custo em dólares. Nulo = desconhecido, que não é zero';
+COMMENT ON COLUMN audit.chamada_llm.tabela_precos_versao IS 'Versão da tabela de preços usada no cálculo';
+COMMENT ON COLUMN audit.chamada_llm.custo_conferido IS 'Se o preço foi conferido na tabela oficial';
 COMMENT ON COLUMN audit.chamada_llm.latencia_ms IS 'Duração em milissegundos';
+COMMENT ON COLUMN audit.chamada_llm.primeiro_token_ms IS 'Tempo até o primeiro token, em milissegundos';
+COMMENT ON COLUMN audit.chamada_llm.tentativas IS 'Quantas tentativas a chamada usou';
 COMMENT ON COLUMN audit.chamada_llm.status IS 'Resultado';
-COMMENT ON COLUMN audit.chamada_llm.erro IS 'Erro, sem dado pessoal';
+COMMENT ON COLUMN audit.chamada_llm.erro IS 'Só o nome da classe do erro (ex.: RateLimitError), nunca a mensagem';
+COMMENT ON COLUMN audit.chamada_llm.correlation_id IS 'Liga a chamada aos logs da requisição';
 COMMENT ON COLUMN audit.chamada_llm.criado_em IS 'Chamada';
 CREATE INDEX ix_chamada_llm_execucao ON audit.chamada_llm (execucao_id);
 CREATE INDEX ix_chamada_llm_criado ON audit.chamada_llm (criado_em);
