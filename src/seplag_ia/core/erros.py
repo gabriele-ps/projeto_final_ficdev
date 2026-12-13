@@ -85,6 +85,21 @@ class MuitasRequisicoes(ErroDominio):
         super().__init__(detalhe, cabecalhos={"Retry-After": str(max(1, retry_after))}, **extensoes)
 
 
+class ServicoIndisponivel(ErroDominio):
+    """Dependência do serviço não configurada no ambiente (ex.: auth sem persistência) → 503."""
+
+    status = 503
+    tipo = "servico-indisponivel"
+    titulo = "Serviço indisponível"
+
+
+class SegregacaoDeFuncoes(PermissaoNegada):
+    """Quem editou a última versão da minuta não pode aprová-la (RN10, §5)."""
+
+    tipo = "segregacao-de-funcoes"
+    titulo = "Segregação de funções"
+
+
 class ErroValidacaoPublica(ValueError):
     """Erro de validação cuja mensagem pode ser mostrada ao usuário.
 

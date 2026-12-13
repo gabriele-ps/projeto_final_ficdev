@@ -70,7 +70,20 @@ Testes em `tests/unit/test_seguranca_*.py`, `test_dominio_autenticacao.py` e `te
 | Versão do termo/política diferente da vigente → 422 `aceite_termos.*` | `test_cadastro_com_versao_dos_termos_diferente_da_vigente*` | Passou | 2026-12-12 |
 | JWT: `exp`/`iat` booleanos ou de outro tipo e `iat` no futuro recusados | `test_claims_com_valor_ou_tipo_invalido` | Passou | 2026-12-12 |
 | `autenticar` recusa usuário não ativo; revogar todas as sessões do usuário | `test_autenticar_recusa_usuario_nao_ativo_com_sessao_valida`, `test_revogar_todas_as_sessoes_do_usuario` | Passou | 2026-12-12 |
-| `preview`/`producao` não sobem com repositório em memória | `test_app_publicado_com_repositorio_em_memoria_nao_sobe` | Passou | 2026-12-12 |
+| `preview`/`producao` sem persistência: a API sobe, `/health` 200 e a auth responde 503 `servico-indisponivel` (inclusive com memória injetada ou notificador de console), com log de erro | `test_publicado_sem_persistencia_sobe_e_so_a_auth_responde_503`, `test_publicado_nao_usa_memoria_injetada_em_silencio`, `test_publicado_com_*`, `test_503_esta_no_contrato_das_operacoes_de_auth` | Passou | 2026-12-12 |
 | `refresh_token` ≤ 128 caracteres na API e no contrato 1.1.0 | `test_contrato_limita_refresh_token_a_128`, `test_refresh_acima_de_128_caracteres_422` | Passou | 2026-12-12 |
 | DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 555 testes; `core/seguranca` 100%, `dominio/autenticacao.py` 99% | Passou | 2026-12-12 |
 | Repositório Postgres, 2FA, SMTP, rate limit por tabela | Dependem da #11 / #36 / RF21 | Pendente | 2026-12-12 |
+## Issue #29: máquina de estados no domínio (Fase F1, parte sem banco)
+
+Evidências completas: [`docs/evidencias/F1/29-maquina-estados.md`](../evidencias/F1/29-maquina-estados.md).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Transições do §10 validadas em código | `test_dominio_estados.py` (tabela = §10, enums = contrato) e 19 casos válidos em `test_dominio_maquina_estados.py` | Passou | 2026-12-12 |
+| Transições do §10 validadas no banco | *Trigger* `app.transicao_permitida` | Tabelas e *trigger* propostas no PR #86 (em revisão); repositório Postgres pendente (TODO(#29)) | 2026-12-12 |
+| Inválida → 409 (`TransicaoInvalida`, também para versão desatualizada) com `situacao_atual` | 103 pares inválidos, situação atual ≠ `de`, versão desatualizada, ordem das validações | Passou | 2026-12-12 |
+| Cada transição grava histórico e `audit.evento` com cadeia de hash | Testes de atomicidade (falha → nada gravado) e `test_dominio_auditoria.py` (adulteração, remoção, reordenação) | Passou (em memória; Postgres pendente, tabelas propostas no PR #86, em revisão) | 2026-12-12 |
+| Ordem do contrato, 404 para não dono, RN10 (segregação), gênese/hash no repositório | `test_ordem_das_validacoes_*`, `test_nao_dono_*`, `test_segregacao_*`, `test_repositorio_recusa_*` | Passou | 2026-12-12 |
+| RN10 com versão da IA e `ultimo_editor_id` só UUID/None (`TypeError`), `recebida` → 403, `ator_papel` no CHECK do PR #86 | `test_versao_gerada_pela_ia_*`, `test_destino_sem_transicao_*`, `test_ator_da_equipe_*`, `test_papeis_de_ator_*` | Passou | 2026-12-12 |
+| DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 608 testes; `dominio/` 99% | Passou | 2026-12-12 |
