@@ -91,8 +91,8 @@ Comportamentos verificados e mantidos (documentados nos testes): o delimitador `
 | 7 | `anexos.py` | Regex compilada de controle; teto de 10 000 entradas no ZIP (EOCD antes do diretório central e contagem real depois); validação no threadpool | `test_zip_com_mais_de_10_mil_*`, `test_eocd_*`, `test_texto_com_controle_*` |
 | 8 | `correlation_id` | Vai de `core.correlacao` ao evento de auditoria da criação | `test_criacao_leva_o_correlation_id_ao_evento_de_auditoria` |
 | 9 | Boundary prefixo | Delimitador só com padding + CRLF/`--` depois | `test_linha_do_conteudo_que_comeca_com_o_boundary_*`, `test_upload_via_api_com_linha_parecida_com_o_boundary` |
-| 10 | Macro | `vbaProject*.bin` em DOCX/XLSX → 422 com mensagem própria | `test_office_com_macro_*` |
-| 11 | `ftyp` | Só *major brands* de áudio (`M4A `, `M4B `, `mp42`, `isom`, `dash`) e só `.m4a` | `test_m4a_so_com_marca_de_audio`, `test_mp4_de_video_ou_extensao_mp4_*` |
+| 10 | Macro | `vbaProject*.bin`, `vbaData.xml` e entradas em `activeX/` em DOCX/XLSX → 422 com mensagem própria (só nomes do ZIP, sem descompactar) | `test_office_com_macro_*` |
+| 11 | `ftyp` | Recusa marcas exclusivas de vídeo/QuickTime (`qt  `, `mp41`, `avc1`...); `mp42`/`isom` são genéricas e aceitas (lista: `M4A `, `M4B `, `mp42`, `isom`, `dash`); só `.m4a` | `test_m4a_so_com_marca_de_audio`, `test_mp4_de_video_ou_extensao_mp4_*` |
 | 12 | CSV fora de UTF-8 | 422 "Salve o CSV como UTF-8 e envie de novo." | `test_csv_fora_de_utf8_*`, `test_csv_latin1_via_api_*` |
 | 13 | `atualizada_em` | Maior entre último evento público, pedido exibido e resposta exibida | `test_atualizada_em_considera_pedido_e_resposta_exibidos` |
 | 14 | Idempotência no Postgres | Docstring de `criar`: `INSERT ... ON CONFLICT` em `app.idempotencia` antes do protocolo, 409 `em-andamento` com `Retry-After`, retenção ≥ 24 h (`TODO(#28)`) | Documentação |
@@ -101,6 +101,11 @@ Comportamentos verificados e mantidos (documentados nos testes): o delimitador `
 | 17 | Cifrador | `seguro_para_producao` na porta (`CifradorDeTeste` = False); a API confere o atributo (ausente ou não `True` → 503) | `test_preparar_recusa_memoria_e_cifrador_de_teste_*` |
 | 18 | RN03 | Reabrir o mesmo protocolo mais de uma vez é permitido (decisão da líder); clique duplo coberto pela idempotência | `test_reabrir_o_mesmo_protocolo_mais_de_uma_vez_e_permitido` |
 | 19 | Descrição | `DESCRICAO_MINIMA_CARACTERES` no domínio, contada como o `minLength` (sem strip); só espaços é regra à parte com a mesma mensagem (`TODO(#44)`: ler de `regras.json` quando o PR #99 entrar) | `test_descricao_minima_igual_ao_min_length_do_contrato`, `test_descricao_conta_como_o_contrato_sem_strip` |
+
+Ajustes da 2ª rodada: `AMBIENTE` derivado do `VERCEL_ENV` (contradição, valor desconhecido ou `VERCEL` sem `VERCEL_ENV` → `ErroConfiguracao`; testes `test_ambiente_derivado_do_vercel_env`, `test_vercel_*`, `test_fora_da_vercel_nada_muda`), ActiveX e `vbaData.xml` recusados (`test_office_com_macro_*`), `Content-Disposition` duplicado na mesma parte → 400 (`test_content_disposition_duplicado_na_parte_e_400`).
+
+### Risco residual: objeto OLE embutido
+DOCX/XLSX com `oleObject*.bin` (objeto embutido, como uma planilha dentro de um documento) **continuam aceitos**: são comuns em documentos legítimos, e recusá-los barraria anexos reais. Um objeto OLE pode carregar conteúdo ativo que só roda se a pessoa abrir o arquivo no Office e ativar o objeto. Mitigação: o sistema nunca abre nem executa o arquivo; o download sai como `application/octet-stream`, `attachment` e `nosniff`. **Recomendação para a equipe:** abrir anexos no **Modo de Exibição Protegido** do Office (padrão para arquivos baixados) e não ativar objetos embutidos nem conteúdo. Não existe `docs/seguranca/ameacas.md` no repositório; quando o modelo de ameaças for criado, este risco deve ir para lá.
 
 ## Comandos e saídas
 ```
@@ -115,7 +120,7 @@ $ pytest -q --cov
 dominio/solicitacoes*.py 100% · dominio/situacao_publica.py 100% · dominio/anexos.py 100%
 api/multipart.py 100% · api/solicitacoes.py 100% · core/config.py 100% · core/seguranca/cifragem.py 100%
 TOTAL 99%
-1577 passed, 17 skipped
+1649 passed, 17 skipped (após a 2ª rodada)
 $ for i in 1 2 3 4 5; do pytest -q -k "rapido or simultane or corrida or threadpool or ..."; done
 12 passed (5 de 5 rodadas; 20 mil parâmetros em 0,01 s)
 ```
