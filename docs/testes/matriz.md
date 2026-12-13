@@ -88,3 +88,16 @@ Evidências completas: [`docs/evidencias/F1/29-maquina-estados.md`](../evidencia
 | Ordem do contrato, 404 para não dono, RN10 (segregação), gênese/hash no repositório | `test_ordem_das_validacoes_*`, `test_nao_dono_*`, `test_segregacao_*`, `test_repositorio_recusa_*` | Passou | 2026-12-12 |
 | RN10 com versão da IA e `ultimo_editor_id` só UUID/None (`TypeError`), `recebida` → 403, `ator_papel` no CHECK do PR #86 | `test_versao_gerada_pela_ia_*`, `test_destino_sem_transicao_*`, `test_ator_da_equipe_*`, `test_papeis_de_ator_*` | Passou | 2026-12-12 |
 | DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 608 testes; `dominio/` 99% | Passou | 2026-12-12 |
+
+## Issue #27: RBAC, papéis e permissões + `exige()` (Fase F1, parte sem banco)
+
+Evidências completas: [`docs/evidencias/F1/27-rbac.md`](../evidencias/F1/27-rbac.md).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Matriz do §5 coberta por testes (403 quando não permitido) | `test_api_permissoes.py::test_matriz_do_paragrafo_5` (7 papéis × 14 permissões = 98 casos) | Passou | 2026-12-12 |
+| Fonte única papel → permissões igual ao §5 e ao contrato | `test_dominio_permissoes.py` (§5 lido do Markdown; enums e `x-permissao` lidos do contrato) | Passou | 2026-12-12 |
+| Tabelas papel/permissão com seed dos 7 perfis | Seed no PR #86 (Squad Dados, em revisão); `test_catalogo_igual_a_seed_do_banco` pulado até o merge, conferido à mão com o diff do #86 (46 pares iguais) | Pendente do PR #86 | 2026-12-12 |
+| `exige('perm')` em todas as rotas | `test_api_conformidade_rbac.py` (percorre as rotas `/v1/*` e compara com `x-permissao`) | Passou | 2026-12-12 |
+| 401/403/503 documentados no contrato (1.2.0) | `test_contrato_openapi.py::test_operacoes_protegidas_documentam_401_403_e_503`; `scripts/validar_contratos.py` | Passou | 2026-12-12 |
+| DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 1002 testes; total 99%, `dominio/permissoes.py` 100% | Passou | 2026-12-12 |
