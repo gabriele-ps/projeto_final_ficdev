@@ -1,11 +1,11 @@
 # Wireframes — Assistente Inteligente SEPLAG-MT
 
-> Issue #18 · Squad Experiência · versão 0.1 (F0) · 12/12/2026
+> Issue #18 · Squad Experiência · versão 0.2 (F0) · 13/12/2026 (alinhada ao contrato 1.3.0)
 > Protótipo acadêmico — **não é canal oficial da SEPLAG-MT**.
 >
-> Este arquivo complementa [`fluxos.md`](fluxos.md). Os códigos de tela (`S01`–`S21`, `E01`–`E10`), as decisões `D1`–`D9`, os rótulos de situação (fluxos §6), as mensagens de erro (fluxos §7), os estados de cada tela (fluxos §8), as pendências `P1`–`P5` (fluxos §9) e as lacunas `L01`–`L20` (fluxos §10) são **os mesmos** nos dois arquivos. Se houver diferença, vale `fluxos.md` e este arquivo deve ser corrigido.
+> Este arquivo complementa [`fluxos.md`](fluxos.md). Os códigos de tela (`S01`–`S21`, `E01`–`E10`), as decisões `D1`–`D9`, os rótulos de situação (fluxos §6), as mensagens de erro (fluxos §7), os estados de cada tela (fluxos §8), as pendências `P1`–`P5` (fluxos §9) e as lacunas `L01`–`L22` (fluxos §10) são **os mesmos** nos dois arquivos. Se houver diferença, vale `fluxos.md` e este arquivo deve ser corrigido.
 >
-> Fontes: `docs/01-requisitos-e-regras.md` (RF, RN, §5, §6.3, §8, §10, §11), `docs/02-arquitetura-e-fluxogramas.md` (§3, §4, §10, §11) e `contracts/openapi.yaml` v1.0.0.
+> Fontes: `docs/01-requisitos-e-regras.md` (RF, RN, §5, §6.3, §8, §10, §11), `docs/02-arquitetura-e-fluxogramas.md` (§3, §4, §10, §11), `contracts/openapi.yaml` **1.3.0**, decisões do Núcleo na issue #84, ADR-006 e ADR-007. Nomes de arquivo: os do esqueleto da issue #20 (`web/paginas/`, `web/componentes/`).
 
 ## Sumário
 
@@ -113,6 +113,7 @@ Regras do layout:
 | (público) | Boas-vindas · Entrar · Criar conta | `home` · `login` · `person_add` | `publico` |
 
 - **Sino (2)**: botão com o texto "Notificações (N)" (ou só "Notificações" quando N = 0 ou quando a contagem falhou). O número vem de `GET /v1/notificacoes?nao_lidas=true&por_pagina=1` (campo `nao_lidas`) e é atualizado a cada troca de página. Clique leva a S18.
+- **Acessibilidade (5)**: painel S20, desenhado pelo componente `web/componentes/acessibilidade.py` em todas as páginas; não é página do menu.
 - **Ajuda (5)** (AC-25): `st.page_link` "Ajuda" em **todas** as telas, inclusive antes do login, logo depois do painel de acessibilidade. A página de Ajuda explica como usar o assistente, o que fazer em cada tipo de erro e para que serve o "código para suporte". **Não indica canal oficial nem contato que não exista**: no protótipo, o código serve para a equipe do projeto achar o erro nos logs. É a tela **S21** (wireframe em §2).
 - **Sair (6)**: `POST /v1/auth/logout`, limpa `st.session_state` e volta para S01 com `st.success("Você saiu da sua conta.")` no topo (o toast só repete, regra 7 da §1.5).
 - **Rodapé no fim do conteúdo** (AC-08): o aviso "Protótipo acadêmico — não é canal oficial da SEPLAG-MT." aparece em **todas** as páginas, inclusive antes do login, como **último bloco da área principal** (componente `rodape_prototipo()`), **não fixo** na tela. Uma faixa fixa cobriria conteúdo e o foco do teclado ao rolar (WCAG 2.4.11). O CSS do design system usa `scroll-padding` para que o foco nunca fique escondido atrás do `st.chat_input`. O mesmo texto também fica como `st.caption` no item (1) da barra lateral, então continua visível em qualquer ponto da página no computador.
@@ -141,7 +142,7 @@ Regras:
 - **Tabelas** (AC-03): até 50 linhas, `st.table` (HTML de tabela real, lido célula a célula pelo leitor de tela). Acima de 50 linhas, `st.dataframe`, sempre com alternativa: paginação em `st.table` de 50 linhas e "Baixar CSV". Seleção de linha em `st.dataframe` nunca é o único jeito de abrir um item: sempre há um botão ou `st.selectbox` equivalente.
 - **Gráficos** (AC-19): só `st.altair_chart`, porque ele permite diferenciar séries por tracejado (`strokeDash`) e forma do marcador, além da cor. `st.line_chart` e `st.bar_chart` não permitem isso.
 - **Textos nativos em inglês** (AC-24): alguns componentes trazem textos fixos em inglês que o Streamlit não deixa traduzir (`st.file_uploader`: "Drag and drop files here", "Browse files"; `st.audio_input`; `st.date_input`; `st.dataframe`: menus da tabela). É uma limitação aceita e registrada. Para contornar, cada um desses componentes tem um rótulo em português logo acima, que diz o que fazer (ex.: "Escolha os arquivos no botão abaixo. Até 10 arquivos de até 4 MB cada.").
-- **Versão mínima do Streamlit**: a conferir e fixar na #20 (esqueleto), porque o pyproject exige >=1.40 e `st.navigation(position="hidden")`, `st.badge` e `st.chat_input(accept_file=...)` podem exigir versão mais nova.
+- **Versão mínima do Streamlit**: `streamlit>=1.68` no `pyproject.toml` (#90), que cobre `st.navigation(position="hidden")`, `st.badge` e `st.chat_input(accept_file=...)`.
 
 ### 1.4 Padrões de estado
 
@@ -203,7 +204,7 @@ Critérios do `exp-acessibilidade` (eMAG 3.1 e WCAG 2.2 AA, RNF-UX-01) aplicados
 10. **Tamanho do texto e alto contraste** (S20) valem para todas as telas.
 11. **Idioma da página `lang="pt-BR"`** (AC-01, **pendente ADR #85**): o Streamlit gera `lang="en"`; a correção depende de script aprovado em ADR. Sem ela, leitores de tela podem ler o português com pronúncia inglesa.
 12. **Cores e foco** (AC-09): texto com contraste ≥ 4,5:1 (≥ 3:1 para texto grande e para bordas de componentes); foco com `:focus-visible` de 3 px e contraste ≥ 3:1 contra o fundo, em todos os temas (normal e alto contraste). Tokens em `web/estilo/tokens.py`.
-13. **Botão bloqueado explica o motivo antes** (AC-10): quando uma ação está desabilitada, o motivo aparece em texto **antes** do botão (botão desabilitado não recebe foco, então um texto depois dele pode não ser lido).
+13. **Botão bloqueado explica o motivo antes** (AC-10): quando uma ação está desabilitada, o motivo aparece em texto **antes** do botão (botão desabilitado não recebe foco, então um texto depois dele pode não ser lido). **Preferência, decidida na implementação da #65 e aceita pela revisão de acessibilidade:** sempre que der, o botão fica **ativo** e o motivo aparece em aviso (`st.warning`) antes dele; clicar antes da hora só repete o aviso, sem chamar a API. Vale para a S04 (429, bloqueio temporário), a S05 (depois de 5 erros do código) e a S07 (caixas de aceite desmarcadas), como já era no "Reenviar código" (AC-16). Botão desabilitado fica só onde não há o que tentar (ex.: "Aprovar" com `pode_aprovar = false` na E04, "Transcrever" sem áudio na S10), sempre com o motivo antes.
 14. **Sessão e rascunho** (AC-17): textos digitados em formulários (descrição, complementação, minuta, comentário) ficam guardados em `st.session_state` em chaves separadas dos tokens. Se a sessão terminar (401 depois do refresh, fluxos §7), a web apaga só os tokens, leva para S04 e, depois de entrar de novo, volta à mesma página com o rascunho. Nenhuma tela tem tempo limite próprio além do da sessão.
 15. **Campos opcionais e frase de abertura** (AC-21): todo formulário começa com a frase "Todos os campos são obrigatórios, exceto os marcados com (opcional)." e o rótulo dos campos opcionais termina com "(opcional)". Quando nenhum campo é obrigatório isoladamente, mas é preciso preencher pelo menos um, a frase muda (ver S17). Aplicado em S02, S13, S17, S19, E04 e E10.
 16. **Links que abrem outra aba** (AC-22): o texto do link termina com "(abre em outra aba)". Nos wireframes, `↗` indica esse texto.
@@ -227,7 +228,7 @@ Todos os exemplos usam dados **fictícios e mascarados**, iguais aos exemplos do
 
 Nenhum wireframe traz texto institucional (prazo legal, regra, canal oficial). Onde a tela mostra esse tipo de conteúdo, ele vem da API (catálogo, acervo ou resposta aprovada) e aparece como `‹vem de Campo›`.
 
-**Rótulos curtos dos serviços** (pílulas do chat, cartões, filtros). **Dependem do PR #83** (Squad Dados, `config/dominio/servicos.json`, ainda não mergeado). A web não fixa a lista no código: lê `Servico.tag` de `GET /v1/servicos` ("sem fonte, sem serviço"). Se o PR #83 mudar os rótulos, os wireframes acompanham.
+**Rótulos curtos dos serviços** (pílulas do chat, cartões, filtros). Vêm do catálogo do PR #83 (Squad Dados, `config/dominio/servicos.json`, já mergeado), que também traz a `descricao` dos cartões (`Servico.descricao`, 1.3.0). As `perguntas_exemplo` virão pela issue #105. A web não fixa a lista no código: lê `Servico.tag` de `GET /v1/servicos` ("sem fonte, sem serviço"). Se o catálogo mudar os rótulos, os wireframes acompanham.
 
 | Código | Rótulo | Pílula no chat (S08) | Cartão na boas-vindas (S01) |
 |---|---|:-:|:-:|
@@ -249,7 +250,7 @@ Nenhum wireframe traz texto institucional (prazo legal, regra, canal oficial). O
 
 ### S01 Boas-vindas
 
-Página pública `web/paginas/publico_boas_vindas.py` · Permissão `publico` · **RF29** · Endpoint `GET /v1/servicos`
+Página pública `web/paginas/publico_boas_vindas.py` · Permissão `publico` · **RF29** · `GET /v1/servicos`, `GET /v1/termos/vigentes`
 
 ```
 ┌─ BARRA LATERAL ──────────────┬─ ÁREA PRINCIPAL ─────────────────────────────────┐
@@ -274,8 +275,8 @@ Página pública `web/paginas/publico_boas_vindas.py` · Permissão `publico` ·
 │                              │                             └────────────────────┘│
 │                              │ ## Serviços                                      │
 │                              │ ┌ Concursos ─┐┌ Posse ─────┐┌ Remuneração┐       │
-│                              │ │‹tipo_aten- ││‹tipo_aten- ││‹tipo_aten- │       │
-│                              │ │ dimento›   ││ dimento›   ││ dimento›   │       │
+│                              │ │‹Servico.   ││‹Servico.   ││‹Servico.   │       │
+│                              │ │ descricao› ││ descricao› ││ descricao› │       │
 │                              │ │[Perguntar  ││[Perguntar  ││[Perguntar  │       │
 │                              │ │ sobre Con- ││ sobre      ││ sobre Remu-│       │
 │                              │ │ cursos]    ││ Posse]     ││ neração]   │       │
@@ -286,21 +287,21 @@ Página pública `web/paginas/publico_boas_vindas.py` · Permissão `publico` ·
 │                              │ └────────────┘└────────────┘└────────────┘ …SEP10│
 │                              │                                                  │
 │                              │ ## Perguntas de exemplo                          │
-│                              │ [ ‹pergunta de exemplo 1› ]  ‹pendente: L15›     │
-│                              │ [ ‹pergunta de exemplo 2› ]                      │
-│                              │ [ ‹pergunta de exemplo 3› ]                      │
+│                              │ [ ‹perguntas_exemplo 1› ]   (L15, #105)          │
+│                              │ [ ‹perguntas_exemplo 2› ]                        │
+│                              │ [ ‹perguntas_exemplo 3› ]                        │
 │                              │                                                  │
 │                              │ ## Sua privacidade                               │
 │                              │ Neste protótipo, use só dados fictícios. Não     │
 │                              │ informe dados reais seus ou de outras pessoas.   │
-│                              │ Termo de uso ↗ · Política de privacidade ↗       │
-│                              │ ‹P4, L02›                                        │
+│                              │ Termo de uso (versão ‹versao›) ↗ ·               │
+│                              │ Política de privacidade (versão ‹versao›) ↗      │
 ├──────────────────────────────┴──────────────────────────────────────────────────┤
 │ {info} Protótipo acadêmico — não é canal oficial da SEPLAG-MT.                  │
 └─────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Componentes**: `st.title`, `st.caption`, `st.columns(2)` para "faz / não faz" (cada um em `st.container(border=True)` com `st.markdown` de lista); grade de cartões com `st.columns(3)` e `st.container(border=True)` por serviço; `st.button` "Perguntar sobre ‹tag›" e "Fazer pedido formal: ‹tag›" (nomes únicos, AC-23); três `st.button` de pergunta de exemplo; `st.page_link` para Entrar e Criar conta.
+**Componentes**: `st.title`, `st.caption`, `st.columns(2)` para "faz / não faz" (cada um em `st.container(border=True)` com `st.markdown` de lista); grade de cartões com `st.columns(3)` e `st.container(border=True)` por serviço; `st.button` "Perguntar sobre ‹tag›" e "Fazer pedido formal: ‹tag›" (nomes únicos, AC-23); um `st.button` por pergunta de exemplo (até 3); `st.page_link` para Entrar e Criar conta.
 
 **Microtextos**
 
@@ -310,14 +311,15 @@ Página pública `web/paginas/publico_boas_vindas.py` · Permissão `publico` ·
 | Subtítulo | Um assistente virtual que responde com base em documentos oficiais e mostra de onde tirou cada informação. |
 | Faz | Responde dúvidas com citação da fonte · Registra pedidos formais com protocolo · Mostra o andamento dos seus pedidos · Lê as respostas em voz alta |
 | Não faz (§1, limite de competência) | Não emite holerite, comprovante ou margem consignável · Não altera cadastro, não concede licença nem progressão · Não substitui os canais oficiais |
-| Cartão | Título = `Servico.tag` (§1.6); texto = `Servico.tipo_atendimento`. Botão "Perguntar sobre ‹tag›". Se `aceita_solicitacao_formal`: botão "Fazer pedido formal: ‹tag›". |
+| Cartão | Título = `Servico.tag` (§1.6); texto = `Servico.descricao` (até 160 caracteres; L15/L21, resolvidas na 1.3.0; sem `descricao`, o cartão mostra `Servico.tipo_atendimento`). Botão "Perguntar sobre ‹tag›". Se `aceita_solicitacao_formal`: botão "Fazer pedido formal: ‹tag›". |
+| Perguntas de exemplo | Vêm de `Servico.perguntas_exemplo` (L15, resolvida na 1.3.0; dados da issue #105, Squad Dados). A web mostra até 3, de serviços diferentes. Sem perguntas no catálogo, a seção "Perguntas de exemplo" não aparece: a web nunca escreve perguntas. |
 | Pergunta de exemplo (clique) | Leva a S04; depois do login a pergunta aparece escrita no chat (fluxos §4.1). |
 | Privacidade | Neste protótipo, use só dados fictícios. Não informe dados reais seus ou de outras pessoas. |
 | Catálogo vazio / erro | Textos de fluxos §8 (S01). |
 
 **Acessibilidade — ordem de leitura e foco**: (0) ir para o conteúdo → (1) barra lateral pública (com Acessibilidade e Ajuda) → (2) título e subtítulo → (3) "Criar conta" (principal) → (4) "Entrar" → (5) "O que faz" → (6) "O que não faz" → (7) cartões, da esquerda para a direita e de cima para baixo; cada cartão: título, texto, botões → (8) perguntas de exemplo → (9) privacidade e links → (10) rodapé. Rótulos acessíveis: o botão do cartão inclui o serviço ("Perguntar sobre Licenças"), para não ter vários botões com o mesmo nome. Os títulos `##` dão navegação por cabeçalhos ao leitor de tela.
 
-**Contrato**: `GET /v1/servicos` (`catalogo_listar_servicos`) monta os cartões (GERAL fica fora, §1.6). Cartões e "Perguntar" levam a S04 (não logado) ou S08 com a pílula marcada (logado). "Fazer pedido formal" leva a S13 com o serviço escolhido.
+**Contrato**: `GET /v1/servicos` (`catalogo_listar_servicos`) monta os cartões (GERAL fica fora, §1.6) com `descricao` e as perguntas com `perguntas_exemplo`. Os links e as versões dos termos vêm de `GET /v1/termos/vigentes` (L02, resolvida na 1.3.0): `url` ou, sem ela, `texto_markdown` num `st.expander`. Cartões e "Perguntar" levam a S04 (não logado) ou S08 com a pílula marcada (logado). "Fazer pedido formal" leva a S13 com o serviço escolhido.
 
 ---
 
@@ -355,10 +357,13 @@ Página pública `web/paginas/publico_cadastro.py` (etapa 1 de 2, D3) · **RF13*
 │                              │ Repita a senha                                   │
 │                              │ [••••••••••••]                                   │
 │                              │                                                  │
-│                              │ [x] Li e aceito o Termo de uso (versão ‹L02›) e  │
-│                              │     a Política de privacidade (versão ‹L02›).    │
+│                              │ [x] Li e aceito o Termo de uso (versão 1.0) e    │
+│                              │     a Política de privacidade (versão 1.0).      │
 │                              │     Termo de uso ↗ · Política de privacidade ↗   │
+│                              │     (versões e links: GET /v1/termos/vigentes)   │
 │                              │                                                  │
+│                              │ {warning} Login temporariamente indisponível.    │
+│                              │ Tente de novo mais tarde. (só no 503)            │
 │                              │ [[ Criar conta ]]                                │
 │                              │ Já tem conta? Entrar                             │
 ├──────────────────────────────┴──────────────────────────────────────────────────┤
@@ -380,7 +385,9 @@ Página pública `web/paginas/publico_cadastro.py` (etapa 1 de 2, D3) · **RF13*
 | CPF inválido (cliente) | Este CPF não é válido. Confira os números. |
 | Aceite não marcado | Para criar a conta, marque que leu e aceita os termos. |
 | Envio | Criando sua conta... |
-| Resultado 202 | Vai para S03 (sem dizer se o CPF ou e-mail já existiam, fluxos §4.1). |
+| Resultado 202 | O cadastro **sempre** responde 202, exista ou não a conta (decisão da #65). Vai para S03 sem dizer se o CPF ou e-mail já existiam (fluxos §4.1). |
+| 503 `servico-indisponivel` | Login temporariamente indisponível. Tente de novo mais tarde. (os dados digitados ficam; a senha é limpa) |
+| Termos sem carregar | Não conseguimos carregar os termos. Tente de novo. (o aceite não aparece até a rota responder) |
 
 **Acessibilidade — ordem**: (1) título → (2) etapa "1 de 2" (o `st.progress` tem o texto, não só a barra) → (3) resumo de erros, quando houver → (4) Nome → (5) CPF → (6) E-mail → (7) Senha → (8) força e critérios (lidos depois da senha; cada critério começa com a palavra "Atendido" ou "Falta") → (9) Repita a senha → (10) aceite → (11) links dos termos → (12) "Criar conta" → (13) "Entrar". Erro 422: resumo antes do formulário, erro no rótulo do campo (`erros[].campo`) e `st.caption` abaixo dele (§1.4).
 
@@ -402,13 +409,13 @@ Página pública `web/paginas/publico_cadastro.py` (etapa 1 de 2, D3) · **RF13*
 | S19 | Telefone | `tel` |
 | S19 | Senha (exclusão da conta) | `current-password` |
 
-**Contrato**: `POST /v1/auth/cadastro` (`CadastroEntrada`: `nome`, `cpf`, `email`, `senha`, `aceite_termos`) → 202 com `DesafioCodigo` (guardado em `st.session_state`). Versões do aceite: **pendente L02** (sem rota pública); textos dos termos: **pendente P4**.
+**Contrato**: `POST /v1/auth/cadastro` (`CadastroEntrada`: `nome`, `cpf`, `email`, `senha`, `aceite_termos`) → 202 com `DesafioCodigo` (guardado em `st.session_state`). Versões do aceite: as `versao` de `GET /v1/termos/vigentes` (L02, resolvida na 1.3.0; versão diferente da vigente não é aceita); texto dos termos: `url` ou `texto_markdown` da mesma rota (P4). 503 `servico-indisponivel`: aviso da tabela acima (fluxos §7).
 
 ---
 
 ### S03 Confirmar e-mail
 
-Mesma página de S02 (etapa 2 de 2, D3) · **RF13** · `POST /v1/auth/confirmar-email`, `POST /v1/auth/codigo/reenvio`
+Mesma página de S02, `web/paginas/publico_cadastro.py` (etapa 2 de 2, D3) · **RF13** · `POST /v1/auth/confirmar-email`, `POST /v1/auth/codigo/reenvio`
 
 ```
 ┌─ BARRA LATERAL (pública) ────┬─ ÁREA PRINCIPAL ─────────────────────────────────┐
@@ -419,6 +426,7 @@ Mesma página de S02 (etapa 2 de 2, D3) · **RF13** · `POST /v1/auth/confirmar-
 │                              │ Se os dados estiverem corretos, você vai         │
 │                              │ receber um código no e-mail informado.           │
 │                              │ O código vale por 10 minutos.                    │
+│                              │ CPF informado: ***.230.123-**                    │
 │                              │                                                  │
 │                              │ Código de 6 dígitos (pode colar do e-mail)       │
 │                              │ [______]                                         │
@@ -437,9 +445,9 @@ Depois do 204:
 
 **Componentes**: `st.text_input("Código de 6 dígitos (pode colar do e-mail)", max_chars=12, autocomplete="one-time-code")`: aceita até 12 caracteres para quem cola "482 913" ou "482-913"; a web remove espaços e hífens antes de enviar e nunca bloqueia colar (AC-15); `st.button` Confirmar (principal), Reenviar e Voltar. O botão "Reenviar código" fica **sempre ativo** (AC-16): antes do horário liberado, mostra `st.info("Você pode pedir outro código às 14:32.")` e não chama a API; depois, chama o reenvio. Sem `@st.fragment(run_every=...)`; `st.success` + `st.page_link` após a confirmação.
 
-**Microtextos**: texto de fluxos §4.1 ("Se os dados estiverem corretos, você vai receber um código no e-mail informado."); erro 401: "Código incorreto ou vencido. Confira o e-mail ou peça um novo."; 429: "Muitas tentativas seguidas. Tente de novo em N segundos."; reenvio: "Se o pedido for válido, enviamos um novo código. O anterior deixou de valer."; carregando: "Conferindo o código...".
+**Microtextos**: texto de fluxos §4.1 ("Se os dados estiverem corretos, você vai receber um código no e-mail informado."); legenda "CPF informado: ***.230.123-**" (decisão da #65: a pessoa confere o CPF que digitou sem que ele apareça inteiro na tela; a web mascara o valor que ela mesma digitou na S02); erro 401: "Código incorreto ou vencido. Confira o e-mail ou peça um novo." (o contrato não separa código errado de desafio esgotado, **L22**); 503: "Login temporariamente indisponível. Tente de novo mais tarde."; 429: "Muitas tentativas seguidas. Tente de novo em N segundos."; reenvio: "Se o pedido for válido, enviamos um novo código. O anterior deixou de valer."; carregando: "Conferindo o código...".
 
-**Acessibilidade — ordem**: (1) título → (2) etapa → (3) explicação → (4) campo do código → (5) Confirmar → (6) aviso do horário do reenvio (antes do botão) → (7) Reenviar → (8) Voltar. O horário do reenvio é absoluto ("às 14:32"), não um contador que muda a cada segundo (evita anúncio repetido no leitor de tela).
+**Acessibilidade — ordem**: (1) título → (2) etapa → (3) explicação e legenda do CPF informado → (4) campo do código → (5) Confirmar → (6) aviso do horário do reenvio (antes do botão) → (7) Reenviar → (8) Voltar. O horário do reenvio é absoluto ("às 14:32"), não um contador que muda a cada segundo (evita anúncio repetido no leitor de tela).
 
 **Contrato**: `POST /v1/auth/confirmar-email` (`CodigoEntrada`) → 204; `POST /v1/auth/codigo/reenvio` → 202 sempre (`DesafioCodigo.reenvio_disponivel_em` define o horário mostrado). Sem `desafio_id` na sessão: volta para S02 (fluxos §8).
 
@@ -459,7 +467,9 @@ Página pública `web/paginas/publico_entrar.py` (etapa 1, D3) · **RF14** · `P
 │                              │                                                  │
 │                              │ {error} CPF/e-mail ou senha incorretos. (401)    │
 │                              │ {warning} Muitas tentativas seguidas. Tente de   │
-│                              │ novo em 60 segundos. (429; botão desabilitado)   │
+│                              │ novo em 60 segundos. (429; botão continua ativo) │
+│                              │ {warning} Login temporariamente indisponível.    │
+│                              │ Tente de novo mais tarde. (503)                  │
 │                              │                                                  │
 │                              │ CPF ou e-mail                                    │
 │                              │ [______________________________]                 │
@@ -476,17 +486,17 @@ Página pública `web/paginas/publico_entrar.py` (etapa 1, D3) · **RF14** · `P
 
 **Componentes**: `st.form("entrar")` com dois `st.text_input` (`autocomplete="username"` e `type="password"`, `autocomplete="current-password"`) e `st.form_submit_button("Entrar", type="primary")` (Enter envia); `st.button` "Esqueci minha senha" (abre S06 na mesma página); `st.page_link` "Criar conta".
 
-**Microtextos**: "CPF/e-mail ou senha incorretos." (401 genérico, não diz qual dos dois); "Muitas tentativas seguidas. Tente de novo em N segundos." (429, N = `Retry-After`); "Entrando..."; sessão expirada: "Sua sessão terminou. Entre de novo para continuar: o que você digitou nesta página foi guardado." (fluxos §7; §1.5, item 14). Usuário já logado que abre esta página vai para a página inicial (D4).
+**Microtextos**: "CPF/e-mail ou senha incorretos." (401 genérico, não diz qual dos dois); "Muitas tentativas seguidas. Tente de novo em N segundos." (429, N = `Retry-After`; o botão "Entrar" **fica ativo** e, antes da hora, clicar só repete o aviso, sem chamar a API: decisão da #65, §1.5, item 13); "Login temporariamente indisponível. Tente de novo mais tarde." (503 `servico-indisponivel`: autenticação sem persistência no ambiente; o que foi digitado fica, menos a senha); "Entrando..."; sessão expirada: "Sua sessão terminou. Entre de novo para continuar: o que você digitou nesta página foi guardado." (fluxos §7; §1.5, item 14). Usuário já logado que abre esta página vai para a página inicial (D4).
 
 **Acessibilidade — ordem**: (1) título → (2) aviso de sessão ou erro (região de alerta) → (3) CPF ou e-mail → (4) Senha → (5) Entrar → (6) Esqueci minha senha → (7) Criar conta. Depois de um 401, o campo "Senha" é limpo e o login digitado é mantido.
 
-**Contrato**: `POST /v1/auth/login` (`LoginEntrada`) → `LoginResposta`: `etapa = "2fa"` vai para S05; `etapa = "concluido"` (F1, sem 2FA) chama `GET /v1/auth/eu` e segue para D4.
+**Contrato**: `POST /v1/auth/login` (`LoginEntrada`; 401, 429 e 503 tratados acima) → `LoginResposta`: `etapa = "2fa"` vai para S05; `etapa = "concluido"` (F1, sem 2FA) chama `GET /v1/auth/eu` e segue para D4.
 
 ---
 
 ### S05 Código de verificação (2FA)
 
-Mesma página de S04 (etapa 2, D3) · **RF14**, RNF-SEG-03 · `POST /v1/auth/2fa`, `POST /v1/auth/codigo/reenvio`, `GET /v1/auth/eu`
+Mesma página de S04, `web/paginas/publico_entrar.py` (etapa 2, D3) · **RF14**, RNF-SEG-03 · `POST /v1/auth/2fa`, `POST /v1/auth/codigo/reenvio`, `GET /v1/auth/eu`
 
 ```
 ┌─ BARRA LATERAL (pública) ────┬─ ÁREA PRINCIPAL ─────────────────────────────────┐
@@ -509,7 +519,7 @@ Mesma página de S04 (etapa 2, D3) · **RF14**, RNF-SEG-03 · `POST /v1/auth/2fa
 
 **Componentes**: iguais aos de S03 (`max_chars=12`, `autocomplete="one-time-code"`, remoção de espaços e hífens, botão de reenvio sempre ativo com `st.info` do horário).
 
-**Microtextos**: texto de fluxos §8 (S05): "Enviamos para m***@exemplo.gov.br" (valor de `Desafio2fa.email_mascarado`); 401: "Código incorreto. Confira o e-mail e tente de novo."; depois de 5 tentativas: "Você errou o código 5 vezes. Peça um novo código." (campo e "Confirmar" desabilitados, "Reenviar código" em destaque); "Conferindo o código...".
+**Microtextos**: texto de fluxos §8 (S05): "Enviamos para m***@exemplo.gov.br" (valor de `Desafio2fa.email_mascarado`); 401: "Código incorreto. Confira o e-mail e tente de novo."; depois de 5 erros no mesmo desafio (contados pela web, porque o 401 não diz quantas tentativas restam, **L22**): aviso "Você errou o código 5 vezes. Peça um novo código." antes do campo; o campo e o "Confirmar" **continuam ativos** (decisão da #65, §1.5, item 13) e clicar em "Confirmar" só repete o aviso, sem chamar a API, até a pessoa pedir outro código; 503 no `GET /v1/auth/eu` logo depois: "Login temporariamente indisponível. Tente de novo mais tarde."; "Conferindo o código...".
 
 **Acessibilidade — ordem**: (1) título → (2) para onde foi o código → (3) erro → (4) código → (5) Confirmar → (6) Reenviar → (7) Entrar com outra conta.
 
@@ -519,7 +529,7 @@ Mesma página de S04 (etapa 2, D3) · **RF14**, RNF-SEG-03 · `POST /v1/auth/2fa
 
 ### S06 Recuperar senha
 
-Mesma página de S04 (fluxo paralelo, D3) · **RF15** · `POST /v1/auth/senha/recuperacao`, `POST /v1/auth/senha/redefinicao`, `POST /v1/auth/codigo/reenvio`
+Mesma página de S04, `web/paginas/publico_entrar.py` (fluxo paralelo, D3) · **RF15** · `POST /v1/auth/senha/recuperacao`, `POST /v1/auth/senha/redefinicao`, `POST /v1/auth/codigo/reenvio`
 
 ```
 Etapa 1 de 2                                   Etapa 2 de 2
@@ -546,7 +556,7 @@ Depois do 204:
 
 **Componentes**: `st.text_input` (código como em S03; `autocomplete` na tabela de S02); medidor de força igual ao de S02; `st.button` (reenvio sempre ativo, com `st.info` do horário, como em S03); `st.success`.
 
-**Microtextos**: etapa 2 sempre com o mesmo texto, exista ou não a conta (sem enumeração, fluxos §4.1): "Se houver uma conta com esses dados, você vai receber um código no e-mail cadastrado."; 401: "Código incorreto ou vencido. Confira o e-mail ou peça um novo."; 422: mensagens por campo da senha (mesmos critérios de S02); carregando: "Enviando código..." / "Salvando nova senha..."; sucesso: "Senha alterada. Por segurança, encerramos todas as suas sessões. Entre com a nova senha."
+**Microtextos**: etapa 2 sempre com o mesmo texto, exista ou não a conta (sem enumeração, fluxos §4.1): "Se houver uma conta com esses dados, você vai receber um código no e-mail cadastrado."; 401: "Código incorreto ou vencido. Confira o e-mail ou peça um novo." (**L22**); 503 no reenvio: "Login temporariamente indisponível. Tente de novo mais tarde."; 422: mensagens por campo da senha (mesmos critérios de S02); carregando: "Enviando código..." / "Salvando nova senha..."; sucesso: "Senha alterada. Por segurança, encerramos todas as suas sessões. Entre com a nova senha."
 
 **Acessibilidade — ordem**: etapa 1: título → etapa → campo → Enviar código → Voltar. Etapa 2: título → etapa → explicação → código → nova senha → força e critérios → repetir → Salvar → Reenviar → Voltar.
 
@@ -556,7 +566,7 @@ Depois do 204:
 
 ### S07 Aceite dos termos
 
-Etapa da página Entrar (D3), único destino enquanto houver `aceites_pendentes` (fluxos §3.2) · **RNF-LGPD-04**, RF25 · `POST /v1/meus-dados/consentimentos`, `GET /v1/auth/eu`
+Etapa da página Entrar, `web/paginas/publico_entrar.py` (D3), único destino enquanto houver `aceites_pendentes` (fluxos §3.2) · **RNF-LGPD-04**, RF25 · `POST /v1/meus-dados/consentimentos`, `GET /v1/auth/eu`
 
 ```
 ┌─ BARRA LATERAL ──────────────┬─ ÁREA PRINCIPAL ─────────────────────────────────┐
@@ -566,7 +576,7 @@ Etapa da página Entrar (D3), único destino enquanto houver `aceites_pendentes`
 │ (menu oculto até aceitar)    │                                                  │
 │                              │ ┌──────────────────────────────────────────────┐ │
 │ ▸ Acessibilidade             │ │ {description} Termo de uso — versão 1.1      │ │
-│ Maria · [ Sair ]             │ │ [ Ler o termo de uso ↗ ] ‹P4, L02›           │ │
+│ Maria · [ Sair ]             │ │ [ Ler o termo de uso ↗ ] (url da L02)        │ │
 │                              │ │ [ ] Li e aceito o termo de uso, versão 1.1.  │ │
 │                              │ └──────────────────────────────────────────────┘ │
 │                              │ ┌──────────────────────────────────────────────┐ │
@@ -576,7 +586,9 @@ Etapa da página Entrar (D3), único destino enquanto houver `aceites_pendentes`
 │                              │ │     versão 1.1.                              │ │
 │                              │ └──────────────────────────────────────────────┘ │
 │                              │                                                  │
-│                              │ [[ Aceitar e continuar ]] (só com tudo marcado)  │
+│                              │ {warning} Marque os dois itens para continuar.   │
+│                              │ (só depois de clicar com caixa desmarcada)       │
+│                              │ [[ Aceitar e continuar ]] (sempre ativo)         │
 │                              │ Sem o aceite, não é possível usar o assistente.  │
 │                              │ Se não quiser aceitar agora, use "Sair".         │
 ├──────────────────────────────┴──────────────────────────────────────────────────┤
@@ -584,19 +596,19 @@ Etapa da página Entrar (D3), único destino enquanto houver `aceites_pendentes`
 └─────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Componentes**: um `st.container(border=True)` por item de `aceites_pendentes`; `st.link_button` para o texto; `st.checkbox` por documento; `st.button(type="primary", disabled=...)`. O menu não aparece (o usuário só pode aceitar ou sair).
+**Componentes**: um `st.container(border=True)` por item de `aceites_pendentes`; `st.link_button` para o texto; `st.checkbox` por documento; `st.button(type="primary")` sempre ativo (decisão da #65). O menu não aparece (o usuário só pode aceitar ou sair).
 
-**Microtextos**: título "Termos atualizados"; texto de fluxos §7 (403 `aceite-pendente`): "Há uma nova versão dos termos de uso. Leia e aceite para continuar."; botão desabilitado com o motivo em texto **antes** dele (§1.5, item 13): "Marque os dois itens para continuar."; carregando: "Registrando seu aceite..."; erro: "Não conseguimos registrar. Tente de novo."
+**Microtextos**: título "Termos atualizados"; texto de fluxos §7 (403 `aceite-pendente`): "Há uma nova versão dos termos de uso. Leia e aceite para continuar."; botão **ativo**; clicado com caixa desmarcada, mostra o aviso "Marque os dois itens para continuar." antes do botão e não chama a API (decisão da #65, §1.5, item 13); 503: "Login temporariamente indisponível. Tente de novo mais tarde."; carregando: "Registrando seu aceite..."; erro: "Não conseguimos registrar. Tente de novo."
 
-**Acessibilidade — ordem**: (1) título → (2) explicação → (3) para cada documento: nome e versão, link, caixa de aceite → (4) Aceitar e continuar → (5) texto sobre sair → (6) Sair (barra lateral). Mostra só os documentos pendentes (pode ser um só).
+**Acessibilidade — ordem**: (1) título → (2) explicação → (3) para cada documento: nome e versão, link, caixa de aceite → (4) aviso das caixas desmarcadas, quando houver → (5) Aceitar e continuar → (6) texto sobre sair → (7) Sair (barra lateral). Mostra só os documentos pendentes (pode ser um só).
 
-**Contrato**: versões de `UsuarioSessao.aceites_pendentes[].versao_vigente`; `POST /v1/meus-dados/consentimentos` (`AceiteTermos`) → 201; depois `GET /v1/auth/eu` e página inicial (D4). 409 (versão antiga) recarrega `GET /v1/auth/eu` e mostra as versões novas. Link do texto: **pendente P4 / L02**.
+**Contrato**: versões de `UsuarioSessao.aceites_pendentes[].versao_vigente`; `POST /v1/meus-dados/consentimentos` (`AceiteTermos`) → 201; depois `GET /v1/auth/eu` e página inicial (D4). 409 (versão antiga) recarrega `GET /v1/auth/eu` e mostra as versões novas. Link e texto: `url` ou `texto_markdown` de `GET /v1/termos/vigentes` (L02, resolvida na 1.3.0; a rota é `catalogo_*` e responde mesmo com aceite pendente). O texto em si depende de P4.
 
 ---
 
 ### S08 Assistente (conversa nova e barra lateral)
 
-Página `web/paginas/assistente.py` · Permissão `chat:usar` · **RF06, RF16, RF17**, RN13 · `GET /v1/conversas`, `POST /v1/conversas`, `GET /v1/conversas/{id}/mensagens`, `PATCH /v1/conversas/{id}`, `GET /v1/servicos`
+Página `web/paginas/cidadao_assistente.py` · Permissão `chat:usar` · **RF06, RF16, RF17**, RN13 · `GET /v1/conversas`, `POST /v1/conversas`, `GET /v1/conversas/{id}/mensagens`, `PATCH /v1/conversas/{id}`, `GET /v1/servicos`
 
 ```
 ┌─ BARRA LATERAL ──────────────┬─ ÁREA PRINCIPAL ─────────────────────────────────┐
@@ -619,7 +631,7 @@ Página `web/paginas/assistente.py` · Permissão `chat:usar` · **RF06, RF16, R
 │   [ Ver mais conversas ]     │                                                  │
 │ ▸ Conversas arquivadas (2)   │ Experimente perguntar:                           │
 │                              │ [ ‹sugestão 1› ] [ ‹sugestão 2› ] [ ‹sugestão 3›]│
-│ Atendimento                  │                    ‹pendente: L15›               │
+│ Atendimento                  │      (Servico.perguntas_exemplo, L15)            │
 │  {chat} Assistente  ◀ atual  │                                                  │
 │  {folder_open} Minhas solic. │                                                  │
 │  {add_circle} Nova solicit.  │                                                  │
@@ -632,7 +644,7 @@ Página `web/paginas/assistente.py` · Permissão `chat:usar` · **RF06, RF16, R
 └─────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Componentes**: barra lateral (3) com `st.button(type="primary")` "Nova conversa" e `st.expander("Conversas recentes")` com as 10 conversas mais recentes (fixadas primeiro), um `st.button` (título) por conversa e "Ver mais conversas" para a próxima página (AC-06); `st.expander` "Conversas arquivadas" (S12). Na área principal, abaixo do título, **um único** `st.popover("Opções desta conversa")`, só para a conversa aberta (S12, AC-11): a lista lateral não tem menu por item. Área principal: `st.pills("Assunto (opcional, até 3)", selection_mode="multi")` com as tags de `GET /v1/servicos` (§1.6), `st.chat_message("assistant")` com a saudação, três `st.button` de sugestão, `st.caption` do aviso, `st.popover("Falar")` (S10) e `st.chat_input(accept_file="multiple")` (S10).
+**Componentes**: barra lateral (3) com `st.button(type="primary")` "Nova conversa" e `st.expander("Conversas recentes")` com as 10 conversas mais recentes (fixadas primeiro), um `st.button` (título) por conversa e "Ver mais conversas" para a próxima página (AC-06); `st.expander` "Conversas arquivadas" (S12). Na área principal, abaixo do título, **um único** `st.popover("Opções desta conversa")`, só para a conversa aberta (S12, AC-11): a lista lateral não tem menu por item. Área principal: `st.pills("Assunto (opcional, até 3)", selection_mode="multi")` com as tags de `GET /v1/servicos` (§1.6), `st.chat_message("assistant")` com a saudação, até três `st.button` de sugestão, `st.caption` do aviso, `st.popover("Falar")` (S10) e `st.chat_input(accept_file="multiple")` (S10).
 
 **Microtextos**
 
@@ -641,7 +653,7 @@ Página `web/paginas/assistente.py` · Permissão `chat:usar` · **RF06, RF16, R
 | Pílulas | Assunto (opcional, até 3) · ajuda: "Sem assunto marcado, o assistente identifica sozinho." |
 | Mais de 3 pílulas | Escolha até 3 assuntos. (a 4ª não é aplicada; `st.pills` não limita sozinho, a web limita) |
 | Saudação (RN13) | Olá, ‹nome_exibicao›! Eu sou o assistente virtual da SEPLAG-MT. Respondo com base em documentos oficiais e mostro a fonte de cada informação. Não emito documentos nem altero cadastro: nesses casos, indico o canal oficial. **Tom final pendente P5.** |
-| Sugestões | Vêm do catálogo (não são escritas pela web): **pendente L15**. Até lá, os botões não aparecem. |
+| Sugestões | Vêm de `Servico.perguntas_exemplo` (L15, resolvida na 1.3.0; dados da issue #105, Squad Dados). Com pílula marcada, as do serviço marcado; sem pílula, até 3 de serviços diferentes. Lista vazia ou ausente: os botões não aparecem (a web nunca escreve perguntas). |
 | Aviso fixo | O assistente pode errar. Confira as fontes citadas. |
 | Campo | Escreva sua pergunta |
 | Histórico vazio | Suas conversas vão aparecer aqui. |
@@ -656,7 +668,7 @@ Página `web/paginas/assistente.py` · Permissão `chat:usar` · **RF06, RF16, R
 
 ### S09 Resposta do assistente
 
-Mesma página de S08 · **RF06, RF05, RF18 (TTS), RF26**, RN07 · `POST /v1/conversas/{id}/mensagens` (SSE), `POST /v1/audio/sintese`, `PUT /v1/conversas/{id}/mensagens/{mensagem_id}/feedback`
+Mesma página de S08, `web/paginas/cidadao_assistente.py` · **RF06, RF05, RF18 (TTS), RF26**, RN07 · `POST /v1/conversas/{id}/mensagens` (SSE), `POST /v1/audio/sintese`, `PUT /v1/conversas/{id}/mensagens/{mensagem_id}/feedback`
 
 ```
 │ # Assistente                     (pílulas: (Posse) marcada)                       │
@@ -712,7 +724,7 @@ Mesma página de S08 · **RF06, RF05, RF18 (TTS), RF26**, RN07 · `POST /v1/conv
 
 ### S10 Áudio e anexos no chat
 
-Mesma página de S08 (D6) · **RF18, RF02** · `POST /v1/audio/transcricao`, `POST /v1/anexos`, `DELETE /v1/anexos/{anexo_id}`
+Mesma página de S08, `web/paginas/cidadao_assistente.py` (D6) · **RF18, RF02** · `POST /v1/audio/transcricao`, `POST /v1/anexos`, `DELETE /v1/anexos/{anexo_id}`
 
 ```
 Popover "Falar"                                     Anexos na caixa da pergunta
@@ -737,13 +749,13 @@ Popover "Falar"                                     Anexos na caixa da pergunta
 
 **Acessibilidade — ordem**: popover: (1) gravador (rótulo "Grave sua pergunta") → (2) Transcrever → (3) caixa "Confira o que entendemos" (aparece logo depois de Transcrever, na ordem de leitura) → (4) Descartar → (5) Enviar pergunta. Anexos: cada arquivo é lido como "‹nome›, ‹tamanho›, ‹situação›" seguido de "Remover ‹nome›". A situação tem ícone + texto (Enviado / Enviando / Erro).
 
-**Contrato**: `POST /v1/audio/transcricao` (multipart `arquivo` ≤ 4 MB) → `texto`; `POST /v1/anexos` (≤ 4 MB) → `Anexo`; `DELETE /v1/anexos/{id}` para remover antes de enviar. O que o assistente faz com o anexo no chat e a permissão do upload no chat: **pendente L07**.
+**Contrato**: `POST /v1/audio/transcricao` (multipart `arquivo` ≤ 4 MB) → `texto`; `POST /v1/anexos` (≤ 4 MB) → `Anexo`; `DELETE /v1/anexos/{id}` para remover antes de enviar. Anexo no chat (L07, resolvida na 1.3.0): na v1 o assistente **não lê** o anexo; ele fica na conversa (`Mensagem.anexos`) e o assistente oferece a solicitação formal, que leva os anexos para a S13. O upload continua exigindo `solicitacao:propria`. Texto ao lado do anexo enviado: "O assistente não lê documentos nesta versão. Para analisarmos o arquivo, abra uma solicitação formal."
 
 ---
 
 ### S11 Resposta sem evidência
 
-Mesma página de S08 · **RF05, RN06, RF01**, RN12 · evento `fim` com `teve_evidencia = false` e `oferta_solicitacao = true`
+Mesma página de S08, `web/paginas/cidadao_assistente.py` · **RF05, RN06, RF01**, RN12 · evento `fim` com `teve_evidencia = false` e `oferta_solicitacao = true`
 
 ```
 │ {smart_toy} Assistente respondeu:                                                │
@@ -770,7 +782,7 @@ Mesma página de S08 · **RF05, RN06, RF01**, RN12 · evento `fim` com `teve_evi
 
 ### S12 Gerenciar conversa
 
-Área principal (popover "Opções desta conversa") e barra lateral (arquivadas) da página Assistente · **RF16** · `PATCH /v1/conversas/{id}`, `DELETE /v1/conversas/{id}`, `GET /v1/conversas?arquivadas=true`
+Área principal (popover "Opções desta conversa") e barra lateral (arquivadas) da página Assistente, `web/paginas/cidadao_assistente.py` · **RF16** · `PATCH /v1/conversas/{id}`, `DELETE /v1/conversas/{id}`, `GET /v1/conversas?arquivadas=true`
 
 ```
 Opções desta conversa (st.popover)            Diálogo de exclusão (D8)
@@ -801,7 +813,7 @@ Opções desta conversa (st.popover)            Diálogo de exclusão (D8)
 
 ### S13 Nova solicitação
 
-Página `web/paginas/nova_solicitacao.py` · Permissão `solicitacao:propria` · **RF01, RF02**, RN02, RN05 · `GET /v1/servicos`, `POST /v1/anexos`, `DELETE /v1/anexos/{anexo_id}`, `POST /v1/solicitacoes`
+Página `web/paginas/cidadao_nova_solicitacao.py` · Permissão `solicitacao:propria` · **RF01, RF02**, RN02, RN05 · `GET /v1/servicos`, `POST /v1/anexos`, `DELETE /v1/anexos/{anexo_id}`, `POST /v1/solicitacoes`
 
 ```
 ┌─ BARRA LATERAL ──────────────┬─ ÁREA PRINCIPAL ─────────────────────────────────┐
@@ -868,7 +880,8 @@ Etapa de revisão (mesma página)
 | Elemento | Texto |
 |---|---|
 | Subtítulo | Para pedidos que precisam de análise da equipe. Você recebe um número de protocolo. |
-| Vindo do chat | Trouxemos o assunto e sua última pergunta da conversa. Confira antes de enviar. (L06) |
+| Vindo do chat | Trouxemos o assunto e sua última pergunta da conversa. Confira antes de enviar. (L06: o rascunho pelo assistente ficou fora da v1; o pré-preenchimento é da web) |
+| Reabertura (vinda da S16) | Este pedido reabre o protocolo ‹protocolo_origem›, encerrado por falta de complementação. (L05) |
 | Serviço sem pedido formal (vindo do chat) | Este assunto não tem pedido formal por aqui. Use um dos canais oficiais: ‹`Servico.canais_oficiais`: nome ↗›. |
 | Frase de abertura (§1.5, item 15) | Todos os campos são obrigatórios, exceto os marcados com (opcional). |
 | Rótulo da descrição (ajuda no rótulo, AC-05) | Descrição (pelo menos 20 caracteres; não escreva senhas) |
@@ -890,7 +903,7 @@ Etapa de revisão (mesma página)
 
 ### S14 Protocolo criado
 
-Mesma página de S13 (depois do 201) · **RF01, RN01** · resposta de `POST /v1/solicitacoes`
+Mesma página de S13, `web/paginas/cidadao_nova_solicitacao.py` (depois do 201) · **RF01, RN01** · resposta de `POST /v1/solicitacoes`
 
 ```
 │ # Solicitação registrada                                                         │
@@ -925,7 +938,7 @@ Mesma página de S13 (depois do 201) · **RF01, RN01** · resposta de `POST /v1/
 
 ### S15 Minhas solicitações
 
-Página `web/paginas/minhas_solicitacoes.py` · Permissão `solicitacao:propria` · **RF19** · `GET /v1/solicitacoes`
+Página `web/paginas/cidadao_solicitacoes.py` · Permissão `solicitacao:propria` · **RF19** · `GET /v1/solicitacoes`
 
 ```
 ┌─ BARRA LATERAL ──────────────┬─ ÁREA PRINCIPAL ─────────────────────────────────┐
@@ -966,8 +979,8 @@ Página `web/paginas/minhas_solicitacoes.py` · Permissão `solicitacao:propria`
 
 | Elemento | Texto |
 |---|---|
-| Situação | Rótulo, ícone e texto de apoio de **fluxos §6.1** (o solicitante nunca vê os nomes internos; `reprovada`, `em_correcao`, `aprovada` etc. aparecem como "Em análise") |
-| Filtro → situações enviadas | Todas: nenhuma · Em análise: `recebida`, `em_processamento`, `aguardando_revisao`, `em_correcao`, `reprovada`, `erro_processamento`, `aprovada` · Respondidas: `respondida` · Encerradas: `cancelada`, `cancelada_por_decurso` |
+| Situação | Rótulo, ícone e texto de apoio de **fluxos §6.1**. `situacao` já vem como `SituacaoPublica` (6 valores, ADR-006): `em_processamento` aparece como "Em análise" e os estados internos nem chegam à web. |
+| Filtro → situações enviadas (só `SituacaoPublica`) | Todas: nenhuma · Em análise: `recebida`, `em_processamento` · Respondidas: `respondida` · Encerradas: `cancelada`, `cancelada_por_decurso` |
 | Prazo | Envie até DD/MM/AAAA (de `SolicitacaoResumo.prazo`) |
 | Botão do cartão | Abrir ‹protocolo› |
 | Vazio / filtro vazio / erro | Textos de fluxos §8 (S15) |
@@ -976,13 +989,13 @@ Observação: o filtro "Em análise" inclui `recebida`, mas o cartão de uma sol
 
 **Acessibilidade — ordem**: (1) título → (2) "Precisa da sua ação" (antes da lista, por ser o mais urgente) → (3) filtro → (4) cartões, cada um: protocolo e serviço → situação → apoio/prazo → datas → botão → (5) paginação ("Mostrando 1–20 de 23" vem antes dos botões). O botão de cada cartão tem o protocolo no nome, para não haver vários "Abrir" iguais.
 
-**Contrato**: `GET /v1/solicitacoes?situacao=...&pagina=&por_pagina=20` (ordem `criada_em` desc) → `SolicitacaoResumo`. O nome do serviço vem do catálogo (`GET /v1/servicos`, guardado na sessão).
+**Contrato**: `GET /v1/solicitacoes?situacao=...&pagina=&por_pagina=20` (ordem `criada_em` desc) → `SolicitacaoResumo` (`situacao`: `SituacaoPublica`; `atualizada_em`: último evento público). A web envia no filtro só valores de `SituacaoPublica` (contrato 1.3.0). O nome do serviço vem do catálogo (`GET /v1/servicos`, guardado na sessão).
 
 ---
 
 ### S16 Detalhe do protocolo
 
-Mesma página de S15 com `?protocolo=SEPLAG-2026-000097` (D2) · **RF19, RF10, RF28**, RN03, RN08 · `GET /v1/solicitacoes/{protocolo}`, `POST /v1/solicitacoes/{protocolo}/cancelamento`, `GET /v1/solicitacoes/{protocolo}/resposta/exportacao`, `GET /v1/anexos/{anexo_id}/conteudo`
+Mesma página de S15, `web/paginas/cidadao_solicitacoes.py`, com `?protocolo=SEPLAG-2026-000097` (D2) · **RF19, RF10, RF28**, RN03, RN08 · `GET /v1/solicitacoes/{protocolo}`, `POST /v1/solicitacoes/{protocolo}/cancelamento`, `GET /v1/solicitacoes/{protocolo}/resposta/exportacao`, `GET /v1/anexos/{anexo_id}/conteudo`
 
 ```
 │ [ {arrow_back} Voltar para a lista ]                                             │
@@ -1025,7 +1038,7 @@ Mesma página de S15 com `?protocolo=SEPLAG-2026-000097` (D2) · **RF19, RF10, R
 │ (se cancelada_por_decurso)                                                       │
 │ {event_busy} O prazo para enviar a informação terminou em 20/12/2026, por isso o │
 │ pedido foi encerrado. Se ainda precisar, abra uma nova solicitação e cite este   │
-│ protocolo na descrição.  [ Abrir nova solicitação ]   ‹pendente: L05›            │
+│ protocolo na descrição.  [ Abrir nova solicitação ]   (protocolo_origem, L05)    │
 
 ┌ Cancelar esta solicitação? (D8) ───────────────────────────────────────────────┐
 │ O pedido SEPLAG-2026-000118 será encerrado. Se precisar depois, você terá que  │
@@ -1036,19 +1049,19 @@ Mesma página de S15 com `?protocolo=SEPLAG-2026-000097` (D2) · **RF19, RF10, R
 
 **Componentes**: `st.button` Voltar (limpa `st.query_params`); `st.title` com o protocolo; situação com ícone + texto (`st.markdown`); `st.warning` + `st.button(type="primary")` para a complementação (abre S17 na mesma página); `st.container(border=True)` da resposta com `st.markdown` só para o texto **aprovado** e `st.text` para os trechos citados; `st.download_button` para o PDF e para os anexos (o arquivo é buscado quando a pessoa pede, com `st.spinner`); linha do tempo em `st.markdown` (lista); `@st.dialog` do cancelamento.
 
-**Regra crítica (RF19, RF10)**: a seção "Resposta" usa **só** `SolicitacaoDetalhe.resposta` (`RespostaPublicada`: campos públicos da versão aprovada). Nenhuma tela do solicitante chama `/v1/revisao/*`. Sem `resposta`, a tela mostra "A resposta aparece aqui quando a análise terminar." A linha do tempo aplica os rótulos de fluxos §6.1 e junta eventos internos seguidos num só "Em análise" (até a API confirmar que já faz isso: **pendente L11**).
+**Regra crítica (RF19, RF10)**: a seção "Resposta" usa **só** `SolicitacaoDetalhe.resposta` (`RespostaPublicada`: campos públicos da versão aprovada). Nenhuma tela do solicitante chama `/v1/revisao/*`. Sem `resposta`, a tela mostra "A resposta aparece aqui quando a análise terminar." A linha do tempo usa `linha_do_tempo` (`EventoLinhaTempoPublico`), que a API já entrega agrupada e só com a situação pública (L11, resolvida na 1.3.0, ADR-006); a web só aplica os rótulos de fluxos §6.1.
 
 **Microtextos**: situação e apoio de fluxos §6.1; cancelamento como no wireframe; toast "Solicitação cancelada."; 409: "Este pedido mudou de situação enquanto você trabalhava. Os dados foram atualizados."; 404: "Não encontramos este protocolo na sua conta." + "Voltar para a lista"; aprovação: "Resposta aprovada por uma pessoa da equipe em ‹publicada_em› (versão ‹versao›)." (sem nome do servidor); exportação ainda não implementada (RF28, prioridade C): botão oculto.
 
 **Acessibilidade — ordem**: (1) Voltar → (2) protocolo (título) → (3) serviço e data → (4) situação → (5) aviso de ação + Enviar complementação → (6) Resposta: texto → fontes → pendências → aprovação → Baixar PDF → (7) Andamento (ordem cronológica) → (8) Seu pedido e documentos ("Baixar ‹nome›") → (9) Cancelar solicitação → (10) rodapé. No diálogo, "Manter pedido" vem antes de "Cancelar solicitação" no DOM. Título da aba: "SEPLAG-2026-000097 — Minhas solicitações — Assistente SEPLAG-MT" (§1.5, item 17).
 
-**Contrato**: `GET /v1/solicitacoes/{protocolo}` (`SolicitacaoDetalhe`); `POST .../cancelamento` (só de `recebida` ou `aguardando_complementacao`); `GET .../resposta/exportacao?formato=pdf` (409 sem resposta publicada); `GET /v1/anexos/{id}/conteudo`. Reabertura citando protocolo: **L05**.
+**Contrato**: `GET /v1/solicitacoes/{protocolo}` (`SolicitacaoDetalhe`); `POST .../cancelamento` (só de `recebida` ou `aguardando_complementacao`); `GET .../resposta/exportacao?formato=pdf` (409 sem resposta publicada); `GET /v1/anexos/{id}/conteudo`. Reabertura (RN03, L05 resolvida na 1.3.0): "Abrir nova solicitação" leva à S13 com `protocolo_origem` = este protocolo; o detalhe do protocolo novo mostra "Reabre ‹protocolo_origem›".
 
 ---
 
 ### S17 Enviar complementação
 
-Mesma página de S16 (etapa, quando `situacao = aguardando_complementacao`; abre direto por `?protocolo=…&etapa=complementar` a partir do cartão "Precisa da sua ação" de S15 e da notificação de S18, o que mantém a ação em 3 cliques; se a situação já mudou, a web abre S16) · **RF01, RF19**, RN02, RN03 · `POST /v1/solicitacoes/{protocolo}/complementacao`, `POST /v1/anexos`
+Mesma página de S16, `web/paginas/cidadao_solicitacoes.py` (etapa, quando `situacao = aguardando_complementacao`; abre direto por `?protocolo=…&etapa=complementar` a partir do cartão "Precisa da sua ação" de S15 e da notificação de S18, o que mantém a ação em 3 cliques; se a situação já mudou, a web abre S16) · **RF01, RF19**, RN02, RN03 · `POST /v1/solicitacoes/{protocolo}/complementacao`, `POST /v1/anexos`
 
 ```
 │ [ {arrow_back} Voltar para o pedido ]                                            │
@@ -1056,9 +1069,11 @@ Mesma página de S16 (etapa, quando `situacao = aguardando_complementacao`; abre
 │ {assignment_late} Envie até 20/12/2026. Depois dessa data, o pedido é encerrado. │
 │                                                                                  │
 │ ## O que a equipe pediu                                                          │
-│ • ‹Pendencia.descricao 1› — até 20/12/2026                                       │
-│ • ‹Pendencia.descricao 2› — até 20/12/2026                                       │
-│ Mensagem da equipe: ‹mensagem_ao_solicitante›            ‹pendente: L13›         │
+│ Mensagem da equipe: ‹SolicitacaoDetalhe.mensagem_complementacao›                 │
+│ • Documento obrigatório não enviado: ‹Pendencia.descricao 1›                     │
+│   Envie até 20/12/2026 · Fonte: ‹fonte_prazo›                                    │
+│ • Pedido pouco claro: ‹Pendencia.descricao 2›                                    │
+│   Envie até 20/12/2026 · prazo interno da simulação                              │
 │                                                                                  │
 │ ## Sua resposta                                                                  │
 │ Preencha pelo menos um dos itens abaixo: mensagem, campo ou documento.           │
@@ -1072,19 +1087,19 @@ Mesma página de S16 (etapa, quando `situacao = aguardando_complementacao`; abre
 │ [ Voltar para o pedido ]  [[ Enviar complementação ]]                            │
 ```
 
-**Componentes**: `st.warning` com o prazo; lista de `pendencias` em `st.markdown`; `st.text_area(max_chars=5000)`; campos pendentes como em S13; `st.file_uploader(accept_multiple_files=True)`; `st.button(type="primary")`. `Idempotency-Key` criada ao abrir a etapa.
+**Componentes**: `st.warning` com o prazo; mensagem da equipe com `st.text` (texto escrito por uma pessoa, não interpretado como Markdown); lista de `pendencias` em `st.markdown`, cada uma com o rótulo do código (fluxos §6.5), a `descricao` em texto e o prazo; `st.text_area(max_chars=5000)`; campos pendentes como em S13; `st.file_uploader(accept_multiple_files=True)`; `st.button(type="primary")`. `Idempotency-Key` criada ao abrir a etapa.
 
-**Microtextos**: prazo: "Envie até DD/MM/AAAA. Depois dessa data, o pedido é encerrado." (RN03); nada preenchido (cliente, `minProperties: 1`): "Escreva uma mensagem, preencha um campo ou envie um documento."; envio: "Enviando sua complementação..."; sucesso: toast "Complementação enviada. Seu pedido voltou para análise."; 409: "Não é mais possível complementar este pedido." + recarrega (fluxos §8); 422 por campo.
+**Microtextos**: prazo: "Envie até DD/MM/AAAA. Depois dessa data, o pedido é encerrado." (RN03); origem do prazo de cada pendência: "Fonte: ‹fonte_prazo›" ou, com `prazo_interno_simulacao = true`, "prazo interno da simulação" (RN02); nada preenchido (cliente, `minProperties: 1`): "Escreva uma mensagem, preencha um campo ou envie um documento."; envio: "Enviando sua complementação..."; sucesso: toast "Complementação enviada. Seu pedido voltou para análise."; 409: "Não é mais possível complementar este pedido." + recarrega (fluxos §8); 422 por campo.
 
-**Acessibilidade — ordem**: (1) Voltar → (2) título → (3) prazo → (4) o que a equipe pediu → (5) mensagem da equipe → (6) caixa de texto → (7) campos → (8) documentos → (9) Voltar → (10) Enviar complementação. Frase de abertura própria (§1.5, item 15): "Preencha pelo menos um dos itens abaixo: mensagem, campo ou documento." Título da aba: "Enviar complementação — SEPLAG-2026-000118 — Assistente SEPLAG-MT".
+**Acessibilidade — ordem**: (1) Voltar → (2) título → (3) prazo → (4) mensagem da equipe → (5) o que a equipe pediu (para cada pendência: rótulo, descrição, prazo e origem) → (6) caixa de texto → (7) campos → (8) documentos → (9) Voltar → (10) Enviar complementação. Frase de abertura própria (§1.5, item 15): "Preencha pelo menos um dos itens abaixo: mensagem, campo ou documento." Título da aba: "Enviar complementação — SEPLAG-2026-000118 — Assistente SEPLAG-MT".
 
-**Contrato**: `POST /v1/solicitacoes/{protocolo}/complementacao` (`ComplementacaoEntrada`: `texto`, `campos`, `anexo_ids`) com `Idempotency-Key` → volta para S16. Mensagem livre da equipe ao solicitante: **pendente L13** (não existe em `SolicitacaoDetalhe`).
+**Contrato**: `POST /v1/solicitacoes/{protocolo}/complementacao` (`ComplementacaoEntrada`: `texto`, `campos`, `anexo_ids`) com `Idempotency-Key` → volta para S16. Leitura (L13 e L17, resolvidas na 1.3.0): a mensagem vem de `SolicitacaoDetalhe.mensagem_complementacao` (só em `aguardando_complementacao`; ausente ou `null` → o bloco não aparece); as pendências são `PendenciaPublica` do último pedido da equipe; o prazo de cada uma vem de `Pendencia.prazo` (só leitura, calculado pelo domínio, ADR-007), com `fonte_prazo` ou `prazo_interno_simulacao`. Código de pendência desconhecido: rótulo "Outro motivo".
 
 ---
 
 ### S18 Notificações
 
-Página `web/paginas/notificacoes.py` · Permissão `conta:propria` · **RF21, RF22** · `GET /v1/notificacoes`, `PUT /v1/notificacoes/{notificacao_id}/leitura`, `GET`/`PUT /v1/notificacoes/preferencias`
+Página `web/paginas/conta_notificacoes.py` · Permissão `conta:propria` · **RF21, RF22** · `GET /v1/notificacoes`, `PUT /v1/notificacoes/{notificacao_id}/leitura`, `GET`/`PUT /v1/notificacoes/preferencias`
 
 ```
 ┌─ BARRA LATERAL ──────────────┬─ ÁREA PRINCIPAL ─────────────────────────────────┐
@@ -1126,19 +1141,19 @@ Aba "Preferências de e-mail"
 │ [[ Salvar preferências ]]                                                       │
 ```
 
-**Componentes**: `st.tabs`; `st.segmented_control("Mostrar")`; um `st.container(border=True)` por notificação com `st.badge` "Nova"/"Lida" (ícone + texto); `st.button` "Abrir ‹protocolo›" (marca como lida e navega pelo destino de fluxos §4.5: S16 para o solicitante; direto a etapa S17 em `complementacao_pedida` e `complementacao_prazo_d2`, com o botão "Complementar ‹protocolo›"; E03 para a equipe; E06 para relatório até a L14); notificação sem destino (`codigo_2fa`) tem `st.button` "Marcar como lida"; aba de preferências com um `st.toggle` por tipo, só os que fazem sentido para as permissões da pessoa, e `st.button(type="primary")`.
+**Componentes**: `st.tabs`; `st.segmented_control("Mostrar")`; um `st.container(border=True)` por notificação com `st.badge` "Nova"/"Lida" (ícone + texto); `st.button` "Abrir ‹protocolo›" (marca como lida e navega pelo destino de fluxos §4.5: S16 para o solicitante; direto a etapa S17 em `complementacao_pedida` e `complementacao_prazo_d2`, com o botão "Complementar ‹protocolo›"; E03 para a equipe; E07 direto para `relatorio_pronto_revisao`, com `Notificacao.relatorio_id`, L14; sem o campo, E06); notificação sem destino (`codigo_2fa`) tem `st.button` "Marcar como lida"; aba de preferências com um `st.toggle` por tipo, só os que fazem sentido para as permissões da pessoa, e `st.button(type="primary")`. Acima da lista, `st.button("Marcar todas como lidas")` (L08), que só aparece quando há não lidas.
 
 **Microtextos**: vazio: "Você não tem notificações."; "Não lidas" vazio: "Tudo lido por aqui."; erro: "Não conseguimos carregar as notificações." (o sino mostra só "Notificações", sem número); preferências salvas: toast "Preferências salvas."; rótulos dos tipos (`TipoNotificacao`) como no wireframe.
 
 **Acessibilidade — ordem**: (1) título → (2) abas → (3) filtro → (4) notificações da mais nova para a mais antiga: situação (Nova/Lida) → título → texto → data → botão → (5) Mostrar mais. Na aba de preferências: explicação → interruptores na ordem do wireframe → Salvar. O interruptor do código de acesso fica desabilitado **com o motivo no próprio rótulo**.
 
-**Contrato**: `GET /v1/notificacoes?nao_lidas=&pagina=` (`nao_lidas` alimenta o sino); `PUT /v1/notificacoes/{id}/leitura`; `GET`/`PUT /v1/notificacoes/preferencias` (`PreferenciasNotificacao.email`). "Marcar todas como lidas": **L08**. Destino de `relatorio_pronto_revisao`: **pendente L14** (a notificação não traz `relatorio_id`; até lá, abre a lista E06).
+**Contrato**: `GET /v1/notificacoes?nao_lidas=&pagina=` (`nao_lidas` alimenta o sino); `PUT /v1/notificacoes/{id}/leitura`; `GET`/`PUT /v1/notificacoes/preferencias` (`PreferenciasNotificacao.email`). "Marcar todas como lidas": `PUT /v1/notificacoes/leitura` (L08, resolvida na 1.3.0; implementação F3, #74; `ate` = data da notificação mais nova da tela, para não marcar o que chegou depois). Destino de `relatorio_pronto_revisao`: `Notificacao.relatorio_id` abre E07 (L14, resolvida na 1.3.0; implementação F2, #32).
 
 ---
 
 ### S19 Meus dados
 
-Página `web/paginas/meus_dados.py` · Permissão `conta:propria` · **RF25**, RNF-LGPD-04, RNF-LGPD-05 · `GET`/`PATCH /v1/meus-dados`, `GET /v1/meus-dados/exportacao`, `GET /v1/meus-dados/consentimentos`, `POST /v1/meus-dados/consentimentos/{id}/revogacao`, `GET /v1/meus-dados/acessos`, `POST /v1/meus-dados/exclusao`
+Página `web/paginas/conta_meus_dados.py` · Permissão `conta:propria` · **RF25**, RNF-LGPD-04, RNF-LGPD-05 · `GET`/`PATCH /v1/meus-dados`, `GET /v1/meus-dados/exportacao`, `GET /v1/meus-dados/consentimentos`, `POST /v1/meus-dados/consentimentos/{id}/revogacao`, `GET /v1/meus-dados/acessos`, `POST /v1/meus-dados/exclusao`
 
 ```
 ┌─ BARRA LATERAL ──────────────┬─ ÁREA PRINCIPAL ─────────────────────────────────┐
@@ -1195,9 +1210,9 @@ Aba Excluir minha conta
 └───────────────────────────────────────────┘ └──────────────────────────────────────────────┘
 ```
 
-**Componentes**: `st.tabs` (cinco abas, nomes de fluxos §4.6); aba 1 com `st.form` (`st.text_input` para nome, nome de exibição, e-mail e telefone; CPF com `disabled=True`) e `st.form_submit_button`; a troca de e-mail (202) mostra um campo "Código enviado para o novo e-mail" (**pendente L16**); aba 2 com `st.button` "Preparar arquivo" e depois `st.download_button` (o Streamlit precisa do conteúdo antes de mostrar o botão); abas 3 e 4 com `st.table` (acessos paginados de 50 em 50) e, na 3, um `st.button` "Revogar ‹documento›" por documento vigente; aba 5 com `st.button` e `@st.dialog` com `st.text_input(type="password")`, `st.text_area` e `st.checkbox`. No wireframe, o e-mail aparece mascarado; na tela, o campo de edição traz o e-mail do próprio titular (`MeusDados.email`).
+**Componentes**: `st.tabs` (cinco abas, nomes de fluxos §4.6); aba 1 com `st.form` (`st.text_input` para nome, nome de exibição, e-mail e telefone; CPF com `disabled=True`) e `st.form_submit_button`; a troca de e-mail pede a senha atual (`senha_atual`, obrigatória com `email` na 1.3.0) e, depois do 202, mostra o campo "Código enviado para o novo e-mail" e o botão "Confirmar novo e-mail", que chama `POST /v1/meus-dados/email/confirmacao` (L16, resolvida na 1.3.0; implementação F3, #39). Código errado → 422 `codigo-invalido` (nunca 401: a sessão continua); aba 2 com `st.button` "Preparar arquivo" e depois `st.download_button` (o Streamlit precisa do conteúdo antes de mostrar o botão); abas 3 e 4 com `st.table` (acessos paginados de 50 em 50) e, na 3, um `st.button` "Revogar ‹documento›" por documento vigente; aba 5 com `st.button` e `@st.dialog` com `st.text_input(type="password")`, `st.text_area` e `st.checkbox`. No wireframe, o e-mail aparece mascarado; na tela, o campo de edição traz o e-mail do próprio titular (`MeusDados.email`).
 
-**Microtextos**: "O CPF não pode ser alterado."; "Se mudar, enviamos um código para o novo e-mail."; salvo: toast "Dados atualizados."; "Preparando o arquivo..."; tipos de acesso (`tipo`): `login` → "Entrada na conta", `visualizacao_cpf` → "Visualização do CPF completo", `download_anexo` → "Download de documento", `exportacao` → "Exportação dos seus dados", `correcao` → "Correção de dados"; quem: "Você" ou o papel do servidor (sem nome, contrato); vazios: "Nenhum acesso registrado." / "Nenhum aceite registrado."; exclusão 202: "Pedido registrado. Ele será processado na rotina diária."; 401 senha: "Senha incorreta. Tente de novo."; 409: "Seu pedido de exclusão já está em andamento."
+**Microtextos**: "O CPF não pode ser alterado."; "Se mudar, enviamos um código para o novo e-mail. Para trocar o e-mail, confirme sua senha atual."; código do novo e-mail errado: "Código incorreto ou vencido. Confira o novo e-mail ou peça outro código."; e-mail confirmado: "E-mail atualizado. Por segurança, encerramos suas outras sessões."; salvo: toast "Dados atualizados."; "Preparando o arquivo..."; tipos de acesso (`tipo`): `login` → "Entrada na conta", `visualizacao_cpf` → "Visualização do CPF completo", `download_anexo` → "Download de documento", `exportacao` → "Exportação dos seus dados", `correcao` → "Correção de dados"; quem: "Você" ou o papel do servidor (sem nome, contrato); vazios: "Nenhum acesso registrado." / "Nenhum aceite registrado."; exclusão 202: "Pedido registrado. Ele será processado na rotina diária."; 401 senha: "Senha incorreta. Tente de novo."; 409: "Seu pedido de exclusão já está em andamento."
 
 **Acessibilidade — ordem**: (1) título → (2) explicação → (3) abas → conteúdo da aba ativa na ordem do wireframe. Tabelas com cabeçalho de coluna. Nos diálogos, Cancelar/"Manter aceite" vem antes do botão que confirma, no DOM. O botão "Excluir minha conta" só habilita com "Entendi" marcado, e o motivo do bloqueio ("Marque 'Entendi' para continuar.") fica escrito **antes** do botão (§1.5, item 13). Valores de `autocomplete` na tabela de S02. Frase de abertura (§1.5, item 15) na aba Meus dados e no diálogo de exclusão.
 
@@ -1207,7 +1222,7 @@ Aba Excluir minha conta
 
 ### S20 Acessibilidade
 
-Painel na barra lateral (item 5 do D5), em **todas** as páginas, inclusive antes do login · **RF27**, RNF-UX-01, RNF-UX-02 · sem endpoint (persistência **pendente L12, issue #84**)
+Componente `web/componentes/acessibilidade.py` (**não é página**): painel na barra lateral (item 5 do D5), em **todas** as páginas, inclusive antes do login · **RF27**, RNF-UX-01, RNF-UX-02 · `GET`/`PUT /v1/meus-dados/preferencias-acessibilidade` quando logado (L12, resolvida na 1.3.0; implementação F3, #74)
 
 ```
 ▾ Acessibilidade
@@ -1218,24 +1233,24 @@ Painel na barra lateral (item 5 do D5), em **todas** as páginas, inclusive ante
   Esperar a resposta completa para exibir  ( )
   Teclado
   Tab avança · Shift+Tab volta · Enter envia a pergunta · Esc fecha janelas.
-  Esta página guarda suas escolhas só neste navegador até a conta salvar
-  preferências.
+  Antes de entrar: suas escolhas ficam só neste navegador.
+  Depois de entrar: suas escolhas ficam salvas na sua conta.
 ```
 
 **Componentes**: `st.expander("Acessibilidade", icon=":material/accessibility_new:")`; `st.segmented_control("Tamanho do texto", options=["Normal", "Grande", "Muito grande"])`; `st.toggle("Alto contraste")`; `st.toggle("Ouvir cada resposta automaticamente", value=False)` (AC-18); `st.toggle("Esperar a resposta completa para exibir", value=False)` (AC-12); `st.caption` para teclado e para o aviso de onde as escolhas ficam guardadas. Os valores aplicam o CSS do design system (`web/estilo/`) em todas as páginas. O tema do Streamlit (`.streamlit/config.toml`) é fixo; tamanho e contraste são camadas de CSS sobre ele.
 
 - **Alto contraste automático** (AC-18): se o sistema da pessoa pedir mais contraste (`prefers-contrast: more`), o CSS já aplica o alto contraste; o interruptor começa ligado e pode ser desligado.
-- **Persistência** (AC-18): até a L12 ser resolvida (pendente na issue #84), as escolhas ficam em `st.session_state` e em `st.query_params` (ex.: `?fonte=grande&contraste=1`). Na troca de página, quem guarda é o `session_state`, que regrava os params em cada página; no recarregamento (F5), quem guarda são os params. Testar os dois casos no AppTest da #20. Não são dado pessoal.
+- **Persistência** (AC-18): logado, as escolhas são lidas e gravadas em `GET`/`PUT /v1/meus-dados/preferencias-acessibilidade` (`PreferenciasAcessibilidade`; L12, resolvida na 1.3.0; implementação F3, #74). Antes do login, e enquanto a rota não estiver implementada, as escolhas ficam em `st.session_state` e em `st.query_params` (ex.: `?fonte=grande&contraste=1`). Na troca de página, quem guarda é o `session_state`, que regrava os params em cada página; no recarregamento (F5), quem guarda são os params. Testar os dois casos no AppTest da #20. Não são dado pessoal.
 
-**Microtextos**: como no wireframe. Aviso fixo: "Esta página guarda suas escolhas só neste navegador até a conta salvar preferências." Ao mudar: `st.success` curto no topo do painel e toast igual (§1.4): "Tamanho do texto: Grande." / "Alto contraste ligado." / "As respostas serão lidas em voz alta automaticamente." / "As respostas vão aparecer completas, de uma vez."
+**Microtextos**: como no wireframe. Aviso fixo: antes do login, "Suas escolhas ficam só neste navegador."; logado, "Suas escolhas ficam salvas na sua conta."; falha ao salvar: "Não conseguimos salvar na sua conta. As escolhas valem neste navegador." Ao mudar: `st.success` curto no topo do painel e toast igual (§1.4): "Tamanho do texto: Grande." / "Alto contraste ligado." / "As respostas serão lidas em voz alta automaticamente." / "As respostas vão aparecer completas, de uma vez."
 
 **Acessibilidade — ordem**: título do painel → Tamanho do texto → Alto contraste → Ouvir cada resposta automaticamente → Esperar a resposta completa para exibir → teclado → aviso de onde as escolhas ficam. O painel abre fechado e fica sempre no mesmo lugar (item 5) em todas as páginas, seguido do link Ajuda.
 
-**Contrato**: nenhum endpoint. Persistência na conta: **L12, pendente na issue #84**.
+**Contrato**: `GET`/`PUT /v1/meus-dados/preferencias-acessibilidade` (`conta:propria`; 4 campos, fora das rotas da equipe, do log e da camada gold). Antes do login: sem endpoint. L12 resolvida na 1.3.0.
 
 ### S21 Ajuda
 
-Página pública `web/paginas/ajuda.py` · Permissão `publico` (visível para todos os perfis, antes e depois do login) · **RF27**, RNF-UX-04, RNF-QUA-05 · Relatar problema: **sem rota no contrato (L19)**, MOCK do `cliente_api.py` até lá
+Página pública `web/paginas/ajuda.py` · Permissão `publico` (visível para todos os perfis, antes e depois do login) · **RF27**, RNF-UX-04, RNF-QUA-05 · Relatar problema: `POST /v1/acessibilidade/relatos` (L19, resolvida na 1.3.0; implementação F3, #75; MOCK do `cliente_api.py` até lá)
 
 ```
 ┌─ BARRA LATERAL ──────────────┬─ ÁREA PRINCIPAL ─────────────────────────────────┐
@@ -1252,12 +1267,12 @@ Página pública `web/paginas/ajuda.py` · Permissão `publico` (visível para t
 │                              │ ▸ Usar só o teclado                              │
 │                              │                                                  │
 │                              │ ## Quando aparece um erro                        │
-│                              │ Se a tela mostrar "Código para suporte", anote   │
-│                              │ o código e informe-o no formulário abaixo. Ele   │
+│                              │ Se a tela mostrar "Código para suporte", você    │
+│                              │ pode enviá-lo junto com o relato abaixo. Ele     │
 │                              │ ajuda a equipe do projeto a encontrar o erro.    │
 │                              │                                                  │
 │                              │ ## Canais oficiais da SEPLAG-MT                  │
-│                              │ ‹pendente — só com fonte do acervo›              │
+│                              │ ‹Servico.canais_oficiais, só com fonte›          │
 │                              │                                                  │
 │                              │ ## Relatar problema de acessibilidade            │
 │                              │ Todos os campos são obrigatórios, exceto os      │
@@ -1267,8 +1282,9 @@ Página pública `web/paginas/ajuda.py` · Permissão `publico` (visível para t
 │                              │ O que aconteceu? (diga a tela e o que tentou     │
 │                              │ fazer; não escreva dados pessoais)               │
 │                              │ [_____________________________________]  0/2000  │
-│                              │ Código para suporte (opcional)  [________]       │
-│                              │ [[ Enviar relato ]]          ‹pendente: L19›     │
+│                              │ [ ] Enviar junto o código do último erro         │
+│                              │     (0b8f3c2e) (opcional)                        │
+│                              │ [[ Enviar relato ]]   (POST /acessibilidade/rel.)│
 │                              │                                                  │
 │                              │  ── fim do conteúdo ──                           │
 │                              │  {info} Protótipo acadêmico — não é canal        │
@@ -1276,22 +1292,23 @@ Página pública `web/paginas/ajuda.py` · Permissão `publico` (visível para t
 └──────────────────────────────┴──────────────────────────────────────────────────┘
 ```
 
-**Componentes**: `st.title`; um `st.expander` por tópico de "Como usar", com `st.markdown` (texto escrito pela Experiência, sobre o protótipo, sem informação institucional); seção de canais oficiais só com conteúdo vindo do acervo com fonte (até lá, `st.info("Os canais oficiais aparecem aqui quando estiverem no acervo com fonte.")`); formulário `st.form("relato_acessibilidade")` com `st.text_area("O que aconteceu? (diga a tela e o que tentou fazer; não escreva dados pessoais)", max_chars=2000)`, `st.text_input("Código para suporte (opcional)", max_chars=36)` e `st.form_submit_button("Enviar relato", type="primary")`. A web preenche sozinha, sem mostrar, a página de origem e o `X-Correlation-ID` da última ação. Antes do campo, a web avisa: "Não escreva dados pessoais (CPF, telefone, e-mail) neste relato." A web não mascara nada: ela só fala com a API por `cliente_api.py` e pelos contratos (docs/02 §2). Quem mascara o texto ao gravar é a API (L19).
+**Componentes**: `st.title`; um `st.expander` por tópico de "Como usar", com `st.markdown` (texto escrito pela Experiência, sobre o protótipo, sem informação institucional); seção de canais oficiais só com `Servico.canais_oficiais` que tenham `fonte` (`FonteDocumento`, 1.3.0, PR #83); sem nenhum com fonte, `st.info("Os canais oficiais aparecem aqui quando estiverem no acervo com fonte.")`; formulário `st.form("relato_acessibilidade")` com `st.text_area("O que aconteceu? (diga a tela e o que tentou fazer; não escreva dados pessoais)", max_chars=2000)`, `st.checkbox("Enviar junto o código do último erro (0b8f3c2e) (opcional)")`, que só aparece se houve erro nesta sessão, e `st.form_submit_button("Enviar relato", type="primary")`. A web preenche sozinha, sem mostrar, a página de origem (`pagina`, código da tela, ex.: `S08`). Com a caixa marcada, ela envia em `codigo_suporte` o `X-Correlation-ID` completo do último erro (UUID), guardado em `st.session_state`; a pessoa não precisa digitar nada. Antes do campo, a web avisa: "Não escreva dados pessoais (CPF, telefone, e-mail) neste relato." A web não mascara nada: ela só fala com a API por `cliente_api.py` e pelos contratos (docs/02 §2). Quem mascara o texto ao gravar é a API (L19). O relato é **sempre anônimo**: a rota ignora o login.
 
 **Microtextos**
 
 | Elemento | Texto |
 |---|---|
 | Subtítulo | Como usar o assistente e o que fazer quando algo der errado. |
-| Erro com código | Se a tela mostrar "Código para suporte", anote o código e informe-o no formulário abaixo. Ele ajuda a equipe do projeto a encontrar o erro. |
-| Canais oficiais | **pendente — só com fonte** do acervo. Nenhum telefone, e-mail ou endereço da SEPLAG-MT é escrito pela web. |
-| Relato vazio (cliente) | Conte o que aconteceu para enviar o relato. |
+| Erro com código | Se a tela mostrar "Código para suporte", você pode enviá-lo junto com o relato abaixo. Ele ajuda a equipe do projeto a encontrar o erro. |
+| Caixa do código | Enviar junto o código do último erro (‹8 primeiros caracteres›) (opcional) · aviso logo abaixo: "O código liga o relato ao registro técnico do erro, guardado por 90 dias." |
+| Canais oficiais | Só os de `Servico.canais_oficiais` com `fonte` (citada ao lado). Nenhum telefone, e-mail ou endereço da SEPLAG-MT é escrito pela web. |
+| Relato vazio ou curto (cliente; o contrato pede 10 caracteres ou mais) | Conte o que aconteceu, com pelo menos 10 caracteres, para enviar o relato. |
 | Enviado | `st.success("Relato enviado. Obrigado por ajudar a melhorar o protótipo.")` + toast igual (§1.4) |
-| Erro | Padrão de fluxos §7. Enquanto a L19 estiver aberta, o envio é simulado (MOCK) e a tela diz: "Neste momento, o relato fica só neste protótipo de teste." |
+| Erro | Padrão de fluxos §7. 429: "Você já enviou muitos relatos nesta hora. Tente de novo mais tarde." (a web limita a 5 por hora por sessão; a API tem teto global). Enquanto a rota não estiver implementada (F3, #75), o envio é simulado (MOCK) e a tela diz: "Neste momento, o relato fica só neste protótipo de teste." |
 
-**Acessibilidade — ordem**: (0) ir para o conteúdo → barra lateral → (1) título → (2) subtítulo → (3) "Como usar" (cada tópico é um expander com título descritivo) → (4) "Quando aparece um erro" → (5) canais oficiais → (6) "Relatar problema de acessibilidade": frase de abertura → O que aconteceu? → Código para suporte → Enviar relato → (7) rodapé. Título da aba: "Ajuda — Assistente SEPLAG-MT".
+**Acessibilidade — ordem**: (0) ir para o conteúdo → barra lateral → (1) título → (2) subtítulo → (3) "Como usar" (cada tópico é um expander com título descritivo) → (4) "Quando aparece um erro" → (5) canais oficiais → (6) "Relatar problema de acessibilidade": frase de abertura → O que aconteceu? → caixa do código e o aviso dela → Enviar relato → (7) rodapé. Título da aba: "Ajuda — Assistente SEPLAG-MT".
 
-**Contrato**: nenhum endpoint hoje. Relato: **L19** (rota pública ou `conta:propria` para receber o relato). A página está em `st.navigation` para todos (`publico`) e aparece pelo `st.page_link` do item (5) da barra lateral (§1.2).
+**Contrato**: `POST /v1/acessibilidade/relatos` (`acessibilidade_registrar_relato`, pública, anônima, isenta de aceite; `RelatoAcessibilidadeEntrada` com `texto` e `pagina`, `codigo_suporte` opcional; 429 no limite). L19 resolvida na 1.3.0; a equipe lê em `GET /v1/admin/relatos-acessibilidade`. A página está em `st.navigation` para todos (`publico`) e aparece pelo `st.page_link` do item (5) da barra lateral (§1.2).
 
 ## 3. Telas da equipe SEPLAG (E01–E10)
 
@@ -1314,8 +1331,9 @@ Página pública `web/paginas/publico_convite.py` (fora do menu; só abre pelo l
 │                              │ Repita a senha                                   │
 │                              │ [••••••••••••]                                   │
 │                              │                                                  │
-│                              │ [x] Li e aceito o Termo de uso (versão ‹L02›) e  │
-│                              │     a Política de privacidade (versão ‹L02›).    │
+│                              │ [x] Li e aceito o Termo de uso (versão 1.0) e    │
+│                              │     a Política de privacidade (versão 1.0).      │
+│                              │     (versões e links: GET /v1/termos/vigentes)   │
 │                              │     Termo de uso ↗ · Política de privacidade ↗   │
 │                              │                                                  │
 │                              │ [[ Ativar conta ]]                               │
@@ -1327,19 +1345,19 @@ Depois do 204:  {check_circle} Conta ativada. Agora é só entrar.  [[ Entrar ]]
 404/409:        {error} Este convite não vale mais. Peça um novo ao administrador.
 ```
 
-**Componentes**: `st.text_input(type="password", autocomplete="new-password")` com o medidor de S02; `st.checkbox`; `st.button(type="primary")`; `st.success`/`st.error`. O token vem do link (`?convite=`), é **apagado da URL na hora** (`st.query_params.clear()`) e fica só em `st.session_state` (**pendente L03**).
+**Componentes**: `st.text_input(type="password", autocomplete="new-password")` com o medidor de S02; `st.checkbox`; `st.button(type="primary")`; `st.success`/`st.error`. O token vem do link (`?convite=`), é **apagado da URL na hora** (`st.query_params.clear()`) e fica só em `st.session_state` (L03, resolvida na 1.3.0: token de uso único, válido por 72 h; reenviar o convite invalida o link anterior).
 
 **Microtextos**: sem token: "Abra esta página pelo link do e-mail de convite."; "Ativando sua conta..."; 404/409: "Este convite não vale mais. Peça um novo ao administrador."; 422: critérios da senha; usuário logado: "Saia da conta atual para aceitar o convite." + Sair (fluxos §8).
 
 **Acessibilidade — ordem**: título → explicação → Senha → força e critérios → Repita a senha → aceite → links → Ativar conta.
 
-**Contrato**: `POST /v1/auth/convite/aceite` (`token_convite`, `senha`, `aceite_termos`) → 204 → S04 → S05 → D4. Versões dos termos: **L02**; formato do link: **L03**.
+**Contrato**: `POST /v1/auth/convite/aceite` (`token_convite`, `senha`, `aceite_termos`) → 204 → S04 → S05 → D4. Versões e links dos termos: `GET /v1/termos/vigentes` (L02, resolvida na 1.3.0). Link do convite: `?convite=<token>` (L03, resolvida na 1.3.0). O contrato não lista 503 nesta rota; se vier, vale o texto de entrada de fluxos §7.
 
 ---
 
 ### E02 Fila de solicitações
 
-Página `web/paginas/fila.py` · Permissão `fila:ver` · **RF20**, RN04 · `GET /v1/revisao/fila`, `PUT /v1/revisao/{protocolo}/atribuicao`
+Página `web/paginas/equipe_fila.py` · Permissão `fila:ver` · **RF20**, RN04 · `GET /v1/revisao/fila`, `PUT /v1/revisao/{protocolo}/atribuicao`
 
 ```
 ┌─ BARRA LATERAL ──────────────┬─ ÁREA PRINCIPAL ─────────────────────────────────┐
@@ -1397,13 +1415,13 @@ Página `web/paginas/fila.py` · Permissão `fila:ver` · **RF20**, RN04 · `GET
 
 **Acessibilidade — ordem**: (1) título → (2) explicação da ordem → (3) modo leitura → (4) filtros → (5) total → (6) cartões, cada um: prazo → protocolo e serviço → situação e data → solicitante mascarado → responsável → alertas → Abrir → Atribuir → (7) paginação. A faixa de prazo é lida primeiro no cartão porque é o critério da ordem.
 
-**Contrato**: `GET /v1/revisao/fila?situacao=&servico=&sla=&atribuidas_a_mim=&pagina=` (`ItemFila`, ordem `prazo_sla` asc); `PUT /v1/revisao/{protocolo}/atribuicao` sem corpo (= a mim). Atribuir a outra pessoa: **L04** (fora da v1 até decisão do Núcleo).
+**Contrato**: `GET /v1/revisao/fila?situacao=&servico=&sla=&atribuidas_a_mim=&pagina=` (`ItemFila`, ordem `prazo_sla` asc); `PUT /v1/revisao/{protocolo}/atribuicao` sem corpo (= a mim). Atribuir a outra pessoa (L04, resolvida na 1.3.0; implementação F2, #31): `st.selectbox("Atribuir a")` com `GET /v1/revisao/responsaveis` (`minuta:editar`) e `PUT .../atribuicao` com `responsavel_id`; alguém fora da lista → 422.
 
 ---
 
 ### E03 Mesa de revisão
 
-Mesma página de E02 com `?protocolo=SEPLAG-2026-000097` (D2) · Permissão `fila:ver` (+ controles por permissão, fluxos §3.2) · **RF20, RF10, RF09 (individual)**, RN08, RN10, RNF-SEG-08 · `GET /v1/revisao/{protocolo}`, `GET .../versoes`, `GET .../versoes/{versao}`, `GET .../diff`, `POST .../versoes`, `PUT .../atribuicao`, `GET .../anexos/{anexo_id}/conteudo`
+Mesma página de E02, `web/paginas/equipe_fila.py`, com `?protocolo=SEPLAG-2026-000097` (D2) · Permissão `fila:ver` (+ controles por permissão, fluxos §3.2) · **RF20, RF10, RF09 (individual)**, RN08, RN10, RNF-SEG-08 · `GET /v1/revisao/{protocolo}`, `GET .../versoes`, `GET .../versoes/{versao}`, `GET .../diff`, `POST .../versoes`, `PUT .../atribuicao`, `GET .../anexos/{anexo_id}/conteudo`
 
 ```
 │ [ {arrow_back} Voltar para a fila ]                                                          │
@@ -1489,7 +1507,7 @@ Histórico
 | Origem da versão | `ia` "Gerada pela IA" · `edicao_humana` "Edição humana" |
 | Verificação | `atende` "Atende" · `nao_atende` "Não atende" · `nao_verificado` "Não verificado" |
 | Salvar | "Salvando nova versão..." · toast "Versão 4 salva. Você passou a ser o último editor." |
-| 409 versão | "Alguém salvou uma versão nova enquanto você editava. Seu texto foi mantido aqui." [ Ver diferenças ] [ Recarregar ]. Até a L20, os dois 409 têm o mesmo `type` (`TransicaoInvalida`): se `situacao_atual` for igual à situação carregada, é edição concorrente (esta mensagem); se for diferente, é transição inválida (fluxos §7). |
+| 409 `versao-desatualizada` | "Alguém salvou uma versão nova enquanto você editava. Seu texto foi mantido aqui." [ Ver diferenças ] (até `versao_atual`) [ Recarregar ]. Desde a 1.3.0 (L20), a web distingue os dois 409 só pelo `type`; a regra provisória do cliente saiu (fluxos §7). |
 | Anexo | "O download fica registrado." |
 | Sem fontes / sem anexos | "Esta minuta não tem fontes citadas. Confira antes de decidir." · "Nenhum anexo." |
 | Carregando | "Abrindo a solicitação..." |
@@ -1502,7 +1520,7 @@ Histórico
 
 ### E04 Decisões da mesa de revisão
 
-Barra de decisão e diálogos (D8) da página Fila (mesma tela de E03) · Permissões `minuta:aprovar`, `minuta:editar`, `cpf:ver_completo` · **RF09, RF10, RF20**, RN08, RN10 · `POST /v1/revisao/{protocolo}/decisao`, `POST .../complementacao`, `POST .../reprocessamento`, `POST .../solicitante/cpf`
+Barra de decisão e diálogos (D8) da página Fila, `web/paginas/equipe_fila.py` (mesma tela de E03) · Permissões `minuta:aprovar`, `minuta:editar`, `cpf:ver_completo` · **RF09, RF10, RF20**, RN08, RN10 · `POST /v1/revisao/{protocolo}/decisao`, `POST .../complementacao`, `POST .../reprocessamento`, `POST .../solicitante/cpf`
 
 > E04 é a barra de decisão e os diálogos da mesa de revisão, separados de E03 porque concentram as ações sem volta. Estados em fluxos §8 (linha E04).
 
@@ -1527,12 +1545,12 @@ Quais botões aparecem (fluxos §5.3, docs/01 §10):
 
 ┌ Pedir correção da versão 3? (pendente P1) ────────────┐ ┌ Pedir complementação ao solicitante (P1) ──────┐
 │ O que precisa ser corrigido?                          │ │ O que falta                                    │
-│ (obrigatório; o solicitante não vê este texto)        │ │ 1 [‹descrição da pendência›            ]       │
-│ [__________________________________________]          │ │ [ + Adicionar outra pendência ]                │
-│ O pedido vai para "Em correção".                      │ │ Mensagem ao solicitante (opcional; ele vai ler)│
-│ [ Cancelar ]  [[ Pedir correção ]]                    │ │ [__________________________________]  0/2000   │
-└───────────────────────────────────────────────────────┘ │ O prazo é calculado pelo sistema conforme o    │
-                                                          │ serviço. ‹pendente: L17›                       │
+│ (obrigatório; o solicitante não vê este texto)        │ │ 1 Tipo [ Documento obrigatório não enviado ▾ ] │
+│ [__________________________________________]          │ │   Detalhe [‹descrição da pendência›        ]   │
+│ O pedido vai para "Em correção".                      │ │ [ + Adicionar outra pendência ]                │
+│ [ Cancelar ]  [[ Pedir correção ]]                    │ │ Mensagem ao solicitante (opcional; ele vai ler)│
+└───────────────────────────────────────────────────────┘ │ [__________________________________]  0/2000   │
+                                                          │ Prazo: calculado pelo sistema (só leitura).    │
 ┌ Regerar a minuta com IA? ─────────────────────────────┐ │ [ Cancelar ]  [[ Pedir complementação ]]       │
 │ Orientação para a nova minuta (opcional)              │ └────────────────────────────────────────────────┘
 │ [__________________________________________] 0/2000   │
@@ -1549,7 +1567,7 @@ Quais botões aparecem (fluxos §5.3, docs/01 §10):
                                                           └────────────────────────────────────────────────┘
 ```
 
-**Componentes**: barra com `st.columns` e `st.button` (Aprovar como `type="primary"`, `disabled=not pode_aprovar`); `st.caption` com `motivo_nao_pode_aprovar` **antes** da barra de botões (sem depender de tooltip; §1.5, item 13); diálogos com campos começam com a frase de abertura (§1.5, item 15) e marcam "(opcional)" na orientação da regeração e na mensagem ao solicitante; um `@st.dialog` por ação; `st.text_area` (justificativa, orientação, mensagem); pendências com `st.text_input` repetido + `st.button` "Adicionar outra pendência"; `st.spinner` no botão de confirmar; `st.toast` com o resultado. O CPF completo aparece só dentro do diálogo e **não** vai para `st.session_state` (contrato; `Cache-Control: no-store`).
+**Componentes**: barra com `st.columns` e `st.button` (Aprovar como `type="primary"`, `disabled=not pode_aprovar`); `st.caption` com `motivo_nao_pode_aprovar` **antes** da barra de botões (sem depender de tooltip; §1.5, item 13); diálogos com campos começam com a frase de abertura (§1.5, item 15) e marcam "(opcional)" na orientação da regeração e na mensagem ao solicitante; um `@st.dialog` por ação; `st.text_area` (justificativa, orientação, mensagem); cada pendência com `st.selectbox("Tipo da pendência")` sobre `CodigoPendencia` (um rótulo por código, fluxos §6.5; `FUNDAMENTACAO_INSUFICIENTE` fica fora da lista, porque é interna e o contrato responde 422) + `st.text_input("Detalhe (o solicitante vai ler)")` para a `descricao`, e `st.button` "Adicionar outra pendência"; o prazo é **só leitura** (`st.caption` "Prazo: calculado pelo sistema conforme o serviço."): não há campo de data, porque `Pendencia.prazo` é calculado pelo domínio e um valor enviado pela web seria ignorado (ADR-007); `st.spinner` no botão de confirmar; `st.toast` com o resultado. O CPF completo aparece só dentro do diálogo e **não** vai para `st.session_state` (contrato; `Cache-Control: no-store`).
 
 **Microtextos**
 
@@ -1558,21 +1576,22 @@ Quais botões aparecem (fluxos §5.3, docs/01 §10):
 | Aprovar | toast "Resposta publicada." e volta para a fila · 403 segregação: "Quem editou a última versão não pode aprová-la. Peça a outro revisor ou ao gestor." (`detail` da API, fluxos §7) |
 | Reprovar | toast "Minuta reprovada. O pedido foi para Em correção." · justificativa curta: "Escreva pelo menos 5 caracteres." |
 | Pedir correção | toast "Correção pedida. O pedido foi para Em correção." |
-| Pedir complementação | toast "Complementação pedida. O solicitante vai receber um e-mail." · sem pendência: "Informe pelo menos uma pendência." |
+| Pedir complementação | toast "Complementação pedida. O solicitante vai receber um e-mail." · sem pendência: "Informe pelo menos uma pendência." · pendência sem detalhe: "Descreva o que o solicitante precisa enviar." · depois do 200, a mesa mostra o prazo calculado de cada pendência (`Pendencia.prazo`, com `fonte_prazo` ou "prazo interno da simulação") |
 | Regerar | toast "Nova minuta em preparo. Ela volta para a fila quando ficar pronta." (`202`, `em_processamento`) |
 | Tentar de novo | toast "Processamento reiniciado." |
 | Ver CPF | motivo curto: "Explique o motivo com pelo menos 10 caracteres." |
-| 409 transição (qualquer) | "Este pedido mudou de situação enquanto você trabalhava. Os dados foram atualizados." |
+| 409 `transicao-invalida` | "Este pedido mudou de situação enquanto você trabalhava. Os dados foram atualizados." |
+| 409 `versao-desatualizada` | "Alguém salvou uma versão nova enquanto você decidia. Veja as diferenças antes de continuar." [ Ver diferenças ] (até `versao_atual`) |
 
-**Acessibilidade — ordem**: na barra: motivo do bloqueio (quando houver, em texto) → Aprovar → Reprovar → Pedir correção → Pedir complementação (ou Regerar / Tentar de novo). Em cada diálogo: título (pergunta) → frase de abertura (se houver campos) → explicação → campos → Cancelar → confirmar. Cancelar vem antes no DOM; a web não define foco inicial (§1.5, item 6). Botão desabilitado não recebe foco pelo Tab: por isso o motivo do bloqueio vem em texto **antes** da barra, para ser lido antes de chegar aos botões.
+**Acessibilidade — ordem**: na barra: motivo do bloqueio (quando houver, em texto) → Aprovar → Reprovar → Pedir correção → Pedir complementação (ou Regerar / Tentar de novo). Em cada diálogo: título (pergunta) → frase de abertura (se houver campos) → explicação → campos (na complementação, para cada pendência: tipo → detalhe; depois a mensagem e o prazo só leitura) → Cancelar → confirmar. Cancelar vem antes no DOM; a web não define foco inicial (§1.5, item 6). Botão desabilitado não recebe foco pelo Tab: por isso o motivo do bloqueio vem em texto **antes** da barra, para ser lido antes de chegar aos botões.
 
-**Contrato**: `POST /v1/revisao/{protocolo}/decisao` (`DecisaoEntrada`: `decisao` = `aprovar` | `reprovar` | `corrigir`, `versao` atual, `justificativa` obrigatória para reprovar/corrigir) → `DecisaoResultado`; `POST .../complementacao` (`PedidoComplementacao`: `versao`, `pendencias` ≥ 1, `mensagem_ao_solicitante`); `POST .../reprocessamento` (`orientacao` opcional) → 202; `POST .../solicitante/cpf` (`motivo` 10–500). Quem pode pedir correção e complementação: **pendente P1**.
+**Contrato**: `POST /v1/revisao/{protocolo}/decisao` (`DecisaoEntrada`: `decisao` = `aprovar` | `reprovar` | `corrigir`, `versao` atual, `justificativa` obrigatória para reprovar/corrigir) → `DecisaoResultado`; `POST .../complementacao` (`PedidoComplementacao`: `versao`, `pendencias` ≥ 1 com `codigo` de `CodigoPendencia` e `descricao`, `mensagem_ao_solicitante`, que o solicitante lê em `SolicitacaoDetalhe.mensagem_complementacao`; L13 e L17 resolvidas na 1.3.0); os 409 vêm separados pelo `type` (`transicao-invalida` ou `versao-desatualizada`, L20); `POST .../reprocessamento` (`orientacao` opcional) → 202; `POST .../solicitante/cpf` (`motivo` 10–500). Quem pode pedir correção e complementação: **pendente P1**.
 
 ---
 
 ### E05 Painel de indicadores
 
-Página `web/paginas/painel.py` · Permissão `dashboard:ver` · **RF07**, §8.1–§8.3, RNF-LGPD-08 · `GET /v1/dashboard/resumo`, `GET /v1/dashboard/visualizacoes/{codigo}`
+Página `web/paginas/equipe_painel.py` · Permissão `dashboard:ver` · **RF07**, §8.1–§8.3, RNF-LGPD-08 · `GET /v1/dashboard/resumo`, `GET /v1/dashboard/visualizacoes/{codigo}`
 
 ```
 ┌─ BARRA LATERAL ──────────────┬─ ÁREA PRINCIPAL ─────────────────────────────────┐
@@ -1635,7 +1654,7 @@ Página `web/paginas/painel.py` · Permissão `dashboard:ver` · **RF07**, §8.1
 
 ### E06 Relatório gerencial (lista e geração)
 
-Página `web/paginas/relatorio.py` · Permissão `relatorio:gerar` · **RF08** · `GET /v1/relatorios`, `POST /v1/relatorios`
+Página `web/paginas/equipe_relatorio.py` · Permissão `relatorio:gerar` · **RF08** · `GET /v1/relatorios`, `POST /v1/relatorios`
 
 ```
 ┌─ BARRA LATERAL ──────────────┬─ ÁREA PRINCIPAL ─────────────────────────────────┐
@@ -1678,7 +1697,7 @@ Página `web/paginas/relatorio.py` · Permissão `relatorio:gerar` · **RF08** �
 
 ### E07 Revisão do relatório
 
-Mesma página de E06 com `?relatorio=<id>` (D2) · Permissões `relatorio:gerar` (ver, editar, regerar, exportar) e `relatorio:aprovar` (decidir) · **RF09, RF08, RF28**, RN09 · `GET /v1/relatorios/{id}`, `GET`/`POST .../versoes`, `GET .../diff`, `POST .../decisao`, `POST .../regeracao`, `GET .../exportacao`
+Mesma página de E06, `web/paginas/equipe_relatorio.py`, com `?relatorio=<id>` (D2) · Permissões `relatorio:gerar` (ver, editar, regerar, exportar) e `relatorio:aprovar` (decidir) · **RF09, RF08, RF28**, RN09 · `GET /v1/relatorios/{id}`, `GET`/`POST .../versoes`, `GET .../diff`, `POST .../decisao`, `POST .../regeracao`, `GET .../exportacao`
 
 ```
 │ [ {arrow_back} Voltar para a lista ]                                             │
@@ -1721,7 +1740,8 @@ Mesma página de E06 com `?relatorio=<id>` (D2) · Permissões `relatorio:gerar`
 | Diálogo Aprovar | "Aprovar a versão 2? Depois de aprovado, o relatório não pode mais ser editado e a exportação fica liberada." [ Cancelar ] [[ Aprovar relatório ]] |
 | Diálogo Reprovar / Pedir correção | "Por que você está reprovando?" / "O que precisa ser corrigido?" (obrigatório, mín. 5 caracteres) |
 | Resultado | toasts: "Relatório aprovado." · "Relatório reprovado. Você pode regerar a minuta." · "Correção pedida." · "Nova versão salva. Os números foram conferidos de novo." · "Gerando nova minuta..." |
-| 409 transição | "Este relatório mudou de situação enquanto você trabalhava. Os dados foram atualizados." |
+| 409 `transicao-invalida` | "Este relatório mudou de situação enquanto você trabalhava. Os dados foram atualizados." |
+| 409 `versao-desatualizada` (L20) | "Alguém salvou uma versão nova deste relatório enquanto você editava. Seu texto foi mantido aqui." [ Ver diferenças ] (até `versao_atual`) [ Recarregar ] |
 | 409 exportação | "Só relatórios aprovados podem ser exportados." |
 
 **Acessibilidade — ordem**: (1) Voltar → (2) título com o período → (3) situação, versão e filtros → (4) aviso RN09 → (5) alertas → (6) abas e conteúdo → (7) barra de decisão (Aprovar → Reprovar → Pedir correção; ou Regerar; ou Exportar). Título da aba: "Relatório de 12/11/2026 a 12/12/2026 — Relatório gerencial — Assistente SEPLAG-MT" (§1.5, item 17). O texto do relatório usa cabeçalhos `##` das seções fixas, navegáveis pelo leitor de tela.
@@ -1732,7 +1752,7 @@ Mesma página de E06 com `?relatorio=<id>` (D2) · Permissões `relatorio:gerar`
 
 ### E08 Acervo
 
-Página `web/paginas/acervo.py` · Permissão `acervo:gerenciar` · **RF24**, RN07, §9 · **todas as rotas pendentes (L01, issue #78)**; até lá, MOCK do `cliente_api.py`
+Página `web/paginas/gestao_acervo.py` · Permissão `acervo:gerenciar` · **RF24**, RN07, §9 · `GET /v1/acervo/perguntas-sem-evidencia` (aba de perguntas; L01, resolvida em parte na 1.3.0) · documentos, versões, autorização e reindexação **pendentes na issue #78**; até lá, MOCK do `cliente_api.py`
 
 ```
 ┌─ BARRA LATERAL ──────────────┬─ ÁREA PRINCIPAL ─────────────────────────────────┐
@@ -1783,13 +1803,13 @@ Aba Perguntas sem evidência
 
 **Acessibilidade — ordem**: (1) título → (2) subtítulo → (3) aviso de construção → (4) abas → (5) filtros → (6) cartões: título → órgão/tipo/serviço → selos → Abrir → no detalhe: metadados → versões → trechos → ações. Selos sempre com texto ("Autorizado", "Não autorizado"), nunca só cor.
 
-**Contrato**: **pendente L01 / P3 (issue #78)**. A aba "Perguntas sem evidência" precisa de rota com `acervo:gerenciar` (hoje T4/G6 exigem `dashboard:ver`, que o `curador_acervo` não tem; L01).
+**Contrato**: aba "Perguntas sem evidência": `GET /v1/acervo/perguntas-sem-evidencia` (`acervo:gerenciar`; `PerguntaSemEvidencia` agregada, mascarada antes da camada gold, até 300 caracteres, só frequência ≥ 2; dados da #105). A pergunta é mostrada com `st.text` (texto não confiável). Aba Documentos: **pendente P3 (issue #78)**, MOCK até lá.
 
 ---
 
 ### E09 Auditoria
 
-Página `web/paginas/auditoria.py` · Permissão `auditoria:ver` · **RF12**, RF23, RNF-SEG-12 · `GET /v1/admin/auditoria`
+Página `web/paginas/gestao_auditoria.py` · Permissão `auditoria:ver` · **RF12**, RF23, RNF-SEG-12 · `GET /v1/admin/auditoria`
 
 ```
 ┌─ BARRA LATERAL ──────────────┬─ ÁREA PRINCIPAL ─────────────────────────────────┐
@@ -1798,7 +1818,7 @@ Página `web/paginas/auditoria.py` · Permissão `auditoria:ver` · **RF12**, RF
 │                              │ podem ser alterados nem apagados.                │
 │                              │ ┌ Filtros ─────────────────────────────────────┐ │
 │                              │ │ Período [12/11/2026 – 12/12/2026]            │ │
-│                              │ │ Tipo de evento [______________] ‹L18›        │ │
+│                              │ │ Tipo de evento [ Todos ▾ ] (TipoEventoAud.)  │ │
 │                              │ │ Alvo (protocolo, usuário ou relatório) [___] │ │
 │                              │ │ [[ Aplicar filtros ]] [ Limpar filtros ]     │ │
 │                              │ └──────────────────────────────────────────────┘ │
@@ -1810,25 +1830,25 @@ Página `web/paginas/auditoria.py` · Permissão `auditoria:ver` · **RF12**, RF
 │                              │ ## Evento selecionado                            │
 │                              │ ‹st.json(detalhe) — sem dado pessoal›            │
 │                              │ Hash: 9f2c1a7b…  Hash anterior: 41d0e3aa…        │
-│                              │ (execuções do agente e chamadas LLM: ‹L10›)      │
+│                              │ ═ Eventos │ Execuções do agente ═ (L10)          │
 ├──────────────────────────────┴──────────────────────────────────────────────────┤
 │ {info} Protótipo acadêmico — não é canal oficial da SEPLAG-MT.                  │
 └─────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Componentes**: `st.form` de filtros (`st.date_input`, `st.text_input` para tipo e alvo, `st.form_submit_button`); `st.table` com 50 eventos por página e hash curto (8 caracteres) (AC-03); `st.selectbox("Abrir evento")` com os ids da página para escolher o detalhe; detalhe com `st.json` e `st.code` para os hashes completos.
+**Componentes**: `st.tabs` "Eventos" e "Execuções do agente"; `st.form` de filtros (`st.date_input`, `st.selectbox("Tipo de evento")` com os valores de `TipoEventoAuditoria` e rótulo legível, `st.text_input` para o alvo, `st.form_submit_button`); aba de execuções com `st.table` (quando, protocolo, modelo, tokens, custo, latência, resultado) e `st.selectbox("Abrir execução")` para o detalhe; `st.table` com 50 eventos por página e hash curto (8 caracteres) (AC-03); `st.selectbox("Abrir evento")` com os ids da página para escolher o detalhe; detalhe com `st.json` e `st.code` para os hashes completos.
 
 **Microtextos**: subtítulo como no wireframe; vazio: "Nenhum evento neste período."; 422 de filtro: "A data final precisa ser igual ou depois da data inicial."; dica do alvo: "Ex.: SEPLAG-2026-000123".
 
 **Acessibilidade — ordem**: título → subtítulo → filtros → Aplicar → Limpar → tabela (`st.table`, cabeçalhos de coluna) → paginação → "Abrir evento" → detalhe.
 
-**Contrato**: `GET /v1/admin/auditoria?inicio=&fim=&tipo=&alvo=&pagina=&por_pagina=` (`EventoAuditoria`). Lista dos tipos de evento: **L18**. Execuções do agente, custo e latência: **L10**.
+**Contrato**: `GET /v1/admin/auditoria?inicio=&fim=&tipo=&alvo=&pagina=&por_pagina=` (`EventoAuditoria`). Tipos de evento: enum `TipoEventoAuditoria` (L18, resolvida na 1.3.0; o parâmetro `tipo` continua texto). Execuções do agente, custo e latência: `GET /v1/admin/auditoria/execucoes` e `/{execucao_id}` (`admin_listar_execucoes`, `admin_obter_execucao`; L10, resolvida na 1.3.0; implementação F2). O erro de uma execução aparece só como código.
 
 ---
 
 ### E10 Administração
 
-Página `web/paginas/administracao.py` · Permissão `admin:gerenciar` · **RF23**, RN02 · `POST /v1/admin/convites`, `GET /v1/admin/usuarios`, `PATCH /v1/admin/usuarios/{id}`, `PUT /v1/admin/usuarios/{id}/papeis`, `GET /v1/admin/papeis`, `GET /v1/admin/servicos`, `PATCH /v1/admin/servicos/{codigo}`
+Página `web/paginas/gestao_administracao.py` · Permissão `admin:gerenciar` · **RF23**, RN02 · `POST /v1/admin/convites`, `GET /v1/admin/usuarios`, `PATCH /v1/admin/usuarios/{id}`, `PUT /v1/admin/usuarios/{id}/papeis`, `GET /v1/admin/papeis`, `GET /v1/admin/servicos`, `PATCH /v1/admin/servicos/{codigo}`
 
 ```
 ┌─ BARRA LATERAL ──────────────┬─ ÁREA PRINCIPAL ─────────────────────────────────┐
@@ -1847,7 +1867,7 @@ Página `web/paginas/administracao.py` · Permissão `admin:gerenciar` · **RF23
 │                              │ │ [ Papéis de Servidor Fictício ]              │ │
 │                              │ │ [ Desativar Servidor Fictício ]              │ │
 │                              │ └──────────────────────────────────────────────┘ │
-│                              │ (convites pendentes: ‹L09›)                      │
+│                              │ ▸ Convites pendentes (n)  [ Cancelar convite ]   │
 ├──────────────────────────────┴──────────────────────────────────────────────────┤
 
 Aba Serviços e prazos
@@ -1888,51 +1908,51 @@ Aba Serviços e prazos
 
 **Acessibilidade — ordem**: (1) título → (2) subtítulo → (3) abas → Ver auditoria → (4) Usuários: Convidar → filtros → cartões (nome e e-mail mascarado → papéis → situação → botões) / Serviços: tabela → serviço para editar → Editar. Diálogos: título → frase de abertura → campos na ordem do wireframe → Cancelar → confirmar (Cancelar antes no DOM); no de serviços, a caixa "Prazo interno da simulação" fica logo depois da fonte, porque uma depende da outra.
 
-**Contrato**: `POST /v1/admin/convites` (`ConviteEntrada`) → `Convite`; `GET /v1/admin/usuarios?papel=&status=` (`UsuarioAdmin`); `PATCH /v1/admin/usuarios/{id}` (`ativo`, `motivo`); `PUT /v1/admin/usuarios/{id}/papeis`; `GET /v1/admin/papeis`; `GET /v1/admin/servicos` (`ServicoAdmin`); `PATCH /v1/admin/servicos/{codigo}` (`ServicoAdminEdicao`). Convites pendentes, tags e retenção: **L09**.
+**Contrato**: `POST /v1/admin/convites` (`ConviteEntrada`) → `Convite`; `GET /v1/admin/usuarios?papel=&status=` (`UsuarioAdmin`); `PATCH /v1/admin/usuarios/{id}` (`ativo`, `motivo`); `PUT /v1/admin/usuarios/{id}/papeis`; `GET /v1/admin/papeis`; `GET /v1/admin/servicos` (`ServicoAdmin`); `PATCH /v1/admin/servicos/{codigo}` (`ServicoAdminEdicao`). Convites pendentes (L09, resolvida em parte na 1.3.0): `GET /v1/admin/convites` (`SituacaoConvite`) e `DELETE /v1/admin/convites/{convite_id}`, com confirmação em `@st.dialog`; retenção só leitura em `GET /v1/admin/retencao`; edição de tags e de retenção **fora da v1**. Prazos com fonte própria (ADR-007): `ServicoAdmin.prazos` (complementação em dias corridos, SLA em dias úteis); o diálogo de edição envia só `prazos`, com uma fonte para cada prazo, porque mandar `prazos` junto com `fonte_prazo`, `prazo_interno_simulacao`, `prazo_complementacao_dias` ou `sla_revisao_dias_uteis` dá 422.
 
 ---
 
 ## 4. Tabela tela × RF × endpoint
 
-Endpoints como em `contracts/openapi.yaml` v1.0.0 (prefixo `/v1`). "Pendente" indica dependência de lacuna ou pendência (§5 e fluxos §9–§10). Rotas usadas por todas as telas logadas (barra lateral): `GET /v1/auth/eu`, `GET /v1/notificacoes?nao_lidas=true&por_pagina=1`, `POST /v1/auth/logout`, `POST /v1/auth/refresh`.
+Endpoints como em `contracts/openapi.yaml` **1.3.0** (prefixo `/v1`). Arquivos: os do esqueleto da issue #20 (`web/paginas/`; a S20 é o componente `web/componentes/acessibilidade.py`). Na coluna de lacunas, "(1.3.0)" marca a lacuna resolvida no contrato 1.3.0 (decisões da issue #84), com a implementação ainda a conferir; sem marca, a pendência continua aberta (§5 e fluxos §9–§10). Rotas usadas por todas as telas logadas (barra lateral): `GET /v1/auth/eu`, `GET /v1/notificacoes?nao_lidas=true&por_pagina=1`, `POST /v1/auth/logout`, `POST /v1/auth/refresh`. Toda tela protegida trata o 503 `servico-indisponivel` (fluxos §7).
 
-| Tela | Nome | Página / arquivo | Permissão | RF / RN / RNF | Endpoints | Pendências |
+| Tela | Nome | Página / arquivo | Permissão | RF / RN / RNF | Endpoints | Lacunas e pendências |
 |---|---|---|---|---|---|---|
-| S01 | Boas-vindas | `publico_boas_vindas.py` | `publico` | RF29 | `GET /servicos` | L02, L15, P4, PR #83 |
-| S02 | Criar conta | `publico_cadastro.py` | `publico` | RF13, RNF-SEG-01, RNF-LGPD-04 | `POST /auth/cadastro` | L02, P4 |
-| S03 | Confirmar e-mail | `publico_cadastro.py` | `publico` | RF13 | `POST /auth/confirmar-email`, `POST /auth/codigo/reenvio` | — |
+| S01 | Boas-vindas | `publico_boas_vindas.py` | `publico` | RF29 | `GET /servicos`, `GET /termos/vigentes` | L02 (1.3.0), L15 (1.3.0, dados da #105), L21 (1.3.0), P4 |
+| S02 | Criar conta | `publico_cadastro.py` | `publico` | RF13, RNF-SEG-01, RNF-LGPD-04 | `POST /auth/cadastro`, `GET /termos/vigentes` | L02 (1.3.0), P4 |
+| S03 | Confirmar e-mail | `publico_cadastro.py` | `publico` | RF13 | `POST /auth/confirmar-email`, `POST /auth/codigo/reenvio` | L22 |
 | S04 | Entrar | `publico_entrar.py` | `publico` | RF14 | `POST /auth/login` | — |
-| S05 | Código 2FA | `publico_entrar.py` | `publico` | RF14, RNF-SEG-03 | `POST /auth/2fa`, `POST /auth/codigo/reenvio`, `GET /auth/eu` | — |
-| S06 | Recuperar senha | `publico_entrar.py` | `publico` | RF15 | `POST /auth/senha/recuperacao`, `POST /auth/senha/redefinicao`, `POST /auth/codigo/reenvio` | — |
-| S07 | Aceite dos termos | `publico_entrar.py` | `conta:propria` | RNF-LGPD-04, RF25 | `POST /meus-dados/consentimentos`, `GET /auth/eu` | L02, P4 |
-| S08 | Assistente (conversa nova) | `assistente.py` | `chat:usar` | RF06, RF16, RF17, RN13 | `GET /conversas`, `POST /conversas`, `GET /conversas/{id}/mensagens`, `PATCH /conversas/{id}`, `GET /servicos` | L15, P5, PR #83 |
-| S09 | Resposta do assistente | `assistente.py` | `chat:usar` | RF06, RF05, RF18, RF26, RN07, RNF-QUA-06 | `POST /conversas/{id}/mensagens` (SSE), `POST /audio/sintese`, `PUT /conversas/{id}/mensagens/{mensagem_id}/feedback` | P5 |
-| S10 | Áudio e anexos | `assistente.py` | `chat:usar`, `solicitacao:propria` | RF18, RF02 | `POST /audio/transcricao`, `POST /anexos`, `DELETE /anexos/{id}` | L07, P2 |
-| S11 | Sem evidência | `assistente.py` | `chat:usar` | RF05, RN06, RN12, RF01 | evento `fim` de `POST /conversas/{id}/mensagens` | P5 |
-| S12 | Gerenciar conversa | `assistente.py` | `chat:usar` | RF16 | `PATCH /conversas/{id}`, `DELETE /conversas/{id}`, `GET /conversas?arquivadas=true` | — |
-| S13 | Nova solicitação | `nova_solicitacao.py` | `solicitacao:propria` | RF01, RF02, RN02, RN05, RNF-LGPD-02 | `GET /servicos`, `POST /anexos`, `DELETE /anexos/{id}`, `POST /solicitacoes` | L06 |
-| S14 | Protocolo criado | `nova_solicitacao.py` | `solicitacao:propria` | RF01, RN01 | resposta de `POST /solicitacoes` | — |
-| S15 | Minhas solicitações | `minhas_solicitacoes.py` | `solicitacao:propria` | RF19 | `GET /solicitacoes`, `GET /servicos` | — |
-| S16 | Detalhe do protocolo | `minhas_solicitacoes.py` | `solicitacao:propria` | RF19, RF10, RF28, RN03, RN08 | `GET /solicitacoes/{protocolo}`, `POST /solicitacoes/{protocolo}/cancelamento`, `GET /solicitacoes/{protocolo}/resposta/exportacao`, `GET /anexos/{id}/conteudo` | L05, L11 |
-| S17 | Enviar complementação | `minhas_solicitacoes.py` | `solicitacao:propria` | RF01, RF19, RN02, RN03 | `POST /solicitacoes/{protocolo}/complementacao`, `POST /anexos` | L13 |
-| S18 | Notificações | `notificacoes.py` | `conta:propria` | RF21, RF22 | `GET /notificacoes`, `PUT /notificacoes/{id}/leitura`, `GET`/`PUT /notificacoes/preferencias` | L08, L14 |
-| S19 | Meus dados | `meus_dados.py` | `conta:propria` | RF25, RNF-LGPD-04, RNF-LGPD-05 | `GET`/`PATCH /meus-dados`, `GET /meus-dados/exportacao`, `GET /meus-dados/consentimentos`, `POST /meus-dados/consentimentos/{id}/revogacao`, `GET /meus-dados/acessos`, `POST /meus-dados/exclusao` | L16 |
-| S20 | Acessibilidade | barra lateral (todas) | todas, inclusive `publico` | RF27, RNF-UX-01, RNF-UX-02 | nenhum | L12 |
-| S21 | Ajuda | `ajuda.py` | `publico` (todos os perfis) | RF27, RNF-UX-04, RNF-QUA-05 | nenhum; relato de acessibilidade **sem rota** (MOCK) | L19 |
-| E01 | Aceitar convite | `publico_convite.py` | `publico` | RF23, RNF-SEG-01, RNF-LGPD-04 | `POST /auth/convite/aceite` | L02, L03, P4 |
-| E02 | Fila de solicitações | `fila.py` | `fila:ver` (+ `minuta:editar` para atribuir) | RF20, RN04 | `GET /revisao/fila`, `PUT /revisao/{protocolo}/atribuicao` | L04 |
-| E03 | Mesa de revisão | `fila.py` | `fila:ver` (+ `solicitacao:ver_conteudo`, `minuta:editar`) | RF20, RF10, RF09, RN08, RNF-SEG-08 | `GET /revisao/{protocolo}`, `GET /revisao/{protocolo}/versoes`, `GET /revisao/{protocolo}/versoes/{versao}`, `GET /revisao/{protocolo}/diff`, `POST /revisao/{protocolo}/versoes`, `PUT /revisao/{protocolo}/atribuicao`, `GET /revisao/{protocolo}/anexos/{anexo_id}/conteudo` | — |
-| E04 | Decisões da mesa | `fila.py` | `minuta:aprovar`, `minuta:editar`, `cpf:ver_completo` | RF09, RF10, RF20, RN08, RN10 | `POST /revisao/{protocolo}/decisao`, `POST /revisao/{protocolo}/complementacao`, `POST /revisao/{protocolo}/reprocessamento`, `POST /revisao/{protocolo}/solicitante/cpf` | P1, L13, L17 |
-| E05 | Painel de indicadores | `painel.py` | `dashboard:ver` | RF07, RNF-LGPD-08 | `GET /dashboard/resumo`, `GET /dashboard/visualizacoes/{codigo}` | — |
-| E06 | Relatório gerencial | `relatorio.py` | `relatorio:gerar` | RF08 | `GET /relatorios`, `POST /relatorios` | — |
-| E07 | Revisão do relatório | `relatorio.py` | `relatorio:gerar`, `relatorio:aprovar` | RF09, RF08, RF28, RN09 | `GET /relatorios/{id}`, `GET`/`POST /relatorios/{id}/versoes`, `GET /relatorios/{id}/diff`, `POST /relatorios/{id}/decisao`, `POST /relatorios/{id}/regeracao`, `GET /relatorios/{id}/exportacao` | L14 |
-| E08 | Acervo | `acervo.py` | `acervo:gerenciar` | RF24, RN07 | **pendente** (tag `acervo`, issue #78) | L01, P3 |
-| E09 | Auditoria | `auditoria.py` | `auditoria:ver` | RF12, RF23, RNF-SEG-12 | `GET /admin/auditoria` | L10, L18 |
-| E10 | Administração | `administracao.py` | `admin:gerenciar` | RF23, RN02 | `POST /admin/convites`, `GET /admin/usuarios`, `PATCH /admin/usuarios/{id}`, `PUT /admin/usuarios/{id}/papeis`, `GET /admin/papeis`, `GET /admin/servicos`, `PATCH /admin/servicos/{codigo}` | L09 |
+| S05 | Código 2FA | `publico_entrar.py` | `publico` | RF14, RNF-SEG-03 | `POST /auth/2fa`, `POST /auth/codigo/reenvio`, `GET /auth/eu` | L22 |
+| S06 | Recuperar senha | `publico_entrar.py` | `publico` | RF15 | `POST /auth/senha/recuperacao`, `POST /auth/senha/redefinicao`, `POST /auth/codigo/reenvio` | L22 |
+| S07 | Aceite dos termos | `publico_entrar.py` | `conta:propria` | RNF-LGPD-04, RF25 | `POST /meus-dados/consentimentos`, `GET /auth/eu`, `GET /termos/vigentes` | L02 (1.3.0), P4 |
+| S08 | Assistente (conversa nova) | `cidadao_assistente.py` | `chat:usar` | RF06, RF16, RF17, RN13 | `GET /conversas`, `POST /conversas`, `GET /conversas/{id}/mensagens`, `PATCH /conversas/{id}`, `GET /servicos` | L15 (1.3.0, dados da #105), P5 |
+| S09 | Resposta do assistente | `cidadao_assistente.py` | `chat:usar` | RF06, RF05, RF18, RF26, RN07, RNF-QUA-06 | `POST /conversas/{id}/mensagens` (SSE), `POST /audio/sintese`, `PUT /conversas/{id}/mensagens/{mensagem_id}/feedback` | P5 |
+| S10 | Áudio e anexos | `cidadao_assistente.py` | `chat:usar`, `solicitacao:propria` | RF18, RF02 | `POST /audio/transcricao`, `POST /anexos`, `DELETE /anexos/{id}` | L07 (1.3.0), P2 |
+| S11 | Sem evidência | `cidadao_assistente.py` | `chat:usar` | RF05, RN06, RN12, RF01 | evento `fim` de `POST /conversas/{id}/mensagens` | P5 |
+| S12 | Gerenciar conversa | `cidadao_assistente.py` | `chat:usar` | RF16 | `PATCH /conversas/{id}`, `DELETE /conversas/{id}`, `GET /conversas?arquivadas=true` | — |
+| S13 | Nova solicitação | `cidadao_nova_solicitacao.py` | `solicitacao:propria` | RF01, RF02, RN02, RN03, RN05, RNF-LGPD-02 | `GET /servicos`, `POST /anexos`, `DELETE /anexos/{id}`, `POST /solicitacoes` | L05 (1.3.0), L06 (rascunho fora da v1) |
+| S14 | Protocolo criado | `cidadao_nova_solicitacao.py` | `solicitacao:propria` | RF01, RN01 | resposta de `POST /solicitacoes` | — |
+| S15 | Minhas solicitações | `cidadao_solicitacoes.py` | `solicitacao:propria` | RF19 | `GET /solicitacoes` (filtro só com `SituacaoPublica`), `GET /servicos` | L11 (1.3.0) |
+| S16 | Detalhe do protocolo | `cidadao_solicitacoes.py` | `solicitacao:propria` | RF19, RF10, RF28, RN03, RN08 | `GET /solicitacoes/{protocolo}`, `POST /solicitacoes/{protocolo}/cancelamento`, `GET /solicitacoes/{protocolo}/resposta/exportacao`, `GET /anexos/{id}/conteudo` | L05 (1.3.0), L11 (1.3.0) |
+| S17 | Enviar complementação | `cidadao_solicitacoes.py` | `solicitacao:propria` | RF01, RF19, RN02, RN03 | `POST /solicitacoes/{protocolo}/complementacao`, `POST /anexos` | L13 (1.3.0), L17 (1.3.0) |
+| S18 | Notificações | `conta_notificacoes.py` | `conta:propria` | RF21, RF22 | `GET /notificacoes`, `PUT /notificacoes/{id}/leitura`, `PUT /notificacoes/leitura`, `GET`/`PUT /notificacoes/preferencias` | L08 (1.3.0), L14 (1.3.0) |
+| S19 | Meus dados | `conta_meus_dados.py` | `conta:propria` | RF25, RNF-LGPD-04, RNF-LGPD-05 | `GET`/`PATCH /meus-dados`, `POST /meus-dados/email/confirmacao`, `GET /meus-dados/exportacao`, `GET /meus-dados/consentimentos`, `POST /meus-dados/consentimentos/{id}/revogacao`, `GET /meus-dados/acessos`, `POST /meus-dados/exclusao` | L16 (1.3.0) |
+| S20 | Acessibilidade | `web/componentes/acessibilidade.py` (painel na barra lateral; não é página) | todas, inclusive `publico` | RF27, RNF-UX-01, RNF-UX-02 | logado: `GET`/`PUT /meus-dados/preferencias-acessibilidade`; antes do login: nenhum | L12 (1.3.0) |
+| S21 | Ajuda | `ajuda.py` | `publico` (todos os perfis) | RF27, RNF-UX-04, RNF-QUA-05 | `POST /acessibilidade/relatos` (MOCK até a F3, #75) | L19 (1.3.0) |
+| E01 | Aceitar convite | `publico_convite.py` | `publico` | RF23, RNF-SEG-01, RNF-LGPD-04 | `POST /auth/convite/aceite`, `GET /termos/vigentes` | L02 (1.3.0), L03 (1.3.0), P4 |
+| E02 | Fila de solicitações | `equipe_fila.py` | `fila:ver` (+ `minuta:editar` para atribuir) | RF20, RN04 | `GET /revisao/fila`, `PUT /revisao/{protocolo}/atribuicao`, `GET /revisao/responsaveis` | L04 (1.3.0) |
+| E03 | Mesa de revisão | `equipe_fila.py` | `fila:ver` (+ `solicitacao:ver_conteudo`, `minuta:editar`) | RF20, RF10, RF09, RN08, RNF-SEG-08 | `GET /revisao/{protocolo}`, `GET /revisao/{protocolo}/versoes`, `GET /revisao/{protocolo}/versoes/{versao}`, `GET /revisao/{protocolo}/diff`, `POST /revisao/{protocolo}/versoes`, `PUT /revisao/{protocolo}/atribuicao`, `GET /revisao/{protocolo}/anexos/{anexo_id}/conteudo` | L20 (1.3.0) |
+| E04 | Decisões da mesa | `equipe_fila.py` | `minuta:aprovar`, `minuta:editar`, `cpf:ver_completo` | RF09, RF10, RF20, RN02, RN08, RN10 | `POST /revisao/{protocolo}/decisao`, `POST /revisao/{protocolo}/complementacao`, `POST /revisao/{protocolo}/reprocessamento`, `POST /revisao/{protocolo}/solicitante/cpf` | P1, L13 (1.3.0), L17 (1.3.0), L20 (1.3.0) |
+| E05 | Painel de indicadores | `equipe_painel.py` | `dashboard:ver` | RF07, RNF-LGPD-08 | `GET /dashboard/resumo`, `GET /dashboard/visualizacoes/{codigo}` | — |
+| E06 | Relatório gerencial | `equipe_relatorio.py` | `relatorio:gerar` | RF08 | `GET /relatorios`, `POST /relatorios` | — |
+| E07 | Revisão do relatório | `equipe_relatorio.py` | `relatorio:gerar`, `relatorio:aprovar` | RF09, RF08, RF28, RN09 | `GET /relatorios/{id}`, `GET`/`POST /relatorios/{id}/versoes`, `GET /relatorios/{id}/diff`, `POST /relatorios/{id}/decisao`, `POST /relatorios/{id}/regeracao`, `GET /relatorios/{id}/exportacao` | L14 (1.3.0), L20 (1.3.0) |
+| E08 | Acervo | `gestao_acervo.py` | `acervo:gerenciar` | RF24, RN07 | `GET /acervo/perguntas-sem-evidencia`; documentos **pendentes** (tag `acervo`, issue #78) | L01 (1.3.0 em parte), P3 |
+| E09 | Auditoria | `gestao_auditoria.py` | `auditoria:ver` | RF12, RF23, RNF-SEG-12 | `GET /admin/auditoria`, `GET /admin/auditoria/execucoes`, `GET /admin/auditoria/execucoes/{execucao_id}` | L10 (1.3.0), L18 (1.3.0) |
+| E10 | Administração | `gestao_administracao.py` | `admin:gerenciar` | RF23, RN02 | `POST /admin/convites`, `GET /admin/convites`, `DELETE /admin/convites/{convite_id}`, `GET /admin/usuarios`, `PATCH /admin/usuarios/{id}`, `PUT /admin/usuarios/{id}/papeis`, `GET /admin/papeis`, `GET /admin/servicos`, `PATCH /admin/servicos/{codigo}`, `GET /admin/retencao` | L09 (1.3.0 em parte; edição de tags e retenção fora da v1) |
 
 **Cobertura de RF da Experiência**: RF16 (S08, S12) · RF17 (S08) · RF18 (S09, S10) · RF19 (S15–S17) · RF20 (E02–E04) · RF21/RF22 (S18) · RF23 (E01, E10) · RF24 (E08) · RF25 (S07, S19) · RF26 (S09) · RF27 (S20, S21 e §1.5) · RF28 (S16, E07) · RF29 (S01). RF do professor com interface: RF01 (S13, S14, S17), RF06 (S08–S11), RF07 (E05), RF08/RF09 (E06, E07), RF10 (S16, E03, E04), RF12 (E09).
 
-**Rotas do contrato sem tela** (de propósito): `GET /health`, `GET /v1/conversas/{id}` (a barra lateral já traz os dados da lista), `GET /v1/anexos/{anexo_id}` (metadados já vêm em `SolicitacaoDetalhe.anexos`), `POST /internal/jobs/*` (cron).
+**Rotas do contrato sem tela** (de propósito): `GET /health`, `GET /v1/conversas/{id}` (a barra lateral já traz os dados da lista), `GET /v1/anexos/{anexo_id}` (metadados já vêm em `SolicitacaoDetalhe.anexos`), `POST /internal/jobs/*` (cron). `GET /v1/admin/relatos-acessibilidade` (leitura dos relatos da S21 pela equipe) ainda não tem tela: entra junto da implementação da L19 (F3, #75).
 
 ---
 
@@ -1940,19 +1960,24 @@ Endpoints como em `contracts/openapi.yaml` v1.0.0 (prefixo `/v1`). "Pendente" in
 
 ### 5.1 Pendências já registradas (fluxos §9 e §10)
 
-Usadas nos wireframes sem alteração: **P1** (quem pede correção e complementação: E04), **P2** (limite de upload: S10, S13, S17), **P3** (rotas do acervo: E08), **P4** (texto dos termos: S01, S02, S07, E01), **P5** (tom do assistente: S08, S09, S11) e **L01–L20** (fluxos §10; ver coluna "Pendências" da §4).
+Usadas nos wireframes sem alteração: **P1** (quem pede correção e complementação: E04), **P2** (limite de upload: S10, S13, S17), **P3** (rotas do acervo: E08), **P4** (texto dos termos: S01, S02, S07, E01), **P5** (tom do assistente: S08, S09, S11) e **L01–L22** (fluxos §10, com a coluna "Decisão do Núcleo"; ver a coluna "Lacunas e pendências" da §4). Depois do contrato 1.3.0, só a L22 continua pendente; a L01 e a L09 foram resolvidas em parte e a L06 (rascunho) ficou fora da v1.
 
 Escolha nova, dependente de outra equipe:
 
 | # | Item | Situação | Fonte | Efeito |
 |---|---|---|---|---|
 | ADR85 | Idioma `pt-BR`, link "Ir para o conteúdo principal" e scripts/CSS de foco (AC-01, AC-02, AC-06) | **Pendente ADR #85** | Revisão de acessibilidade da #18 | §1.2 item (0), §1.3 e §1.5 itens 6 e 11. Sem o ADR, a ordem começa em (1) e a página fica com `lang="en"`. |
-| PR83 | Rótulos curtos dos serviços e tag GERAL | **Pendente**: PR #83 do Squad Dados ainda não mergeado | `config/dominio/servicos.json` (PR #83) | S01, S08, filtros de S15, E02 e E05. GERAL só como pílula do chat, fora dos cartões (§1.6). A web lê os rótulos da API; nada fica fixo no código. |
+| PR83 | Rótulos curtos dos serviços e tag GERAL | **Resolvido**: PR #83 do Squad Dados mergeado; `descricao` entrou no contrato 1.3.0 (L21). As `perguntas_exemplo` dependem da issue #105 (Squad Dados). | `config/dominio/servicos.json` (PR #83) | S01, S08, filtros de S15, E02 e E05. GERAL só como pílula do chat, fora dos cartões (§1.6). A web lê os rótulos da API; nada fica fixo no código. |
 
-### 5.2 Lacunas de contrato novas (L13–L20)
+### 5.2 Lacunas de contrato encontradas nos wireframes (L13–L22)
 
-Encontradas ao desenhar os wireframes e **copiadas para fluxos §10**, que é a fonte (texto completo e sugestões lá). Resumo: L13 mensagem de complementação não chega ao solicitante (S17, E04) · L14 notificação de relatório sem `relatorio_id` (S18 → E07) · L15 `Servico` sem descrição curta e perguntas de exemplo (S01, S08) · L16 rota de confirmação do novo e-mail (S19) · L17 códigos e prazo de `Pendencia` (E04) · L18 lista de tipos de evento da auditoria (E09) · L19 rota para receber o relato de acessibilidade (S21) · L20 os dois 409 da mesa (transição inválida e edição concorrente) têm o mesmo `type` (E03, E04). Nenhuma foi corrigida em `contracts/` (Squad Núcleo).
+Encontradas ao desenhar os wireframes e **copiadas para fluxos §10**, que é a fonte (texto completo, decisão do Núcleo e efeito na web). Resumo:
+
+- **Resolvidas no contrato 1.3.0** (decisões da issue #84): L13 mensagem de complementação (`SolicitacaoDetalhe.mensagem_complementacao`; S17, E04) · L14 `Notificacao.relatorio_id` (S18 → E07) · L15 `Servico.perguntas_exemplo` e descrição curta = `Servico.descricao` (S01, S08) · L16 `POST /v1/meus-dados/email/confirmacao` (S19) · L17 `CodigoPendencia` e prazo calculado pelo domínio, ADR-007 (E04, S17) · L18 enum `TipoEventoAuditoria` (E09) · L19 `POST /v1/acessibilidade/relatos` (S21) · L20 `type` próprio `versao-desatualizada` (E03, E04, E07) · L21 `Servico.descricao` (S01).
+- **Pendente:** L22, o 401 das etapas de código (`auth_verificar_2fa`, `auth_confirmar_email`, `auth_redefinir_senha`) não diferencia "código errado" de "desafio esgotado ou vencido" nem diz quantas tentativas restam (S03, S05, S06). Proposta: `type` `.../codigo-esgotado` ou a extensão `tentativas_restantes`. Vai como rascunho de handoff ao Núcleo.
+
+Nenhuma foi corrigida em `contracts/` pela Experiência (o contrato é do Squad Núcleo).
 
 ### 5.3 Inconsistências resolvidas em `fluxos.md`
 
-Apontadas ao desenhar os wireframes e já corrigidas em fluxos.md: E04 incluída na tabela de estados (§8); S20 citada no D5; decisão D9 sobre "Serviços disponíveis" (§2); E06 padronizada como "Relatório gerencial" (§5.5 e §8); `relatorio_pronto_revisao` abre E06 até a L14 (§4.5).
+Apontadas ao desenhar os wireframes e já corrigidas em fluxos.md: E04 incluída na tabela de estados (§8); S20 citada no D5; decisão D9 sobre "Serviços disponíveis" (§2); E06 padronizada como "Relatório gerencial" (§5.5 e §8); `relatorio_pronto_revisao` abre E07 direto com `relatorio_id` (L14, §4.5); rótulos de situação do solicitante reduzidos aos 6 valores de `SituacaoPublica` (§6.1); rótulos de `CodigoPendencia` (§6.5); 503 `servico-indisponivel` (§7 e §8).
