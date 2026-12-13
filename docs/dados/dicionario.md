@@ -74,9 +74,9 @@ Conversas do chat. Retenção de 180 dias (RNF-LGPD-06)
 |---|---|---|---|---|
 | `id` | `uuid` |  | PK | Identificador |
 | `usuario_id` | `uuid` |  | FK → app.usuario | Dono da conversa |
-| `titulo` | `text` |  |  | Título, gerado pela IA ou editado |
+| `titulo_cifrado` | `bytea` | sim |  | Título, gerado da primeira mensagem ou editado, cifrado (ver ADR de criptografia). Nulo = mostrar Nova conversa |
 | `tags` | `text[]` |  |  | Serviços marcados na conversa |
-| `resumo` | `text` | sim |  | Resumo das mensagens antigas (memória do agente) |
+| `resumo_cifrado` | `bytea` | sim |  | Resumo das mensagens antigas (memória do agente), cifrado (ver ADR de criptografia) |
 | `fixada` | `boolean` |  |  | Fixada no topo da barra lateral |
 | `arquivada` | `boolean` |  |  | Fora da lista principal |
 | `criado_em` | `timestamp with time zone` |  |  | Criação |
@@ -107,7 +107,7 @@ Avaliação de uma resposta do chat (uma por mensagem)
 | `mensagem_id` | `uuid` |  | FK → app.mensagem, PK | Resposta avaliada |
 | `avaliacao` | `text` |  |  | Positiva ou negativa. Valores: `positivo`, `negativo` |
 | `motivo` | `text` | sim |  | Motivo. Valores: `incorreta`, `incompleta`, `sem_fonte`, `dificil_de_entender`, `fora_do_tema`, `outro` |
-| `comentario` | `text` | sim |  | Comentário livre |
+| `comentario_cifrado` | `bytea` | sim |  | Comentário livre, cifrado (ver ADR de criptografia). O máximo de 500 caracteres é conferido na aplicação |
 | `criado_em` | `timestamp with time zone` |  |  | Primeira avaliação |
 | `atualizado_em` | `timestamp with time zone` |  |  | Última alteração |
 
@@ -184,7 +184,7 @@ Avisos na aplicação e fila de e-mails (outbox, RF21 e RF22)
 | `email_status` | `text` |  |  | Envio por e-mail. nao_enviar quando o usuário desligou o aviso. Valores: `pendente`, `enviada`, `falhou`, `nao_enviar` |
 | `email_tentativas` | `smallint` |  |  | Tentativas de envio |
 | `email_enviado_em` | `timestamp with time zone` | sim |  | Envio concluído |
-| `email_erro` | `text` | sim |  | Último erro, sem dado pessoal |
+| `email_erro` | `text` | sim |  | Só o código do último erro, nunca a mensagem |
 | `chave_unica` | `text` | sim | UK | Evita aviso repetido ao mesmo usuário (ex.: minuta_sla_d2:protocolo:data) |
 | `lida_em` | `timestamp with time zone` | sim |  | Quando foi lida na aplicação |
 | `criado_em` | `timestamp with time zone` |  |  | Criação |
@@ -197,7 +197,7 @@ Desafios de código de 6 dígitos por e-mail (RF14, RF15, RNF-SEG-03)
 |---|---|---|---|---|
 | `id` | `uuid` |  | PK | desafio_id da API |
 | `usuario_id` | `uuid` |  | FK → app.usuario | Destinatário |
-| `finalidade` | `text` |  |  | Para que serve o código. Valores: `confirmar_email`, `2fa`, `recuperacao_senha` |
+| `finalidade` | `text` |  |  | Para que serve o código. Valores: `confirmar_email`, `2fa`, `recuperacao_senha`, `troca_email` |
 | `codigo_hmac` | `text` |  |  | HMAC do código. O código nunca é gravado |
 | `tentativas` | `integer` |  |  | Tentativas erradas do código atual. O limite de 5 é do domínio |
 | `reenvios` | `integer` |  |  | Reenvios do desafio. O limite de 5 é do domínio |
@@ -223,6 +223,21 @@ Permissões de cada perfil. Os códigos são os de x-permissao em contracts/open
 |---|---|---|---|---|
 | `papel` | `app.codigo_papel` |  | FK → app.papel, PK | Perfil |
 | `permissao` | `text` |  | PK | Permissão concedida. Todas as do contrato, menos publico e cron, que nenhum perfil recebe. Valores: `conta:propria`, `chat:usar`, `solicitacao:propria`, `fila:ver`, `solicitacao:ver_conteudo`, `minuta:editar`, `minuta:aprovar`, `cpf:ver_completo`, `dashboard:ver`, `relatorio:gerar`, `relatorio:aprovar`, `acervo:gerenciar`, `auditoria:ver`, `admin:gerenciar` |
+
+### `app.pedido_complementacao`
+
+Pedidos de complementação e respostas do solicitante (RN02, RF19). Grave na mesma transação da mudança para aguardando_complementacao
+
+| Coluna | Tipo | Pode faltar | Chave | Descrição |
+|---|---|---|---|---|
+| `id` | `uuid` |  | PK | Identificador |
+| `solicitacao_id` | `uuid` |  | FK → app.solicitacao | Solicitação |
+| `pendencias` | `jsonb` |  |  | O que foi pedido. Sem dado pessoal |
+| `mensagem_cifrado` | `bytea` | sim |  | Texto da equipe ao solicitante (mensagem_complementacao no contrato), cifrado (ver ADR de criptografia) |
+| `ator_id` | `uuid` | sim | FK → app.usuario | Quem pediu. Nulo quando foi o sistema: esse pedido não é mostrado ao solicitante |
+| `registrado_em` | `timestamp with time zone` |  |  | Quando foi pedido |
+| `resposta_cifrado` | `bytea` | sim |  | Texto do solicitante (ComplementacaoEntrada.texto), cifrado (ver ADR de criptografia). Nulo se ele só mandou campos ou anexos |
+| `respondido_em` | `timestamp with time zone` | sim |  | Quando o solicitante complementou |
 
 ### `app.protocolo_sequencia`
 
@@ -320,12 +335,13 @@ Solicitações formais (RF01)
 | `descricao_cifrado` | `bytea` |  |  | Pedido do solicitante, cifrado (ver ADR de criptografia). O mínimo de 20 caracteres é conferido na aplicação |
 | `campos` | `jsonb` |  |  | Campos do serviço com valor controlado (data, número, opção de lista). Nunca texto livre nem dado pessoal |
 | `campos_cifrado` | `bytea` | sim |  | Objeto JSON com os campos de texto livre do serviço, cifrado (ver ADR de criptografia). Nulo quando não há |
-| `pendencias` | `jsonb` |  |  | O que falta o solicitante enviar |
+| `pendencias` | `jsonb` |  |  | O que falta o solicitante enviar agora. O histórico dos pedidos fica em app.pedido_complementacao |
 | `situacao` | `app.situacao_solicitacao` |  |  | Situação atual. Mudança conferida por trigger |
 | `prazo` | `date` | sim |  | Prazo de complementação do solicitante (America/Cuiaba) |
 | `prazo_sla` | `date` | sim |  | Vencimento da revisão (RN04, America/Cuiaba) |
 | `responsavel_id` | `uuid` | sim | FK → app.usuario | Servidor responsável pela análise |
 | `conversa_id` | `uuid` | sim | FK → app.conversa | Conversa de origem |
+| `protocolo_origem` | `uuid` | sim | FK → app.solicitacao | Solicitação reaberta por esta (RN03). Guarda o id, e não o texto do protocolo. A API confere se é do mesmo usuário e se foi cancelada por decurso |
 | `idempotency_key` | `text` | sim | UK | Idempotency-Key da criação. Única por usuário |
 | `versao` | `integer` |  |  | Concorrência otimista: UPDATE ... SET versao = versao + 1 WHERE versao = :esperada |
 | `criado_em` | `timestamp with time zone` |  |  | Recebimento |
@@ -400,9 +416,11 @@ Perfis atribuídos a cada usuário
 |---|---|---|
 | `definir_atualizado_em()` | `trigger` | Trigger: mantém atualizado_em em cada UPDATE |
 | `preparar_solicitacao()` | `trigger` | Trigger: gera o protocolo e exige a situação inicial recebida |
+| `proteger_dicionario()` | `trigger` | Trigger: versão do dicionário não nasce aprovada, só é aprovada a partir de aguardando_revisao e não muda de conteúdo |
 | `proximo_protocolo(p_ano integer)` | `text` | Próximo protocolo do ano. A linha do ano fica travada até o fim da transação: não há colisão nem número pulado |
-| `validar_alteracao_solicitacao()` | `trigger` | Trigger: recusa transição fora de app.transicao_permitida e mudança de protocolo |
-| `validar_situacao_relatorio()` | `trigger` | Trigger: exige a situação inicial aguardando_revisao e recusa transição fora de app.transicao_relatorio_permitida |
+| `validar_alteracao_solicitacao()` | `trigger` | Trigger: recusa transição fora de app.transicao_permitida e mudança nos dados que identificam a solicitação |
+| `validar_situacao_relatorio()` | `trigger` | Trigger: exige a situação inicial aguardando_revisao, recusa transição fora de app.transicao_relatorio_permitida mudança de conteúdo sem nova revisão e aprovação sem texto |
+| `validar_versao_relatorio()` | `trigger` | Trigger: recusa versão nova em relatório aprovado |
 
 ## `bronze`
 
@@ -429,11 +447,11 @@ Arquivos originais, sem alteração (anexos e documentos do acervo)
 | Coluna | Tipo | Pode faltar | Chave | Descrição |
 |---|---|---|---|---|
 | `id` | `uuid` |  | PK | Identificador |
-| `sha256` | `text` |  | UK | SHA-256 do conteúdo. Arquivo repetido não é gravado de novo (RN05) |
+| `sha256` | `text` |  | UK | SHA-256 do conteúdo. Arquivo repetido na mesma origem não é gravado de novo (RN05) |
 | `mime` | `text` |  |  | Tipo verificado pelo conteúdo |
 | `tamanho_bytes` | `integer` |  |  | Tamanho |
 | `conteudo` | `bytea` |  |  | Conteúdo original. Anexos podem conter dado pessoal |
-| `origem_dado` | `text` |  |  | De onde veio na primeira gravação. Valores: `anexo`, `acervo` |
+| `origem_dado` | `text` |  | UK | Anexo ou acervo. O mesmo arquivo nas duas origens ocupa duas linhas: assim, apagar o anexo (LGPD) não afeta o acervo. Valores: `anexo`, `acervo` |
 | `id_execucao` | `uuid` | sim |  | Execução do pipeline que gravou. Nulo em anexos |
 | `data_ingestao` | `timestamp with time zone` |  |  | Gravação |
 
@@ -836,7 +854,7 @@ Ferramentas chamadas em cada execução
 | `ferramenta` | `text` |  |  | Nome da ferramenta |
 | `entrada` | `jsonb` | sim |  | Parâmetros, com dados pessoais mascarados |
 | `saida` | `jsonb` | sim |  | Resultado resumido, com dados pessoais mascarados |
-| `status` | `text` |  |  | Resultado. Valores: `ok`, `erro`, `tempo_esgotado` |
+| `status` | `text` |  |  | Resultado. Valores: `ok`, `erro`, `timeout` |
 | `tentativa` | `smallint` |  |  | Número da tentativa |
 | `latencia_ms` | `integer` | sim |  | Duração em milissegundos |
 | `criado_em` | `timestamp with time zone` |  |  | Chamada |
@@ -861,7 +879,7 @@ Chamadas a modelos de IA, com consumo e custo. Só metadados, nunca o texto envi
 | `latencia_ms` | `integer` | sim |  | Duração em milissegundos |
 | `primeiro_token_ms` | `integer` | sim |  | Tempo até o primeiro token, em milissegundos |
 | `tentativas` | `smallint` |  |  | Quantas tentativas a chamada usou |
-| `status` | `text` |  |  | Resultado. Valores: `ok`, `erro`, `tempo_esgotado` |
+| `status` | `text` |  |  | Resultado. Valores: `ok`, `erro`, `timeout` |
 | `erro` | `text` | sim |  | Só o nome da classe do erro (ex.: RateLimitError), nunca a mensagem |
 | `correlation_id` | `text` | sim |  | Liga a chamada aos logs da requisição |
 | `criado_em` | `timestamp with time zone` |  |  | Chamada |
@@ -892,12 +910,12 @@ Execuções do agente e do workflow (RF12)
 | Coluna | Tipo | Pode faltar | Chave | Descrição |
 |---|---|---|---|---|
 | `id` | `uuid` |  | PK | Identificador |
-| `alvo` | `text` |  |  | O que foi processado (ex.: solicitacao, mensagem, relatorio) |
-| `alvo_id` | `uuid` | sim |  | Identificador do alvo |
-| `status` | `text` |  |  | Andamento. Valores: `em_andamento`, `concluida`, `erro` |
+| `alvo` | `text` |  |  | Tipo da execução (TipoExecucaoAgente no contrato). Valores: `chat`, `processar_solicitacao`, `relatorio_gerencial` |
+| `alvo_id` | `uuid` | sim |  | O que foi processado: id da mensagem (chat), da solicitação ou do relatório, conforme alvo |
+| `status` | `text` |  |  | Andamento. interrompida: encerrada no meio (tempo limite da hospedagem, deploy ou queda). Valores: `em_andamento`, `concluida`, `erro`, `interrompida` |
 | `passos` | `integer` |  |  | Etapas executadas |
 | `custo_usd` | `numeric(14,8)` | sim |  | Custo total em dólares. Nulo se o custo de alguma chamada for desconhecido |
-| `erro` | `text` | sim |  | Erro, sem dado pessoal |
+| `erro` | `text` | sim |  | Só o código do erro (ex.: timeout.ferramenta), nunca a mensagem |
 | `correlation_id` | `text` | sim |  | Liga a execução aos logs da requisição |
 | `iniciado_em` | `timestamp with time zone` |  |  | Início |
 | `concluido_em` | `timestamp with time zone` | sim |  | Fim |
