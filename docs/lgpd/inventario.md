@@ -49,7 +49,7 @@ Até lá, se o titular pedir a exclusão da conta, os avisos dele são apagados 
 Esse identificador é um pseudônimo, mas deixa de levar a uma pessoa, porque os dados da conta são eliminados. Limites:
 
 - o pedido é recusado enquanto houver solicitação em andamento;
-- dado pessoal gravado por engano em `audit.evento` não pode ser removido;
+- dado pessoal gravado por engano em `audit.evento` ou em `app.solicitacao.idempotency_key` não pode ser removido;
 - os contadores de login (`app.limite_requisicao`) não têm ligação com a conta e só saem pelo prazo de 90 dias;
 - arquivo que um servidor anexou à solicitação de outra pessoa fica com a solicitação.
 
@@ -93,7 +93,10 @@ As colunas que guardam o identificador da conta (`usuario_id`, `ator_id`, `revis
 
 ## Colunas sem dado pessoal
 
-Códigos, situações, hashes técnicos e textos do próprio sistema. `app.solicitacao.idempotency_key` é um UUID aleatório. Os campos de erro só aceitam um código (o banco recusa texto livre).
+Códigos, situações, hashes técnicos e textos do próprio sistema. Duas ressalvas:
+
+- `app.solicitacao.idempotency_key` deve ser um UUID aleatório, como pede o contrato, mas hoje nem a API nem o banco conferem o formato. Como a chave não pode mudar, o que estiver nela fica depois da anonimização.
+- Os campos de erro só aceitam um código curto (letras minúsculas sem acento, números, ponto e `_`). O banco recusa frases e e-mails, mas não distingue um código de uma sequência de números.
 
 | Tabela | Colunas |
 |---|---|

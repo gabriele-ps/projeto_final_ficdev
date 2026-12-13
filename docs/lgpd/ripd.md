@@ -52,7 +52,7 @@ Probabilidade e impacto são estimativas da equipe, supondo as medidas da coluna
 | # | Risco | Prob. | Impacto | O que reduz | O que sobra |
 |---|---|---|---|---|---|
 | R1 | Dado pessoal chega ao modelo de IA fora do país | Média | Alto | Mascaramento antes do envio | Nome, matrícula e dado de saúde em texto livre ainda passam (#107). Áudio, foto e PDF digitalizado vão inteiros, por exemplo a foto de um RG |
-| R2 | Vazamento do banco | Baixa | Alto | Colunas cifradas, hash de senha, papel sem privilégios | Anexos e minutas continuam em claro. A decisão é do ADR de criptografia (#37) |
+| R2 | Vazamento do banco | Baixa | Alto | Colunas cifradas, hash de senha, papel sem privilégios | Anexos, minutas, justificativas e outros textos continuam em claro ([lista](../dados/modelo-operacional.md#limitações-conhecidas)). A decisão é do ADR de criptografia (#37) |
 | R3 | Alguém da equipe consulta dado sem precisar | Média | Alto | Permissão por perfil, CPF mascarado; registro de quem vê o CPF completo ou baixa anexo (previsto no contrato da API) | Quem tem `solicitacao:ver_conteudo` vê qualquer solicitação |
 | R4 | Um usuário vê dado de outro | Baixa | Alto | A API confere o dono do recurso (previsto, #28) | Falta a segunda barreira, no banco (#37) |
 | R5 | Dado guardado além do necessário | Média | Médio | Prazos e exclusão automática | Solicitações, contas inativas e avisos ainda sem prazo. Auditoria não é apagada |
