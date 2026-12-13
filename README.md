@@ -101,3 +101,15 @@ def revisao_listar_fila(): ...
 - As permissões vêm dos papéis **atuais** do usuário (não dos papéis gravados no token), então retirar um papel vale na próxima requisição. A matriz do §5 fica numa única fonte no código, `dominio/permissoes.py::PERMISSOES_POR_PAPEL`, e um teste compara essa matriz com o §5, com o contrato e com a seed de `app.papel_permissao` (PR #86).
 - `exige` confere só o papel. A posse (`conta:propria`, `chat:usar`, `solicitacao:propria`) é verificada no domínio, que responde 404 a quem não é dono. Regras extras, como a segregação de funções (RN10), também ficam no domínio.
 - O teste `tests/unit/test_api_conformidade_rbac.py` percorre as rotas `/v1/*` e falha se alguma operação protegida do contrato não tiver `exige` com exatamente o seu `x-permissao`. As rotas `auth_*` usam `usuario_atual` direto.
+
+## Qualidade e cobertura
+```bash
+ruff check . && ruff format --check .
+pytest -q --cov                                   # falha se a cobertura ficar abaixo de 80%
+coverage report --fail-under=80 --skip-empty      # mesmo piso, como no passo do CI
+```
+O piso de 80% vale para `dominio/`, `core/` e `ia/` (exceto `ia/prompts/`), conforme o `source`/`omit` do `pyproject.toml` (RNF-QUA-02). Detalhes em [`docs/evidencias/F1/22-cobertura.md`](docs/evidencias/F1/22-cobertura.md).
+
+Atenção ao rodar testes parciais:
+- O piso vale para a suíte completa. Numa execução parcial com `--cov`, use `--cov-fail-under=0` (ou `--no-cov`), senão ela falha por cobertura baixa.
+- Armadilha: em `pytest --cov tests/x.py` o caminho vira argumento do `--cov`. Escreva `pytest --cov --cov-fail-under=0 tests/x.py`.
