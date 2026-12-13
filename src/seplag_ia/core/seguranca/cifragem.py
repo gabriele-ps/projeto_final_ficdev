@@ -27,7 +27,11 @@ class Cifrador(Protocol):
     Contrato:
         ``decifrar(cifrar(t)) == t`` para todo texto ``t`` (UTF-8).
         ``cifrar`` nunca devolve o texto em claro e nunca registra o texto em log.
+        ``seguro_para_producao`` diz se a implementação dá sigilo de verdade; a API recusa
+        (503) em ``preview``/``producao`` qualquer cifrador sem esse atributo verdadeiro.
     """
+
+    seguro_para_producao: bool
 
     def cifrar(self, texto: str) -> bytes:
         """Devolve o valor cifrado de ``texto``."""
@@ -48,6 +52,8 @@ class CifradorDeTeste:
     Serve para provar que o repositório guarda ``bytes`` diferentes do texto em claro e que o
     domínio decifra ao montar a resposta. Nunca use com dado real nem em ambiente publicado.
     """
+
+    seguro_para_producao: bool = False
 
     def cifrar(self, texto: str) -> bytes:
         return _PREFIXO_TESTE + bytes(b ^ _MASCARA_TESTE for b in texto.encode("utf-8"))

@@ -5,7 +5,9 @@ Este módulo **não** carrega ``.env``: em desenvolvimento use ``uvicorn --env-f
 na Vercel as variáveis vêm do painel do projeto.
 
 Variáveis:
-    AMBIENTE: ``desenvolvimento`` (padrão), ``teste``, ``preview`` ou ``producao``.
+    AMBIENTE: ``desenvolvimento`` (padrão), ``teste``, ``preview`` ou ``producao``. Na Vercel
+        (``VERCEL`` ou ``VERCEL_ENV`` presentes) é obrigatória: sem ela a API não sobe, em vez
+        de cair em ``desenvolvimento`` com chave efêmera e persistência em memória (fail-closed).
     WEB_ORIGEM: origens permitidas no CORS, separadas por vírgula
         (padrão ``http://localhost:8501``). ``*`` é recusado.
     NIVEL_LOG: nível do log (padrão ``INFO``).
@@ -25,6 +27,12 @@ from pydantic import BaseModel, ConfigDict, SecretStr, field_validator
 Ambiente = Literal["desenvolvimento", "teste", "preview", "producao"]
 
 ORIGEM_PADRAO = "http://localhost:8501"
+MARCAS_DE_HOSPEDAGEM = ("VERCEL", "VERCEL_ENV")
+"""Variáveis que a Vercel define em toda implantação: com elas, ``AMBIENTE`` é obrigatória."""
+
+
+class ErroConfiguracao(ValueError):
+    """Configuração que não permite subir a API com segurança."""
 
 
 class Configuracao(BaseModel):
@@ -57,8 +65,12 @@ def carregar_configuracao(ambiente: Mapping[str, str] | None = None) -> Configur
 
     Raises:
         pydantic.ValidationError: valor inválido (ex.: ``WEB_ORIGEM=*``).
+        ErroConfiguracao: hospedado na Vercel sem ``AMBIENTE`` definido.
     """
     env = os.environ if ambiente is None else ambiente
+    hospedado = any(env.get(nome, "").strip() for nome in MARCAS_DE_HOSPEDAGEM)
+    if hospedado and not env.get("AMBIENTE", "").strip():
+        raise ErroConfiguracao("AMBIENTE é obrigatória na Vercel (preview ou producao).")
     return Configuracao(
         ambiente=env.get("AMBIENTE", "desenvolvimento").strip().lower(),
         web_origens=_separar_origens(env.get("WEB_ORIGEM", ORIGEM_PADRAO)),

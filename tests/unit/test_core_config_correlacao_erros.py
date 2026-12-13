@@ -8,7 +8,7 @@ import pytest
 from pydantic import ValidationError
 
 from seplag_ia.core import correlacao
-from seplag_ia.core.config import ORIGEM_PADRAO, carregar_configuracao
+from seplag_ia.core.config import ORIGEM_PADRAO, ErroConfiguracao, carregar_configuracao
 from seplag_ia.core.erros import Conflito, ErroDominio, NaoEncontrado, PermissaoNegada, TransicaoInvalida
 from seplag_ia.core.logs import FormatadorJson, configurar_logs
 
@@ -18,6 +18,29 @@ def test_config_padrao_sem_variaveis():
     assert cfg.ambiente == "desenvolvimento"
     assert cfg.web_origens == (ORIGEM_PADRAO,)
     assert cfg.nivel_log == "INFO"
+
+
+@pytest.mark.parametrize(
+    "env",
+    [{"VERCEL": "1"}, {"VERCEL_ENV": "preview"}, {"VERCEL_ENV": "production", "AMBIENTE": "  "}],
+)
+def test_config_na_vercel_sem_ambiente_nao_sobe(env):
+    with pytest.raises(ErroConfiguracao):
+        carregar_configuracao(env)
+
+
+def test_config_na_vercel_com_ambiente_e_fora_dela_sem_ambiente():
+    assert carregar_configuracao({"VERCEL": "1", "AMBIENTE": "preview"}).ambiente == "preview"
+    assert carregar_configuracao({"VERCEL": "", "VERCEL_ENV": ""}).ambiente == "desenvolvimento"
+
+
+def test_criar_app_na_vercel_sem_ambiente_falha_ao_subir(monkeypatch):
+    from seplag_ia.api.main import criar_app
+
+    monkeypatch.delenv("AMBIENTE", raising=False)
+    monkeypatch.setenv("VERCEL", "1")
+    with pytest.raises(ErroConfiguracao):
+        criar_app()
 
 
 def test_config_varias_origens():
