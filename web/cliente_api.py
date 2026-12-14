@@ -344,6 +344,73 @@ class PaginaSolicitacoes(TypedDict):
     por_pagina: int
 
 
+# -- revisão (RF20, RN04). A equipe recebe o estado interno (`SituacaoSolicitacao`) e o solicitante
+# sempre mascarado (`solicitante_mascarado`), para todos os perfis.
+FaixaSla = Literal["no_prazo", "vence_d2", "vencida"]
+FAIXAS_SLA_CONTRATO: tuple[str, ...] = get_args(FaixaSla)
+
+
+class ItemFila(TypedDict):
+    """Schema `ItemFila` (linha da fila; ordem `prazo_sla` asc, vencidas primeiro)."""
+
+    protocolo: str
+    servico: str
+    situacao: str
+    recebida_em: str
+    prazo_sla: str
+    faixa_sla: FaixaSla
+    solicitante_mascarado: str
+    responsavel: NotRequired[str | None]
+    alertas: NotRequired[list[str]]
+
+
+class PaginaFila(TypedDict):
+    """Resposta 200 de `GET /v1/revisao/fila` (`Paginacao` de `ItemFila`)."""
+
+    itens: list[ItemFila]
+    total: int
+    pagina: int
+    por_pagina: int
+
+
+class EventoLinhaTempo(TypedDict):
+    """Schema `EventoLinhaTempo` (visão da equipe, com o estado interno; sem nome de servidor)."""
+
+    situacao: str
+    quando: str
+    situacao_anterior: NotRequired[str | None]
+    descricao_publica: NotRequired[str]
+
+
+class SolicitacaoRevisao(ItemFila):
+    """`ItemRevisao.solicitacao`: o `ItemFila` mais descrição, anexos (metadados) e linha do tempo."""
+
+    descricao: NotRequired[str]
+    anexos: NotRequired[list[Anexo]]
+    linha_do_tempo: NotRequired[list[EventoLinhaTempo]]
+
+
+class VersaoResumo(TypedDict):
+    """Schema `VersaoResumo` (versões do DicionarioResposta da solicitação)."""
+
+    versao: int
+    criada_em: str
+    origem: Literal["ia", "edicao_humana"]
+    situacao: str
+    editado_por: NotRequired[str | None]
+
+
+class ItemRevisao(TypedDict):
+    """Schema `ItemRevisao` (mesa de revisão). `dicionario` é o `DicionarioResposta` (campos extras
+    aceitos pelo contrato); a web só lê e mostra, sem interpretar o texto como instrução."""
+
+    solicitacao: SolicitacaoRevisao
+    dicionario: dict[str, Any]
+    versoes: list[VersaoResumo]
+    pode_aprovar: bool
+    motivo_nao_pode_aprovar: NotRequired[str | None]
+
+
 # ------------------------------------------------------------------ erro RFC 7807
 _MENSAGENS_POR_TIPO = {
     "sem-permissao": "Você não tem acesso a esta área. Se precisar, fale com o administrador.",
@@ -597,6 +664,27 @@ class ClienteApi(Protocol):
 
     def anexos_baixar(self, anexo_id: str) -> bytes:
         """`GET /v1/anexos/{anexo_id}/conteudo`: o arquivo original."""
+        ...
+
+    # -- revisão (equipe SEPLAG; RF20, RN04)
+    def revisao_fila(
+        self,
+        situacoes: list[str] | None = None,
+        servicos: list[str] | None = None,
+        sla: str | None = None,
+        atribuidas_a_mim: bool = False,
+        pagina: int = 1,
+        por_pagina: int = 20,
+    ) -> PaginaFila:
+        """`GET /v1/revisao/fila` (`fila:ver`): ordem `prazo_sla` asc; solicitante sempre mascarado."""
+        ...
+
+    def revisao_atribuir(self, protocolo: str) -> ItemFila:
+        """`PUT /v1/revisao/{protocolo}/atribuicao` sem corpo (= a mim; `minuta:editar`); 404 se não há."""
+        ...
+
+    def revisao_detalhe(self, protocolo: str) -> ItemRevisao:
+        """`GET /v1/revisao/{protocolo}` (`fila:ver`): mesa de revisão; 404 se não existe."""
         ...
 
 
@@ -923,6 +1011,36 @@ class ClienteHttp:
     def anexos_baixar(self, anexo_id: str) -> bytes:
         """`GET /v1/anexos/{anexo_id}/conteudo` (bytes do arquivo original)."""
         return self._requisitar("GET", f"/v1/anexos/{_uuid(anexo_id)}/conteudo", bruto=True)
+
+    # -- revisão
+    def revisao_fila(
+        self,
+        situacoes: list[str] | None = None,
+        servicos: list[str] | None = None,
+        sla: str | None = None,
+        atribuidas_a_mim: bool = False,
+        pagina: int = 1,
+        por_pagina: int = 20,
+    ) -> PaginaFila:
+        """`GET /v1/revisao/fila` (`situacao` e `servico` repetidos: `style: form`, `explode: true`)."""
+        params: dict[str, Any] = {"pagina": pagina, "por_pagina": por_pagina}
+        if situacoes:
+            params["situacao"] = list(situacoes)
+        if servicos:
+            params["servico"] = list(servicos)
+        if sla:
+            params["sla"] = sla
+        if atribuidas_a_mim:
+            params["atribuidas_a_mim"] = "true"
+        return self._requisitar("GET", "/v1/revisao/fila", params=params)
+
+    def revisao_atribuir(self, protocolo: str) -> ItemFila:
+        """`PUT /v1/revisao/{protocolo}/atribuicao` sem corpo (atribui a quem chama)."""
+        return self._requisitar("PUT", f"/v1/revisao/{_protocolo(protocolo)}/atribuicao")
+
+    def revisao_detalhe(self, protocolo: str) -> ItemRevisao:
+        """`GET /v1/revisao/{protocolo}`."""
+        return self._requisitar("GET", f"/v1/revisao/{_protocolo(protocolo)}")
 
 
 # ------------------------------------------------------------------ cliente MOCK
@@ -1602,6 +1720,127 @@ class ClienteMock:
     def anexos_baixar(self, anexo_id: str) -> bytes:
         """Bytes guardados do anexo (os da semente são um texto FICTÍCIO)."""
         return self._anexo_proprio(anexo_id)["conteudo"]
+
+    # -- revisão (fila e mesa FICTÍCIAS de `web/mock/revisao.json`, uma só para toda a equipe)
+    _MASCARA_CONTEUDO = "***"
+
+    def _usuario_mock(self, permissao: str) -> dict[str, Any]:
+        """Usuário fictício do token; sem `permissao` → 403 `sem-permissao` (como o `exige` da API)."""
+        usuario = _mock("usuarios.json")[self._perfil()]
+        if permissao not in usuario["permissoes"]:
+            raise self._erro(403, "sem-permissao", "Sem permissão", "Você não tem acesso a esta área.")
+        return usuario
+
+    def _fila(self) -> list[dict[str, Any]]:
+        """Itens da fila (semeados na primeira vez; a atribuição muda o `responsavel` na sessão)."""
+        secao = self._secao("revisao")
+        if "itens" not in secao:
+            itens = _mock("revisao.json")["itens"]
+            for item in itens:
+                item["mesa"]["anexos"] = [
+                    {
+                        **anexo,
+                        "tamanho_bytes": len(self._conteudo_ficticio(anexo["nome_arquivo"])),
+                        "sha256": hashlib.sha256(self._conteudo_ficticio(anexo["nome_arquivo"])).hexdigest(),
+                    }
+                    for anexo in item["mesa"]["anexos"]
+                ]
+            secao["itens"] = itens
+        return secao["itens"]
+
+    def _item_fila(self, protocolo: str) -> dict[str, Any]:
+        achado = next((i for i in self._fila() if i["protocolo"] == protocolo), None)
+        if achado is None:
+            raise self._erro(404, "nao-encontrado", "Não encontrado", "Solicitação não encontrada.")
+        return achado
+
+    @staticmethod
+    def _so_fila(item: Mapping[str, Any]) -> ItemFila:
+        return {c: copy.deepcopy(v) for c, v in item.items() if c != "mesa"}  # type: ignore[return-value]
+
+    def revisao_fila(
+        self,
+        situacoes: list[str] | None = None,
+        servicos: list[str] | None = None,
+        sla: str | None = None,
+        atribuidas_a_mim: bool = False,
+        pagina: int = 1,
+        por_pagina: int = 20,
+    ) -> PaginaFila:
+        """Filtra como a API, ordem `prazo_sla` asc (empate: `recebida_em`); "minhas" = nome do perfil."""
+        usuario = self._usuario_mock("fila:ver")
+        filtradas = [
+            i
+            for i in self._fila()
+            if (not situacoes or i["situacao"] in situacoes)
+            and (not servicos or i["servico"] in servicos)
+            and (not sla or i["faixa_sla"] == sla)
+            and (not atribuidas_a_mim or i.get("responsavel") == usuario["nome_exibicao"])
+        ]
+        filtradas.sort(key=lambda i: (i["prazo_sla"], i["recebida_em"]))
+        inicio = (pagina - 1) * por_pagina
+        return {
+            "itens": [self._so_fila(i) for i in filtradas[inicio : inicio + por_pagina]],
+            "total": len(filtradas),
+            "pagina": pagina,
+            "por_pagina": por_pagina,
+        }
+
+    def revisao_atribuir(self, protocolo: str) -> ItemFila:
+        """Atribui a quem chama (`minuta:editar`); protocolo fora da fila → 404."""
+        usuario = self._usuario_mock("minuta:editar")
+        item = self._item_fila(protocolo)
+        item["responsavel"] = usuario["nome_exibicao"]
+        return self._so_fila(item)
+
+    def revisao_detalhe(self, protocolo: str) -> ItemRevisao:
+        """Mesa FICTÍCIA. Sem `solicitacao:ver_conteudo`, `dados_extraidos` mascarados e
+        `pode_aprovar = false`; quem editou a última versão também não aprova (RN10)."""
+        usuario = self._usuario_mock("fila:ver")
+        item = copy.deepcopy(self._item_fila(protocolo))
+        mesa = item.pop("mesa")
+        permissoes = set(usuario["permissoes"])
+        dicionario = {
+            "schema_version": "1.0",
+            "protocolo": protocolo,
+            "categoria": item["servico"],
+            "situacao": item["situacao"],
+            "verificacoes": [],
+            "fontes": [],
+            "pendencias": [],
+            "alertas": list(item.get("alertas") or []),
+            "campos_publicos": ["protocolo", "categoria", "minuta_resposta", "fontes"],
+            "versao": max((v["versao"] for v in mesa["versoes"]), default=1),
+            **mesa["dicionario"],
+        }
+        if "solicitacao:ver_conteudo" not in permissoes:
+            dicionario["dados_extraidos"] = {
+                campo: {**valor, "valor": self._MASCARA_CONTEUDO}
+                if isinstance(valor, dict)
+                else self._MASCARA_CONTEUDO
+                for campo, valor in (dicionario.get("dados_extraidos") or {}).items()
+            }
+        ultimo_editor = mesa["versoes"][-1].get("editado_por") if mesa["versoes"] else None
+        motivo = None
+        if "minuta:aprovar" not in permissoes:
+            motivo = "Seu perfil não aprova minutas."
+        elif item["situacao"] != "aguardando_revisao":
+            motivo = "Nada a decidir nesta situação."
+        elif ultimo_editor == usuario["nome_exibicao"]:
+            motivo = _MENSAGEM_SEGREGACAO
+        solicitacao = {
+            **item,
+            "descricao": mesa["descricao"],
+            "anexos": mesa["anexos"],
+            "linha_do_tempo": mesa["linha_do_tempo"],
+        }
+        return {
+            "solicitacao": solicitacao,  # type: ignore[typeddict-item]
+            "dicionario": dicionario,
+            "versoes": mesa["versoes"],
+            "pode_aprovar": motivo is None,
+            "motivo_nao_pode_aprovar": motivo,
+        }
 
 
 # ------------------------------------------------------------------ fábrica

@@ -847,3 +847,120 @@ def test_mock_idempotencia_separada_por_perfil():
     do_cidadao = cliente_mock("solicitante", estado).solicitacoes_criar(corpo, CHAVE_IDEMPOTENCIA)
     do_gestor = cliente_mock("gestor", estado).solicitacoes_criar(corpo, CHAVE_IDEMPOTENCIA)
     assert do_cidadao["protocolo"] != do_gestor["protocolo"]
+
+
+# ------------------------------------------------------------------ revisão: fila e mesa (#68)
+RESPOSTA_FILA = "/paths/~1v1~1revisao~1fila/get/responses/200/content/application~1json/schema"
+PERFIS_FILA = ("atendente", "revisor", "gestor", "auditor", "admin")
+
+
+@pytest.mark.parametrize("perfil", PERFIS_FILA)
+def test_mock_fila_e_mesa_validas_contra_o_contrato(contrato, perfil):
+    cliente = cliente_mock(perfil)
+    pagina = cliente.revisao_fila()
+    validar(contrato, pagina, RESPOSTA_FILA)
+    assert {i["faixa_sla"] for i in pagina["itens"]} == {"no_prazo", "vence_d2", "vencida"}
+    for item in pagina["itens"]:
+        validar(contrato, item, schema("ItemFila"))
+        mesa = cliente.revisao_detalhe(item["protocolo"])
+        validar(contrato, mesa, schema("ItemRevisao"))
+        for evento in mesa["solicitacao"]["linha_do_tempo"]:
+            validar(contrato, evento, schema("EventoLinhaTempo"))
+
+
+def test_mock_fila_cobre_os_casos_da_tela():
+    itens = cliente_mock("revisor").revisao_fila()["itens"]
+    assert [i["prazo_sla"] for i in itens] == sorted(i["prazo_sla"] for i in itens)
+    assert any(i["responsavel"] for i in itens) and any(not i["responsavel"] for i in itens)
+    alertas = {a for i in itens for a in i["alertas"]}
+    assert {"duplicidade", "possivel_injecao_prompt"} <= alertas
+    assert len({i["situacao"] for i in itens}) >= 5 and len({i["servico"] for i in itens}) >= 5
+    # Só dados fictícios e mascarados: nenhum CPF completo.
+    assert all("***" in i["solicitante_mascarado"] for i in itens)
+
+
+def test_mock_fila_filtros_e_atribuicao():
+    estado: dict = {}
+    ana = cliente_mock("atendente", estado)
+    assert {i["situacao"] for i in ana.revisao_fila(["em_correcao"])["itens"]} == {"em_correcao"}
+    assert {i["servico"] for i in ana.revisao_fila(servicos=["SEP07"])["itens"]} == {"SEP07"}
+    assert {i["faixa_sla"] for i in ana.revisao_fila(sla="vencida")["itens"]} == {"vencida"}
+    minhas = ana.revisao_fila(atribuidas_a_mim=True)["total"]
+    livre = next(i for i in ana.revisao_fila()["itens"] if not i["responsavel"])["protocolo"]
+    assert ana.revisao_atribuir(livre)["responsavel"] == "Ana"
+    assert ana.revisao_fila(atribuidas_a_mim=True)["total"] == minhas + 1
+    with pytest.raises(ErroApi) as inexistente:
+        ana.revisao_atribuir("SEPLAG-2026-999999")
+    assert inexistente.value.status == 404
+
+
+@pytest.mark.parametrize("perfil", ["gestor", "auditor", "admin"])
+def test_mock_atribuir_exige_minuta_editar(perfil):
+    with pytest.raises(ErroApi) as erro:
+        cliente_mock(perfil).revisao_atribuir("SEPLAG-2026-000201")
+    assert (erro.value.status, erro.value.tipo_curto) == (403, "sem-permissao")
+
+
+@pytest.mark.parametrize("perfil", ["solicitante", "curador_acervo"])
+def test_mock_fila_exige_fila_ver(perfil):
+    with pytest.raises(ErroApi) as erro:
+        cliente_mock(perfil).revisao_fila()
+    assert erro.value.status == 403
+
+
+def test_mock_mesa_mascara_e_segregacao():
+    auditor = cliente_mock("auditor").revisao_detalhe("SEPLAG-2026-000201")
+    assert {d["valor"] for d in auditor["dicionario"]["dados_extraidos"].values()} == {"***"}
+    assert auditor["pode_aprovar"] is False
+    ana = cliente_mock("atendente").revisao_detalhe("SEPLAG-2026-000205")
+    assert ana["pode_aprovar"] is False  # atendente não tem minuta:aprovar
+    assert cliente_mock("revisor").revisao_detalhe("SEPLAG-2026-000205")["pode_aprovar"] is True
+
+
+def test_http_fila_envia_os_filtros_do_contrato():
+    pedidos: list[httpx.Request] = []
+
+    def rota(pedido: httpx.Request) -> httpx.Response:
+        pedidos.append(pedido)
+        return httpx.Response(200, json={"itens": [], "total": 0, "pagina": 2, "por_pagina": 20})
+
+    cliente_http(rota).revisao_fila(["aguardando_revisao", "em_correcao"], ["SEP07"], "vencida", True, 2)
+    url = pedidos[0].url
+    assert url.path == "/v1/revisao/fila"
+    assert url.params.get_list("situacao") == ["aguardando_revisao", "em_correcao"]
+    assert url.params.get_list("servico") == ["SEP07"]
+    assert (url.params["sla"], url.params["atribuidas_a_mim"], url.params["pagina"]) == (
+        "vencida",
+        "true",
+        "2",
+    )
+    cliente_http(rota).revisao_fila()
+    assert set(pedidos[1].url.params) == {"pagina", "por_pagina"}
+
+
+def test_http_atribuir_e_put_sem_corpo_e_detalhe_e_get():
+    pedidos: list[httpx.Request] = []
+
+    def rota(pedido: httpx.Request) -> httpx.Response:
+        pedidos.append(pedido)
+        return httpx.Response(200, json={})
+
+    cliente_http(rota).revisao_atribuir("SEPLAG-2026-000201")
+    cliente_http(rota).revisao_detalhe("SEPLAG-2026-000201")
+    assert (pedidos[0].method, pedidos[0].url.path, pedidos[0].content) == (
+        "PUT",
+        "/v1/revisao/SEPLAG-2026-000201/atribuicao",
+        b"",
+    )
+    assert (pedidos[1].method, pedidos[1].url.path) == ("GET", "/v1/revisao/SEPLAG-2026-000201")
+
+
+@pytest.mark.parametrize("protocolo", ["../v1/admin/usuarios", "SEPLAG-2026-000201/x"])
+def test_http_revisao_recusa_protocolo_fora_do_formato(protocolo):
+    def rota(pedido: httpx.Request) -> httpx.Response:  # pragma: no cover - não pode ser chamada
+        raise AssertionError(pedido.url)
+
+    with pytest.raises(ValueError):
+        cliente_http(rota).revisao_detalhe(protocolo)
+    with pytest.raises(ValueError):
+        cliente_http(rota).revisao_atribuir(protocolo)
