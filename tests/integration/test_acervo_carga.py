@@ -426,7 +426,7 @@ def test_pdf_com_o_extrator_real(cenario: Cenario) -> None:
     """Contrato com extracao.py: PDF de duas páginas com o trecho na quebra, e outro sem texto."""
 
     def pdf(*paginas: str) -> bytes:
-        with pymupdf.open() as documento:
+        with pymupdf.Document() as documento:
             for texto in paginas:
                 documento.new_page().insert_textbox((50, 50, 500, 700), texto)
             return documento.tobytes()
@@ -623,7 +623,7 @@ class _Servidor:
 
 
 def _pdf_ficticio(*paginas: str) -> bytes:
-    with pymupdf.open() as doc:
+    with pymupdf.Document() as doc:
         for texto in paginas:
             doc.new_page().insert_textbox((50, 50, 550, 700), texto)
         return doc.tobytes()
