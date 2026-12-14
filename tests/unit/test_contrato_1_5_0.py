@@ -2,8 +2,8 @@
 
 1. ``campos`` tem os mesmos limites de ``SolicitacaoEntrada.campos`` (constantes do domínio).
 2. ``texto`` em branco é recusado pelo schema (``pattern``), como a API faz com 422.
-3. A rota de complementação documenta a repetição com o detalhe atual e a espera, sem 409
-   ``em-andamento``.
+3. A rota de complementação documenta a repetição com o detalhe atual e a espera, e o cliente
+   ainda trata 409 ``em-andamento`` (em memória ele pode acontecer).
 
 Cada corpo é conferido nos dois lados: o schema do contrato e o modelo Pydantic da API.
 """
@@ -94,4 +94,5 @@ def test_corpo_sem_conteudo_so_a_api_recusa(openapi: dict[str, Any]) -> None:
 def test_rota_documenta_repeticao(openapi: dict[str, Any]) -> None:
     descricao = openapi["paths"]["/v1/solicitacoes/{protocolo}/complementacao"]["post"]["description"]
     assert "detalhe **atual**" in descricao
-    assert "em vez de 409" in descricao
+    assert "Idempotency-Replayed: true" in descricao
+    assert "continuar tratando 409" in descricao

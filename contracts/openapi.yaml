@@ -17,6 +17,8 @@
 #     precisa cumprir. Cada caso fica registrado no CHANGELOG.
 #   - Correção só de texto (descrição, tabela de perfis) sem mudar schema nem rota sobe o PATCH
 #     (1.4.1, #132): quem consome valida pelo schema, que não muda.
+#   - Documentar no schema de ENTRADA uma restrição que a API já aplica com 422 é compatível
+#     (o comportamento observado não muda) e sobe o MINOR (1.4.0, #110; 1.5.0, #114).
 #
 # Convenções:
 #   - Identificadores em português sem acento (domínio: solicitacao, minuta, protocolo...).
@@ -1208,8 +1210,10 @@ paths:
 
         Repetição (1.5.0, #114): a mesma chave com o mesmo corpo não dispara o processamento de novo
         e devolve 200 com o detalhe **atual** da solicitação (que pode já ter avançado), não uma
-        cópia da primeira resposta. Se a primeira chamada com a chave ainda está em andamento, a
-        segunda espera ela terminar e recebe a repetição, em vez de 409 `.../em-andamento`.
+        cópia da primeira resposta, com `Idempotency-Replayed: true`. Se a primeira chamada com a
+        chave ainda está em andamento, a segunda normalmente espera ela terminar e recebe a
+        repetição; o cliente deve continuar tratando 409 `.../em-andamento` com `Retry-After`, como
+        em `Idempotency-Key`.
       x-permissao: solicitacao:propria
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
