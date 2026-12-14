@@ -419,7 +419,8 @@ def _enviar_feedback(conversa: Conversa, mensagem: Mensagem, feedback: dict[str,
         sessao.definir_mensagem("erro", MSG_FALHA_ACAO)
     else:
         mensagem["feedback"] = feedback  # type: ignore[typeddict-item]
-        st.session_state.pop(FEEDBACK_ABERTO, None)
+        for chave in (FEEDBACK_ABERTO, "chat_motivo", "chat_comentario"):  # comentário não fica na sessão
+            st.session_state.pop(chave, None)
         sessao.definir_mensagem("sucesso", MSG_OBRIGADO)
     st.rerun()
 
@@ -609,7 +610,8 @@ if lida == "404":
     nao_encontrada, lida = True, None
 conversa_aberta: Conversa | None = lida if isinstance(lida, dict) else None
 if conversa_aberta:
-    st.set_page_config(page_title=f"{conversa_aberta['titulo']} — Assistente virtual — {NOME_SITE}")
+    # Genérico: o título da conversa pode ter dado pessoal e iria para o histórico do navegador.
+    st.set_page_config(page_title=f"Conversa — Assistente virtual — {NOME_SITE}")
 
 _historico(conversa_aberta["id"] if conversa_aberta else None)
 

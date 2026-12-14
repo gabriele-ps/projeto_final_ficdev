@@ -37,6 +37,8 @@ Chaves documentadas (todas definidas aqui; nenhuma outra parte da web inventa ch
 | `complementar_texto`, `complementar_campo_*` | Campos da S17. |
 | `rascunho_<campo>` | Cópia do campo acima (o Streamlit apaga o valor do campo ao trocar de página; AC-17). |
 | `nova_conversa_id`, `nova_servico_chat` | S13 aberta pelo chat: conversa de origem e serviço da conversa. |
+| `nova_veio_de` | Marca do atalho (chat ou reabertura), consumida na entrada da S13 (`entrou_agora`). |
+| `pagina_atual`, `pagina_anterior` | Página desta execução e da anterior (`registrar_pagina`). |
 | `chat_conversa` | `Conversa` aberta no Assistente (o id também fica em `?conversa=`, sem dado pessoal). |
 | `chat_mensagens` | `{conversa_id, itens}`: mensagens da conversa aberta (relidas ao trocar de conversa). |
 | `chat_extras` | `{mensagem_id: {...}}`: oferta, serviço sugerido e guardrail do evento `fim`. |
@@ -51,8 +53,8 @@ As permissões são lidas UMA vez, no login (`iniciar`), e guardadas em `sessao_
 chama `GET /v1/auth/eu` a cada execução. Mudança de papel vale a partir do próximo login.
 
 Ao sair, só os tokens, o usuário e o que é da conta são apagados (inclusive as conversas guardadas
-pelo Assistente, `chat_*`); as preferências de acessibilidade e os rascunhos ficam (wireframes §1.5,
-item 14).
+pelo Assistente, `chat_*`, e a S13 inteira, `nova_*`, que pode ter a pergunta e o `conversa_id`); as
+preferências de acessibilidade e os rascunhos das outras telas ficam (wireframes §1.5, item 14).
 """
 
 from __future__ import annotations
@@ -89,7 +91,9 @@ CHAVE_CAMPOS_A_LIMPAR = "campos_a_limpar"
 CHAVE_TERMOS = "termos_vigentes"
 CHAVE_TRAVA_REFRESH = "sessao_trava_refresh"
 CHAVE_CATALOGO = "catalogo_servicos"
-PREFIXO_CHAT = "chat_"  # tudo do Assistente (S08–S12): sai junto com a conta
+PREFIXO_CHAT = "chat_"
+CHAVE_PAGINA_ATUAL = "pagina_atual"
+CHAVE_PAGINA_ANTERIOR = "pagina_anterior"  # tudo do Assistente (S08–S12): sai junto com a conta
 PREFIXO_RASCUNHO = "rascunho_"
 
 # Protege só a CRIAÇÃO da trava de cada sessão (setdefault do session_state não é atômico).
@@ -207,7 +211,7 @@ def iniciar(tokens: Tokens) -> UsuarioSessao:
     fica na página Entrar, que mostra a S07; o `Inicio.py` devolve qualquer outra página para lá
     até o aceite (fluxos §3.2 e §4.1). Levanta `ErroApi` se a API recusar; a sessão fica limpa.
     """
-    limpar_chat()  # nada de conversa de outra conta na mesma aba
+    limpar_dados_da_conta()  # nada de conversa ou pedido de outra conta na mesma aba
     _guardar_tokens(tokens)
     try:
         dados = atualizar_usuario()
@@ -310,7 +314,7 @@ def encerrar() -> None:
             cliente().sair()
     _guardar_tokens(None)
     limpar_fluxos_de_entrada()
-    limpar_chat()
+    limpar_dados_da_conta()
     definir_mensagem("sucesso", "Você saiu da sua conta.")
     st.session_state[CHAVE_IR_INICIO] = True
 
@@ -322,6 +326,26 @@ def limpar_fluxos_de_entrada() -> None:
     """Apaga etapas e campos de S02–S07 (depois de entrar ou sair, nada fica para trás)."""
     for chave in [c for c in st.session_state if str(c).startswith(PREFIXOS_FLUXO_ENTRADA)]:
         del st.session_state[chave]
+
+
+def limpar_dados_da_conta() -> None:
+    """Ao entrar e ao sair: conversas do Assistente e a S13 inteira (rascunho, `conversa_id`,
+    origem da reabertura). Os documentos soltos não são apagados na API (a sessão pode já ter acabado)."""
+    from componentes.pedido import reiniciar_nova_solicitacao  # pedido importa sessao
+
+    limpar_chat()
+    reiniciar_nova_solicitacao(excluir_documentos=False)
+
+
+def registrar_pagina(arquivo: str) -> None:
+    """Chame uma vez por execução (no `Inicio.py`): guarda a página atual e a anterior."""
+    st.session_state[CHAVE_PAGINA_ANTERIOR] = st.session_state.get(CHAVE_PAGINA_ATUAL)
+    st.session_state[CHAVE_PAGINA_ATUAL] = arquivo
+
+
+def entrou_agora(arquivo: str) -> bool:
+    """True quando esta execução é a chegada à página `arquivo` (a anterior era outra)."""
+    return st.session_state.get(CHAVE_PAGINA_ANTERIOR) != arquivo
 
 
 def limpar_chat() -> None:

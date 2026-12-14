@@ -38,6 +38,7 @@ from componentes.pedido import (
     PREFIXO_NOVA,
     aviso_do_erro,
     campo_servico,
+    esquecer_atalho_se_entrou_sem_ele,
     reiniciar_nova_solicitacao,
     texto_do_erro,
     valor_legivel,
@@ -56,6 +57,7 @@ from componentes.solicitacoes import (
 from componentes.texto import escapar_markdown
 
 PAGINA_LISTA = "paginas/cidadao_solicitacoes.py"
+PAGINA_NOVA = "paginas/cidadao_nova_solicitacao.py"
 PAGINA_ASSISTENTE = "paginas/cidadao_assistente.py"
 PREFIXO = PREFIXO_NOVA
 ETAPA = NOVA_ETAPA
@@ -80,6 +82,7 @@ ROTULO_DOCUMENTOS = (
 MSG_SEM_SERVICO = "No momento, nenhum serviço aceita pedido formal por aqui."
 MSG_VINDO_DO_CHAT = "Trouxemos o assunto e sua última pergunta da conversa. Confira antes de enviar."
 MSG_ASSUNTO_SEM_PEDIDO = "Este assunto não tem pedido formal por aqui."
+MSG_ESCOLHA_SERVICO = "Escolha um serviço."
 MSG_ENVIO = "Registrando sua solicitação..."
 PROXIMOS_PASSOS = (
     "1. A equipe analisa seu pedido.\n"
@@ -127,9 +130,14 @@ def _rotulos_e_ordem(servico: Servico) -> tuple[dict[str, str], tuple[str, ...]]
 
 
 def _validar() -> None:
+    erros = {}
+    if st.session_state.get(CAMPO_SERVICO) is None:  # assunto do chat sem pedido formal: a pessoa escolhe
+        erros["servico"] = MSG_ESCOLHA_SERVICO
     erro = erro_descricao(st.session_state.get(CAMPO_DESCRICAO))
-    st.session_state[ERROS] = {"descricao": erro} if erro else {}
-    if not erro:
+    if erro:
+        erros["descricao"] = erro
+    st.session_state[ERROS] = erros
+    if not erros:
         _ir_para("revisao")
 
 
@@ -144,17 +152,27 @@ def _formulario(formais: list[Servico]) -> None:
 
         st.header("1. Serviço")
         sessao.restaurar_rascunho(CAMPO_SERVICO)
+        sem_escolha = st.session_state.get(SERVICO_CHAT) not in (None, *por_codigo)
+        opcoes_extra: dict[str, Any] = {}
         if st.session_state.get(CAMPO_SERVICO) not in por_codigo:
-            st.session_state[CAMPO_SERVICO] = formais[0]["codigo"]
+            if sem_escolha:  # o assunto da conversa não tem pedido formal: nenhum serviço pré-escolhido
+                st.session_state.pop(CAMPO_SERVICO, None)
+                opcoes_extra = {"index": None, "placeholder": "Escolha o serviço"}
+            else:
+                st.session_state[CAMPO_SERVICO] = formais[0]["codigo"]
         codigo = st.selectbox(
             rotulo_campo(ROTULOS["servico"], erro=erros.get("servico")),
             list(por_codigo),
             format_func=lambda c: por_codigo[c]["nome"],
             key=CAMPO_SERVICO,
+            **opcoes_extra,
         )
         sessao.guardar_rascunho(CAMPO_SERVICO, codigo)
-        servico = por_codigo[codigo]
-        st.caption(escapar_markdown(servico["tipo_atendimento"]))
+        if erros.get("servico"):
+            st.caption(f":material/error: Erro: {erros['servico']}")
+        servico: Servico = por_codigo[codigo] if codigo else {}  # type: ignore[typeddict-item]
+        if servico:
+            st.caption(escapar_markdown(servico["tipo_atendimento"]))
 
         st.header("2. Descreva seu pedido")
         sessao.restaurar_rascunho(CAMPO_DESCRICAO)
@@ -312,6 +330,7 @@ def _vindo_do_chat(catalogo: list[Servico], formais: list[Servico]) -> None:
 
 # ------------------------------------------------------------------ página
 sessao.aplicar_limpeza()
+esquecer_atalho_se_entrou_sem_ele(PAGINA_NOVA)
 criada = st.session_state.get(CRIADA)
 if criada:
     _protocolo_criado(criada)

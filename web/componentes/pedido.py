@@ -36,6 +36,7 @@ NOVA_DESCRICAO = "nova_descricao"
 NOVA_PREFIXO_CAMPO = "nova_campo_"
 NOVA_CONVERSA = "nova_conversa_id"  # S13 aberta pelo chat (#66): conversa de origem
 NOVA_SERVICO_CHAT = "nova_servico_chat"  # serviço da conversa (pode não aceitar pedido formal)
+NOVA_VEIO_DE = "nova_veio_de"  # marca do atalho (chat ou reabertura), consumida na entrada da S13
 
 
 def texto_do_erro(erro: ErroApi) -> str:
@@ -74,7 +75,29 @@ def reiniciar_nova_solicitacao(excluir_documentos: bool = True) -> None:
         NOVA_CRIADA,
         NOVA_CONVERSA,
         NOVA_SERVICO_CHAT,
+        NOVA_VEIO_DE,
     ):
+        st.session_state.pop(chave, None)
+
+
+def preparar_reabertura(protocolo: str) -> None:
+    """S13 do zero para reabrir `protocolo` (RN03), vinda da S16."""
+    reiniciar_nova_solicitacao()
+    st.session_state[NOVA_VEIO_DE] = "reabertura"
+    st.session_state[NOVA_ORIGEM] = protocolo
+
+
+def esquecer_atalho_se_entrou_sem_ele(arquivo_s13: str) -> None:
+    """Na chegada à S13 sem o atalho (ex.: pelo menu), sai o vínculo com conversa e reabertura.
+
+    O texto digitado continua como rascunho (AC-17); só `conversa_id`, o serviço do chat e o
+    protocolo de origem saem. A marca do atalho vale para uma chegada só.
+    """
+    if not sessao.entrou_agora(arquivo_s13):
+        return
+    if st.session_state.pop(NOVA_VEIO_DE, None):
+        return
+    for chave in (NOVA_CONVERSA, NOVA_SERVICO_CHAT, NOVA_ORIGEM):
         st.session_state.pop(chave, None)
 
 
@@ -85,6 +108,7 @@ def preencher_nova_pelo_chat(servico: str | None, descricao: str, conversa_id: s
     `conversa_id` vai no corpo do pedido. Serviço sem pedido formal fica guardado para a S13 avisar.
     """
     reiniciar_nova_solicitacao()
+    st.session_state[NOVA_VEIO_DE] = "chat"
     st.session_state[NOVA_CONVERSA] = conversa_id
     if servico:
         st.session_state[NOVA_SERVICO_CHAT] = servico

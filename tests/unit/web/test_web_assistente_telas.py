@@ -515,3 +515,119 @@ def test_estilos_do_chat_ficam_no_portal_css():
     ):
         assert seletor in css, seletor
     assert "max-width: 90%" in css and "background: var(--sx-fundo-info)" in css  # protótipo: .bubble
+
+
+# ------------------------------------------------------------------ revisão: nada vaza entre contas e telas
+NOVA = "paginas/cidadao_nova_solicitacao.py"
+
+
+def atalho_para_s13(at: AppTest) -> str:
+    perguntar(at, PERGUNTA_SEM_FONTE)
+    conversa_id = at.query_params["conversa"]
+    at.button(key="chat_abrir_solicitacao").click().run()
+    assert not at.exception and [t.value for t in at.title] == ["Nova solicitação"]
+    return conversa_id
+
+
+def test_sair_e_entrar_limpa_a_s13_vinda_do_chat(monkeypatch):
+    enviados: list[dict] = []
+    original = ClienteMock.solicitacoes_criar
+
+    def criar(self, entrada, chave):
+        enviados.append(dict(entrada))
+        return original(self, entrada, chave)
+
+    monkeypatch.setattr(ClienteMock, "solicitacoes_criar", criar)
+    at = abrir(intencao_pos_login={"acao": "perguntar", "servico": "SEP07"})
+    atalho_para_s13(at)
+    at.button(key="botao_sair").click().run()
+    assert not at.exception
+    for chave in (
+        "nova_conversa_id",
+        "nova_servico_chat",
+        "rascunho_nova_descricao",
+        "rascunho_nova_servico",
+    ):
+        assert chave not in at.session_state, chave
+    tokens = ClienteMock.entrar_como("solicitante")
+    at.session_state["sessao_tokens"] = tokens
+    at.session_state["sessao_usuario"] = ClienteMock(tokens).auth_eu()
+    at.switch_page(NOVA).run()
+    assert not at.exception
+    assert at.text_area(key="nova_descricao").value in ("", None)
+    assert "Trouxemos o assunto e sua última pergunta da conversa. Confira antes de enviar." not in [
+        i.value for i in at.main.info
+    ]
+    at.text_area(key="nova_descricao").set_value("Pedido fictício de outra pessoa, bem descrito.").run()
+    at.button(key="nova_revisar").click().run()
+    at.button(key="nova_enviar").click().run()
+    assert enviados and "conversa_id" not in enviados[-1]
+
+
+def test_s13_aberta_pelo_menu_nao_leva_a_conversa(monkeypatch):
+    enviados: list[dict] = []
+    original = ClienteMock.solicitacoes_criar
+
+    def criar(self, entrada, chave):
+        enviados.append(dict(entrada))
+        return original(self, entrada, chave)
+
+    monkeypatch.setattr(ClienteMock, "solicitacoes_criar", criar)
+    at = abrir(intencao_pos_login={"acao": "perguntar", "servico": "SEP07"})
+    atalho_para_s13(at)
+    at.switch_page(ASSISTENTE).run()
+    at.switch_page(NOVA).run()  # como pelo menu, sem o atalho
+    assert not at.exception
+    assert "Trouxemos o assunto e sua última pergunta da conversa. Confira antes de enviar." not in [
+        i.value for i in at.main.info
+    ]
+    assert "nova_conversa_id" not in at.session_state
+    at.button(key="nova_revisar").click().run()  # o texto digitado continua como rascunho (AC-17)
+    at.button(key="nova_enviar").click().run()
+    assert not at.exception
+    assert enviados and "conversa_id" not in enviados[-1]
+
+
+def test_atalho_vale_nas_execucoes_seguintes_da_s13():
+    at = abrir(intencao_pos_login={"acao": "perguntar", "servico": "SEP07"})
+    conversa_id = atalho_para_s13(at)
+    at.text_area(key="nova_descricao").set_value(PERGUNTA_SEM_FONTE + " (editada)").run()
+    assert at.session_state["nova_conversa_id"] == conversa_id
+    assert "Trouxemos o assunto e sua última pergunta da conversa. Confira antes de enviar." in [
+        i.value for i in at.main.info
+    ]
+
+
+def test_assunto_sem_pedido_formal_deixa_o_servico_sem_escolha():
+    at = abrir(intencao_pos_login={"acao": "perguntar", "servico": "SEP02"})
+    atalho_para_s13(at)
+    assert at.selectbox(key="nova_servico").value is None
+    at.button(key="nova_revisar").click().run()
+    assert not at.exception
+    assert any("Escolha um serviço." in c.value for c in at.main.caption)
+    at.selectbox(key="nova_servico").set_value("SEP07").run()
+    at.button(key="nova_revisar").click().run()
+    assert not at.exception and "Enviar solicitação" in rotulos(at)
+
+
+def test_avaliacao_enviada_nao_deixa_o_comentario_na_sessao():
+    at = perguntar(abrir(), PERGUNTA_POSSE)
+    at.button(key="chat_nao_ajudou").click().run()
+    at.text_area(key="chat_comentario").set_value("Comentário fictício.")
+    at.button(key="chat_enviar_avaliacao").click().run()
+    assert not at.exception
+    assert "chat_comentario" not in at.session_state and "chat_motivo" not in at.session_state
+
+
+def test_entrar_limpa_a_s13_deixada_por_outra_conta(monkeypatch):
+    """`iniciar()` (aqui pela entrada automática do MOCK) apaga a S13 de quem usou a aba antes."""
+    monkeypatch.setenv("MOCK_ENTRAR_COMO", "cidadao")
+    at = AppTest.from_file(INICIO, default_timeout=TEMPO_LIMITE)
+    at.session_state["nova_conversa_id"] = SEMENTE
+    at.session_state["nova_servico_chat"] = "SEP07"
+    at.session_state["rascunho_nova_descricao"] = "Pergunta de outra pessoa (fictícia)."
+    at.session_state["chat_conversa"] = {"id": SEMENTE}
+    at.run()
+    assert not at.exception
+    for chave in ("nova_conversa_id", "nova_servico_chat", "rascunho_nova_descricao", "chat_conversa"):
+        assert chave not in at.session_state, chave
