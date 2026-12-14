@@ -2,6 +2,8 @@
 
 Liga cada critério de aceite ao teste ou à evidência que o comprova. Atualize a cada issue.
 
+Visão por requisito (RF → implementação → evidência) e checklist dos entregáveis do PDF §11: [`docs/checklist-entrega.md`](../checklist-entrega.md).
+
 ## Issue #6: pyproject, ruff e CI (Fase F0)
 
 Evidências completas: [`docs/evidencias/F0/06-ci-e-qualidade.md`](../evidencias/F0/06-ci-e-qualidade.md).
