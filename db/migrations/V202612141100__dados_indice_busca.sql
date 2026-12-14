@@ -13,7 +13,7 @@ CREATE TABLE rag.chunk (
     id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     chunk_id         text NOT NULL,
     documento_id     text NOT NULL REFERENCES silver.documento,
-    versao_id        uuid,
+    versao_id        uuid NOT NULL,
     ordem            integer NOT NULL CHECK (ordem BETWEEN 1 AND 9999),
     secao            text,
     pagina           integer CHECK (pagina >= 1),
@@ -36,7 +36,7 @@ COMMENT ON COLUMN rag.chunk.id IS 'Identificador da linha. O chunk_id se repete 
 COMMENT ON COLUMN rag.chunk.chunk_id IS 'Documento e ordem (ex.: SEP07-DOC-001-c0001). Único entre os ativos';
 COMMENT ON COLUMN rag.chunk.documento_id IS 'Documento de origem';
 COMMENT ON COLUMN rag.chunk.versao_id IS
-    'Versão do arquivo de onde saiu o texto. Nula se veio dos trechos do catálogo. Com ela, o trecho só é usado se a versão for a autorizada';
+    'Versão do arquivo de onde saiu o texto. O trecho só vai para a busca se ela for a ativa e a que o curador autorizou';
 COMMENT ON COLUMN rag.chunk.ordem IS 'Posição no documento, a partir de 1';
 COMMENT ON COLUMN rag.chunk.secao IS 'Parte do documento (ex.: Art. 103)';
 COMMENT ON COLUMN rag.chunk.pagina IS 'Página em que começa, para a citação. Nula se desconhecida';
@@ -73,10 +73,10 @@ SELECT c.id, c.chunk_id, c.documento_id, c.versao_id, c.ordem, c.secao, c.pagina
     d.titulo, d.url, d.data_acesso, d.servicos,
     d.situacao <> 'revogado' AS vigente,
     d.situacao = 'revogado' AS revogado,
-    d.autorizado AND coalesce(v.ativa, false) AND (c.versao_id IS NULL OR c.versao_id = d.versao_autorizada_id) AS autorizado
+    d.autorizado AND v.ativa AND d.versao_autorizada_id IS NOT DISTINCT FROM v.id AS autorizado
 FROM rag.chunk c
 JOIN silver.documento d ON d.id = c.documento_id
-LEFT JOIN silver.documento_versao v ON v.id = d.versao_autorizada_id
+JOIN silver.documento_versao v ON v.id = c.versao_id
 WHERE c.ativo;
 COMMENT ON VIEW rag.chunk_ativo IS
     'Trechos ativos com os dados do documento, sempre atuais. A busca lê daqui e filtra por autorizado, revogado e servicos';

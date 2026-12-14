@@ -103,7 +103,8 @@ VALUES (:chunk_id, :documento_id, :versao_id, :ordem, :secao, :pagina, :texto, :
 
 - A chave da versão indexada é `(sha256_documento, versao_chunker, modelo_embedding)` de qualquer trecho ativo do documento.
 - `chunk_id` se repete entre a versão antiga e a nova. A chave da tabela é `id`.
-- `versao_id` é a versão do arquivo de onde saiu o texto. Deixe nulo se o texto veio dos trechos do catálogo (`data/acervo/gemini`). Com ela preenchida, o trecho de uma versão antiga sai da busca sozinho.
+- `versao_id` é obrigatório: é a versão do arquivo de onde saiu o texto. Trecho de versão antiga ou não autorizada fica fora da busca sozinho.
+- **Não indexe direto os trechos de `data/acervo/gemini`:** parte deles não foi encontrada no documento oficial. Use o texto de `silver.documento_pagina` (consulta acima) ou, se preferir os trechos curtos, só os de `silver.fato` com `verificado`, com o `versao_id` do próprio fato.
 - `rag.embedding_cache` guarda os vetores por texto e modelo: use `ON CONFLICT DO NOTHING`. Nunca grave ali a pergunta do usuário.
 
 **Buscar** (as duas listas da busca híbrida):
@@ -117,7 +118,7 @@ ORDER BY embedding <=> :vetor LIMIT 20;
 
 SELECT chunk_id, ts_rank_cd(tsv, q) AS pontos
 FROM rag.chunk_ativo, websearch_to_tsquery('portuguese', public.unaccent(:pergunta)) q
-WHERE tsv @@ q AND autorizado AND NOT revogado AND servicos @> ARRAY['SEP07']
+WHERE tsv @@ q AND autorizado AND NOT revogado AND modelo_embedding = :modelo AND servicos @> ARRAY['SEP07']
 ORDER BY pontos DESC LIMIT 20;
 ```
 

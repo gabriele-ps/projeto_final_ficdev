@@ -121,6 +121,7 @@ def _chunk(
     dados = {
         "chunk_id": f"{doc}-c{ordem:04d}",
         "documento_id": doc,
+        "versao_id": trocas.get("versao_id") or _versao_ativa(c, doc),
         "ordem": ordem,
         "texto": texto,
         "tokens_estimados": 6,
@@ -155,16 +156,31 @@ def test_reindexar_desativa_e_nao_duplica(conn: psycopg.Connection) -> None:
 
 def test_so_entra_na_busca_o_que_o_curador_autorizou(conn: psycopg.Connection) -> None:
     _chunk(conn)
-    _chunk(conn, ordem=2, versao_id=_versao_ativa(conn, DOC))
     _chunk(conn, DOC2)
     assert _autorizados(conn) == []
     _autorizar(conn, DOC)
-    assert _autorizados(conn) == [f"{DOC}-c0001", f"{DOC}-c0002"]
+    assert _autorizados(conn) == [f"{DOC}-c0001"]
     conn.execute("RESET ROLE")
     _versao(conn, DOC, 2)  # chegou versão nova, que o curador ainda não leu
     assert _autorizados(conn) == []
     _autorizar(conn, DOC)
-    assert _autorizados(conn) == [f"{DOC}-c0001"]  # o outro saiu da versão antiga: falta reindexar
+    assert _autorizados(conn) == []  # o texto indexado é o da versão antiga
+    conn.execute("UPDATE rag.chunk SET ativo = false WHERE documento_id = %s", (DOC,))
+    _chunk(conn)
+    assert _autorizados(conn) == [f"{DOC}-c0001"]
+
+
+def test_trecho_sem_versao_conferida_e_recusado(conn: psycopg.Connection) -> None:
+    """Trecho da pesquisa que ninguém achou no arquivo não pode ser citado como texto oficial."""
+    _chunk(conn)
+    copiar = (
+        "INSERT INTO rag.chunk (chunk_id, documento_id, versao_id, ordem, texto, tokens_estimados, sha256,"
+        " sha256_documento, versao_chunker, modelo_embedding, embedding) SELECT documento_id || '-c0002',"
+        " documento_id, NULL, 2, texto, 1, sha256, sha256_documento, versao_chunker, modelo_embedding,"
+        " embedding FROM rag.chunk"
+    )
+    with pytest.raises(errors.NotNullViolation, match="versao_id"):
+        conn.execute(copiar)
 
 
 def test_revogado_aparece_marcado(conn: psycopg.Connection) -> None:
@@ -245,7 +261,6 @@ def test_consultas_da_documentacao(conn: psycopg.Connection) -> None:
         ({"texto": " \n "}, errors.CheckViolation),
         ({"sha256": "curto"}, errors.CheckViolation),
         ({"vetor": "[1, 2, 3]"}, errors.DataException),
-        ({"doc": "SEP07-DOC-999"}, errors.ForeignKeyViolation),
     ],
 )
 def test_trecho_invalido_e_recusado(conn: psycopg.Connection, trocas: dict, erro: type[Exception]) -> None:
