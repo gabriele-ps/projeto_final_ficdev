@@ -217,7 +217,11 @@ def menu(permissoes: Collection[str] | None) -> dict[str, list[DefinicaoPagina]]
 
 def pagina_inicial(permissoes: Collection[str] | None) -> DefinicaoPagina:
     """Página inicial (D4): fila para a equipe, acervo ou auditoria para quem só tem essas
-    permissões internas, assistente para o solicitante e Boas-vindas antes do login."""
+    permissões internas, assistente para o solicitante e Boas-vindas antes do login.
+
+    Sem nenhuma dessas permissões: a primeira página logada que a pessoa pode ver. Se não houver
+    nenhuma, o assistente, que mostra o aviso de "sem permissão" (Meus dados saiu na #201).
+    """
     if permissoes is None:
         return POR_URL["boas-vindas"]
     for permissao, url in (
@@ -228,4 +232,5 @@ def pagina_inicial(permissoes: Collection[str] | None) -> DefinicaoPagina:
     ):
         if permissao in permissoes:
             return POR_URL[url]
-    return POR_URL["meus-dados"]
+    visiveis = (p for p in PAGINAS if p.permissao != PUBLICO and pode_ver(p, permissoes))
+    return next(visiveis, POR_URL["assistente"])

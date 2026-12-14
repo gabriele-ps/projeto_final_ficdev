@@ -165,7 +165,8 @@ ERRO                               SEM PERMISSÃO (aberta por link antigo)
 │ carregar suas solicitações.  │   │ área. Se precisar, fale com o            │
 │ [ Tentar de novo ]           │   │ administrador.                           │
 │ Código para suporte: 0b8f3c2e│   │ [ Ir para a página inicial ]             │
-│ Informe este código em Ajuda.│   └──────────────────────────────────────────┘
+│ Informe este código à equipe │   └──────────────────────────────────────────┘
+│ do projeto.                  │
 └──────────────────────────────┘
 
 ERRO DE CAMPO (422) — resumo ANTES do formulário, erro também no rótulo
@@ -184,7 +185,7 @@ ERRO DE CAMPO (422) — resumo ANTES do formulário, erro também no rótulo
 | Carregando (curto) | `st.spinner("‹o que está acontecendo›…")` | Sempre diz o quê. Botão da ação fica desabilitado durante a chamada (evita clique duplo). |
 | Carregando (etapas longas) | `st.status("‹etapa›", expanded=True)` | Gerar relatório, enviar vários anexos, reindexar. Cada etapa vira uma linha com ícone + texto. |
 | Vazio | `st.info` + botão da próxima ação | Explica por que está vazio e o que fazer. Filtro sem resultado sempre oferece "Limpar filtros". |
-| Erro | `st.error` + "Tentar de novo" | Causa em linguagem simples. Erro técnico (5xx, sem conexão) mostra "Código para suporte: ‹8 primeiros caracteres do X-Correlation-ID›. Informe este código em Ajuda." em `st.caption` (AC-25). |
+| Erro | `st.error` + "Tentar de novo" | Causa em linguagem simples. Erro técnico (5xx, sem conexão) mostra "Código para suporte: ‹8 primeiros caracteres do X-Correlation-ID›. Informe este código à equipe do projeto." em `st.caption` (a página Ajuda saiu na #201). |
 | Erro de campo (422) (AC-05) | Resumo `st.error` **antes** do formulário + erro no **rótulo** do campo + `st.caption` abaixo do campo | O resumo lista os campos com problema na ordem do formulário. O rótulo passa a dizer o erro (ex.: "CPF — erro: este CPF não é válido"), porque é o que o leitor de tela lê ao chegar no campo. A web **não move o foco** (o Streamlit não oferece foco programático, AC-06); o resumo vem antes para ser lido primeiro. |
 | Sucesso de ação (AC-07) | `st.success` (ou `st.error`) fixo no topo da área principal + `st.toast` | O resultado sempre fica escrito no topo até a próxima ação. O toast **só repete** a confirmação (some sozinho e pode não ser lido). Onde as telas abaixo citam "toast ‹texto›", vale este par. |
 | Sem permissão | Página fora do menu (D1); se aberta por link: `st.warning` + "Ir para a página inicial" | Nunca mostra o nome técnico da permissão ao solicitante (fluxos §7). |
@@ -921,7 +922,7 @@ Mesma página de S13, `web/paginas/cidadao_nova_solicitacao.py` (depois do 201) 
 │                                                                                  │
 │ O que acontece agora                                                             │
 │ 1. A equipe analisa seu pedido.                                                  │
-│ 2. Se faltar alguma informação, avisamos por e-mail e em "Notificações".         │
+│ 2. Se faltar alguma informação, avisamos em "Minhas solicitações".               │
 │ 3. A resposta aparece em "Minhas solicitações" depois de aprovada por uma pessoa │
 │    da equipe.                                                                    │
 │                                                                                  │

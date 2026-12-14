@@ -510,7 +510,7 @@ Implementado uma vez em `web/cliente_api.py` e num componente de mensagem. Todos
 | 422 `codigo-invalido` (código de confirmação do novo e-mail, S19) | Mantém a sessão (nunca 401) e limpa o campo do código. | "Código incorreto ou vencido. Confira o novo e-mail ou peça outro código." |
 | 429 | Mantém o botão **ativo** e mostra o aviso com o horário liberado (`Retry-After`); clicar antes da hora só repete o aviso, sem chamar a API (decisão da #65; wireframes §1.5, item 13). | "Muitas tentativas seguidas. Tente de novo em N segundos." |
 | 503 `servico-indisponivel` | A autenticação está sem persistência no ambiente; o resto da API pode estar no ar. Mantém o que foi digitado e mostra o aviso com "Tentar de novo" e o código para suporte. Nas telas protegidas, a página continua aberta (não vai para S04). | Entrada (S02–S07, E01): "Login temporariamente indisponível. Tente de novo mais tarde." Telas protegidas: "Este serviço está temporariamente indisponível. Tente de novo mais tarde. Código para suporte: 0b8f3c2e." |
-| 5xx, sem conexão, timeout | Estado de erro com "Tentar de novo". No chat, oferece abrir solicitação (RNF-QUA-06). | "Não conseguimos falar com o servidor agora. Tente de novo em instantes. Código para suporte: 0b8f3c2e. Informe este código em Ajuda." |
+| 5xx, sem conexão, timeout | Estado de erro com "Tentar de novo". No chat, oferece abrir solicitação (RNF-QUA-06). | "Não conseguimos falar com o servidor agora. Tente de novo em instantes. Código para suporte: 0b8f3c2e. Informe este código à equipe do projeto." |
 
 ## 8. Estados de cada tela
 

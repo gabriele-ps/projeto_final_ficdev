@@ -54,6 +54,32 @@ def test_pagina_inicial_sem_login_e_boas_vindas():
     assert pagina_inicial(None).titulo == "Boas-vindas"
 
 
+@pytest.mark.parametrize(
+    ("permissoes", "titulo"),
+    [
+        ([], "Assistente virtual"),
+        (["conta:propria"], "Assistente virtual"),
+        (["solicitacao:propria"], "Minhas solicitações"),
+        (["dashboard:ver"], "Dashboard"),
+    ],
+)
+def test_pagina_inicial_sem_as_permissoes_do_d4_nao_quebra(permissoes, titulo):
+    """Regressão (#201): o caso final apontava para "meus-dados", que saiu da interface."""
+    assert pagina_inicial(permissoes).titulo == titulo
+
+
+def test_toda_chave_de_por_url_usada_na_navegacao_existe():
+    import re
+
+    from componentes import navegacao
+
+    fonte = Path(navegacao.__file__).read_text(encoding="utf-8")
+    chaves = set(re.findall(r'POR_URL\["([^"]+)"\]', fonte))
+    chaves |= set(re.findall(r'\("[a-z:]+", "([a-z-]+)"\)', fonte))
+    assert chaves
+    assert chaves <= set(navegacao.POR_URL)
+
+
 def test_acesso_estados():
     fila, entrar = POR_URL["fila"], POR_URL["entrar"]
     solicitante = permissoes_do_mock("solicitante")
