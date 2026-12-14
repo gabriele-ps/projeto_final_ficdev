@@ -216,7 +216,11 @@ def test_idempotency_key_obrigatoria_e_com_tamanho(cli, h, protocolo, chave):
     [
         {},
         {"texto": ""},
+        {"texto": "   "},
         {"texto": None},
+        {"campos": {}},
+        {"anexo_ids": []},
+        {"desconhecida": 1},
         {"texto": "x" * 5001},
         {"texto": 123},
         {"anexo_ids": ["nao-e-uuid"]},
@@ -235,7 +239,7 @@ def test_corpo_fora_do_contrato_422_sem_mudar_nada(cli, h, protocolo, persistenc
     assert executor.chamadas == []
 
 
-@pytest.mark.parametrize("corpo", [{"texto": "a"}, {"campos": {}}, {"anexo_ids": []}, {"texto": "x" * 5000}])
+@pytest.mark.parametrize("corpo", [{"texto": "a"}, {"campos": {"matricula": "123"}}, {"texto": "x" * 5000}])
 def test_corpo_minimo_do_contrato_e_aceito(cli, h, protocolo, corpo):
     resp = complementar(cli, h, protocolo, corpo)
     assert resp.status_code == 200, resp.text

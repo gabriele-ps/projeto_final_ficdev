@@ -215,6 +215,13 @@ class ComplementacaoEntrada(BaseModel):
                 raise ErroValidacaoPublica("O texto não pode ser nulo.")
         return dados
 
+    @field_validator("texto")
+    @classmethod
+    def _texto(cls, valor: str | None) -> str | None:
+        if valor is not None and not valor.strip():
+            raise ErroValidacaoPublica("O texto não pode ficar em branco.")
+        return valor
+
     @field_validator("campos")
     @classmethod
     def _campos(cls, valor: dict[str, ValorCampo]) -> dict[str, ValorCampo]:
@@ -224,6 +231,13 @@ class ComplementacaoEntrada(BaseModel):
     @classmethod
     def _sem_repetidos(cls, valor: list[UUID]) -> list[UUID]:
         return _sem_anexo_repetido(valor)
+
+    @model_validator(mode="after")
+    def _com_conteudo(self) -> ComplementacaoEntrada:
+        # Uma complementação vazia ({"campos": {}}, chave desconhecida) não pode mudar o estado.
+        if self.texto is None and not self.campos and not self.anexo_ids:
+            raise ErroValidacaoPublica("Envie o texto, os campos ou os anexos pedidos.")
+        return self
 
     def para_dominio(self) -> EntradaComplementacao:
         return EntradaComplementacao(
