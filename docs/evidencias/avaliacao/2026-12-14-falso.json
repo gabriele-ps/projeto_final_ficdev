@@ -1,6 +1,7 @@
 {
   "modo": "falso",
-  "gerado_em": "2026-12-14T13:47:40+00:00",
+  "gerado_em": "2026-12-14T15:30:50+00:00",
+  "n_erros": 0,
   "metricas": {
     "hit_at_5": {
       "valor": 0.5,
@@ -24,6 +25,12 @@
       "valor": 0.0,
       "numerador": 0,
       "denominador": 10,
+      "meta": null
+    },
+    "erros": {
+      "valor": 0.0,
+      "numerador": 0,
+      "denominador": 20,
       "meta": null
     }
   },

@@ -114,8 +114,63 @@ def test_falha_de_uma_pergunta_nao_derruba() -> None:
         raise RuntimeError("x")
 
     r = avaliar([item("a", False)], responder, TEXTOS, modo="falso")
-    assert r.resultados[0].recusou and r.resultados[0].erro == "RuntimeError"
+    assert not r.resultados[0].recusou and r.resultados[0].erro == "RuntimeError"
     assert "Modo falso" in r.como_markdown()
+
+
+# ------------------------------------------------------------------ erro técnico conta como falha
+
+
+def test_erro_nao_infla_recusa_correta() -> None:
+    """OpenAI fora do ar: nenhuma pergunta sem resposta pode virar "recusa correta"."""
+    gabarito = [item("a", True, ("D1",)), item("c", False), item("d", False)]
+    resultados = {
+        i.id: ResultadoPergunta(id=i.id, documentos_recuperados=(), recusou=True, erro="indisponivel")
+        for i in gabarito
+    }  # mesmo marcado como recusa, o erro manda
+    m = calcular_metricas(gabarito, resultados, TEXTOS)
+    assert (m["recusa_correta"].numerador, m["recusa_correta"].denominador) == (0, 2)
+    assert m["recusa_correta"].atingiu is False
+    assert m["recusa_indevida"].numerador == 0
+    assert (m["hit_at_5"].numerador, m["hit_at_5"].denominador) == (0, 1)
+    assert (m["fidelidade_citacao"].numerador, m["fidelidade_citacao"].denominador) == (0, 3)
+    assert (m["erros"].numerador, m["erros"].denominador, m["erros"].meta) == (3, 3, None)
+
+
+def test_erro_conta_como_falha_ao_lado_dos_acertos() -> None:
+    gabarito = [item("a", True, ("D1",)), item("b", True, ("D1",)), item("c", False), item("d", False)]
+    boa = CitacaoAvaliada(documento_id="D1", trecho="O holerite sai no Portal do Servidor.")
+    resultados = {
+        "a": ResultadoPergunta(id="a", documentos_recuperados=("D1",), recusou=False, citacoes=(boa,)),
+        "b": ResultadoPergunta(id="b", documentos_recuperados=("D1",), recusou=False, erro="timeout"),
+        "c": ResultadoPergunta(id="c", documentos_recuperados=(), recusou=True),
+        "d": ResultadoPergunta(id="d", documentos_recuperados=(), recusou=False, erro="RuntimeError"),
+    }
+    m = calcular_metricas(gabarito, resultados, TEXTOS)
+    assert (m["hit_at_5"].numerador, m["hit_at_5"].denominador) == (1, 2)  # b recuperou, mas deu erro
+    assert (m["recusa_correta"].numerador, m["recusa_correta"].denominador) == (1, 2)
+    assert (m["fidelidade_citacao"].numerador, m["fidelidade_citacao"].denominador) == (1, 3)
+    assert (m["erros"].numerador, m["erros"].denominador) == (2, 4)
+
+
+def test_erro_llm_no_rag_vira_erro_e_nao_recusa() -> None:
+    from types import SimpleNamespace
+
+    from seplag_ia.ia.avaliacao import responder_rag
+    from seplag_ia.ia.llm.tipos import ErroLLM
+
+    class BuscadorQuebrado:
+        def buscar(self, *a: object, **k: object) -> object:
+            raise ErroLLM("indisponivel")
+
+    rag = SimpleNamespace(buscador=BuscadorQuebrado(), textos_por_documento=TEXTOS)
+    relatorio = avaliar([item("c", False)], responder_rag(rag, cliente=None), TEXTOS, modo="real")  # type: ignore[arg-type]
+    r = relatorio.resultados[0]
+    assert r.erro == "indisponivel" and not r.recusou
+    assert relatorio.metricas["recusa_correta"].numerador == 0
+    assert relatorio.n_erros == 1
+    assert json.loads(relatorio.como_json())["n_erros"] == 1
+    assert "Perguntas com erro técnico: 1" in relatorio.como_markdown()
 
 
 # ------------------------------------------------------------------ ponta a ponta (cliente falso)
@@ -131,5 +186,12 @@ def test_script_ponta_a_ponta_com_cliente_falso(tmp_path: Path, monkeypatch: pyt
     md = next(tmp_path.glob("*-falso.md")).read_text(encoding="utf-8")
     assert "hit@5" in md and "Recusa correta" in md and md.count("| SEP") == 20
     dados = json.loads(next(tmp_path.glob("*-falso.json")).read_text(encoding="utf-8"))
-    assert set(dados["metricas"]) == {"hit_at_5", "fidelidade_citacao", "recusa_correta", "recusa_indevida"}
+    assert set(dados["metricas"]) == {
+        "hit_at_5",
+        "fidelidade_citacao",
+        "recusa_correta",
+        "recusa_indevida",
+        "erros",
+    }
+    assert dados["n_erros"] == 0
     assert dados["metricas"]["fidelidade_citacao"]["valor"] == 1.0  # citações do RAG sempre verificáveis

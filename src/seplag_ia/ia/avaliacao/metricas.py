@@ -10,6 +10,12 @@ Definições (numerador / denominador):
     * **recusa correta**: perguntas sem resposta no acervo que o sistema recusou ("não encontrei")
       / perguntas sem resposta. Meta ≥ 0,90.
     * Informativo: **recusa indevida** = respondíveis recusadas / respondíveis.
+    * À parte: **erros** = perguntas com ``erro`` (falha técnica: LLM fora do ar, sem cota,
+      exceção) / todas as perguntas.
+
+**Erro conta como falha, nunca como recusa:** uma pergunta com ``erro`` continua no denominador
+de hit@5, fidelidade de citação e recusa correta, mas nunca soma no numerador. Assim, uma rodada
+com a OpenAI fora do ar não bate a meta de recusa correta sem ninguém ter recusado nada.
 Denominador zero → métrica ``None`` (nunca 0 por falta de dado).
 """
 
@@ -80,25 +86,39 @@ def calcular_metricas(
     resultados: Mapping[str, ResultadoPergunta],
     textos_por_documento: Mapping[str, Sequence[str]],
 ) -> dict[str, Metrica]:
-    """As 3 métricas com meta e a recusa indevida (informativa)."""
+    """As 3 métricas com meta, a recusa indevida (informativa) e os erros (à parte).
+
+    Pergunta com ``erro`` conta como falha: fica no denominador e nunca no numerador.
+    """
     respondiveis = [i for i in gabarito if i.respondivel]
     sem_resposta = [i for i in gabarito if not i.respondivel]
+
+    def ok(id_: str) -> ResultadoPergunta | None:
+        r = resultados[id_]
+        return None if r.erro is not None else r
+
+    def recusou(id_: str) -> bool:
+        r = ok(id_)
+        return r is not None and r.recusou
+
     hits = sum(
         1
         for i in respondiveis
-        if set(resultados[i.id].documentos_recuperados[:K]) & set(i.documentos_esperados)
+        if (r := ok(i.id)) and set(r.documentos_recuperados[:K]) & set(i.documentos_esperados)
     )
-    respondidas = [resultados[i.id] for i in gabarito if not resultados[i.id].recusou]
+    com_erro = [i for i in gabarito if resultados[i.id].erro is not None]
+    respondidas = [resultados[i.id] for i in gabarito if ok(i.id) and not recusou(i.id)]
     fieis = sum(
         1
         for r in respondidas
         if r.citacoes and all(citacao_verificavel(c, textos_por_documento) for c in r.citacoes)
     )
-    recusas_certas = sum(1 for i in sem_resposta if resultados[i.id].recusou)
-    recusas_indevidas = sum(1 for i in respondiveis if resultados[i.id].recusou)
+    recusas_certas = sum(1 for i in sem_resposta if recusou(i.id))
+    recusas_indevidas = sum(1 for i in respondiveis if recusou(i.id))
     return {
         "hit_at_5": _metrica(hits, len(respondiveis), METAS["hit_at_5"]),
-        "fidelidade_citacao": _metrica(fieis, len(respondidas), METAS["fidelidade_citacao"]),
+        "fidelidade_citacao": _metrica(fieis, len(respondidas) + len(com_erro), METAS["fidelidade_citacao"]),
         "recusa_correta": _metrica(recusas_certas, len(sem_resposta), METAS["recusa_correta"]),
         "recusa_indevida": _metrica(recusas_indevidas, len(respondiveis)),
+        "erros": _metrica(len(com_erro), len(gabarito)),
     }

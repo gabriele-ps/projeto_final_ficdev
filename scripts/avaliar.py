@@ -66,6 +66,7 @@ def main(argv: list[str] | None = None) -> int:
     base.with_suffix(".json").write_text(relatorio.como_json() + "\n", encoding="utf-8")
     for nome, m in relatorio.metricas.items():
         print(f"{nome}: {m.valor} ({m.numerador}/{m.denominador})")
+    print(f"n_erros: {relatorio.n_erros}")
     print(f"relatório: {base.with_suffix('.md')}")
     falhou = any(m.atingiu is False for m in relatorio.metricas.values())
     return 1 if (opcoes.real and falhou) else 0

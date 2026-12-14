@@ -18,8 +18,11 @@ Um teste garante que o arquivo versionado é igual ao que o acervo gera e que os
 | Fidelidade de citação | respostas dadas em que **toda** citação está no texto indexado do documento citado / respostas dadas (resposta sem citação conta como infiel) | ≥ 0,90 |
 | Recusa correta | sem resposta que o sistema recusou / sem resposta | ≥ 0,90 |
 | Recusa indevida (informativa) | respondíveis recusadas / respondíveis | — |
+| Erros técnicos (à parte) | perguntas com `erro` / todas as perguntas; também em `n_erros` no relatório | — |
 
 Denominador zero → valor nulo, nunca 0.
+
+**Erro técnico conta como falha, nunca como recusa.** Se a OpenAI cair, ficar sem cota ou alguma exceção acontecer, a pergunta fica com `erro` e `recusou = false`. Ela continua no denominador de hit@5, fidelidade e recusa correta, mas não soma no numerador. Assim, uma rodada `--real` com a API fora do ar não bate a meta de recusa correta sem ninguém ter recusado nada. O relatório mostra `n_erros`; com erro, refaça a rodada antes de usar os números como evidência.
 
 ## Como rodar
 

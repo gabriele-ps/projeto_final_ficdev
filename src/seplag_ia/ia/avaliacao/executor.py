@@ -2,7 +2,7 @@
 
 ``montar_rag(cliente)`` indexa o acervo do Gemini em memória (mesmo caminho do chat, #52/#53) e
 ``avaliar(gabarito, responder, textos)`` roda cada pergunta, sem deixar uma falha derrubar as
-demais (a falha conta como recusa e fica registrada em ``erro``).
+demais (a falha fica registrada em ``erro`` e conta como falha nas métricas, nunca como recusa).
 """
 
 from __future__ import annotations
@@ -57,7 +57,7 @@ def responder_rag(rag: RagMontado, cliente: ClienteLLM, *, filtrar_servico: bool
                 item.pergunta, buscador=rag.buscador, cliente=cliente, servico=servico
             )
         except ErroLLM as erro:
-            return ResultadoPergunta(id=item.id, documentos_recuperados=(), recusou=True, erro=erro.tipo)
+            return ResultadoPergunta(id=item.id, documentos_recuperados=(), recusou=False, erro=erro.tipo)
         return ResultadoPergunta(
             id=item.id,
             documentos_recuperados=recuperados,
@@ -78,11 +78,16 @@ class RelatorioAvaliacao:
     resultados: Sequence[ResultadoPergunta]
     gabarito: Sequence[ItemGabarito]
 
+    @property
+    def n_erros(self) -> int:
+        return sum(1 for r in self.resultados if r.erro is not None)
+
     def como_json(self) -> str:
         return json.dumps(
             {
                 "modo": self.modo,
                 "gerado_em": self.gerado_em.isoformat(timespec="seconds"),
+                "n_erros": self.n_erros,
                 "metricas": {k: m.model_dump() for k, m in self.metricas.items()},
                 "resultados": [r.model_dump(mode="json") for r in self.resultados],
             },
@@ -96,6 +101,7 @@ class RelatorioAvaliacao:
             "fidelidade_citacao": "Fidelidade de citação",
             "recusa_correta": "Recusa correta",
             "recusa_indevida": "Recusa indevida (informativa)",
+            "erros": "Erros técnicos (contam como falha)",
         }
         linhas = [
             f"# Avaliação do RAG — gabarito reduzido ({self.modo})",
@@ -115,6 +121,9 @@ class RelatorioAvaliacao:
                 f"| {nomes[chave]} | {valor} | {m.numerador}/{m.denominador} | {meta} | {atingiu} |"
             )
         linhas += [
+            "",
+            f"**Perguntas com erro técnico: {self.n_erros}.** Erro conta como falha em todas as "
+            "métricas, nunca como recusa.",
             "",
             "## Por pergunta",
             "",
@@ -152,7 +161,7 @@ def avaliar(
     modo: str,
     agora: datetime | None = None,
 ) -> RelatorioAvaliacao:
-    """Roda todas as perguntas e calcula as métricas. Uma falha inesperada vira recusa com ``erro``."""
+    """Roda todas as perguntas e calcula as métricas. Uma falha inesperada fica em ``erro`` (falha)."""
     resultados: list[ResultadoPergunta] = []
     for item in gabarito:
         try:
@@ -160,7 +169,7 @@ def avaliar(
         except Exception as erro:  # uma pergunta não derruba a avaliação inteira
             resultados.append(
                 ResultadoPergunta(
-                    id=item.id, documentos_recuperados=(), recusou=True, erro=type(erro).__name__
+                    id=item.id, documentos_recuperados=(), recusou=False, erro=type(erro).__name__
                 )
             )
     metricas = calcular_metricas(gabarito, {r.id: r for r in resultados}, textos_por_documento)
