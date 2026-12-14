@@ -99,11 +99,11 @@ def test_filtros_autorizacao_vigencia_e_servico(ambiente):
     assert "SEP07-DOC-004" not in ids  # não autorizado
     assert "SEP07-DOC-003" not in ids  # revogado sem pedir (RN07)
     assert "SEP07-DOC-003" in _ids(buscador.buscar("licença prêmio assiduidade", incluir_revogados=True))
-    assert set(_ids(buscador.buscar("posse do servidor nomeação", servico="SEP07", k=10))) <= {
+    assert set(_ids(buscador.buscar("posse do servidor nomeação", servicos=["SEP07"], k=10))) <= {
         "SEP07-DOC-001",
         "SEP07-DOC-002",
     }
-    assert _ids(buscador.buscar("posse do servidor nomeação", servico="SEP01")) == ["SEP01-DOC-001"]
+    assert _ids(buscador.buscar("posse do servidor nomeação", servicos=["SEP01"])) == ["SEP01-DOC-001"]
 
 
 def test_sem_evidencia_devolve_vazio(ambiente):
