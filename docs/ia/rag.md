@@ -21,9 +21,9 @@ Issues #52 (chunking e indexação) e #53 (busca híbrida e resposta citada) · 
 
 ## Busca híbrida e resposta citada (#53)
 
-`BuscadorMemoria(repo, cliente).buscar(pergunta, servico=None, incluir_revogados=False, k=5)`:
+`BuscadorMemoria(repo, cliente).buscar(pergunta, servicos=(), incluir_revogados=False, k=5)`:
 
-1. **Filtros antes de pontuar** (no Postgres serão o `WHERE`): só chunks ativos e autorizados, do mesmo modelo de embedding, do `servico` pedido. Revogados entram só com `incluir_revogados=True` (RN07).
+1. **Filtros antes de pontuar** (no Postgres serão o `WHERE`): só chunks ativos e autorizados, do mesmo modelo de embedding e de ao menos um dos `servicos` pedidos (tags do chat). Revogados entram só com `incluir_revogados=True` (RN07).
 2. **Vetor:** cosseno com o embedding da pergunta. A pergunta vai como `str`, então o cliente mascara CPF, e-mail e telefone antes do envio.
 3. **Texto:** TF-IDF sobre termos sem acento, minúsculos, sem palavras vazias e com radical de 6 letras. É uma aproximação do `to_tsvector('portuguese', unaccent(...))`.
 4. **RRF:** `Σ 1/(60 + posição)` nas duas listas.

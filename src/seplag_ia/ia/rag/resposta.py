@@ -16,6 +16,7 @@ Fluxo de :func:`responder_com_acervo`:
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -86,11 +87,20 @@ def _citacao(indice: int, e: Encontrado) -> CitacaoRag:
     )
 
 
-def montar_mensagens(pergunta: str, encontrados: list[Encontrado]) -> tuple[list[Mensagem], str]:
-    """Mensagens para o modelo e o ``prompt_versao`` usado (para a auditoria)."""
+def montar_mensagens(
+    pergunta: str, encontrados: list[Encontrado], contexto_conversa: str | None = None
+) -> tuple[list[Mensagem], str]:
+    """Mensagens para o modelo e o ``prompt_versao`` usado (para a auditoria).
+
+    ``contexto_conversa`` (resumo + últimas mensagens) entra como texto comum, então é mascarado
+    pelo cliente; ele só ajuda a entender a pergunta e nunca é fonte de citação.
+    """
     persona = carregar_prompt("persona_assistente")
     instrucoes = carregar_prompt("rag_resposta")
-    partes: list[Parte] = [f"Pergunta: {pergunta}", "Trechos do acervo:"]
+    partes: list[Parte] = []
+    if contexto_conversa:
+        partes.append(f"Contexto da conversa (não é fonte; não cite):\n{contexto_conversa}")
+    partes += [f"Pergunta: {pergunta}", "Trechos do acervo:"]
     for n, e in enumerate(encontrados, start=1):
         item = e.item
         rotulo = f"[{n}] {item.titulo}" + (f", {item.chunk.secao}" if item.chunk.secao else "")
@@ -109,7 +119,8 @@ def responder_com_acervo(
     *,
     buscador: BuscadorMemoria,
     cliente: ClienteLLM,
-    servico: str | None = None,
+    servicos: Sequence[str] = (),
+    contexto_conversa: str | None = None,
     k: int = 5,
 ) -> RespostaRag:
     """Responde ``pergunta`` só com o acervo, com citações verificadas, ou "não encontrei".
@@ -117,11 +128,11 @@ def responder_com_acervo(
     Erros: :class:`~seplag_ia.ia.llm.tipos.ErroLLM` se a busca ou o modelo falharem (o chamador
     decide a mensagem de indisponibilidade).
     """
-    resultado = buscador.buscar(pergunta, servico=servico, k=k)
+    resultado = buscador.buscar(pergunta, servicos=servicos, k=k)
     if not resultado.encontrado:
         return _nao_encontrei("sem_evidencia")
 
-    mensagens, prompt_versao = montar_mensagens(pergunta, resultado.encontrados)
+    mensagens, prompt_versao = montar_mensagens(pergunta, resultado.encontrados, contexto_conversa)
     resposta = cliente.completar(mensagens, prompt_versao=prompt_versao)
     texto = resposta.texto.strip()
     if MARCA_NAO_ENCONTREI in texto:
