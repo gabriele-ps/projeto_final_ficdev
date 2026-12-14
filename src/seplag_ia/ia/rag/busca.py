@@ -1,0 +1,238 @@
+"""Busca híbrida em memória (vetor + texto) com fusão RRF e filtros (RF05, RN06, RN07; issue #53).
+
+Etapas de :meth:`BuscadorMemoria.buscar`:
+
+1. **Filtros** (antes de pontuar, como o ``WHERE`` do SQL futuro): só chunks ``ativo`` e
+   ``autorizado``; ``servico`` (se informado) em ``servicos``; revogados só com
+   ``incluir_revogados=True`` (RN07: contexto histórico).
+2. **Vetor:** similaridade de cosseno entre o embedding da pergunta e o do chunk. A pergunta vai
+   como ``str`` ao ``ClienteLLM`` e por isso é **mascarada** antes do envio.
+3. **Texto:** pontuação TF-IDF sobre termos normalizados (minúsculas, sem acento, sem palavras
+   vazias, radical aproximado pelos 6 primeiros caracteres). É uma aproximação do
+   ``to_tsvector('portuguese', unaccent(...))`` que a versão Postgres vai usar (#152).
+4. **Fusão RRF:** ``score = Σ 1 / (60 + posição)`` nas duas listas.
+5. **Limiar de evidência:** há evidência se o melhor resultado tem similaridade ≥
+   ``limiar_similaridade`` **ou** cobre ≥ ``limiar_cobertura`` dos termos da pergunta. Sem
+   evidência, :class:`ResultadoBusca` vem com ``encontrado=False`` e o chamador responde
+   "não encontrei" (RN06). Os limiares iniciais são conservadores e serão calibrados na
+   avaliação (gabarito das ``perguntas_exemplo``).
+"""
+
+from __future__ import annotations
+
+import math
+import re
+import unicodedata
+from collections import Counter
+from collections.abc import Sequence
+
+from pydantic import BaseModel, ConfigDict
+
+from seplag_ia.ia.llm.tipos import ClienteLLM
+from seplag_ia.ia.rag.indexador import ChunkIndexado, RepositorioChunks
+
+K_RRF = 60
+LIMIAR_SIMILARIDADE_PADRAO = 0.35
+LIMIAR_COBERTURA_PADRAO = 0.6
+TAMANHO_RADICAL = 6
+
+_PALAVRAS_VAZIAS = frozenset(
+    {
+        "a",
+        "ao",
+        "aos",
+        "as",
+        "com",
+        "como",
+        "da",
+        "das",
+        "de",
+        "do",
+        "dos",
+        "e",
+        "em",
+        "entre",
+        "na",
+        "nas",
+        "no",
+        "nos",
+        "o",
+        "os",
+        "ou",
+        "para",
+        "pela",
+        "pelas",
+        "pelo",
+        "pelos",
+        "por",
+        "qual",
+        "quais",
+        "que",
+        "se",
+        "sem",
+        "sob",
+        "sobre",
+        "um",
+        "uma",
+        "umas",
+        "uns",
+        "eu",
+        "meu",
+        "minha",
+        "voce",
+        "posso",
+        "pode",
+        "preciso",
+        "quero",
+        "gostaria",
+        "saber",
+        "ser",
+        "ter",
+        "esta",
+        "este",
+        "isso",
+        "essa",
+        "esse",
+    }
+)
+
+
+def termos(texto: str) -> list[str]:
+    """Termos normalizados para a busca textual (sem acento, minúsculos, radical de 6 letras)."""
+    sem_acento = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode("ascii").lower()
+    return [
+        palavra[:TAMANHO_RADICAL]
+        for palavra in re.findall(r"[a-z0-9]+", sem_acento)
+        if len(palavra) >= 3 and palavra not in _PALAVRAS_VAZIAS
+    ]
+
+
+def cosseno(a: Sequence[float], b: Sequence[float]) -> float:
+    """Similaridade de cosseno (0.0 se algum vetor for nulo ou as dimensões diferirem)."""
+    if len(a) != len(b):
+        return 0.0
+    produto = sum(x * y for x, y in zip(a, b, strict=True))
+    norma = math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b))
+    return produto / norma if norma else 0.0
+
+
+class Encontrado(BaseModel):
+    """Um chunk recuperado, com os sinais de cada busca."""
+
+    model_config = ConfigDict(frozen=True)
+
+    item: ChunkIndexado
+    score_rrf: float
+    similaridade: float
+    cobertura_termos: float
+    posicao_vetor: int | None
+    posicao_texto: int | None
+
+
+class ResultadoBusca(BaseModel):
+    """Resultado da busca: chunks em ordem de relevância e se há evidência suficiente."""
+
+    model_config = ConfigDict(frozen=True)
+
+    encontrados: list[Encontrado]
+    encontrado: bool
+
+
+class BuscadorMemoria:
+    """Busca híbrida sobre os chunks ativos de um :class:`RepositorioChunks`.
+
+    Args:
+        repositorio: de onde vêm os chunks (``ativos()``).
+        cliente: gera o embedding da pergunta (mesmo modelo usado na indexação).
+        modelo_embedding: precisa ser o mesmo do indexador (chunks de outro modelo são ignorados).
+        limiar_similaridade / limiar_cobertura: política de "não encontrei" (veja o módulo).
+    """
+
+    def __init__(
+        self,
+        repositorio: RepositorioChunks,
+        cliente: ClienteLLM,
+        *,
+        modelo_embedding: str = "text-embedding-3-small",
+        limiar_similaridade: float = LIMIAR_SIMILARIDADE_PADRAO,
+        limiar_cobertura: float = LIMIAR_COBERTURA_PADRAO,
+    ) -> None:
+        self._repo = repositorio
+        self._cliente = cliente
+        self._modelo = modelo_embedding
+        self._limiar_sim = limiar_similaridade
+        self._limiar_cob = limiar_cobertura
+
+    def buscar(
+        self,
+        pergunta: str,
+        *,
+        servico: str | None = None,
+        incluir_revogados: bool = False,
+        k: int = 5,
+        candidatos: int = 20,
+    ) -> ResultadoBusca:
+        """Até ``k`` chunks relevantes para ``pergunta`` (vazio e ``encontrado=False`` sem evidência).
+
+        Entrada: pergunta do usuário (será mascarada no envio), filtros e tamanhos.
+        Erros: :class:`~seplag_ia.ia.llm.tipos.ErroLLM` se o embedding da pergunta falhar.
+        """
+        elegiveis = [c for c in self._repo.ativos() if self._passa_filtros(c, servico, incluir_revogados)]
+        termos_pergunta = set(termos(pergunta))
+        if not elegiveis or not pergunta.strip():
+            return ResultadoBusca(encontrados=[], encontrado=False)
+
+        vetor = self._cliente.embeddings([pergunta], modelo=self._modelo).vetores[0]
+        similaridades = {c.chunk.chunk_id: cosseno(vetor, c.embedding) for c in elegiveis}
+        por_vetor = sorted(elegiveis, key=lambda c: -similaridades[c.chunk.chunk_id])[:candidatos]
+
+        pontos_texto, coberturas = self._pontuar_texto(elegiveis, termos_pergunta)
+        por_texto = sorted(
+            (c for c in elegiveis if pontos_texto[c.chunk.chunk_id] > 0),
+            key=lambda c: -pontos_texto[c.chunk.chunk_id],
+        )[:candidatos]
+
+        pos_vetor = {c.chunk.chunk_id: i for i, c in enumerate(por_vetor, start=1)}
+        pos_texto = {c.chunk.chunk_id: i for i, c in enumerate(por_texto, start=1)}
+        unicos = {c.chunk.chunk_id: c for c in [*por_vetor, *por_texto]}
+        encontrados = [
+            Encontrado(
+                item=c,
+                score_rrf=sum(1 / (K_RRF + p[cid]) for p in (pos_vetor, pos_texto) if cid in p),
+                similaridade=round(similaridades[cid], 6),
+                cobertura_termos=coberturas[cid],
+                posicao_vetor=pos_vetor.get(cid),
+                posicao_texto=pos_texto.get(cid),
+            )
+            for cid, c in unicos.items()
+        ]
+        encontrados.sort(key=lambda e: (-e.score_rrf, e.item.chunk.chunk_id))
+        encontrados = encontrados[:k]
+        evidencia = any(
+            e.similaridade >= self._limiar_sim or e.cobertura_termos >= self._limiar_cob for e in encontrados
+        )
+        return ResultadoBusca(encontrados=encontrados if evidencia else [], encontrado=evidencia)
+
+    # ------------------------------------------------------------------ internos
+
+    def _passa_filtros(self, c: ChunkIndexado, servico: str | None, incluir_revogados: bool) -> bool:
+        if not (c.ativo and c.autorizado) or c.modelo_embedding != self._modelo:
+            return False
+        if servico is not None and servico not in c.servicos:
+            return False
+        return incluir_revogados or not c.revogado
+
+    @staticmethod
+    def _pontuar_texto(
+        elegiveis: Sequence[ChunkIndexado], termos_pergunta: set[str]
+    ) -> tuple[dict[str, float], dict[str, float]]:
+        contagens = {c.chunk.chunk_id: Counter(termos(c.chunk.texto)) for c in elegiveis}
+        total = len(elegiveis)
+        df = {t: sum(1 for cont in contagens.values() if t in cont) for t in termos_pergunta}
+        pontos: dict[str, float] = {}
+        coberturas: dict[str, float] = {}
+        for cid, cont in contagens.items():
+            presentes = [t for t in termos_pergunta if t in cont]
+            pontos[cid] = sum((1 + math.log(cont[t])) * math.log(1 + total / df[t]) for t in presentes)
+            coberturas[cid] = round(len(presentes) / len(termos_pergunta), 6) if termos_pergunta else 0.0
+        return pontos, coberturas

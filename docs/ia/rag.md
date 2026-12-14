@@ -1,6 +1,6 @@
 # RAG do acervo: chunking e indexação (`seplag_ia.ia.rag`)
 
-Issue #52 · RF05. A busca híbrida e a resposta citada ficam na #53.
+Issues #52 (chunking e indexação) e #53 (busca híbrida e resposta citada) · RF05, RN06, RN07.
 
 ## Peças
 
@@ -19,7 +19,25 @@ Issue #52 · RF05. A busca híbrida e a resposta citada ficam na #53.
 - **Acervo público sem mascarar:** os chunks vão ao `ClienteLLM` como `TrechoAcervo`, então telefones e e-mails oficiais continuam no vetor.
 - **Tamanho para o Gemini:** `MAX_TOKENS_ACERVO_GEMINI = 200`. Os fatos são curtos, e com 800 tokens cada documento viraria 1 chunk misturando assuntos. Com 200 tokens, os 151 documentos rendem 195 chunks, com média de 93 tokens. Indexar tudo custa cerca de 18 mil tokens no `text-embedding-3-small` (~US$ 0,0004). Para o texto integral do silver (#92), vale o padrão de 800 (docs/02).
 
+## Busca híbrida e resposta citada (#53)
+
+`BuscadorMemoria(repo, cliente).buscar(pergunta, servico=None, incluir_revogados=False, k=5)`:
+
+1. **Filtros antes de pontuar** (no Postgres serão o `WHERE`): só chunks ativos e autorizados, do mesmo modelo de embedding, do `servico` pedido. Revogados entram só com `incluir_revogados=True` (RN07).
+2. **Vetor:** cosseno com o embedding da pergunta. A pergunta vai como `str`, então o cliente mascara CPF, e-mail e telefone antes do envio.
+3. **Texto:** TF-IDF sobre termos sem acento, minúsculos, sem palavras vazias e com radical de 6 letras. É uma aproximação do `to_tsvector('portuguese', unaccent(...))`.
+4. **RRF:** `Σ 1/(60 + posição)` nas duas listas.
+5. **Não encontrei:** há evidência se algum resultado tem similaridade ≥ 0,35 **ou** cobre ≥ 60% dos termos da pergunta. Sem evidência, a busca volta vazia. Os limiares são iniciais e serão calibrados na avaliação.
+
+`responder_com_acervo(pergunta, buscador=..., cliente=...)`:
+
+- Sem evidência: responde "não encontrei" com oferta de abrir solicitação, **sem chamar o modelo de chat**.
+- Com evidência: `system` = persona + `rag_resposta@0.1.0`; `user` = pergunta + um `TrechoAcervo` por chunk, numerado `[n]`, delimitado como não confiável e com "norma revogada: contexto histórico" quando for o caso.
+- **Citações verificadas por código:** a resposta precisa citar ao menos um `[n]`, e todos precisam existir entre os trechos enviados. Se o modelo responder `NAO_ENCONTREI`, não citar nada ou citar um número inexistente, a resposta vira "não encontrei" (`motivo`: `modelo_nao_encontrou` ou `citacao_invalida`).
+- `RespostaRag.citacoes` traz só as fontes usadas, com as chaves de `Citacao` do contrato (documento, chunk, título, URL, trecho, data de acesso, revogado). `registro` traz o custo e a latência da chamada de chat.
+
 ## Pendências
 
-- `rag.chunk` no Postgres (pgvector + tsvector, HNSW e GIN): issue #152 (Squad Dados). Depois, a IA escreve `RepositorioChunksPostgres` com o mesmo protocolo.
+- `rag.chunk` no Postgres (pgvector + tsvector, HNSW e GIN): issue #152 (Squad Dados). Depois, a IA escreve `RepositorioChunksPostgres` e a busca em SQL com os mesmos filtros e a mesma fusão RRF.
+- Calibração dos limiares e do `k` com o gabarito das `perguntas_exemplo` (avaliação do RAG).
 - Texto integral por página (silver, PR #92) no lugar dos trechos do Gemini, quando o pipeline entrar.
