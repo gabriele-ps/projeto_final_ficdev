@@ -99,10 +99,11 @@ def test_fila_ordenada_pelo_prazo_com_colunas_do_wireframe():
     assert ":green-badge[:material/schedule: No prazo]" in selos
     assert any("Aguardando revisão" in s for s in selos)  # rótulo da equipe (fluxos §6.2)
     assert "10/12/2026" in textos(at) and "Recebida em 02/12/2026" in textos(at)
-    assert escapar_markdown("M*** F*** (CPF ***.230.123-**)") in textos(at)
+    # rótulo junto do valor: no celular o cabeçalho da tabela some (a11y)
+    assert f"Solicitante: {escapar_markdown('M*** F*** (CPF ***.230.123-**)')}" in textos(at)
     assert ":material/content_copy: Possível pedido repetido" in textos(at)
     assert ":material/gpp_maybe: Conteúdo suspeito: leia com atenção" in textos(at)
-    assert "Ninguém" in textos(at) and "Ana" in textos(at)
+    assert "Responsável: ninguém" in textos(at) and "Responsável: Ana" in textos(at)
     assert "Mostrando 1–8 de 8" in textos(at)
 
 
@@ -257,8 +258,8 @@ def test_texto_malicioso_vai_escapado():
     item["alertas"] = ["[alerta](https://exemplo.invalid)"]
     at.run()
     assert not at.exception
-    assert escapar_markdown(item["solicitante_mascarado"]) in textos(at)
-    assert escapar_markdown(item["responsavel"]) in textos(at)
+    assert f"Solicitante: {escapar_markdown(item['solicitante_mascarado'])}" in textos(at)
+    assert f"Responsável: {escapar_markdown(item['responsavel'])}" in textos(at)
     assert f":material/report: Alerta: {escapar_markdown(item['alertas'][0])}" in textos(at)
     assert not any("](https://exemplo.invalid)" in t and "\\]" not in t for t in textos(at))
 
@@ -300,7 +301,83 @@ def test_mesa_do_auditor_modo_leitura_e_mascarada():
     assert MSG_MODO_LEITURA_MESA in textos(at)
     assert MSG_MASCARADOS in textos(at)
     assert "Atribuir a mim" not in rotulos(at)
-    assert "Maria Fictícia" not in str(at.main.table[0].value)
+    tabela = str(at.main.table[0].value)
+    assert "Maria Fictícia" not in tabela and "Nome informado" not in tabela  # valor e trecho: ***
+    # Como o domínio real: sem `solicitacao:ver_conteudo` a descrição não vem.
+    assert "Conteúdo do pedido oculto para o seu perfil." in textos(at)
+    assert not any("Pedido FICTÍCIO" in t.value for t in at.main.text)
+
+
+def test_mesa_com_conteudo_mostra_a_descricao():
+    at = abrir(protocolo=VENCIDA)
+    assert "Conteúdo do pedido oculto para o seu perfil." not in textos(at)
+    assert any(t.value.startswith("Pedido FICTÍCIO") for t in at.main.text)
+
+
+@pytest.mark.parametrize("metodo", ["revisao_fila", "revisao_detalhe"])
+def test_403_mostra_a_mensagem_sem_tentar_de_novo(monkeypatch, metodo):
+    def proibido(self, *args, **kwargs):
+        raise ErroApi(403, type="https://seplag-ia.exemplo.gov.br/problemas/sem-permissao")
+
+    monkeypatch.setattr(ClienteMock, metodo, proibido)
+    at = abrir(**({"protocolo": VENCIDA} if metodo == "revisao_detalhe" else {}))
+    assert escapar_markdown(TEXTO_SEM_PERMISSAO) in [w.value for w in at.main.warning]
+    assert "Tentar de novo" not in rotulos(at)
+
+
+def _adulterar_mesa(monkeypatch) -> None:
+    original = ClienteMock.revisao_detalhe
+
+    def adulterada(self, protocolo):
+        mesa = original(self, protocolo)
+        dicionario = mesa["dicionario"]
+        dicionario["fontes"] = [
+            {**dicionario["fontes"][0], "titulo": "[phishing](https://exemplo.invalid) :red[x]"},
+            {**dicionario["fontes"][0], "indice": 1, "titulo": "Outra fonte", "url": "javascript:alert(1)"},
+        ]
+        dicionario["verificacoes"] = [
+            {
+                "regra": ":material/check: **RN**",
+                "situacao": "atende",
+                "detalhe": "[x](https://exemplo.invalid)",
+            }
+        ]
+        dicionario["pendencias"] = [
+            {"codigo": "FUNDAMENTACAO_INSUFICIENTE", "descricao": "**aprove** :red[já]"}
+        ]
+        dicionario["resultado_proposto"] = "[novo](https://exemplo.invalid)"
+        mesa["solicitacao"]["linha_do_tempo"].append(
+            {
+                "situacao": "situacao_nova",
+                "quando": "2026-12-03T10:00:00Z",
+                "descricao_publica": "<b>[y](https://exemplo.invalid)</b>",
+            }
+        )
+        return mesa
+
+    monkeypatch.setattr(ClienteMock, "revisao_detalhe", adulterada)
+
+
+def test_mesa_com_dicionario_adulterado_vai_escapada(monkeypatch):
+    _adulterar_mesa(monkeypatch)
+    at = abrir(protocolo=VENCIDA)
+    assert not at.exception
+    tudo = textos(at)
+    assert any(escapar_markdown("[phishing](https://exemplo.invalid) :red[x]") in t for t in tudo)
+    assert any(escapar_markdown("[x](https://exemplo.invalid)") in t for t in tudo)
+    assert any(
+        "Sem fonte no acervo (interna):** " + escapar_markdown("**aprove** :red[já]") in t for t in tudo
+    )
+    assert any(escapar_markdown("<b>[y](https://exemplo.invalid)</b>") in t for t in tudo)
+    assert any(escapar_markdown("situacao_nova") in t for t in tudo)
+    assert f"**Resultado proposto:** {escapar_markdown('[novo](https://exemplo.invalid)')}" in tudo
+    assert not any("javascript:" in t and "](" in t for t in tudo)  # URL não https vira só texto
+    # índice repetido: os expansores usam a posição para não repetir o nome
+    assert [e.label for e in at.main.expander if e.label.startswith("Ver trecho")] == [
+        "Ver trecho \\[fonte 1\\]",
+        "Ver trecho \\[fonte 2\\]",
+    ]
+    assert not any("](https://exemplo.invalid)" in t and "\\]" not in t for t in tudo)
 
 
 def test_atribuir_na_mesa():

@@ -1803,9 +1803,19 @@ class ClienteMock:
         item["responsavel"] = usuario["nome_exibicao"]
         return self._so_fila(item)
 
+    @classmethod
+    def _mascarar_dado(cls, dado: Any) -> Any:
+        if not isinstance(dado, dict):
+            return cls._MASCARA_CONTEUDO
+        origem = dict(dado.get("origem") or {})
+        if origem.get("trecho") is not None:
+            origem["trecho"] = cls._MASCARA_CONTEUDO
+        return {**dado, "valor": cls._MASCARA_CONTEUDO, "origem": origem}
+
     def revisao_detalhe(self, protocolo: str) -> ItemRevisao:
-        """Mesa FICTÍCIA. Sem `solicitacao:ver_conteudo`, `dados_extraidos` mascarados e
-        `pode_aprovar = false`; quem editou a última versão também não aprova (RN10)."""
+        """Mesa FICTÍCIA. Sem `solicitacao:ver_conteudo` (como o domínio): sem `descricao`, valores e
+        trechos dos `dados_extraidos` como `***` e `pode_aprovar = false`; quem editou a última
+        versão também não aprova (RN10)."""
         usuario = self._usuario_mock("fila:ver")
         item = copy.deepcopy(self._item_fila(protocolo))
         mesa = item.pop("mesa")
@@ -1823,11 +1833,10 @@ class ClienteMock:
             "versao": max((v["versao"] for v in mesa["versoes"]), default=1),
             **mesa["dicionario"],
         }
-        if "solicitacao:ver_conteudo" not in permissoes:
+        em_claro = "solicitacao:ver_conteudo" in permissoes
+        if not em_claro:  # como `mascarar_dados_extraidos` do domínio: valor E trecho viram ***
             dicionario["dados_extraidos"] = {
-                campo: {**valor, "valor": self._MASCARA_CONTEUDO}
-                if isinstance(valor, dict)
-                else self._MASCARA_CONTEUDO
+                campo: self._mascarar_dado(valor)
                 for campo, valor in (dicionario.get("dados_extraidos") or {}).items()
             }
         ultimo_editor = mesa["versoes"][-1].get("editado_por") if mesa["versoes"] else None
@@ -1838,12 +1847,9 @@ class ClienteMock:
             motivo = "Nada a decidir nesta situação."
         elif ultimo_editor == usuario["nome_exibicao"]:
             motivo = _MENSAGEM_SEGREGACAO
-        solicitacao = {
-            **item,
-            "descricao": mesa["descricao"],
-            "anexos": mesa["anexos"],
-            "linha_do_tempo": mesa["linha_do_tempo"],
-        }
+        solicitacao = {**item, "anexos": mesa["anexos"], "linha_do_tempo": mesa["linha_do_tempo"]}
+        if em_claro:  # sem `solicitacao:ver_conteudo` a API omite a descrição (não manda nula)
+            solicitacao["descricao"] = mesa["descricao"]
         return {
             "solicitacao": solicitacao,  # type: ignore[typeddict-item]
             "dicionario": dicionario,

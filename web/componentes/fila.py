@@ -37,6 +37,7 @@ MSG_ERRO_FILA = "Não conseguimos carregar a fila."
 MSG_ERRO_MESA = "Não conseguimos abrir a solicitação."
 MSG_404 = "Não encontramos esta solicitação. Confira o número do protocolo."
 MSG_MASCARADOS = "Dados mascarados para o seu perfil."
+MSG_DESCRICAO_OCULTA = "Conteúdo do pedido oculto para o seu perfil."
 MSG_SEM_FONTES = "Esta minuta não tem fontes citadas. Confira antes de decidir."
 MSG_SEM_ANEXOS = "Nenhum anexo."
 MSG_SEM_MINUTA = "A minuta ainda não foi gerada."
@@ -148,8 +149,30 @@ def alerta_da_mesa(codigo: str) -> tuple[str, str]:
 
 
 def texto_responsavel(responsavel: str | None) -> str:
-    """ "Ana" ou "Ninguém" (nome de exibição escapado)."""
-    return escapar_markdown(responsavel) if responsavel else "Ninguém"
+    """ "Responsável: Ana" ou "Responsável: ninguém" (wireframes E02/E03; nome escapado).
+
+    O rótulo vai junto do valor porque, no celular, o cabeçalho da tabela some e não tem ligação
+    semântica com as células.
+    """
+    return f"Responsável: {escapar_markdown(responsavel) if responsavel else 'ninguém'}"
+
+
+def texto_solicitante(mascarado: str | None) -> str:
+    """ "Solicitante: M*** F*** (CPF ***.230.123-**)", escapado (o valor já vem mascarado da API)."""
+    return f"Solicitante: {escapar_markdown(mascarado)}"
+
+
+def rotulos_trechos(indices: list[Any]) -> list[str]:
+    """Rótulo de cada "Ver trecho [n]": o `indice` da citação ou, se faltar ou repetir, "fonte <posição>".
+
+    Garante nomes de expansor únicos (WCAG 2.4.6) mesmo com dado adulterado.
+    """
+    textos = [str(i) if i not in (None, "") else "" for i in indices]
+    saida = []
+    for posicao, texto in enumerate(textos, start=1):
+        unico = texto and textos.count(texto) == 1
+        saida.append(escapar_markdown(texto) if unico else f"fonte {posicao}")
+    return saida
 
 
 def rotulo_pendencia_equipe(codigo: str) -> str:

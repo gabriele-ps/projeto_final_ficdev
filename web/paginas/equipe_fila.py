@@ -27,6 +27,7 @@ from componentes.entrada import aviso, mostrar_aviso
 from componentes.fila import (
     EXTRACAO,
     MSG_404,
+    MSG_DESCRICAO_OCULTA,
     MSG_ERRO_FILA,
     MSG_ERRO_MESA,
     MSG_FILTRO_VAZIO,
@@ -54,7 +55,9 @@ from componentes.fila import (
     rotulo_faixa,
     rotulo_pendencia_equipe,
     rotulo_situacao_equipe,
+    rotulos_trechos,
     texto_responsavel,
+    texto_solicitante,
     tipo_curto,
     ve_conteudo,
 )
@@ -209,7 +212,7 @@ def _linha(item: ItemFila, posicao: int, catalogo: Mapping[str, Servico], atribu
         _celula_protocolo(item)
         st.markdown(nome_servico(catalogo, item["servico"]))
         _celula_situacao(item)
-        st.markdown(escapar_markdown(item["solicitante_mascarado"]))
+        st.markdown(texto_solicitante(item["solicitante_mascarado"]))
         st.markdown(texto_responsavel(responsavel))
         with st.container():
             st.button(
@@ -282,6 +285,9 @@ def _fila() -> None:
                 por_pagina=POR_PAGINA,
             )
     except ErroApi as erro:
+        if erro.status == 403:  # perdeu a permissão: tentar de novo não resolve
+            st.warning(escapar_markdown(erro.mensagem_amigavel), icon=":material/warning:")
+            return
         if mostrar_erro(MSG_ERRO_FILA, erro, chave="fila_tentar"):
             st.rerun()
         return
@@ -326,7 +332,7 @@ def _cabecalho(mesa: ItemRevisao, catalogo: Mapping[str, Servico], atribuir: boo
         mostrar_selo(rotulo_situacao_equipe(solicitacao["situacao"]))
         mostrar_selo(rotulo_faixa(solicitacao["faixa_sla"]))
         st.markdown(f"Prazo: {data_br(solicitacao['prazo_sla'])}")
-        st.markdown(f"Responsável: {texto_responsavel(responsavel)}")
+        st.markdown(texto_responsavel(responsavel))
         if atribuir and responsavel != _meu_nome():
             st.button(
                 "Atribuir a mim",
@@ -344,7 +350,11 @@ def _coluna_pedido(mesa: ItemRevisao, permissoes: list[str]) -> None:
     nomes = {a["id"]: a["nome_arquivo"] for a in anexos}
     with painel("mesa_pedido"):
         st.header("Pedido")
-        st.text(solicitacao.get("descricao") or "")
+        descricao = solicitacao.get("descricao")
+        if descricao is None:  # sem `solicitacao:ver_conteudo` a API omite a descrição
+            st.caption(MSG_DESCRICAO_OCULTA)
+        else:
+            st.text(descricao)
         st.header("Solicitante")
         st.text(solicitacao["solicitante_mascarado"])
         st.header("Dados extraídos")
@@ -417,7 +427,8 @@ def _coluna_minuta(mesa: ItemRevisao) -> None:
         fontes = dicionario.get("fontes") or []
         if not fontes and minuta.strip():
             st.warning(MSG_SEM_FONTES, icon=":material/warning:")
-        for fonte in fontes:
+        trechos = rotulos_trechos([f.get("indice") for f in fontes])
+        for fonte, trecho in zip(fontes, trechos, strict=True):
             titulo = escapar_markdown(str(fonte.get("titulo", "")))
             url = fonte.get("url")
             link = f"[{titulo} (abre em outra aba)]({url})" if url_publicavel(url) else titulo
@@ -429,7 +440,7 @@ def _coluna_minuta(mesa: ItemRevisao) -> None:
             st.markdown(f"\\[{indice}\\] {link} · {' · '.join(detalhes)}")
             if fonte.get("revogado"):
                 st.caption(":material/history: Norma revogada — contexto histórico.")
-            with st.expander(f"Ver trecho \\[{indice}\\]"):
+            with st.expander(f"Ver trecho \\[{trecho}\\]"):
                 st.text(str(fonte.get("trecho", "")))
 
 
@@ -484,6 +495,9 @@ def _pagina_do_protocolo(protocolo: str) -> None:
         _botao_voltar()
         with destaque():
             st.title("Fila de atendimento")
+        if erro.status == 403:  # perdeu a permissão: tentar de novo não resolve
+            st.warning(escapar_markdown(erro.mensagem_amigavel), icon=":material/warning:")
+            return
         if mostrar_erro(MSG_ERRO_MESA, erro, chave="mesa_tentar"):
             st.rerun()
         return

@@ -911,6 +911,10 @@ def test_mock_fila_exige_fila_ver(perfil):
 def test_mock_mesa_mascara_e_segregacao():
     auditor = cliente_mock("auditor").revisao_detalhe("SEPLAG-2026-000201")
     assert {d["valor"] for d in auditor["dicionario"]["dados_extraidos"].values()} == {"***"}
+    trechos = [d["origem"].get("trecho") for d in auditor["dicionario"]["dados_extraidos"].values()]
+    assert {t for t in trechos if t is not None} == {"***"}  # como `mascarar_dados_extraidos`
+    assert "descricao" not in auditor["solicitacao"]  # a API omite (não manda nula)
+    assert cliente_mock("revisor").revisao_detalhe("SEPLAG-2026-000201")["solicitacao"]["descricao"]
     assert auditor["pode_aprovar"] is False
     ana = cliente_mock("atendente").revisao_detalhe("SEPLAG-2026-000205")
     assert ana["pode_aprovar"] is False  # atendente não tem minuta:aprovar
