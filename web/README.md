@@ -70,6 +70,13 @@ conversas FICTÍCIAS dos últimos 180 dias (determinísticas por data, textos em
 contrato. Os totais batem entre si (indicador "Solicitações" = soma de G1 = G2 = G3 = T2). A página
 só apresenta o que vem do cliente: não calcula indicador.
 
+Os Relatórios gerenciais (E06/E07, #71) também são do gestor (`relatorio:gerar` e
+`relatorio:aprovar`). No MOCK, `relatorio_mock.py` imita as regras do domínio (idempotência,
+versões com 409 `versao-desatualizada`, decisões com justificativa, bloqueio da aprovação com
+número fora do snapshot, RN10, regeração e exportação só em Markdown do aprovado) e começa com três
+relatórios FICTÍCIOS: um aguardando revisão com duas versões, um com o alerta de número e um
+aprovado. O snapshot sai do mesmo gerador do dashboard e a minuta é um texto-modelo (sem LLM).
+
 Variáveis de ambiente lidas pela web (nenhum segredo):
 
 | Variável | Uso |
@@ -99,6 +106,8 @@ Testes: `pytest tests/unit/web -q` (AppTest, sem navegador e sem rede).
 | `componentes/solicitacoes.py` | Regras puras de S13–S17 (#67): filtros, paginação, datas em Cuiabá, rótulo da pendência, corpo do pedido e da complementação. |
 | `componentes/painel.py`, `graficos_painel.py` | Dashboard (#70): formatação dos valores da API, CSV seguro (`;`, vírgula decimal, sem injeção de fórmula), espec de cada gráfico por código e gráficos Altair (cor, traço e forma por série). |
 | `painel_mock.py` | Gerador FICTÍCIO das views gold para o `ClienteMock` (só o MOCK usa; a página nunca importa). |
+| `componentes/relatorio.py` | Relatório gerencial (#71): rótulos da situação, ações por situação e permissão, motivo do Aprovar desabilitado, justificativa, seções do texto, diff e gráficos a partir do snapshot. Python puro. |
+| `relatorio_mock.py` | Relatórios FICTÍCIOS e regras do domínio imitadas para o `ClienteMock` (só o MOCK usa). |
 | `componentes/pedido.py`, `documentos.py` | Peças de tela de S13–S17: nome do serviço, situação, campo dinâmico do serviço; envio e lista de documentos. |
 | `estilo/` | Tokens, preferências e CSS do design system. |
 
