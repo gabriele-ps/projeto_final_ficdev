@@ -119,6 +119,7 @@ Testes em `tests/integration/test_rag_indice.py`, com o papel `seplag_app`.
 | Trecho inválido é recusado; a aplicação só desativa | `test_trecho_invalido_e_recusado`, `test_versao_precisa_ser_do_mesmo_documento`, `test_aplicacao_so_desativa_o_trecho` | Passou | 2026-12-14 |
 | Cache de embeddings; comandos da documentação | `test_cache_de_embeddings_aceita_repeticao`, `test_consultas_da_documentacao` | Passou | 2026-12-14 |
 
+
 ## Issue #42: pipeline do acervo (Fase F1)
 
 Testes em `tests/unit/test_acervo_download.py`, `tests/unit/test_acervo_extracao.py` e `tests/integration/test_acervo_carga.py` (banco descartável). Cobertura do pacote `pipelines/acervo`: 99% (carga 99%, download 99%, extração 98%).
@@ -142,7 +143,6 @@ Testes em `tests/unit/test_acervo_download.py`, `tests/unit/test_acervo_extracao
 | Arquivos hostis: gzip que não produz saída, DOCTYPE em aba `.bin`, página faltante na quebra | `test_limites_valem_para_gzip_que_nao_produz_saida`, `test_xlsx_recusa_doctype_em_aba_com_outra_extensao`, `test_trecho_nao_atravessa_pagina_que_falta` | Passou | 2026-12-12 |
 
 Mutação (cópia fora do repositório, 20 mutantes): 14 mortos pela suíte existente; 6 sobreviveram. Três (M01 limite 0,5, M05 `ck_fato_verificado` 0,5, M07 número sem a palavra seguinte) foram mortos pelos testes novos desta seção. Mutantes equivalentes: M12 (HTML tem uma página só) e M15 (Python 3.13 já trata IPv4 mapeado em `is_global`). M03 (`>=` vira `>`) é coberto por `test_semelhanca_exatamente_0_8_verifica`. A mutação foi feita antes das correções da revisão.
-
 
 ## Issue #12: catálogo de serviços v1 (Fase F0)
 
@@ -188,6 +188,7 @@ Testes em `tests/unit/test_seguranca_*.py`, `test_dominio_autenticacao.py` e `te
 | `refresh_token` ≤ 128 caracteres na API e no contrato 1.1.0 | `test_contrato_limita_refresh_token_a_128`, `test_refresh_acima_de_128_caracteres_422` | Passou | 2026-12-12 |
 | DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 555 testes; `core/seguranca` 100%, `dominio/autenticacao.py` 99% | Passou | 2026-12-12 |
 | Repositório Postgres, 2FA, SMTP, rate limit por tabela | Dependem da #11 / #36 / RF21 | Pendente | 2026-12-12 |
+
 ## Issue #28: solicitações, protocolo, idempotência, anexos e consulta (Fase F1, parte sem banco)
 
 Evidências completas: [`docs/evidencias/F1/28-solicitacoes.md`](../evidencias/F1/28-solicitacoes.md).
