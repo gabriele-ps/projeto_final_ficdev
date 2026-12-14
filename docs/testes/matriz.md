@@ -33,6 +33,42 @@ Evidências completas: [`docs/evidencias/F0/09-esqueleto-api.md`](../evidencias/
 | Entrada Vercel `api/index.py` | testes + instalação limpa e sem pacote | Passou (versão `desconhecida` sem metadados, risco B1) | 2026-12-12 |
 | DoD: ruff, segredos, pytest, cobertura >= 80% | 115 testes; api+core 98% | Passou | 2026-12-12 |
 
+## Issue #43: gerador de dados fictícios (Fase F1)
+
+Testes em `tests/unit/test_dados_ficticios.py` e, com banco, `tests/integration/test_carga_dados_ficticios.py`.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| CPFs válidos marcados como fictícios | `test_cpfs_validos_*`, `test_usuarios_marcados_*` | Passou | 2026-12-12 |
+| Distribuições realistas | `test_demanda_*`, `test_solicitacoes_so_dos_servicos_formais_*`, `test_lote_padrao_cobre_*`, `test_indicadores_*`, `test_ha_pendencias_*` (faixas hipotéticas, sem estatística real) | Passou | 2026-12-12 |
+| Reprodutível por seed | `test_mesmos_parametros_mesmo_lote`, `test_exportacao_identica_*` | Passou | 2026-12-12 |
+| Histórico só com transições permitidas e datas coerentes | `test_historico_*`, `test_complementacao_*`, `test_referencias_*` | Passou | 2026-12-12 |
+| Alimenta o dashboard e os testes | Arquivos: `test_script_exporta`. Banco: 7 testes de integração, com as migrações da #11 (commit `281233e`), em banco descartável | Passou; no CI, pulado até o merge da #11. Dashboard ainda não existe | 2026-12-12 |
+| Carga recusa produção e banco remoto | `test_destino_recusado`, `test_script_recusa_producao_antes_de_gerar` | Passou | 2026-12-12 |
+| Invariantes em tamanhos mínimos e extremos (QA independente) | `test_invariantes_em_tamanhos_minimos_e_extremos` (20 combinações de seed e tamanho), `test_texto_gerado_sem_cpf_nem_email_plausivel`; varredura de 194 lotes fora do repositório, com 1 achado (D1), corrigido: `test_conversa_de_origem_nao_comeca_antes_do_periodo` | Passou | 2026-12-12 |
+| Determinismo entre processos | `test_arquivos_identicos_entre_processos_com_hash_e_fuso_diferentes` (PYTHONHASHSEED e TZ diferentes) | Passou | 2026-12-12 |
+| Argumentos inválidos do script | `test_script_recusa_argumento_malformado_com_codigo_2`, `test_script_recusa_fora_dos_limites_sem_gravar_nada`; datas extremas terminavam em traceback (D2), corrigido: `test_script_recusa_data_fora_do_intervalo` | Passou | 2026-12-12 |
+| Barreira da carga (vários hosts, host na query, socket, hostaddr, PGHOST/PGSERVICE/PGHOSTADDR, AMBIENTE) | `test_destino_remoto_ou_ambiguo_recusado_em_desenvolvimento`, `test_ambiente_*`, `test_pghost_*`, `test_variavel_que_desvia_*` | Passou | 2026-12-12 |
+| Carga com as migrações da #11 (PR #86, commit `281233e`): ordem das mensagens, carga repetida sem tocar linhas, nada em sessão/OTP/notificação/auditoria | `test_ordem_das_mensagens_*`, `test_carga_repetida_nao_toca_*`, `test_carga_so_cria_contas_pendentes_*` | Passou (7 testes de integração) | 2026-12-12 |
+| Registros iguais ao contrato 1.3.0: respostas, pendências, citações e feedbacks (revisão do PR #88) | `test_registros_seguem_o_contrato_da_api`, `test_conferencia_do_contrato_acusa_erro` | Passou | 2026-12-13 |
+| Transições iguais às do domínio (revisão do PR #88) | `test_transicoes_iguais_as_do_dominio` | Passou | 2026-12-13 |
+| Serviços e prazos lidos do catálogo, sem fonte inventada (revisão do PR #88) | `test_mudar_o_catalogo_muda_os_servicos_e_os_prazos`, `test_prazo_da_pendencia_vem_do_catalogo_sem_fonte_inventada` | Passou | 2026-12-13 |
+| `eh_cpf_ficticio()` e marca nas perguntas e pendências (revisão do PR #88) | `test_reconhece_cpf_ficticio`, `test_todo_cpf_gerado_e_reconhecido`, `test_textos_marcados_e_sem_senha` | Passou | 2026-12-13 |
+| Carga nas regras novas do banco: títulos cifrados, complementações, resposta que não nasce aprovada | `test_titulos_e_complementacoes_entram_marcados_como_sem_cifra`, `test_versoes_da_resposta_terminam_na_situacao_gerada`, `test_pedidos_de_complementacao_batem_com_o_historico` | Passou (10 testes de integração) | 2026-12-13 |
+
+## Issue #13: validador do acervo (Fase F0)
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Valida contra `acervo_gemini.v1.json` | `tests/unit/test_validar_acervo.py` (`test_violacao_de_contrato`, `test_cada_campo_obrigatorio_ausente_e_nomeado`) | Passou | 2026-12-12 |
+| Integridade dos IDs (`documento_id`, `fatos_ids`, duplicados, prefixo, nome do arquivo) | `test_documento_id_orfao`, `test_fatos_ids_orfao_e_repetido`, `test_id_*`, `test_lote_diverge_do_nome_do_arquivo` | Passou | 2026-12-12 |
+| JSON malformado ou com tipos errados gera mensagem, sem traceback | `test_arquivo_ilegivel_e_erro_claro`, `test_chave_repetida_e_erro`, `test_tipos_errados_nunca_quebram_o_script` | Passou | 2026-12-12 |
+| Roda no CI para `data/acervo/gemini/*.json` (pasta vazia passa) | passo "Validar acervo" do `ci.yml`; `test_ci_valida_o_acervo_antes_dos_contratos`, `test_pasta_vazia_passa_com_mensagem`, `test_valida_todos_os_lotes_da_pasta` | Passou localmente; CI real após o push | 2026-12-12 |
+| Lote mínimo (só campos obrigatórios, lote GERAL) passa; datas inexistentes em todos os campos de data; aviso de trecho longo também em regras | `test_lote_minimo_so_com_campos_obrigatorios_passa`, `test_data_inexistente_em_cada_campo_de_data_do_documento`, `test_trecho_longo_de_regra_de_negocio_vira_aviso` (QA: 3 mutações sobreviventes mortas) | Passou | 2026-12-12 |
+| Ajustes da revisão: log sem injeção de comandos do GitHub Actions, ID só em ASCII, aviso de vigência invertida, limites de 80 e 600 caracteres | `test_seguro_*`, `test_*_nao_injeta_comando_no_log`, `test_id_com_caractere_fora_de_ascii_e_erro`, `test_vigencia_invertida_vira_aviso`, `test_valor_longo_e_cortado_em_80_caracteres`, `test_trecho_de_exatamente_600_caracteres_nao_gera_aviso` | Passou | 2026-12-12 |
+| Lotes reais (os 11 da #14, já na `develop`) | `python scripts/validar_acervo.py` → `acervo ok: 11 lote(s), 0 erro(s), 1 aviso(s)`. O aviso: `SEP02.json: fatos[26].localizacao: sem artigo, seção nem página` (para a curadoria; não reprova o CI) | Passou | 2026-12-13 |
+| Validação dos lotes num lugar só (revisão do PR #87) | `validar_contratos.py` não lê mais os lotes; o passo "Validar acervo" do CI cobre o schema e a integridade | Passou | 2026-12-13 |
+
 ## Issues #11 e #81: migrações base (Fase F0)
 
 Todos os testes estão em `tests/integration/test_migracoes_base.py` e rodam num banco descartável.
@@ -68,8 +104,10 @@ Todos os testes estão em `tests/unit/test_catalogo_servicos.py`.
 |---|---|---|---|
 | SEP01–SEP10 + GERAL com nome, tag e tipo de atendimento iguais ao `docs/01` §2 | `test_catalogo_igual_a_tabela_dos_requisitos`, `test_solicitacao_formal_so_onde_o_tipo_de_atendimento_preve` | Passou | 2026-12-12 |
 | Descrição simples em todos os serviços | `test_catalogo_valido` (schema exige de 20 a 160 caracteres) | Passou | 2026-12-12 |
+| Perguntas de exemplo só do acervo, com resposta (RF29, #105) | `test_pergunta_de_exemplo_precisa_ter_resposta_no_acervo`, `test_perguntas_do_repositorio_vem_do_acervo`, `test_perguntas_de_exemplo_sao_opcionais`, `test_limites_das_perguntas`, `test_script_confere_as_perguntas` | Passou | 2026-12-13 |
+| Pergunta copiada do acervo é tratada como não confiável (revisão do PR #113) | `test_pergunta_com_caractere_de_controle_e_recusada`, `test_pergunta_nao_injeta_comando_no_log`, `test_pergunta_com_dado_pessoal_e_recusada_e_nao_vai_para_o_log`, `test_lote_ilegivel_conta_um_erro_e_nao_esconde_os_outros`, `test_catalogo_invalido_nao_quebra_o_script` | Passou | 2026-12-13 |
 | Prazos marcados como simulação até haver fonte | `test_prazos_sem_fonte_sao_simulacao`, `test_schema_rejeita` (prazo legal sem fonte e simulação com fonte) | Passou | 2026-12-12 |
-| JSON Schema do arquivo, validado no CI | `test_schema_rejeita` (11 casos), `test_script_acusa_catalogo_ruim`, `test_script_acusa_schema_ruim`; `python scripts/validar_contratos.py` | Passou | 2026-12-12 |
+| JSON Schema do arquivo, validado no CI | `test_schema_rejeita` (14 casos), `test_script_acusa_catalogo_ruim`, `test_script_acusa_schema_ruim`; `python scripts/validar_contratos.py` | Passou | 2026-12-12 |
 | Compatível com `ServicoAdmin` do OpenAPI | `test_compativel_com_a_api`, `test_servico_preenchido_atende_ao_schema_e_a_api` | Passou | 2026-12-12 |
 
 ## Issue #26: cadastro e login com CPF, senha forte e JWT (parte sem banco, Fase F1)
@@ -195,6 +233,17 @@ Testes em `tests/unit/test_ia_llm_openai.py`, `test_ia_llm_falso.py` e `test_ia_
 | Delimitador à prova da tag de fechamento (maiúsculas, espaços, `-`, acentos), fonte saneada, nonce | `::test_tag_de_fechamento_embutida_nao_fecha_o_bloco` (8 casos), `::test_fonte_e_saneada`, `::test_nonce_aleatorio_so_de_letras` | Passou | 2026-12-13 |
 | Prazo total por chamada, inclusive no streaming (`relogio` injetado) | `::test_timeout_por_tentativa_nao_passa_do_restante`, `::test_prazo_esgotado_interrompe_retentativas`, `::test_streaming_tem_teto_de_tempo_e_fecha_o_stream`, `::test_embeddings_respeitam_o_prazo_total` | Passou | 2026-12-13 |
 | DoD: ruff, segredos, pytest, cobertura >= 80% | 1894 passed, 17 skipped; total 99,58% (`carregador_prompts.py` 99%, fora do `omit`) | Passou | 2026-12-13 |
+
+## Issue #52: chunking estrutural e indexador com cache (Fase F1)
+
+Testes em `tests/unit/test_ia_rag_indexador.py` (`ClienteFalso`, sem rede). Documentação: [`docs/ia/rag.md`](../ia/rag.md).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Chunks por artigo/seção com metadados | `test_chunk_pequeno_agrupa_unidades_e_guarda_secao`, `test_rotulo_explicito_entre_colchetes`, `test_unidade_maior_que_o_limite_e_fatiada_com_sobreposicao`, `test_indexa_com_metadados_e_trecho_do_acervo_sem_mascarar` | Passou | 2026-12-13 |
+| Idempotência por (sha, chunker, modelo) | `test_reindexar_sem_mudanca_nao_chama_o_llm_nem_duplica`, `test_mudar_modelo_ou_chunker_reindexa` | Passou | 2026-12-13 |
+| Reindexação não duplica | `test_texto_alterado_inativa_versao_anterior_e_reaproveita_cache`, `test_falha_de_embedding_nao_grava_o_documento` | Passou | 2026-12-13 |
+| Acervo real da `develop` (lotes do Gemini) indexado de ponta a ponta | `test_acervo_real_da_develop_carrega_sem_duplicar`, `test_acervo_real_indexa_de_ponta_a_ponta_com_cliente_falso` (151 documentos) | Passou | 2026-12-13 |
 
 ## Issue #110: contrato 1.4.0 (Fase F1)
 
