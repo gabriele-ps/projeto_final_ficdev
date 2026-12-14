@@ -27,6 +27,7 @@ from seplag_ia.ia.llm.registro import (
     RegistroExecucao,
     consolidar_execucao,
 )
+from seplag_ia.ia.llm.registro_postgres import RegistradorPostgres, registrador_padrao
 from seplag_ia.ia.llm.tipos import (
     ClienteLLM,
     ErroLLM,
@@ -52,6 +53,7 @@ __all__ = [
     "RegistradorExecucao",
     "RegistradorLog",
     "RegistradorMemoria",
+    "RegistradorPostgres",
     "RegistroExecucao",
     "RespostaEmbeddings",
     "RespostaEstruturada",
@@ -60,4 +62,5 @@ __all__ = [
     "TrechoAcervo",
     "carregar_configuracao_llm",
     "consolidar_execucao",
+    "registrador_padrao",
 ]

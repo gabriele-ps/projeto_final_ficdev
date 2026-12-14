@@ -53,6 +53,18 @@ from seplag_ia.ia.llm.tipos import (
 DIMENSAO_EMBEDDING_FALSO = 8
 
 
+TEMPERATURA_PADRAO = 1.0
+
+
+def _checar_temperatura(temperatura: float | None) -> None:
+    """Imita o ``gpt-5.6-luna``, que recusa (HTTP 400) temperatura diferente da padrão (#184).
+
+    Levanta ``ValueError``, e não ``ErroLLM``, para o teste quebrar em vez de o código degradar.
+    """
+    if temperatura is not None and temperatura != TEMPERATURA_PADRAO:
+        raise ValueError(f"temperatura={temperatura} não é aceita pelo gpt-5.6-luna; não passe temperatura")
+
+
 @dataclass(frozen=True)
 class ChamadaFalsa:
     """O que o código sob teste pediu ao cliente (para asserções)."""
@@ -111,6 +123,7 @@ class ClienteFalso:
         temperatura: float | None = None,
         max_tokens_saida: int | None = None,
     ) -> RespostaTexto:
+        _checar_temperatura(temperatura)
         chamada = self._anotar("completar", mensagens, prompt_versao, modelo)
         item = self._proximo(chamada)
         entrada = self._tokens_entrada(mensagens)
@@ -129,6 +142,7 @@ class ClienteFalso:
         temperatura: float | None = None,
         max_tokens_saida: int | None = None,
     ) -> RespostaEstruturada[T]:
+        _checar_temperatura(temperatura)
         chamada = self._anotar("completar_estruturado", mensagens, prompt_versao, modelo, formato=formato)
         item = self._proximo(chamada)
         entrada = self._tokens_entrada(mensagens)
@@ -154,6 +168,7 @@ class ClienteFalso:
         temperatura: float | None = None,
         max_tokens_saida: int | None = None,
     ) -> FluxoTexto:
+        _checar_temperatura(temperatura)
         chamada = self._anotar("transmitir", mensagens, prompt_versao, modelo)
         entrada = self._tokens_entrada(mensagens)
 

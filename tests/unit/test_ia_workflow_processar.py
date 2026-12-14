@@ -325,6 +325,23 @@ def test_complementacao_refaz_o_dicionario_com_os_dados_novos(motivo: str) -> No
     assert porta.transicoes[-1] == (S.EM_PROCESSAMENTO, S.AGUARDANDO_REVISAO)
 
 
+def test_complementacao_so_com_texto_refaz_o_dicionario() -> None:
+    """#188: a resposta do solicitante (sem anexo novo) entra no dicionário da nova rodada."""
+    ck = checkpoint()
+    porta = montar(anexos=(AUDIO,))  # o áudio não traz a matrícula
+    wf(porta, checkpoint=ck).executar(porta.dados.solicitacao_id)
+    assert "matricula" not in porta.dicionarios[0].dados_extraidos
+
+    porta.voltar_para_processamento(complementacoes=("Minha matrícula é 654321.",))
+    r = wf(porta, checkpoint=ck).executar(porta.dados.solicitacao_id, motivo="complementacao")
+    assert r.status == "concluida" and r.rodada == 2
+    etapas = {e["etapa"]: e["status"] for e in r.etapas}
+    assert etapas["extrair"] == "reaproveitada" and etapas["gerar_dicionario"] == "concluida"
+    novo = porta.dicionarios[1].dados_extraidos["matricula"]
+    assert novo.valor == "654321" and novo.origem is not None and novo.origem.arquivo_id is None
+    assert porta.transicoes[-1] == (S.EM_PROCESSAMENTO, S.AGUARDANDO_REVISAO)
+
+
 def test_reprocessamento_sem_dados_novos_ainda_gera_nova_versao() -> None:
     """em_correcao → em_processamento: rodada nova, nada reaproveitado além da extração."""
     ck = checkpoint()
