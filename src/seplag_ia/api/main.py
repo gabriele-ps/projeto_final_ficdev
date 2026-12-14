@@ -20,7 +20,7 @@ from __future__ import annotations
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from seplag_ia.api import auth, saude
+from seplag_ia.api import auth, relatorios, revisao, saude, solicitacoes
 from seplag_ia.api.erros import registrar_tratadores
 from seplag_ia.api.middleware import CorrelacaoMiddleware
 from seplag_ia.api.saude import versao_api
@@ -28,19 +28,33 @@ from seplag_ia.core.config import Configuracao, carregar_configuracao
 from seplag_ia.core.correlacao import CABECALHO
 from seplag_ia.core.logs import configurar_logs
 from seplag_ia.dominio.autenticacao import ServicoAutenticacao
+from seplag_ia.dominio.relatorios import ServicoRelatorios
+from seplag_ia.dominio.revisao import ServicoRevisao
+from seplag_ia.dominio.solicitacoes import ServicoSolicitacoes
 
 PREFIXO_V1 = "/v1"
 
-# Routers de negócio entram aqui (conversas, solicitações...) nas próximas issues.
+# Routers de negócio (conversas...) entram aqui nas próximas issues.
 router_v1 = APIRouter(prefix=PREFIXO_V1)
 router_v1.include_router(auth.router)
+router_v1.include_router(solicitacoes.router)
+router_v1.include_router(solicitacoes.router_anexos)
+router_v1.include_router(revisao.router)
+router_v1.include_router(relatorios.router)
 
 
-def criar_app(config: Configuracao | None = None, autenticacao: ServicoAutenticacao | None = None) -> FastAPI:
-    """Fábrica da aplicação. ``config`` e ``autenticacao`` explícitos facilitam os testes.
+def criar_app(
+    config: Configuracao | None = None,
+    autenticacao: ServicoAutenticacao | None = None,
+    servico_solicitacoes: ServicoSolicitacoes | None = None,
+    servico_revisao: ServicoRevisao | None = None,
+    servico_relatorios: ServicoRelatorios | None = None,
+) -> FastAPI:
+    """Fábrica da aplicação. ``config`` e os serviços explícitos facilitam os testes.
 
-    Em ``preview``/``producao`` sem persistência, a API sobe e só a autenticação responde 503
-    (ver ``auth.preparar_autenticacao``).
+    Em ``preview``/``producao`` sem persistência, a API sobe e só a autenticação, as
+    solicitações, a revisão e o relatório gerencial respondem 503 (ver ``auth.preparar_autenticacao`` e
+    ``solicitacoes.preparar_solicitacoes``).
 
     Raises:
         ChaveJwtAusente: ``JWT_SEGREDO`` curto, ou ausente onde o serviço padrão o exige.
@@ -58,6 +72,9 @@ def criar_app(config: Configuracao | None = None, autenticacao: ServicoAutentica
     )
     app.state.config = config
     app.state.autenticacao = auth.preparar_autenticacao(config, autenticacao)
+    app.state.solicitacoes = solicitacoes.preparar_solicitacoes(config, servico_solicitacoes)
+    app.state.revisao = revisao.preparar_revisao(config, app.state.solicitacoes, servico_revisao)
+    app.state.relatorios = relatorios.preparar_relatorios(config, app.state.solicitacoes, servico_relatorios)
 
     registrar_tratadores(app)
     app.include_router(saude.router)

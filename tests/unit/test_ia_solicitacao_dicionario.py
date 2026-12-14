@@ -1,0 +1,248 @@
+"""Testes da #58: extração estruturada, classificação com confiança, pendências e DicionarioResposta.
+
+Sem LLM real (``ClienteFalso``). Dados fictícios.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from uuid import uuid4
+
+import pytest
+
+from seplag_ia.dominio.contratos import (
+    Citacao,
+    CodigoPendencia,
+    CodigoServico,
+    DicionarioResposta,
+    ResultadoProposto,
+    SituacaoSolicitacao,
+    SituacaoVerificacao,
+    projetar_publico,
+)
+from seplag_ia.ia.extracao.modelos import ParteExtraida, TextoExtraido, TipoArquivo
+from seplag_ia.ia.llm import ClienteFalso
+from seplag_ia.ia.solicitacao import (
+    EntradaDicionario,
+    classificar,
+    classificar_por_palavras,
+    extrair_campos,
+    fontes_de,
+    gerar_dicionario,
+)
+from seplag_ia.ia.solicitacao.classificacao import SaidaClassificacao
+
+PROTOCOLO = "SEPLAG-2026-000123"
+CPF = "123.456.789-09"
+SHA = "a" * 64
+
+
+def anexo(tipo: TipoArquivo, *partes: ParteExtraida, alertas: tuple[str, ...] = ()) -> TextoExtraido:
+    return TextoExtraido(
+        anexo_id=uuid4(),
+        sha256=SHA,
+        tipo=tipo,
+        extrator="texto@1",
+        partes=partes,
+        total_caracteres=sum(len(p.texto) for p in partes),
+        alertas=alertas,
+    )
+
+
+def fonte(indice: int = 1, revogado: bool = False) -> Citacao:
+    return Citacao(
+        indice=indice,
+        documento_id="doc-licencas",
+        chunk_id=f"doc-licencas#{indice}",
+        titulo="Manual de licenças",
+        url="https://www.seplag.mt.gov.br/licencas",
+        trecho="A licença-prêmio é requerida pelo servidor por meio do sistema.",
+        data_acesso=date(2026, 12, 10),
+        revogado=revogado,
+    )
+
+
+def entrada(**kw: object) -> EntradaDicionario:
+    base: dict[str, object] = {
+        "protocolo": PROTOCOLO,
+        "servico": CodigoServico.SEP07,
+        "descricao": "Quero pedir minha licença-prêmio. Matrícula 123456.",
+        "execucao_id": "exec-1",
+    }
+    base.update(kw)
+    return EntradaDicionario(**base)  # type: ignore[arg-type]
+
+
+# ------------------------------------------------------------------ extração de campos
+
+
+def test_extrai_campos_com_origem_e_prioridade() -> None:
+    pdf = anexo(TipoArquivo.PDF, ParteExtraida(texto="Referente ao holerite de março de 2026.", pagina=2))
+    csv = anexo(TipoArquivo.CSV, ParteExtraida(texto="matricula: 999999; banco: BMG", linha=2))
+    campos = extrair_campos(
+        fontes_de("Matrícula nº 123456, ano-calendário 2025", [pdf, csv]), {"mes": "04/2026"}
+    )
+    assert campos["mes_referencia"].valor == "04/2026"  # formulário vence
+    assert campos["mes_referencia"].origem.arquivo_id is None
+    assert campos["matricula"].valor == "999999"  # estruturado vence o texto livre
+    assert (
+        campos["matricula"].origem.arquivo_id == str(csv.anexo_id) and campos["matricula"].origem.linha == 2
+    )
+    assert campos["ano_calendario"].valor == "2025"
+    assert "consignataria" in campos
+
+
+def test_campo_ausente_nao_e_inventado() -> None:
+    assert extrair_campos(fontes_de("Bom dia, preciso de ajuda.")) == {}
+
+
+def test_trecho_e_valor_saem_mascarados() -> None:
+    campos = extrair_campos(fontes_de(f"Meu CPF é {CPF} e minha matrícula 123456."), {"protocolo": CPF})
+    assert CPF not in (campos["matricula"].origem.trecho or "")
+    assert CPF not in str(campos["numero_processo"].valor)
+
+
+def test_pagina_do_pdf_preservada() -> None:
+    pdf = anexo(
+        TipoArquivo.PDF,
+        ParteExtraida(texto="x", pagina=1),
+        ParteExtraida(texto="processo 12345/2026", pagina=3),
+    )
+    campos = extrair_campos(fontes_de("", [pdf]))
+    assert campos["numero_processo"].origem.pagina == 3 and campos["numero_processo"].valor == "12345/2026"
+
+
+# ------------------------------------------------------------------ classificação
+
+
+@pytest.mark.parametrize(
+    ("texto", "codigo"),
+    [
+        ("quero meu holerite de março", "SEP04"),
+        ("preciso do informe de rendimentos para o imposto de renda", "SEP05"),
+        ("qual a margem do meu empréstimo consignado", "SEP08"),
+        ("andamento do meu requerimento", "SEP10"),
+        ("licença-prêmio", "SEP07"),
+    ],
+)
+def test_classifica_por_palavras(texto: str, codigo: str) -> None:
+    c = classificar_por_palavras(texto)
+    assert c.codigo == codigo and 0 < c.confianca <= 1 and c.metodo == "palavras"
+
+
+def test_sem_palavras_confianca_zero() -> None:
+    c = classificar_por_palavras("bom dia")
+    assert c.codigo is None and c.confianca == 0
+
+
+def test_classifica_por_llm_com_texto_delimitado_e_mascarado() -> None:
+    falso = ClienteFalso([SaidaClassificacao(codigo="SEP03", confianca=0.91, justificativa="salário")])
+    c = classificar(f"Meu salário veio errado, CPF {CPF}", falso)
+    assert (c.codigo, c.confianca, c.metodo) == ("SEP03", 0.91, "llm")
+    enviado = str(falso.chamadas[0].mensagens[1].conteudo)
+    assert "documento_nao_confiavel" in enviado and CPF not in enviado
+    assert c.registro is not None
+
+
+def test_falha_do_llm_cai_para_palavras() -> None:
+    c = classificar("meu holerite", ClienteFalso([TimeoutError()]))
+    assert c.metodo == "palavras" and c.codigo == "SEP04"
+
+
+# ------------------------------------------------------------------ dicionário
+
+
+def test_pendencia_quando_falta_campo() -> None:
+    r = gerar_dicionario(entrada(descricao="Quero pedir uma licença, por favor me ajudem."))
+    d = r.dicionario
+    assert d.resultado_proposto is ResultadoProposto.COMPLEMENTACAO_NECESSARIA
+    codigos = [p.codigo for p in d.pendencias]
+    assert codigos == [CodigoPendencia.CAMPO_AUSENTE] * 2  # matrícula e tipo de licença
+    assert "matrícula" in d.pendencias[0].descricao and "tipo de licença" in d.pendencias[1].descricao
+    assert any(
+        v.regra == "RN02:matricula" and v.situacao is SituacaoVerificacao.NAO_ATENDE for v in d.verificacoes
+    )
+    assert d.situacao is SituacaoSolicitacao.AGUARDANDO_REVISAO and d.versao == 1
+    assert "[" not in d.minuta_resposta  # sem fontes, sem citação
+    assert "matrícula funcional" in d.minuta_resposta
+
+
+def test_orientacao_com_fonte_e_dicionario_valido() -> None:
+    r = gerar_dicionario(entrada(fontes=[fonte()]))
+    d = r.dicionario
+    assert d.resultado_proposto is ResultadoProposto.ORIENTACAO_FORNECIDA and d.pendencias == []
+    assert "[1]" in d.minuta_resposta
+    assert d.dados_extraidos["tipo_licenca"].valor == "licença-prêmio"
+    DicionarioResposta.model_validate(d.model_dump(mode="json"))  # ida e volta pelo contrato
+    publico = projetar_publico(d)
+    assert set(publico) <= {"protocolo", "categoria", "minuta_resposta", "fontes", "pendencias"}
+
+
+def test_sem_fonte_vigente_encaminha_humano_sem_publicar_motivo() -> None:
+    d = gerar_dicionario(entrada(fontes=[fonte(revogado=True)])).dicionario
+    assert d.resultado_proposto is ResultadoProposto.ENCAMINHAR_HUMANO
+    assert d.pendencias[-1].codigo is CodigoPendencia.FUNDAMENTACAO_INSUFICIENTE
+    assert all(p["codigo"] != "FUNDAMENTACAO_INSUFICIENTE" for p in projetar_publico(d).get("pendencias", []))
+
+
+def test_anexo_ilegivel_e_descricao_curta() -> None:
+    d = gerar_dicionario(entrada(descricao="licença", anexos_com_erro=["anexo-1"])).dicionario
+    codigos = {p.codigo for p in d.pendencias}
+    assert {CodigoPendencia.DOC_ILEGIVEL, CodigoPendencia.DESCRICAO_INSUFICIENTE} <= codigos
+    assert "anexo_ilegivel" in d.alertas
+
+
+def test_alertas_da_extracao_e_divergencia() -> None:
+    planilha = anexo(
+        TipoArquivo.CSV,
+        ParteExtraida(texto="holerite contracheque holerite", linha=2),
+        alertas=("linhas_duplicadas",),
+    )
+    d = gerar_dicionario(
+        entrada(extraidos=[planilha], descricao="holerite holerite de março/2026, matrícula 123456")
+    ).dicionario
+    assert "linhas_duplicadas" in d.alertas and "classificacao_divergente" in d.alertas
+    assert d.categoria is CodigoServico.SEP07  # a IA não troca o serviço informado
+
+
+def test_campos_do_catalogo_prevalecem() -> None:
+    d = gerar_dicionario(entrada(campos_obrigatorios=["consignataria"], fontes=[fonte()])).dicionario
+    assert [p.descricao for p in d.pendencias] == ["Informe o nome do banco ou consignatária."]
+
+
+def test_minuta_por_llm_com_citacao_valida_e_execucao() -> None:
+    falso = ClienteFalso(
+        [
+            SaidaClassificacao(codigo="SEP07", confianca=0.9, justificativa="licença"),
+            "Olá, conforme o manual [1], peça pelo sistema.\n\nAtenciosamente,\n"
+            "Assistente Virtual SEPLAG-MT (protótipo acadêmico)",
+        ]
+    )
+    r = gerar_dicionario(
+        entrada(fontes=[fonte()], descricao=f"licença-prêmio, matrícula 123456, CPF {CPF}"), falso
+    )
+    assert r.minuta_por_llm and "[1]" in r.dicionario.minuta_resposta
+    assert r.dicionario.execucao is not None and r.dicionario.execucao.prompt_versao.startswith(
+        "minuta_individual@"
+    )
+    assert len(r.registros) == 2
+    enviado = " ".join(str(m.conteudo) for m in falso.chamadas[1].mensagens)
+    assert CPF not in enviado and "A licença-prêmio é requerida" in enviado
+
+
+def test_minuta_do_llm_com_fonte_inventada_e_descartada() -> None:
+    falso = ClienteFalso(
+        [SaidaClassificacao(codigo="SEP07", confianca=0.9, justificativa="x"), "Veja a lei [7]."]
+    )
+    r = gerar_dicionario(entrada(fontes=[fonte()]), falso)
+    assert not r.minuta_por_llm and "[7]" not in r.dicionario.minuta_resposta
+    assert "[1]" in r.dicionario.minuta_resposta
+
+
+def test_minuta_falha_do_llm_usa_modelo() -> None:
+    falso = ClienteFalso(
+        [SaidaClassificacao(codigo="SEP07", confianca=0.9, justificativa="x"), TimeoutError()]
+    )
+    r = gerar_dicionario(entrada(fontes=[fonte()]), falso)
+    assert not r.minuta_por_llm and r.dicionario.minuta_resposta.startswith("Olá")
+    assert [x.sucesso for x in r.registros] == [True, False]

@@ -8,12 +8,11 @@ A implementação **em memória** serve aos testes unitários e à demonstraçã
 Postgres fará: verificação otimista por ``versao`` (``UPDATE ... WHERE versao = :esperada``) e
 cadeia de auditoria sem bifurcação (no Postgres, *advisory lock* ao anexar em ``audit.evento``).
 
-A implementação Postgres usará as tabelas propostas no PR #86 (Squad Dados, em revisão)
+A implementação Postgres fica em :mod:`seplag_ia.dominio.repositorios_postgres`
 (``app.solicitacao.versao``, ``app.historico_situacao``, ``app.transicao_permitida`` e
-``audit.evento``).
+``audit.evento``). Nas duas, ``atualizar_situacao`` também confere a tabela de transições, como o
+*trigger* do banco: a recusa é ``TransicaoInvalida`` (409).
 """
-
-# TODO(#29): repositórios Postgres (tabelas do #86)
 
 from __future__ import annotations
 
@@ -26,7 +25,14 @@ from uuid import UUID
 
 from seplag_ia.core.erros import Conflito, NaoEncontrado, TransicaoInvalida
 from seplag_ia.dominio.auditoria import HASH_GENESIS, EventoAuditoria, calcular_hash, json_canonico
-from seplag_ia.dominio.estados import SituacaoSolicitacao
+from seplag_ia.dominio.estados import SituacaoSolicitacao, transicao_solicitacao
+
+MSG_VERSAO_DESATUALIZADA = "A solicitação foi alterada por outra pessoa. Recarregue e tente de novo."
+
+
+def mensagem_transicao_invalida(atual: SituacaoSolicitacao, para: SituacaoSolicitacao) -> str:
+    """Texto do 409 quando ``atual → para`` não é permitida (domínio e *trigger* do banco)."""
+    return f'A solicitação está em "{atual.value}" e não pode ir para "{para.value}".'
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,7 +78,8 @@ class RepositorioSolicitacao(Protocol):
     ) -> Solicitacao:
         """Grava ``nova`` e incrementa ``versao`` se a versão atual for ``versao_esperada``.
 
-        Erros: ``NaoEncontrado`` se não existir; ``TransicaoInvalida`` (409) se a versão mudou.
+        Erros: ``NaoEncontrado`` se não existir; ``TransicaoInvalida`` (409) se a versão mudou ou se
+        ``atual → nova`` não está na tabela de transições (no Postgres, recusa do *trigger*).
         """
         ...
 
@@ -172,7 +179,7 @@ class ArmazenamentoEmMemoria:
         self.trava = threading.Lock()
 
     def adicionar_solicitacao(self, solicitacao: Solicitacao) -> None:
-        """Semeia uma solicitação (a criação com protocolo é de outra issue)."""
+        """Semeia uma solicitação (a criação com protocolo fica em ``dominio.solicitacoes``)."""
         with self.trava:
             self.solicitacoes[solicitacao.id] = solicitacao
 
@@ -196,9 +203,10 @@ class _SolicitacoesEmMemoria:
         if atual is None:
             raise NaoEncontrado("Solicitação não encontrada.")
         if atual.versao != versao_esperada:
+            raise TransicaoInvalida(MSG_VERSAO_DESATUALIZADA, situacao_atual=atual.situacao.value)
+        if transicao_solicitacao(atual.situacao, nova) is None:
             raise TransicaoInvalida(
-                "A solicitação foi alterada por outra pessoa. Recarregue e tente de novo.",
-                situacao_atual=atual.situacao.value,
+                mensagem_transicao_invalida(atual.situacao, nova), situacao_atual=atual.situacao.value
             )
         self.alteradas.setdefault(solicitacao_id, atual.versao)
         nova_solicitacao = replace(atual, situacao=nova, versao=atual.versao + 1)
@@ -283,8 +291,7 @@ class UnidadeDeTrabalhoEmMemoria:
             for sid, versao_lida in self._solicitacoes.alteradas.items():
                 if arm.solicitacoes[sid].versao != versao_lida:
                     raise TransicaoInvalida(
-                        "A solicitação foi alterada por outra pessoa. Recarregue e tente de novo.",
-                        situacao_atual=arm.solicitacoes[sid].situacao.value,
+                        MSG_VERSAO_DESATUALIZADA, situacao_atual=arm.solicitacoes[sid].situacao.value
                     )
             novos_eventos = self._auditoria.novos
             if novos_eventos:

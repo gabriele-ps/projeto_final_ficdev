@@ -7,7 +7,8 @@ O serviço depende de duas portas:
 * :class:`Notificador` (envio do código e de avisos por e-mail).
 
 Há implementações **em memória** para testes e demo (:class:`RepositorioMemoria`,
-:class:`NotificadorConsole`, :class:`NotificadorMemoria`). Nada é persistido.
+:class:`NotificadorConsole`, :class:`NotificadorMemoria`), que não persistem nada. O repositório
+Postgres fica em :mod:`seplag_ia.dominio.autenticacao_postgres`.
 
 **Atomicidade.** O domínio nunca faz "lê cópia, checa, grava" em estado disputado. Toda
 mudança concorrente é uma operação atômica do repositório (no Postgres, um ``UPDATE ...
@@ -43,7 +44,7 @@ from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal, Protocol
 
-from seplag_ia.core.erros import ErroDominio, MuitasRequisicoes, NaoAutenticado
+from seplag_ia.core.erros import DadosInvalidos, ErroDominio, MuitasRequisicoes, NaoAutenticado
 from seplag_ia.core.privacidade import email_parcial
 from seplag_ia.core.seguranca.codigos import codigo_confere, gerar_codigo, hmac_codigo
 from seplag_ia.core.seguranca.cpf import cpf_valido, normalizar_cpf
@@ -109,14 +110,6 @@ def chave_reenvio(desafio_id: str) -> str:
 def chave_login(identificador: str) -> str:
     """Chave do contador de tentativas de login (sem CPF/e-mail em claro)."""
     return "login:" + hashlib.sha256(identificador.strip().lower().encode()).hexdigest()
-
-
-class DadosInvalidos(ErroDominio):
-    """Regra de negócio de validação (CPF, política de senha, versão dos termos) → 422."""
-
-    status = 422
-    tipo = "validacao"
-    titulo = "Dados inválidos"
 
 
 class AceitePendente(ErroDominio):
@@ -296,7 +289,6 @@ class _Janela:
     contagem: int = 1
 
 
-# TODO(#26): repositório Postgres (tabelas do PR #86)
 class RepositorioMemoria:
     """Implementação em memória para testes e demo. Um único lock torna cada operação atômica.
 

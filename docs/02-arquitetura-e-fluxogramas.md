@@ -104,7 +104,7 @@ projeto_final_ficdev/
 
 ```mermaid
 flowchart TD
-    A([Acessa o site]) --> B["Boas-vindas<br/>o que faço · cartões SEP01–10 · perguntas de exemplo<br/>aviso protótipo acadêmico"]
+    A([Acessa o site]) --> B["Boas-vindas<br/>o que faço · cartões SEP01–10<br/>aviso protótipo acadêmico"]
     B --> C{Tem conta?}
     C -- não --> D["Cadastro<br/>nome · CPF · e-mail · senha forte · aceite LGPD"]
     D --> E["Confirmar e-mail<br/>código de 6 dígitos"]
@@ -124,7 +124,7 @@ flowchart TD
     end
     H --> SB
 
-    S1 --> CH["Chat<br/>tags de assunto no topo (pílulas)<br/>texto · 🎤 áudio · 📎 anexo"]
+    S1 --> CH["Chat<br/>tags de assunto no topo (pílulas)<br/>perguntas de exemplo no chat vazio<br/>texto · 🎤 áudio · 📎 anexo"]
     S2 --> CH
     CH --> R["Resposta com citações<br/>🔊 ouvir · 👍👎 · copiar"]
     R --> Q{Precisa de<br/>pedido formal?}
@@ -157,8 +157,8 @@ flowchart TD
     M1 --> CP["Pedir complementação ao cidadão<br/>(minuta:editar — atendente/revisor)"]
 
     GE --> DB1["Dashboard<br/>5 gráficos + 5 tabelas · filtros"]
-    AT --> DB1
-    RV --> DB1
+    AU --> DB1
+    AD --> DB1
     GE --> RG["Gerar minuta do relatório gerencial"]
     RG --> RR["Revisão do relatório<br/>aprovar · reprovar · corrigir"]
     RR --> EXP["Relatório aprovado<br/>exportar MD/PDF"]
@@ -568,6 +568,8 @@ erDiagram
     USUARIO ||--o{ SOLICITACAO : abre
     SOLICITACAO ||--o{ ANEXO : tem
     SOLICITACAO ||--o{ HISTORICO_SITUACAO : registra
+    SOLICITACAO ||--o{ PEDIDO_COMPLEMENTACAO : pede
+    SOLICITACAO ||--o{ PROCESSAMENTO_ETAPA : processa
     SOLICITACAO ||--o{ DICIONARIO_RESPOSTA : versoes
     DICIONARIO_RESPOSTA ||--o{ REVISAO : recebe
     SOLICITACAO ||--o{ NOTIFICACAO : gera
@@ -592,8 +594,10 @@ erDiagram
         text protocolo UK
         uuid usuario_id FK
         text servico_codigo
+        bytea descricao_cifrado
         text situacao
         date prazo
+        uuid protocolo_origem FK
         text idempotency_key UK
         timestamptz criado_em
     }
@@ -619,7 +623,7 @@ erDiagram
         uuid id PK
         uuid conversa_id FK
         text papel
-        text conteudo
+        bytea conteudo_cifrado
         text[] tags
         bool teve_evidencia
     }
@@ -632,10 +636,13 @@ erDiagram
     }
     CHAMADA_LLM {
         uuid id PK
+        uuid execucao_id FK
+        text operacao
         text modelo
         text prompt_versao
         int tokens_entrada
         int tokens_saida
+        numeric custo_usd
         int latencia_ms
     }
 ```

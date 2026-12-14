@@ -39,12 +39,32 @@ class TransicaoInvalida(ErroDominio):
     titulo = "Transição de estado inválida"
 
 
+class VersaoDesatualizada(TransicaoInvalida):
+    """A versão da minuta enviada (``versao_base`` ou ``versao``) não é a atual (#84 L20) → 409.
+
+    Leva a extensão ``versao_atual``; a web oferece "ver diferenças" e recarregar.
+    """
+
+    tipo = "versao-desatualizada"
+    titulo = "Versão desatualizada"
+
+
 class Conflito(ErroDominio):
     """Conflito com o estado atual (idempotência, recurso já existente)."""
 
     status = 409
     tipo = "conflito"
     titulo = "Conflito"
+
+
+class EmAndamento(Conflito):
+    """A primeira chamada com a mesma ``Idempotency-Key`` ainda está rodando → 409 com ``Retry-After``."""
+
+    tipo = "em-andamento"
+    titulo = "Pedido em andamento"
+
+    def __init__(self, detalhe: str, retry_after: int, **extensoes: Any) -> None:
+        super().__init__(detalhe, cabecalhos={"Retry-After": str(max(1, retry_after))}, **extensoes)
 
 
 class NaoEncontrado(ErroDominio):
@@ -91,6 +111,42 @@ class ServicoIndisponivel(ErroDominio):
     status = 503
     tipo = "servico-indisponivel"
     titulo = "Serviço indisponível"
+
+
+class RequisicaoInvalida(ErroDominio):
+    """Requisição malformada que só a rota percebe (ex.: corpo multipart sem *boundary*) → 400."""
+
+    status = 400
+    tipo = "requisicao-invalida"
+    titulo = "Requisição inválida"
+
+
+class DadosInvalidos(ErroDominio):
+    """Regra de negócio de validação → 422 ``validacao``.
+
+    Use a extensão ``erros=[{"campo": ..., "mensagem": ...}]`` com mensagens fixas, que nunca
+    interpolam o valor recebido (mesma regra de :class:`ErroValidacaoPublica`).
+    """
+
+    status = 422
+    tipo = "validacao"
+    titulo = "Dados inválidos"
+
+
+class TipoArquivoNaoPermitido(ErroDominio):
+    """Arquivo fora da lista permitida (RF02) ou com conteúdo que não bate com a extensão → 422."""
+
+    status = 422
+    tipo = "tipo-arquivo-nao-permitido"
+    titulo = "Tipo de arquivo não permitido"
+
+
+class ArquivoGrandeDemais(ErroDominio):
+    """Arquivo acima do limite de 4 MB (RF02, ADR-002) → 413."""
+
+    status = 413
+    tipo = "muito-grande"
+    titulo = "Arquivo grande demais"
 
 
 class SegregacaoDeFuncoes(PermissaoNegada):
