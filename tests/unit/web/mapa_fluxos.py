@@ -55,6 +55,7 @@ TELAS_PRONTAS: dict[str, str] = {
     "paginas/cidadao_solicitacoes.py": "Minhas solicitações",
     "paginas/cidadao_nova_solicitacao.py": "Nova solicitação",
     "paginas/equipe_painel.py": "Dashboard",
+    "paginas/equipe_relatorio.py": "Relatórios gerenciais",
 }
 
 

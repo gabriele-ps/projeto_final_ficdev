@@ -615,3 +615,14 @@
 .st-key-sx_filtros_acoes {
   gap: 0.75rem;
 }
+
+/* ---------- Relatórios gerenciais (E06/E07, #71; protótipo: .panel) ---------- */
+/* Cartões da lista, abas do relatório, visualizações usadas e barra de decisão: um painel cada,
+   com o mesmo espaço entre painéis do dashboard (margin: 14px 0). */
+[class*="st-key-sx_painel_rel_"] {
+  height: auto;
+  margin: 0.875rem 0;
+}
+.st-key-sx_rel_barra {
+  gap: 0.75rem;
+}
