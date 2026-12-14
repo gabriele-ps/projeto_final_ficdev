@@ -17,7 +17,6 @@ from componentes.fila import (
     rotulo_situacao_equipe,
     rotulos_trechos,
     texto_responsavel,
-    texto_solicitante,
     tipo_curto,
     ve_conteudo,
 )
@@ -92,10 +91,9 @@ def test_alertas_conhecidos_e_desconhecido_escapado():
 
 
 def test_responsavel_e_solicitante_levam_o_rotulo_e_vao_escapados():
-    assert texto_responsavel(None) == "Responsável: ninguém"
-    assert texto_responsavel("") == "Responsável: ninguém"
-    assert texto_responsavel(MALICIOSO) == f"Responsável: {escapar_markdown(MALICIOSO)}"
-    assert texto_solicitante("M*** F***") == f"Solicitante: {escapar_markdown('M*** F***')}"
+    assert texto_responsavel(None) == "Ninguém"
+    assert texto_responsavel("") == "Ninguém"
+    assert texto_responsavel(MALICIOSO) == escapar_markdown(MALICIOSO)
 
 
 def test_pendencia_interna_so_para_a_equipe_e_codigo_novo():

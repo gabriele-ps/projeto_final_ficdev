@@ -149,17 +149,9 @@ def alerta_da_mesa(codigo: str) -> tuple[str, str]:
 
 
 def texto_responsavel(responsavel: str | None) -> str:
-    """ "Responsável: Ana" ou "Responsável: ninguém" (wireframes E02/E03; nome escapado).
-
-    O rótulo vai junto do valor porque, no celular, o cabeçalho da tabela some e não tem ligação
-    semântica com as células.
-    """
-    return f"Responsável: {escapar_markdown(responsavel) if responsavel else 'ninguém'}"
-
-
-def texto_solicitante(mascarado: str | None) -> str:
-    """ "Solicitante: M*** F*** (CPF ***.230.123-**)", escapado (o valor já vem mascarado da API)."""
-    return f"Solicitante: {escapar_markdown(mascarado)}"
+    """ "Ana" ou "Ninguém" (nome de exibição escapado). A web não tem versão para celular: a coluna
+    da tabela já diz o que é (decisão da Maria Luiza)."""
+    return escapar_markdown(responsavel) if responsavel else "Ninguém"
 
 
 def rotulos_trechos(indices: list[Any]) -> list[str]:

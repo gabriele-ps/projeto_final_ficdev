@@ -100,10 +100,10 @@ def test_fila_ordenada_pelo_prazo_com_colunas_do_wireframe():
     assert any("Aguardando revisão" in s for s in selos)  # rótulo da equipe (fluxos §6.2)
     assert "10/12/2026" in textos(at) and "Recebida em 02/12/2026" in textos(at)
     # rótulo junto do valor: no celular o cabeçalho da tabela some (a11y)
-    assert f"Solicitante: {escapar_markdown('M*** F*** (CPF ***.230.123-**)')}" in textos(at)
+    assert escapar_markdown("M*** F*** (CPF ***.230.123-**)") in textos(at)
     assert ":material/content_copy: Possível pedido repetido" in textos(at)
     assert ":material/gpp_maybe: Conteúdo suspeito: leia com atenção" in textos(at)
-    assert "Responsável: ninguém" in textos(at) and "Responsável: Ana" in textos(at)
+    assert "Ninguém" in textos(at) and "Ana" in textos(at)
     assert "Mostrando 1–8 de 8" in textos(at)
 
 
@@ -258,8 +258,8 @@ def test_texto_malicioso_vai_escapado():
     item["alertas"] = ["[alerta](https://exemplo.invalid)"]
     at.run()
     assert not at.exception
-    assert f"Solicitante: {escapar_markdown(item['solicitante_mascarado'])}" in textos(at)
-    assert f"Responsável: {escapar_markdown(item['responsavel'])}" in textos(at)
+    assert escapar_markdown(item["solicitante_mascarado"]) in textos(at)
+    assert escapar_markdown(item["responsavel"]) in textos(at)
     assert f":material/report: Alerta: {escapar_markdown(item['alertas'][0])}" in textos(at)
     assert not any("](https://exemplo.invalid)" in t and "\\]" not in t for t in textos(at))
 

@@ -57,7 +57,6 @@ from componentes.fila import (
     rotulo_situacao_equipe,
     rotulos_trechos,
     texto_responsavel,
-    texto_solicitante,
     tipo_curto,
     ve_conteudo,
 )
@@ -212,7 +211,7 @@ def _linha(item: ItemFila, posicao: int, catalogo: Mapping[str, Servico], atribu
         _celula_protocolo(item)
         st.markdown(nome_servico(catalogo, item["servico"]))
         _celula_situacao(item)
-        st.markdown(texto_solicitante(item["solicitante_mascarado"]))
+        st.markdown(escapar_markdown(item["solicitante_mascarado"]))
         st.markdown(texto_responsavel(responsavel))
         with st.container():
             st.button(
@@ -332,7 +331,7 @@ def _cabecalho(mesa: ItemRevisao, catalogo: Mapping[str, Servico], atribuir: boo
         mostrar_selo(rotulo_situacao_equipe(solicitacao["situacao"]))
         mostrar_selo(rotulo_faixa(solicitacao["faixa_sla"]))
         st.markdown(f"Prazo: {data_br(solicitacao['prazo_sla'])}")
-        st.markdown(texto_responsavel(responsavel))
+        st.markdown(f"Responsável: {texto_responsavel(responsavel)}")
         if atribuir and responsavel != _meu_nome():
             st.button(
                 "Atribuir a mim",
