@@ -10,13 +10,37 @@ Catálogo SEP01–SEP10 + GERAL (`docs/01-requisitos-e-regras.md` §2). Schema: 
 |---|---|
 | `descricao` | Texto curto em linguagem simples para os cartões de serviço. |
 | `aceita_solicitacao_formal` | `true` só onde o §2 prevê solicitação: SEP01, SEP06, SEP07 e SEP09. |
+| `perguntas_exemplo` | Sugestões da tela de boas-vindas e do chat vazio (RF29). Opcional, até 5, de 10 a 200 caracteres. **Vazia até a curadoria da #14.** Veja abaixo como preencher. |
 | `prazo_complementacao_dias` | Dias corridos. Padrão 10 (RN02). |
 | `sla_revisao_dias_uteis` | Dias úteis. Padrão 5 (RN04). |
 | `prazo_interno_simulacao` | `true` enquanto os prazos não tiverem fonte. Com `false`, `fonte_prazo` é obrigatória. |
-| `campos_obrigatorios`, `anexos_obrigatorios`, `canais_oficiais` | **Lista vazia significa "ainda não levantado"**, e não "nada é exigido". Serão preenchidos com fonte na #44, a partir do acervo curado na #14. |
+| `campos_obrigatorios`, `anexos_obrigatorios`, `canais_oficiais` | **Lista vazia significa "ainda não levantado"**, e não "nada é exigido". O preenchimento depende do acervo curado (#14). |
 
-Nenhum canal, campo, anexo ou prazo legal entra sem documento do acervo que o sustente. O schema já exige a fonte de canais e prazos; onde registrar a de campos e anexos será definido na #44.
+Nenhum canal, campo, anexo ou prazo legal entra sem documento do acervo que o sustente. O schema já exige a fonte de canais e prazos; campos e anexos ainda não têm onde registrar fonte nem a marca de simulação, por isso **não os preencha** antes da mudança de contrato proposta na #44.
 
-`prazo_interno_simulacao` e `fonte_prazo` valem para os dois prazos ao mesmo tempo, como no OpenAPI.
+`prazo_interno_simulacao` e `fonte_prazo` valem para os dois prazos ao mesmo tempo, como nos campos comuns do OpenAPI; o formato `prazos` da 1.3.0 entra quando um prazo ganhar fonte (#105).
+
+## `regras.json`
+
+Parâmetros configuráveis das regras de negócio (`docs/01-requisitos-e-regras.md` §7 e §10, e RF21 no §4 para o D-2 da complementação). Schema: [`contracts/schemas/regras.v1.json`](../../contracts/schemas/regras.v1.json).
+
+- **`parametros`**: cada um traz a regra (RN, ou `null` quando não vem de uma RN), o valor, a unidade e a `referencia` (onde o projeto o define; não é fonte oficial). Hoje todos têm `parametro_interno_simulacao: true`. Com `false`, `fonte` é obrigatória.
+- **`prazos_legais`**: ainda não existe no arquivo. O schema só o aceita com `verificacao: "verificada"` e `fonte`. O prazo da Lei de Acesso à Informação (RN04) entra quando o texto da lei estiver conferido no acervo (#14).
+
+O que **não** está aqui, de propósito:
+
+| Item | Onde fica |
+|---|---|
+| Prazo de complementação (RN02) e SLA de revisão (RN04) | Só em `servicos.json`, por serviço. O schema recusa repeti-los em `regras.json`. |
+| Limiar de evidência do RAG (RN06) | Sem valor nos requisitos. O Squad IA calibra na avaliação; só então entra aqui. |
+| RN01, RN07 a RN13, estados e transições (§10) | Invariantes do domínio, garantidos por código e banco. Aprovação humana e segregação de funções não podem ser desligadas por configuração. |
+
+`descricao_minima_caracteres` precisa ser igual ao `minLength` de `SolicitacaoEntrada.descricao` no OpenAPI (há teste). A unidade dos alertas D-2 acompanha a do prazo correspondente: dias corridos na complementação e dias úteis na revisão.
+
+## Validação
+
+### Como preencher `perguntas_exemplo`
+
+Copie a pergunta, sem mudar o texto, de `perguntas_exemplo` no lote do mesmo serviço em `data/acervo/gemini/`. Ela precisa ter `respondivel: true` e pelo menos um fato em `fatos_ids`, existente no lote. O validador confere isso e recusa pergunta com CPF, e-mail ou telefone, ou com quebra de linha. Se um lote estiver ilegível, o validador acusa o erro e não confere as perguntas daquele serviço. Cabe ao curador conferir que esses fatos foram verificados e que os documentos estão autorizados: o arquivo do lote não traz essa informação.
 
 Para validar: `python scripts/validar_contratos.py` (também roda no CI).
