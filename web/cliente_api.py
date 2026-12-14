@@ -34,14 +34,16 @@ import os
 import re
 import threading
 import uuid
-from collections.abc import Callable, Mapping, MutableMapping
-from datetime import UTC, datetime, timedelta
+from collections.abc import Callable, Mapping, MutableMapping, Sequence
+from datetime import UTC, date, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, ClassVar, Literal, NotRequired, Protocol, TypedDict, get_args
 from urllib.parse import urlsplit
 
 import httpx
+import painel_mock
+from componentes.codigo import FUSO_CUIABA
 from componentes.cpf import cpf_valido, normalizar_cpf
 
 logger = logging.getLogger(__name__)
@@ -344,6 +346,113 @@ class PaginaSolicitacoes(TypedDict):
     por_pagina: int
 
 
+# -- dashboard (RF07, §8). A web só apresenta: números, definições e denominadores vêm da API.
+CodigoVisualizacao = Literal["G1", "G2", "G3", "G4", "G5", "G6", "T1", "T2", "T3", "T4", "T5", "T6"]
+CODIGOS_GRAFICOS: tuple[str, ...] = ("G1", "G2", "G3", "G4", "G5", "G6")
+CODIGOS_TABELAS: tuple[str, ...] = ("T1", "T2", "T3", "T4", "T5", "T6")
+# Enum `SituacaoSolicitacao` (docs/01 §10): o dashboard usa o estado interno.
+SITUACOES_SOLICITACAO: tuple[str, ...] = (
+    "recebida",
+    "em_processamento",
+    "aguardando_revisao",
+    "aprovada",
+    "respondida",
+    "aguardando_complementacao",
+    "erro_processamento",
+    "reprovada",
+    "em_correcao",
+    "cancelada_por_decurso",
+    "cancelada",
+)
+CODIGOS_SERVICO: tuple[str, ...] = (
+    "GERAL",
+    "SEP01",
+    "SEP02",
+    "SEP03",
+    "SEP04",
+    "SEP05",
+    "SEP06",
+    "SEP07",
+    "SEP08",
+    "SEP09",
+    "SEP10",
+)
+
+
+class FiltrosIndicadores(TypedDict):
+    """Schema `FiltrosIndicadores`: período efetivo (sempre preenchido na resposta) e filtros."""
+
+    inicio: str
+    fim: str
+    servicos: NotRequired[list[str]]
+    situacoes: NotRequired[list[str]]
+
+
+class Indicador(TypedDict):
+    """Schema `Indicador` (`valor` None quando o denominador é zero)."""
+
+    codigo: str
+    nome: str
+    valor: float | None
+    unidade: Literal["contagem", "percentual", "horas", "dolares", "razao"]
+    numerador: NotRequired[float | None]
+    denominador: NotRequired[float | None]
+    definicao: NotRequired[str]
+
+
+class ResumoDashboard(TypedDict):
+    """Resposta 200 de `GET /v1/dashboard/resumo`."""
+
+    filtros: FiltrosIndicadores
+    versao_dados: str
+    gerado_em: str
+    indicadores: list[Indicador]
+
+
+class ColunaVisualizacao(TypedDict):
+    """Coluna de `Visualizacao.colunas`."""
+
+    nome: str
+    rotulo: NotRequired[str]
+    tipo: Literal["texto", "inteiro", "decimal", "percentual", "data", "data_hora"]
+
+
+class Visualizacao(TypedDict):
+    """Resposta 200 de `GET /v1/dashboard/visualizacoes/{codigo}` (formato tabular genérico)."""
+
+    codigo: str
+    titulo: str
+    tipo: Literal["linha", "barras", "barras_horizontais", "barras_empilhadas", "linha_dupla", "tabela"]
+    colunas: list[ColunaVisualizacao]
+    linhas: list[list[Any]]
+    definicao: NotRequired[str]
+    filtros: FiltrosIndicadores
+    versao_dados: str
+
+
+def parametros_dashboard(
+    inicio: date | None = None,
+    fim: date | None = None,
+    servicos: Sequence[str] = (),
+    situacoes: Sequence[str] = (),
+) -> dict[str, Any]:
+    """Query string dos filtros globais (`FiltroInicio`, `FiltroFim`, `FiltroServico`, `FiltroSituacao`).
+
+    Filtro vazio não vai (a API aplica o padrão: últimos 30 dias, todos os serviços e situações).
+    Listas viram parâmetros repetidos (`style: form, explode: true`).
+    """
+    params: dict[str, Any] = {}
+    if inicio:
+        params["inicio"] = inicio.isoformat()
+    if fim:
+        params["fim"] = fim.isoformat()
+    if servicos:
+        params["servico"] = list(servicos)
+    if situacoes:
+        params["situacao"] = list(situacoes)
+    return params
+
+
 # ------------------------------------------------------------------ erro RFC 7807
 _MENSAGENS_POR_TIPO = {
     "sem-permissao": "Você não tem acesso a esta área. Se precisar, fale com o administrador.",
@@ -599,6 +708,27 @@ class ClienteApi(Protocol):
         """`GET /v1/anexos/{anexo_id}/conteudo`: o arquivo original."""
         ...
 
+    def dashboard_resumo(
+        self,
+        inicio: date | None = None,
+        fim: date | None = None,
+        servicos: Sequence[str] = (),
+        situacoes: Sequence[str] = (),
+    ) -> ResumoDashboard:
+        """`GET /v1/dashboard/resumo` (`dashboard:ver`): indicadores com numerador e denominador."""
+        ...
+
+    def dashboard_visualizacao(
+        self,
+        codigo: str,
+        inicio: date | None = None,
+        fim: date | None = None,
+        servicos: Sequence[str] = (),
+        situacoes: Sequence[str] = (),
+    ) -> Visualizacao:
+        """`GET /v1/dashboard/visualizacoes/{codigo}` (`dashboard:ver`): G1–G6 ou T1–T6."""
+        ...
+
 
 ObterTokens = Callable[[], Tokens | None]
 GuardarTokens = Callable[[Tokens | None], None]
@@ -632,6 +762,13 @@ def _protocolo(protocolo: str) -> str:
     if not protocolo_valido(protocolo):
         raise ValueError("Protocolo fora do formato SEPLAG-AAAA-NNNNNN.")
     return protocolo
+
+
+def _codigo_visualizacao(codigo: str) -> str:
+    """Só G1–G6 e T1–T6 entram no caminho (nada de texto livre na URL)."""
+    if codigo not in CODIGOS_GRAFICOS + CODIGOS_TABELAS:
+        raise ValueError(f"Visualização desconhecida: {codigo!r}")
+    return codigo
 
 
 def _uuid(valor: str) -> str:
@@ -923,6 +1060,31 @@ class ClienteHttp:
     def anexos_baixar(self, anexo_id: str) -> bytes:
         """`GET /v1/anexos/{anexo_id}/conteudo` (bytes do arquivo original)."""
         return self._requisitar("GET", f"/v1/anexos/{_uuid(anexo_id)}/conteudo", bruto=True)
+
+    def dashboard_resumo(
+        self,
+        inicio: date | None = None,
+        fim: date | None = None,
+        servicos: Sequence[str] = (),
+        situacoes: Sequence[str] = (),
+    ) -> ResumoDashboard:
+        """`GET /v1/dashboard/resumo` com os filtros globais."""
+        params = parametros_dashboard(inicio, fim, servicos, situacoes)
+        return self._requisitar("GET", "/v1/dashboard/resumo", params=params)
+
+    def dashboard_visualizacao(
+        self,
+        codigo: str,
+        inicio: date | None = None,
+        fim: date | None = None,
+        servicos: Sequence[str] = (),
+        situacoes: Sequence[str] = (),
+    ) -> Visualizacao:
+        """`GET /v1/dashboard/visualizacoes/{codigo}`. `ValueError` para código fora de G1–G6/T1–T6."""
+        params = parametros_dashboard(inicio, fim, servicos, situacoes)
+        return self._requisitar(
+            "GET", f"/v1/dashboard/visualizacoes/{_codigo_visualizacao(codigo)}", params=params
+        )
 
 
 # ------------------------------------------------------------------ cliente MOCK
@@ -1602,6 +1764,61 @@ class ClienteMock:
     def anexos_baixar(self, anexo_id: str) -> bytes:
         """Bytes guardados do anexo (os da semente são um texto FICTÍCIO)."""
         return self._anexo_proprio(anexo_id)["conteudo"]
+
+    # -- dashboard (dados FICTÍCIOS gerados por `painel_mock.py`)
+    def _filtros_dashboard(
+        self,
+        inicio: date | None,
+        fim: date | None,
+        servicos: Sequence[str],
+        situacoes: Sequence[str],
+    ) -> tuple[painel_mock.Filtros, date]:
+        """Confere `dashboard:ver` (403) e os filtros (422) como a API; devolve o período efetivo."""
+        perfil = self._perfil()
+        if "dashboard:ver" not in _mock("usuarios.json")[perfil]["permissoes"]:
+            raise self._erro(403, "sem-permissao", "Sem permissão", "Você não pode ver o dashboard.")
+        erros = []
+        if inicio and fim and fim < inicio:
+            erros.append(
+                {"campo": "fim", "mensagem": "A data final precisa ser igual ou depois da data inicial."}
+            )
+        if any(s not in CODIGOS_SERVICO for s in servicos):
+            erros.append({"campo": "servico", "mensagem": "Serviço fora do catálogo."})
+        if any(s not in SITUACOES_SOLICITACAO for s in situacoes):
+            erros.append({"campo": "situacao", "mensagem": "Situação desconhecida."})
+        self._recusar_422(erros)
+        hoje = _agora().astimezone(FUSO_CUIABA).date()
+        return painel_mock.filtros_efetivos(hoje, inicio, fim, tuple(servicos), tuple(situacoes)), hoje
+
+    def dashboard_resumo(
+        self,
+        inicio: date | None = None,
+        fim: date | None = None,
+        servicos: Sequence[str] = (),
+        situacoes: Sequence[str] = (),
+    ) -> ResumoDashboard:
+        """Indicadores FICTÍCIOS coerentes com G1–G6 e T1–T6 dos mesmos filtros."""
+        filtros, hoje = self._filtros_dashboard(inicio, fim, servicos, situacoes)
+        return {
+            "filtros": filtros.como_contrato(),  # type: ignore[typeddict-item]
+            "versao_dados": painel_mock.versao_dados(hoje),
+            "gerado_em": _iso(_agora().replace(minute=0, second=0, microsecond=0)),
+            "indicadores": painel_mock.indicadores(filtros, hoje),  # type: ignore[typeddict-item]
+        }
+
+    def dashboard_visualizacao(
+        self,
+        codigo: str,
+        inicio: date | None = None,
+        fim: date | None = None,
+        servicos: Sequence[str] = (),
+        situacoes: Sequence[str] = (),
+    ) -> Visualizacao:
+        """Uma visualização FICTÍCIA. Código fora de G1–G6/T1–T6 → 404."""
+        filtros, hoje = self._filtros_dashboard(inicio, fim, servicos, situacoes)
+        if codigo not in CODIGOS_GRAFICOS + CODIGOS_TABELAS:
+            raise self._erro(404, "nao-encontrado", "Não encontrado", "Visualização não encontrada.")
+        return painel_mock.visualizacao(codigo, filtros, hoje)  # type: ignore[return-value]
 
 
 # ------------------------------------------------------------------ fábrica
