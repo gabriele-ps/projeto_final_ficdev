@@ -303,7 +303,7 @@ Testes em `tests/unit/test_ia_agente_chat.py`, só com `ClienteFalso` (sem chama
 | Usa `buscar_acervo` e `consultar_servico` | `test_resposta_com_acervo_citacao_e_titulo`, `test_tags_filtram_a_busca`, `test_sem_evidencia_nao_sugere_servico_que_nao_aceita_solicitacao`, `test_t1_*`, `test_t2_*` | Passou | 2026-12-13 |
 | Memória janela + resumo por conversa | `test_memoria_vai_no_prompt_mascarada_e_sem_ser_fonte`, `test_janela_das_ultimas_6_mensagens`, `test_quando_resumir`, `test_gera_resumo_mascarado_na_11a_mensagem`, `test_falha_no_resumo_nao_derruba_a_resposta` | Passou | 2026-12-13 |
 | Título gerado | `test_titulo_limpo_curto_e_mascarado`, `test_titulo_de_reserva_quando_o_llm_falha` | Passou | 2026-12-13 |
-| Serviço consumido pela API | Interface `ServicoChat.responder(EntradaChat) -> ResultadoChat` pronta; a ligação é da #30 | Pendente (#30) | 2026-12-13 |
+| Serviço consumido pela API | `tests/unit/test_api_conversas.py` (ligação feita na #30) | Passou | 2026-12-14 |
 
 ## Issue #53: busca híbrida com RRF, filtros e resposta citada (Fase F1)
 
@@ -345,3 +345,21 @@ Testes em `tests/unit/test_ia_workflow_processar.py` (`CheckpointMemoria`, sem L
 | Uma execução por solicitação (trava) | `test_outra_execucao_com_a_trava_nao_faz_nada`, `test_trava_e_liberada_mesmo_com_excecao`, `test_trava_so_para_uma_execucao_e_so_a_dona_libera` | Passou | 2026-12-14 |
 | Checkpoint cifrado e limpo no fim da rodada (LGPD) | `test_checkpoint_guarda_saida_cifrada_e_apaga_no_fim_da_rodada`, `test_saida_cifrada_rodadas_e_limpeza` | Passou | 2026-12-14 |
 | Auditoria aceita por `audit.execucao_agente` | `test_execucao_agente_tem_as_colunas_da_tabela`, `test_execucao_agente_recusa_o_que_o_banco_recusa`, `test_workflow_ponta_a_ponta_com_trava_checkpoint_e_auditoria` | Passou | 2026-12-14 |
+
+## Issue #30: API de conversas e mensagens do chat (Fase F1, recorte do MVP)
+
+Testes em `tests/unit/test_dominio_conversas.py`, `tests/unit/test_api_conversas.py` (com um `ServicoChat` falso, sem LLM) e `tests/integration/test_repositorio_conversas.py` (memória e Postgres). Documentação: [`docs/nucleo/api-chat.md`](../nucleo/api-chat.md).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| CRUD de conversas e histórico paginado no schema do contrato | `test_criar_listar_obter_excluir`, `test_json_grava_mensagens_titulo_e_segue_o_contrato`, `test_listar_ordena_por_atualizacao_e_pagina` | Passou | 2026-12-14 |
+| Isolamento por usuário (404, nunca 403) em todas as rotas | `test_isolamento_entre_usuarios_em_todas_as_rotas`, `test_isolamento_entre_usuarios`, `test_ciclo_completo_e_isolamento[postgres]` | Passou | 2026-12-14 |
+| SSE na ordem `inicio`, `delta`, `citacoes`, `fim`, com `tipo` igual ao `event:` | `test_sse_ordem_e_formato_dos_eventos` (cada evento validado em `EventoChat`) | Passou | 2026-12-14 |
+| Falha da IA: evento `erro` no SSE, 503 no JSON, nada gravado | `test_sse_falha_do_llm_vira_evento_erro`, `test_falha_do_llm_no_json_e_503_sem_gravar`, `test_sse_erro_inesperado_vira_evento_erro_500` | Passou | 2026-12-14 |
+| Sem evidência → `oferta_solicitacao` (RN06) | `test_sem_evidencia_oferece_solicitacao` | Passou | 2026-12-14 |
+| Título gerado só na 1ª mensagem; memória com histórico e resumo (RF16) | `test_titulo_gerado_so_na_primeira_mensagem`, `test_turno_completo_grava_mensagens_titulo_e_resumo` | Passou | 2026-12-14 |
+| Anexo só do dono; com anexo, oferta de solicitação | `test_anexo_do_usuario_oferta_solicitacao_e_de_outro_404`, `test_anexo_vinculado_a_mensagem[postgres]` | Passou | 2026-12-14 |
+| Limite de 20 mensagens/min → 429 com `Retry-After` | `test_limite_de_20_mensagens_por_minuto`, `test_limite_janela_deslizante` | Passou | 2026-12-14 |
+| Sem LLM configurado → 503; montagem preguiçosa uma vez só | `test_sem_llm_configurado_envio_503_e_resto_funciona`, `test_assistente_montado_uma_vez_na_primeira_mensagem` | Passou | 2026-12-14 |
+| 401 sem token e 403 com aceite pendente | `test_sem_token_401_e_aceite_pendente_403`; RBAC em `test_api_conformidade_rbac.py` | Passou | 2026-12-14 |
+| Texto cifrado no banco | `test_ciclo_completo_e_isolamento[postgres]` (Postgres 16 local em contêiner descartável) | Passou | 2026-12-14 |
