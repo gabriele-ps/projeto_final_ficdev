@@ -1,16 +1,14 @@
 """Routers ``/v1/solicitacoes`` e ``/v1/anexos`` (tags ``solicitacoes`` e ``anexos`` do contrato).
 
-Operações desta issue (#28): ``solicitacoes_criar``, ``solicitacoes_listar_minhas``,
-``solicitacoes_obter``, ``anexos_enviar``, ``anexos_obter``, ``anexos_baixar`` e
-``anexos_excluir``. Todas exigem ``solicitacao:propria`` (``exige``); a posse é conferida no
+Operações: ``solicitacoes_criar``, ``solicitacoes_listar_minhas``, ``solicitacoes_obter``,
+``anexos_enviar``, ``anexos_obter``, ``anexos_baixar`` e ``anexos_excluir`` (#28) e
+``solicitacoes_complementar`` (#114). Todas exigem ``solicitacao:propria`` (``exige``); a posse é conferida no
 domínio (:mod:`seplag_ia.dominio.solicitacoes`), com 404 para quem não é dono.
 
 Criar uma solicitação dispara o Workflow ``ProcessarSolicitacao`` em segundo plano
-(:mod:`seplag_ia.api.processamento`, #179).
+(:mod:`seplag_ia.api.processamento`, #179); complementar também, com ``motivo="complementacao"``.
 
-Ficam para outras issues: ``solicitacoes_complementar`` e ``solicitacoes_cancelar`` (o 409
-delas usa :func:`~seplag_ia.dominio.situacao_publica.conflito_para_solicitante`) e
-``solicitacoes_exportar_resposta`` (RF28).
+Fora do MVP (docs/05 §3): ``solicitacoes_cancelar`` e ``solicitacoes_exportar_resposta`` (RF28).
 
 Aqui só há tradução HTTP ↔ domínio. As respostas seguem os schemas ``SolicitacaoDetalhe``,
 ``SolicitacaoResumo``, ``EventoLinhaTempoPublico``, ``PendenciaPublica``, ``RespostaPublicada`` e
@@ -29,7 +27,16 @@ from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, Query, Request, Response, status
 from fastapi.concurrency import run_in_threadpool
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictBool,
+    StrictFloat,
+    StrictInt,
+    field_validator,
+    model_validator,
+)
 
 from seplag_ia.api.auth import UsuarioAutenticado
 from seplag_ia.api.multipart import extrair_arquivo, ler_corpo_limitado
@@ -49,6 +56,7 @@ from seplag_ia.dominio.solicitacoes import (
     MAX_TEXTO_CAMPO,
     MSG_DESCRICAO_CURTA,
     DetalhePublico,
+    EntradaComplementacao,
     EntradaSolicitacao,
     PendenciaPublica,
     RegistroAnexo,
@@ -130,6 +138,23 @@ Usuario = Annotated[UsuarioAutenticado, exige(Permissao.SOLICITACAO_PROPRIA)]
 ValorCampo = str | StrictInt | StrictFloat | StrictBool | None
 
 
+def _validar_campos(valor: dict[str, ValorCampo]) -> dict[str, ValorCampo]:
+    """Mesmos limites de ``SolicitacaoEntrada.campos`` no contrato 1.4.0 (maxProperties, propertyNames)."""
+    if len(valor) > MAX_CAMPOS:
+        raise ErroValidacaoPublica(f"Envie no máximo {MAX_CAMPOS} campos.")
+    if any(not 1 <= len(chave) <= MAX_CHAVE_CAMPO for chave in valor):
+        raise ErroValidacaoPublica(f"O nome de cada campo deve ter de 1 a {MAX_CHAVE_CAMPO} caracteres.")
+    if any(isinstance(v, str) and len(v) > MAX_TEXTO_CAMPO for v in valor.values()):
+        raise ErroValidacaoPublica(f"Cada campo aceita até {MAX_TEXTO_CAMPO} caracteres.")
+    return valor
+
+
+def _sem_anexo_repetido(valor: list[UUID]) -> list[UUID]:
+    if len(set(valor)) != len(valor):
+        raise ErroValidacaoPublica("Não repita o mesmo anexo.")
+    return valor
+
+
 class SolicitacaoEntrada(BaseModel):
     """Schema ``SolicitacaoEntrada``. Faltas de campos/anexos do serviço não bloqueiam (RN02)."""
 
@@ -151,21 +176,12 @@ class SolicitacaoEntrada(BaseModel):
     @field_validator("campos")
     @classmethod
     def _campos(cls, valor: dict[str, ValorCampo]) -> dict[str, ValorCampo]:
-        # Mesmos limites de SolicitacaoEntrada.campos no contrato 1.4.0 (maxProperties, propertyNames).
-        if len(valor) > MAX_CAMPOS:
-            raise ErroValidacaoPublica(f"Envie no máximo {MAX_CAMPOS} campos.")
-        if any(not 1 <= len(chave) <= MAX_CHAVE_CAMPO for chave in valor):
-            raise ErroValidacaoPublica(f"O nome de cada campo deve ter de 1 a {MAX_CHAVE_CAMPO} caracteres.")
-        if any(isinstance(v, str) and len(v) > MAX_TEXTO_CAMPO for v in valor.values()):
-            raise ErroValidacaoPublica(f"Cada campo aceita até {MAX_TEXTO_CAMPO} caracteres.")
-        return valor
+        return _validar_campos(valor)
 
     @field_validator("anexo_ids")
     @classmethod
     def _sem_repetidos(cls, valor: list[UUID]) -> list[UUID]:
-        if len(set(valor)) != len(valor):
-            raise ErroValidacaoPublica("Não repita o mesmo anexo.")
-        return valor
+        return _sem_anexo_repetido(valor)
 
     def para_dominio(self) -> EntradaSolicitacao:
         return EntradaSolicitacao(
@@ -175,6 +191,57 @@ class SolicitacaoEntrada(BaseModel):
             anexo_ids=tuple(self.anexo_ids),
             conversa_id=self.conversa_id,
             protocolo_origem=self.protocolo_origem,
+        )
+
+
+class ComplementacaoEntrada(BaseModel):
+    """Schema ``ComplementacaoEntrada``: texto (1..5000), campos e até 10 anexos, ao menos um item.
+
+    ``campos`` segue os mesmos limites da criação (a junção com os anteriores é conferida no
+    domínio). ``texto`` nulo é recusado (o contrato pede ``string``).
+    """
+
+    texto: str | None = Field(default=None, min_length=1, max_length=5000)
+    campos: dict[str, ValorCampo] = Field(default_factory=dict)
+    anexo_ids: list[UUID] = Field(default_factory=list, max_length=10)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _corpo(cls, dados: Any) -> Any:
+        if isinstance(dados, dict):
+            if not dados:  # minProperties: 1
+                raise ErroValidacaoPublica("Envie o texto, os campos ou os anexos pedidos.")
+            if "texto" in dados and dados["texto"] is None:
+                raise ErroValidacaoPublica("O texto não pode ser nulo.")
+        return dados
+
+    @field_validator("texto")
+    @classmethod
+    def _texto(cls, valor: str | None) -> str | None:
+        if valor is not None and not valor.strip():
+            raise ErroValidacaoPublica("O texto não pode ficar em branco.")
+        return valor
+
+    @field_validator("campos")
+    @classmethod
+    def _campos(cls, valor: dict[str, ValorCampo]) -> dict[str, ValorCampo]:
+        return _validar_campos(valor)
+
+    @field_validator("anexo_ids")
+    @classmethod
+    def _sem_repetidos(cls, valor: list[UUID]) -> list[UUID]:
+        return _sem_anexo_repetido(valor)
+
+    @model_validator(mode="after")
+    def _com_conteudo(self) -> ComplementacaoEntrada:
+        # Uma complementação vazia ({"campos": {}}, chave desconhecida) não pode mudar o estado.
+        if self.texto is None and not self.campos and not self.anexo_ids:
+            raise ErroValidacaoPublica("Envie o texto, os campos ou os anexos pedidos.")
+        return self
+
+    def para_dominio(self) -> EntradaComplementacao:
+        return EntradaComplementacao(
+            texto=self.texto, campos=dict(self.campos), anexo_ids=tuple(self.anexo_ids)
         )
 
 
@@ -379,6 +446,38 @@ def solicitacoes_criar(
 def solicitacoes_obter(usuario: Usuario, svc: Servico, protocolo: str) -> SolicitacaoDetalhe:
     """Só do dono (de outro usuário ou com formato inválido → 404, sem revelar existência)."""
     return SolicitacaoDetalhe.de_detalhe(svc.obter(_usuario_id(usuario), protocolo))
+
+
+@router.post(
+    "/{protocolo}/complementacao",
+    response_model=SolicitacaoDetalhe,
+    operation_id="solicitacoes_complementar",
+    summary="Solicitante envia a complementação pedida (aguardando_complementacao → em_processamento)",
+)
+def solicitacoes_complementar(
+    usuario: Usuario,
+    svc: Servico,
+    protocolo: str,
+    entrada: ComplementacaoEntrada,
+    request: Request,
+    response: Response,
+    tarefas: BackgroundTasks,
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=16, max_length=64)],
+) -> SolicitacaoDetalhe:
+    """200 com o detalhe; fora de ``aguardando_complementacao`` → 409 com a situação pública.
+
+    De outro usuário → 404. Repetição com a mesma chave e o mesmo corpo → 200 +
+    ``Idempotency-Replayed`` e **sem** novo disparo. Depois da resposta, dispara o Workflow
+    ``ProcessarSolicitacao`` com ``motivo="complementacao"`` (rodada nova).
+    """
+    resultado = svc.complementar(_usuario_id(usuario), protocolo, entrada.para_dominio(), idempotency_key)
+    if resultado.repetida:
+        response.headers["Idempotency-Replayed"] = "true"
+    else:
+        disparo = getattr(request.app.state, "processamento", None)
+        if disparo is not None:
+            disparo.agendar(tarefas, resultado.detalhe.resumo.protocolo, "complementacao")
+    return SolicitacaoDetalhe.de_detalhe(resultado.detalhe)
 
 
 # --------------------------------------------------------------------------- rotas: anexos

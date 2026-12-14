@@ -2,8 +2,8 @@
 
 Contrato de entrada/saída:
     entrada: :class:`EntradaDicionario` (protocolo, serviço informado, descrição, campos do
-        formulário, textos extraídos dos anexos (T4/T5), ids dos anexos que falharam e as fontes
-        já recuperadas do acervo (T1), numeradas 1..n);
+        formulário, textos extraídos dos anexos (T4/T5), ids dos anexos que falharam, as fontes
+        já recuperadas do acervo (T1), numeradas 1..n, e o texto das complementações (#188));
     saída: :class:`ResultadoDicionario` com o ``DicionarioResposta`` **validado** pelo Pydantic do
         contrato (#94), na ``situacao`` ``aguardando_revisao``, e os registros de LLM (RF12).
 
@@ -15,6 +15,11 @@ Regras (o LLM nunca decide estado, aprovação nem pendência; ADR-003):
       (interna, nunca publicada);
     * a minuta só cita ``[n]`` que existam em ``fontes``; se o LLM falhar ou citar fonte inexistente,
       usa o modelo de texto determinístico (sem inventar nada).
+
+Complementações (#188): o texto que o solicitante enviou ao responder um pedido de complementação
+entra na classificação, na extração de campos (antes da descrição, da mais nova para a mais
+antiga, para a correção mais recente valer) e no pedido da minuta. Para o LLM, cada uma vai
+num bloco ``<documento_nao_confiavel>`` próprio (regra 6), e o cliente mascara antes do envio.
 """
 
 from __future__ import annotations
@@ -43,7 +48,7 @@ from seplag_ia.ia.delimitador import delimitar_nao_confiavel
 from seplag_ia.ia.extracao.modelos import TextoExtraido
 from seplag_ia.ia.llm.registro import RegistroExecucao, consolidar_execucao
 from seplag_ia.ia.llm.tipos import ClienteLLM, ErroLLM, Mensagem, TrechoAcervo
-from seplag_ia.ia.solicitacao.campos import extrair_campos, fontes_de
+from seplag_ia.ia.solicitacao.campos import FonteTexto, extrair_campos, fontes_de
 from seplag_ia.ia.solicitacao.classificacao import Classificacao, classificar
 from seplag_ia.ia.solicitacao.regras import (
     CAMPOS_ESPERADOS,
@@ -77,6 +82,7 @@ class EntradaDicionario:
     anexos_com_erro: Sequence[str] = ()
     fontes: Sequence[Citacao] = ()
     campos_obrigatorios: Sequence[str] | None = None  # do catálogo; None/vazio = CAMPOS_ESPERADOS
+    complementacoes: Sequence[str] = ()  # respostas do solicitante, da mais antiga para a mais nova (#188)
 
 
 @dataclass(frozen=True)
@@ -87,6 +93,16 @@ class ResultadoDicionario:
     classificacao: Classificacao
     registros: tuple[RegistroExecucao, ...]
     minuta_por_llm: bool
+
+
+def _complementacoes(entrada: EntradaDicionario) -> list[str]:
+    return [c for c in entrada.complementacoes if c.strip()]
+
+
+def _fontes_de_texto(entrada: EntradaDicionario) -> list[FonteTexto]:
+    """Complementações (da mais nova para a mais antiga), descrição e partes dos anexos."""
+    recentes = [FonteTexto(c) for c in reversed(_complementacoes(entrada))]
+    return recentes + fontes_de(entrada.descricao, entrada.extraidos)
 
 
 def _verificacoes_e_pendencias(
@@ -126,7 +142,8 @@ def _verificacoes_e_pendencias(
             )
         )
     tem_texto_de_anexo = any(a.partes for a in entrada.extraidos)
-    if len(entrada.descricao.strip()) < DESCRICAO_MINIMA_CARACTERES and not tem_texto_de_anexo:
+    texto_do_solicitante = " ".join([entrada.descricao.strip(), *_complementacoes(entrada)]).strip()
+    if len(texto_do_solicitante) < DESCRICAO_MINIMA_CARACTERES and not tem_texto_de_anexo:
         pendencias.append(
             Pendencia(
                 codigo=CodigoPendencia.DESCRICAO_INSUFICIENTE,
@@ -185,10 +202,17 @@ def _minuta_llm(
         TrechoAcervo(texto=f"[{f.indice}] {f.titulo}\n{f.trecho}", fonte=f.documento_id)
         for f in entrada.fontes
     )
-    pedido = delimitar_nao_confiavel(entrada.descricao or "(sem descrição)", "solicitacao")
+    pedido = [delimitar_nao_confiavel(entrada.descricao or "(sem descrição)", "solicitacao")]
+    pedido += [
+        delimitar_nao_confiavel(c, f"complementacao {n}")
+        for n, c in enumerate(_complementacoes(entrada), start=1)
+    ]
     try:
         resposta = cliente.completar(
-            [Mensagem(papel="system", conteudo=sistema), Mensagem(papel="user", conteudo=(*trechos, pedido))],
+            [
+                Mensagem(papel="system", conteudo=sistema),
+                Mensagem(papel="user", conteudo=(*trechos, *pedido)),
+            ],
             prompt_versao=prompt.prompt_versao,
         )
     except ErroLLM as erro:
@@ -207,10 +231,14 @@ def gerar_dicionario(entrada: EntradaDicionario, cliente: ClienteLLM | None = No
     Raises:
         pydantic.ValidationError: só se a entrada violar o contrato (ex.: protocolo fora do padrão).
     """
-    campos = extrair_campos(fontes_de(entrada.descricao, entrada.extraidos), entrada.campos_formulario)
+    campos = extrair_campos(_fontes_de_texto(entrada), entrada.campos_formulario)
     texto_classificacao = "\n".join(
-        [entrada.descricao, *(p.texto for anexo in entrada.extraidos for p in anexo.partes)]
-    )
+        [
+            entrada.descricao,
+            *_complementacoes(entrada),
+            *(p.texto for anexo in entrada.extraidos for p in anexo.partes),
+        ]
+    )  # classificar() delimita o texto inteiro como não confiável
     classificacao = classificar(texto_classificacao, cliente)
     registros: list[RegistroExecucao] = [classificacao.registro] if classificacao.registro else []
 

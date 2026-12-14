@@ -4,7 +4,8 @@
 :mod:`seplag_ia.ia.workflow.portas` (a interface acordada com o Squad IA em
 ``docs/ia/workflow.md``). O Workflow lê e grava só por ela; toda decisão fica aqui:
 
-* ``carregar``: a solicitação com descrição e campos **decifrados** e os anexos vinculados;
+* ``carregar``: a solicitação com descrição, campos e textos das complementações (#188)
+  **decifrados** e os anexos vinculados;
 * ``conteudo_anexo``: os bytes **só** de anexo desta solicitação (no Postgres, o filtro de dono
   está no próprio ``SELECT``); de outra solicitação → ``None``;
 * ``salvar_dicionario``: :meth:`ServicoRevisao.registrar_minuta_ia`, que grava a versão da IA e
@@ -102,6 +103,9 @@ class PortaSolicitacaoDominio:
             situacao=SituacaoContrato(registro.situacao.value),
             campos=campos,
             anexos=tuple(AnexoParaProcessar(a.id, a.tipo.value, a.nome_arquivo) for a in anexos),
+            complementacoes=tuple(
+                cifrador.decifrar(t) for t in self._revisao.solicitacoes.textos_complementacao(registro.id)
+            ),
         )
 
     def conteudo_anexo(self, solicitacao_id: UUID, anexo_id: UUID) -> bytes | None:
