@@ -9,11 +9,14 @@ from __future__ import annotations
 
 import threading
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from seplag_ia.dominio.processamento import SituacaoExtracao
 from seplag_ia.dominio.solicitacoes_memoria import PersistenciaSolicitacoesEmMemoria
-from seplag_ia.ia.workflow.portas import ExecucaoAgente
+
+if TYPE_CHECKING:
+    from seplag_ia.ia.workflow.portas import ExecucaoAgente
 
 
 @dataclass(frozen=True, slots=True)

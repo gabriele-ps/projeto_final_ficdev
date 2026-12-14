@@ -211,6 +211,30 @@ def test_salvar_dicionario_e_encaminhar_sao_idempotentes(cen: Cenario) -> None:
     assert [v.versao for v in cen.versoes(sid)] == [1]
 
 
+def test_regerar_com_o_mesmo_conteudo_grava_nova_versao(cen: Cenario) -> None:
+    """O atalho da idempotência só vale em ``aguardando_revisao``: na regeração, grava a versão 2."""
+    sid, _ = cen.nova(com_anexo=False)
+    protocolo = cen.persistencia.obter(sid).protocolo
+    cen.porta.transicionar(sid, C.RECEBIDA, C.EM_PROCESSAMENTO, "início")
+    cen.porta.salvar_dicionario(sid, _dicionario(protocolo))
+    revisor, maquina = _revisor(), cen.revisao.maquina
+    maquina.transicionar(sid, S.AGUARDANDO_REVISAO, S.EM_CORRECAO, revisor, "corrigir a minuta", None)
+    maquina.transicionar(sid, S.EM_CORRECAO, S.EM_PROCESSAMENTO, revisor, "regerar com IA", None)
+
+    cen.porta.salvar_dicionario(sid, _dicionario(protocolo))  # mesmo conteúdo, fora da revisão
+    assert [v.versao for v in cen.versoes(sid)] == [1, 2]
+    assert cen.situacao(sid) is S.AGUARDANDO_REVISAO
+
+
+def test_porta_recusa_transicao_que_nao_e_do_workflow(cen: Cenario) -> None:
+    sid, _ = cen.nova(com_anexo=False)
+    with pytest.raises(TransicaoInvalida):  # é do job diário, não do Workflow
+        cen.porta.transicionar(sid, C.ERRO_PROCESSAMENTO, C.EM_PROCESSAMENTO, "retentativa")
+    with pytest.raises(TransicaoInvalida):  # aprovar nunca passa pela porta (regra 5)
+        cen.porta.transicionar(sid, C.AGUARDANDO_REVISAO, C.APROVADA, "aprovar")
+    assert cen.situacao(sid) is S.RECEBIDA
+
+
 def test_registrar_execucao_com_correlation_id_e_idempotente(cen: Cenario) -> None:
     sid, _ = cen.nova(com_anexo=False)
     agora = datetime(2026, 12, 10, 14, 0, tzinfo=UTC)

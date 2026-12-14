@@ -39,6 +39,15 @@ from seplag_ia.ia.workflow.portas import AnexoParaProcessar, DadosSolicitacao, E
 
 S = SituacaoSolicitacao
 
+# Só as transições que o Workflow pede (defesa em profundidade): as do job diário ficam fora.
+TRANSICOES_DO_WORKFLOW = frozenset(
+    {
+        (S.RECEBIDA, S.EM_PROCESSAMENTO),
+        (S.EM_PROCESSAMENTO, S.ERRO_PROCESSAMENTO),
+        (S.EM_PROCESSAMENTO, S.AGUARDANDO_REVISAO),
+    }
+)
+
 SituacaoExtracao = Literal["extraido", "erro"]
 """Valores de ``app.anexo.situacao_extracao`` que o Workflow grava (o CHECK aceita também ``pendente``)."""
 
@@ -129,10 +138,14 @@ class PortaSolicitacaoDominio:
         As situações chegam no enum do contrato (o do Workflow) e são convertidas para o do
         domínio, que a máquina compara por identidade.
 
+        Só aceita :data:`TRANSICOES_DO_WORKFLOW`; qualquer outra → ``TransicaoInvalida``.
+
         Raises:
             TransicaoInvalida, PermissaoNegada, NaoEncontrado: os da :class:`MaquinaEstados`.
         """
         origem, destino = S(de.value), S(para.value)
+        if (origem, destino) not in TRANSICOES_DO_WORKFLOW:
+            raise TransicaoInvalida(mensagem_transicao_invalida(origem, destino), situacao_atual=origem.value)
         if origem is S.EM_PROCESSAMENTO and destino is S.AGUARDANDO_REVISAO:
             self._confirmar_revisao(solicitacao_id)
             return

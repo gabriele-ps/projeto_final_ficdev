@@ -140,13 +140,17 @@ class DisparoProcessamento:
 def montar_workflow_padrao(
     porta: PortaSolicitacao, checkpoint: PortaCheckpoint, ambiente: Mapping[str, str] | None = None
 ) -> ProcessarSolicitacao:
-    """Workflow com o extrator e o LLM disponíveis no ambiente (``OPENAI_API_KEY``)."""
+    """Workflow com o extrator e o LLM disponíveis no ambiente (``OPENAI_API_KEY``).
+
+    Com ou sem chave, o Workflow ainda roda sem ``buscar_fontes`` (padrão ``sem_fontes``): todo
+    dicionário sai ``encaminhar_humano`` (regra 4).
+    TODO(#152): ligar a T1 do RAG (buscar_fontes) quando a busca estiver no Postgres.
+    """
     from seplag_ia.ia.extracao import Extrator
 
     configuracao = carregar_configuracao_llm(ambiente)
     if configuracao.api_key is None:
         log.warning("workflow_sem_llm", extra={"dados": {"motivo": "OPENAI_API_KEY ausente"}})
-        # TODO(#152): ligar a T1 do RAG (buscar_fontes) quando a busca estiver no Postgres.
         return ProcessarSolicitacao(porta, Extrator(), checkpoint=checkpoint)
     return _workflow_openai(porta, checkpoint, configuracao)  # pragma: no cover - OpenAI de verdade
 

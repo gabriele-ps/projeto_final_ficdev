@@ -12,11 +12,14 @@ Cada operação é uma transação curta (:class:`~seplag_ia.core.banco.Banco`).
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from seplag_ia.core.banco import Banco
 from seplag_ia.dominio.processamento import SituacaoExtracao
-from seplag_ia.ia.workflow.portas import ExecucaoAgente
+
+if TYPE_CHECKING:
+    from seplag_ia.ia.workflow.portas import ExecucaoAgente
 
 _CONTEUDO_DA_SOLICITACAO = (
     "SELECT f.conteudo FROM app.anexo a JOIN bronze.arquivo f ON f.id = a.arquivo_id"
