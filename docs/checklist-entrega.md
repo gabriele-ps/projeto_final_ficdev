@@ -12,7 +12,7 @@ Atualize esta página a cada merge até a entrega de 17/12/2026. O detalhe por c
 | Dependências | `pyproject.toml` | OK |
 | Ficha de contexto e regras de negócio | `docs/01-requisitos-e-regras.md` §1 e §7, `config/dominio/` | OK |
 | Dados fictícios | `data/ficticios/`, `docs/dados/dados-ficticios.md` | OK |
-| Gabaritos de avaliação | `tests/eval/gabarito_reduzido.json` (a pasta `tests/eval/gabaritos/` do docs/01 não foi criada; o gabarito reduzido a substitui) | OK |
+| Gabaritos de avaliação | `tests/eval/gabarito_reduzido.json` (a pasta `tests/eval/gabaritos/` do docs/01 não foi criada; o gabarito reduzido a substitui; desvio registrado na #41) | OK |
 | Esquemas de dados | `contracts/schemas/`, `db/migrations/`, `docs/dados/modelo-operacional.md` | OK |
 | Dicionário de dados e glossário | `docs/dados/dicionario.md`, `docs/dados/glossario.md` | PR #117 |
 | Acervo e instruções de indexação | `data/acervo/`, `docs/dados/acervo.md`, `docs/ia/rag.md` | OK (índice no banco: PR #170) |
@@ -31,10 +31,10 @@ Atualize esta página a cada merge até a entrega de 17/12/2026. O detalhe por c
 | RF01 Recepção | `dominio/solicitacoes.py`, `api/solicitacoes.py` | `test_dominio_solicitacoes`, `test_api_solicitacoes`, `test_api_solicitacoes_complementar`; [`F1/28`](evidencias/F1/28-solicitacoes.md) | OK (telas: PR #175) |
 | RF02 Multiformato | `ia/extracao/`, `dominio/anexos.py`, `api/multipart.py` | `test_ia_extracao`, `test_dominio_anexos_adversarial`, `test_api_multipart_adversarial` | OK (anexos no chat: PR #193) |
 | RF03 Extração e validação | `ia/extracao/`, `ia/solicitacao/`, `config/dominio/` | `test_ia_solicitacao_dicionario`, `test_regras_negocio`, `test_validar_contratos` | OK |
-| RF04 Persistência | `db/migrations/`, repositórios `*_postgres.py` | `test_migrate`, `test_repositorios_selecao`; isolamento por usuário no domínio | OK (RLS fora do MVP, ver relatório técnico) |
+| RF04 Persistência | `db/migrations/`, repositórios `*_postgres.py` | `test_migrate`, `test_repositorios_selecao`; isolamento por usuário: `test_api_conformidade_rbac`, [`F1/27`](evidencias/F1/27-rbac.md) | OK (RLS fora do MVP, ver relatório técnico) |
 | RF05 RAG | `ia/rag/` | `test_ia_rag_busca`, `test_ia_rag_indexador`; [avaliação real](evidencias/avaliacao/2026-12-14-real.md) | OK (índice: PR #170; prompt 0.2.0: PR #187) |
 | RF06 Chatbot | `dominio/conversas.py`, `api/conversas.py`, `ia/agente/` | `test_dominio_conversas`, `test_api_conversas`, `test_ia_agente_chat`, `test_ia_ferramenta_andamento` | OK (guardrails: PR #181; telas: PR #175) |
-| RF07 Dashboard | camada gold (#109), `docs/dados/gold.md` | views de KPI e telas | PR #112 e PR #198 |
+| RF07 Dashboard | `db/migrations/V202612130900__dados_gold.sql` (#109), `docs/dados/gold.md` | views de KPI e snapshot com testes no PR #112; telas, filtros e CSV com testes no PR #198 | PR #112 e PR #198 |
 | RF08 Minuta gerencial | `ia/relatorio/`, `dominio/relatorios.py`, `api/relatorios.py` | `test_ia_relatorio_minuta`, `test_dominio_relatorios` | OK (snapshot real: PR #112) |
 | RF09 Revisão humana | `dominio/revisao.py`, `api/revisao.py` | `test_dominio_revisao`, `test_api_ressalvas_revisao` | OK (mesa de revisão: PR #183) |
 | RF10 Dicionário e entrega | `contracts/schemas/`, `dominio/situacao_publica.py`, `dominio/maquina_estados.py` | `test_contrato_dicionario_resposta`, `test_dominio_situacao_publica`, `test_dominio_maquina_estados`; [`F1/82`](evidencias/F1/82-contrato-dicionario-resposta.md), [`F1/29`](evidencias/F1/29-maquina-estados.md) | OK |

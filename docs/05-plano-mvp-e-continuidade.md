@@ -58,7 +58,7 @@ As issues são fechadas com o label `wontfix` e o comentário "fora do MVP (docs
 | Item [EQUIPE] | Issues |
 |---|---|
 | 2FA, bloqueio progressivo, recuperação de senha, código esgotado | #36, #115 (a branch fica sem PR), #143, #144, parte 2FA de #74 |
-| E-mails reais, outbox e cron | #32, #33 (o protótipo não envia e-mail: o log do console registra só "código enviado", sem o código e sem o e-mail; para ver o fluxo completo, use `pytest tests/unit/test_api_auth.py` ou a web com `MOCK=1`) |
+| E-mails reais, outbox e cron | #32, #33 (o protótipo não envia e-mail: o log do console registra só "código enviado", sem o código e sem o e-mail; para ver o fluxo completo, use `pytest tests/unit/test_api_auth.py` ou a web com `MOCK=1`, em que o código é sempre `123456`) |
 | Criptografia pgcrypto, RLS, rate limiting, modelo de ameaças | #37, #38 |
 | Direitos do titular, telas LGPD, retenção automática | #39, #74, #127 (o documento de LGPD do #118 entra se estiver pronto) |
 | Administração (convites, papéis, serviços, prazos) e curadoria por tela | #35, #73, #78, #138/#139 |
