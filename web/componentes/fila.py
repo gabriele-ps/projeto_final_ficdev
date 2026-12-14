@@ -30,7 +30,6 @@ PERMISSAO_CONTEUDO = "solicitacao:ver_conteudo"
 
 MSG_MODO_LEITURA_FILA = "Modo leitura: você pode ver a fila, mas não pode atribuir nem decidir."
 MSG_MODO_LEITURA_MESA = "Modo leitura: você pode ver esta solicitação, mas não pode editar nem decidir."
-MSG_MESA_EM_CONSTRUCAO = "A edição da minuta e as decisões estão em construção — issue #69."
 MSG_VAZIO = "Nenhuma solicitação na fila. Bom trabalho!"
 MSG_FILTRO_VAZIO = "Nenhum item com estes filtros."
 MSG_ERRO_FILA = "Não conseguimos carregar a fila."
