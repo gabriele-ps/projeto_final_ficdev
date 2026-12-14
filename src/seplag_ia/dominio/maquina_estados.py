@@ -48,7 +48,13 @@ from seplag_ia.dominio.estados import (
     transicao_solicitacao,
 )
 from seplag_ia.dominio.permissoes import PAPEL_SISTEMA, Papel, Permissao
-from seplag_ia.dominio.repositorios import RegistroHistorico, Solicitacao, UnidadeDeTrabalho
+from seplag_ia.dominio.repositorios import (
+    MSG_VERSAO_DESATUALIZADA,
+    RegistroHistorico,
+    Solicitacao,
+    UnidadeDeTrabalho,
+    mensagem_transicao_invalida,
+)
 
 log = logging.getLogger("seplag_ia.dominio.maquina_estados")
 
@@ -197,10 +203,6 @@ def _agora_utc() -> datetime:
     return datetime.now(UTC)
 
 
-def _mensagem_invalida(atual: SituacaoSolicitacao, para: SituacaoSolicitacao) -> str:
-    return f'A solicitação está em "{atual.value}" e não pode ir para "{para.value}".'
-
-
 class MaquinaEstados:
     """Aplica as transições da solicitação com histórico e auditoria na mesma transação.
 
@@ -304,10 +306,7 @@ class MaquinaEstados:
             if not autorizam_destino or not _algum_autoriza(autorizam_destino, ator, dono):
                 raise _permissao_negada(autorizam_destino)
             if versao_linha_esperada is not None and solicitacao.versao != versao_linha_esperada:
-                raise TransicaoInvalida(
-                    "A solicitação foi alterada por outra pessoa. Recarregue e tente de novo.",
-                    situacao_atual=solicitacao.situacao.value,
-                )
+                raise TransicaoInvalida(MSG_VERSAO_DESATUALIZADA, situacao_atual=solicitacao.situacao.value)
             if (
                 para is SituacaoSolicitacao.APROVADA
                 and isinstance(ultimo_editor_id, UUID)
@@ -318,12 +317,12 @@ class MaquinaEstados:
                 )
             if solicitacao.situacao is not de:
                 raise TransicaoInvalida(
-                    _mensagem_invalida(solicitacao.situacao, para),
+                    mensagem_transicao_invalida(solicitacao.situacao, para),
                     situacao_atual=solicitacao.situacao.value,
                 )
             transicao = transicao_solicitacao(de, para)
             if transicao is None:
-                raise TransicaoInvalida(_mensagem_invalida(de, para), situacao_atual=de.value)
+                raise TransicaoInvalida(mensagem_transicao_invalida(de, para), situacao_atual=de.value)
             if not ator_autorizado(transicao, ator, dono):
                 raise _permissao_negada(transicao.autorizados)
             if transicao.exige_motivo and motivo_limpo is None:

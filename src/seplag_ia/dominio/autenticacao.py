@@ -7,7 +7,8 @@ O serviço depende de duas portas:
 * :class:`Notificador` (envio do código e de avisos por e-mail).
 
 Há implementações **em memória** para testes e demo (:class:`RepositorioMemoria`,
-:class:`NotificadorConsole`, :class:`NotificadorMemoria`). Nada é persistido.
+:class:`NotificadorConsole`, :class:`NotificadorMemoria`), que não persistem nada. O repositório
+Postgres fica em :mod:`seplag_ia.dominio.autenticacao_postgres`.
 
 **Atomicidade.** O domínio nunca faz "lê cópia, checa, grava" em estado disputado. Toda
 mudança concorrente é uma operação atômica do repositório (no Postgres, um ``UPDATE ...
@@ -288,7 +289,6 @@ class _Janela:
     contagem: int = 1
 
 
-# TODO(#26): repositório Postgres (tabelas do PR #86)
 class RepositorioMemoria:
     """Implementação em memória para testes e demo. Um único lock torna cada operação atômica.
 
