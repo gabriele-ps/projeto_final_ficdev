@@ -95,6 +95,11 @@ def test_nao_mascara_numero_sem_rotulo_de_matricula(texto):
         ("meu chefe Carlos Ficticio negou", f"meu chefe {MARCADOR_NOME} negou"),
         ("minha supervisora Bia Teste", f"minha supervisora {MARCADOR_NOME}"),
         ("o senhor José Exemplo", f"o senhor {MARCADOR_NOME}"),
+        ("Nome:Maria Teste", f"Nome:{MARCADOR_NOME}"),
+        ("Nome:\nMaria Teste", f"Nome:\n{MARCADOR_NOME}"),
+        ("Sr.João Teste", f"Sr.{MARCADOR_NOME}"),
+        ("Nome do servidor: Ana Ficticia", f"Nome do servidor: {MARCADOR_NOME}"),
+        ("Nome da solicitante: Bia Teste", f"Nome da solicitante: {MARCADOR_NOME}"),
     ],
 )
 def test_mascara_nome_depois_de_marcador(texto, esperado):
@@ -109,6 +114,10 @@ def test_mascara_nome_depois_de_marcador(texto, esperado):
         "sou servidor público efetivo",
         "servidor Efetivo da SEPLAG",  # palavra da lista de exceções
         "o servidor SEPLAG-MT",
+        "servidor Estatutário",
+        "meu gestor Imediato",
+        "o servidor SEAD",
+        "SERVIDORA",
         "falei com Maria Exemplo",  # sem marcador: falso negativo documentado
         "O nome de cada campo deve ter de 1 a 64 caracteres.",
         "Informe a matrícula",

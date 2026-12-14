@@ -58,7 +58,7 @@ _MATRICULA = re.compile(
 # Prefixo (marcador) e nome separados por grupos: o marcador fica, o nome vira [NOME].
 _PALAVRA_NOME = r"[A-ZÀ-ÖØ-Þ][a-zß-öø-ÿA-ZÀ-ÖØ-Þ'’-]{1,30}"
 _MARCADOR_NOME = (
-    r"(?i:\bnome(?:[ \t]{1,2}completo)?[ \t]{0,2}:"
+    r"(?i:\bnome(?:[ \t]{1,2}(?:completo|d[oa][ \t]{1,2}\w{1,20}))?[ \t]{0,2}:"
     r"|\bmeu[ \t]{1,2}nome[ \t]{1,2}[ée]"
     r"|\bme[ \t]{1,2}chamo"
     r"|\b(?:srt?a|sr|dra?)\."
@@ -69,7 +69,8 @@ _MARCADOR_NOME = (
     r"|coordenadora?|diretora?))"
 )
 _NOME = re.compile(
-    rf"({_MARCADOR_NOME}[ \t]{{1,3}})"
+    # Depois de ":" ou "." o nome pode vir colado ou na linha seguinte (formulário, OCR).
+    rf"({_MARCADOR_NOME}(?:[ \t]{{1,3}}|(?<=[:.])(?:[ \t]{{0,3}}\r?\n)?[ \t]{{0,3}}))"
     rf"({_PALAVRA_NOME}(?:[ \t]{{1,2}}(?:(?:d[aeo]s?|e)[ \t]{{1,2}})?{_PALAVRA_NOME}){{0,4}})"
 )
 # Palavras capitalizadas comuns depois de "servidor", "Sr." etc. que não são nomes.
@@ -90,6 +91,15 @@ _NAO_NOME = frozenset(
         "estado",
         "secretário",
         "secretária",
+        "estatutário",
+        "estatutária",
+        "contratado",
+        "contratada",
+        "temporário",
+        "temporária",
+        "imediato",
+        "imediata",
+        "sead",
     }
 )
 
