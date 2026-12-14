@@ -7,6 +7,8 @@ import pytest
 from seplag_ia.core.privacidade import (
     MARCADOR_CPF,
     MARCADOR_EMAIL,
+    MARCADOR_MATRICULA,
+    MARCADOR_NOME,
     MARCADOR_TELEFONE,
     email_parcial,
     mascarar,
@@ -45,6 +47,100 @@ def test_varios_dados_no_mesmo_texto():
 
 def test_entrada_longa_sem_backtracking():
     texto = "a" * 50_000 + "@" + "b." * 20_000
+    inicio = time.perf_counter()
+    mascarar(texto)
+    assert time.perf_counter() - inicio < 1.0
+
+
+@pytest.mark.parametrize(
+    ("texto", "esperado"),
+    [
+        ("matrícula 123456", f"matrícula {MARCADOR_MATRICULA}"),
+        ("Matricula: 123456-7.", f"Matricula: {MARCADOR_MATRICULA}."),
+        ("Matrícula funcional nº 123456 ok", f"Matrícula funcional nº {MARCADOR_MATRICULA} ok"),
+        ("MATRÍCULA N. 1234560010", f"MATRÍCULA N. {MARCADOR_MATRICULA}"),  # antiga, 10 dígitos
+        ("matr. 12.345-6", f"matr. {MARCADOR_MATRICULA}"),
+        ("mat.: 987654", f"mat.: {MARCADOR_MATRICULA}"),
+    ],
+)
+def test_mascara_matricula_com_rotulo(texto, esperado):
+    assert mascarar(texto) == esperado
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        "matrícula a ser informada",
+        "usuário: matrícula funcional e senha",
+        "sou o 1234",  # número solto sem rótulo não é matrícula (falso negativo documentado)
+        "em 12/03/2026, valor R$ 1.234,56, processo 2026/000123",
+        "matrícula 12",  # curto demais
+    ],
+)
+def test_nao_mascara_numero_sem_rotulo_de_matricula(texto):
+    assert mascarar(texto) == texto
+
+
+@pytest.mark.parametrize(
+    ("texto", "esperado"),
+    [
+        ("Nome: Maria da Silva Fictícia", f"Nome: {MARCADOR_NOME}"),
+        ("nome completo: JOANA DOS TESTES", f"nome completo: {MARCADOR_NOME}"),
+        ("meu nome é Pedro Exemplo.", f"meu nome é {MARCADOR_NOME}."),
+        ("me chamo Ana", f"me chamo {MARCADOR_NOME}"),
+        ("falei com o Sr. João Teste ontem", f"falei com o Sr. {MARCADOR_NOME} ontem"),
+        ("a Sra. Ana Exemplo e a Dra. Lia Teste", f"a Sra. {MARCADOR_NOME} e a Dra. {MARCADOR_NOME}"),
+        ("a servidora Joana Exemplo pediu", f"a servidora {MARCADOR_NOME} pediu"),
+        ("minha colega Rita de Souza Teste", f"minha colega {MARCADOR_NOME}"),
+        ("meu chefe Carlos Ficticio negou", f"meu chefe {MARCADOR_NOME} negou"),
+        ("minha supervisora Bia Teste", f"minha supervisora {MARCADOR_NOME}"),
+        ("o senhor José Exemplo", f"o senhor {MARCADOR_NOME}"),
+    ],
+)
+def test_mascara_nome_depois_de_marcador(texto, esperado):
+    assert mascarar(texto) == esperado
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        "Secretaria de Estado de Planejamento e Gestão",
+        "Portal do Servidor",
+        "sou servidor público efetivo",
+        "servidor Efetivo da SEPLAG",  # palavra da lista de exceções
+        "o servidor SEPLAG-MT",
+        "falei com Maria Exemplo",  # sem marcador: falso negativo documentado
+        "O nome de cada campo deve ter de 1 a 64 caracteres.",
+        "Informe a matrícula",
+    ],
+)
+def test_nao_mascara_capitalizadas_sem_marcador(texto):
+    assert mascarar(texto) == texto
+
+
+def test_nome_longo_mascara_no_maximo_cinco_palavras():
+    saida = mascarar("Nome: Ana Bia Cida Dora Eva Fia")
+    assert saida == f"Nome: {MARCADOR_NOME} Fia"
+
+
+def test_todas_as_categorias_no_mesmo_texto():
+    saida = mascarar("Sr. Paulo Teste, matrícula 123456, CPF 111.222.333-44, a@b.com, (65) 3613-1234")
+    assert saida == (
+        f"Sr. {MARCADOR_NOME}, matrícula {MARCADOR_MATRICULA}, CPF {MARCADOR_CPF}, "
+        f"{MARCADOR_EMAIL}, {MARCADOR_TELEFONE}"
+    )
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        "Nome: " + "Ab " * 30_000,
+        "colega " * 30_000,
+        "matrícula " + "1." * 30_000,
+        "Sr. " + "Aaaa-" * 30_000,
+    ],
+)
+def test_nome_e_matricula_sem_backtracking(texto):
     inicio = time.perf_counter()
     mascarar(texto)
     assert time.perf_counter() - inicio < 1.0
