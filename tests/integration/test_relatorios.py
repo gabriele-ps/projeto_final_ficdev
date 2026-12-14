@@ -242,7 +242,9 @@ def test_reprovar_impede_exportar_e_permite_regerar(amb: Ambiente) -> None:
     validar("Relatorio", regerado.json())
     assert regerado.json()["situacao"] == "aguardando_revisao" and regerado.json()["versao_atual"] == 2
     # A orientação ao redator é a justificativa já mascarada; o snapshot é o mesmo.
-    assert amb.redator.chamadas == [None, "Faltou contexto. CPF [CPF]"] and amb.fonte.chamadas == 1
+    # RF08: a regeração usa o mesmo snapshot e nada da justificativa do gestor vai ao LLM.
+    assert len(amb.redator.chamadas) == 2 and amb.redator.chamadas[0] == amb.redator.chamadas[1]
+    assert amb.fonte.chamadas == 1
     problema(amb.cli.post(f"{REL}/{rid}/regeracao", headers=h), 409, "transicao-invalida")
 
     assert amb.decidir(h, rid, "aprovar", 2).json()["situacao"] == "aprovado"

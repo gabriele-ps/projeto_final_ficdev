@@ -86,12 +86,10 @@ class RedatorFalso:
     def __init__(self, inventar: bool = False, falhar: bool = False) -> None:
         self.inventar = inventar
         self.falhar = falhar
-        self.chamadas: list[str | None] = []
+        self.chamadas: list[Snapshot] = []
 
-    def gerar(
-        self, snapshot: Snapshot, filtros: FiltrosRelatorio, orientacao: str | None = None
-    ) -> MinutaGerada:
-        self.chamadas.append(orientacao)
+    def gerar(self, snapshot: Snapshot, filtros: FiltrosRelatorio) -> MinutaGerada:
+        self.chamadas.append(snapshot)
         if self.falhar:
             raise RuntimeError("falha simulada do LLM")
         total = NUMERO_INVENTADO if self.inventar else "48"

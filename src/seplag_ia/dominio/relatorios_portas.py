@@ -93,10 +93,8 @@ class FonteSnapshot(Protocol):
 class RedatorMinuta(Protocol):
     """Minuta gerencial pela IA e validador de números (real: ``seplag_ia.ia.relatorio``, #162)."""
 
-    def gerar(
-        self, snapshot: Snapshot, filtros: FiltrosRelatorio, orientacao: str | None = None
-    ) -> MinutaGerada:
-        """Redige a minuta **só** com os números do snapshot. ``orientacao`` é dado não confiável."""
+    def gerar(self, snapshot: Snapshot, filtros: FiltrosRelatorio) -> MinutaGerada:
+        """Redige a minuta **só** com os números do snapshot e os filtros (RF08)."""
         ...
 
     def validar(self, texto: str, snapshot: Snapshot, filtros: FiltrosRelatorio) -> tuple[str, ...]:

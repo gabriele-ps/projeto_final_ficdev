@@ -381,7 +381,7 @@ class ServicoRelatorios:
     def regerar(self, ator: Ator, relatorio_id: UUID) -> RelatorioDetalhe:
         """Nova versão da IA com o mesmo snapshot, depois de reprovar ou pedir correção.
 
-        A justificativa da última decisão vai como orientação (dado não confiável, já mascarado).
+        A IA recebe só o snapshot e os filtros (RF08): a justificativa do gestor não vai ao LLM.
         A IA roda fora da transação; se o relatório mudou no meio tempo → 409.
         """
         _exigir(ator, Permissao.RELATORIO_GERAR)
@@ -394,9 +394,7 @@ class ServicoRelatorios:
                     situacao_atual=registro.situacao.value,
                 )
             atual = self._versao_atual(uow, registro)
-            decisoes = uow.relatorios.decisoes(relatorio_id)
-        orientacao = decisoes[-1].justificativa if decisoes else None
-        minuta = redator.gerar(atual.snapshot, registro.filtros, orientacao)
+        minuta = redator.gerar(atual.snapshot, registro.filtros)
         with self._fabrica() as uow:
             travado = uow.relatorios.travar(relatorio_id)
             if (travado.situacao, travado.versao_atual) != (registro.situacao, registro.versao_atual):
