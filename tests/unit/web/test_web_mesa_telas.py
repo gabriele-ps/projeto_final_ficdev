@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 from cliente_api import ClienteHttp, ClienteMock, ErroApi
 from componentes.fila import MSG_MODO_LEITURA_MESA
+from componentes.mesa import MSG_NAO_SALVO
 from componentes.revisao import (
     MSG_409_DECISAO,
     MSG_409_EDICAO,
@@ -294,6 +295,56 @@ def test_409_versao_desatualizada_na_decisao_pede_para_ver_as_diferencas(monkeyp
     assert item(at, SEM_EDICAO)["situacao"] == "aguardando_revisao"
 
 
+def test_409_da_decisao_oferece_ver_diferencas_entre_a_versao_decidida_e_a_atual(monkeypatch):
+    original = ClienteMock.revisao_decidir
+
+    def concorrente(self, protocolo, decisao, versao, justificativa=None):
+        ana = ClienteMock(ClienteMock.entrar_como("atendente"), estado=self._estado)
+        ana.revisao_criar_versao(
+            protocolo,
+            {"versao_base": versao, "minuta_resposta": "Versão FICTÍCIA da Ana.", "campos_publicos": []},
+        )
+        return original(self, protocolo, decisao, versao, justificativa)
+
+    monkeypatch.setattr(ClienteMock, "revisao_decidir", concorrente)
+    at = abrir("revisor", SEM_EDICAO)
+    clicar(at, "mesa_reprovar")
+    at.text_area(key="mesa_dlg_justificativa").set_value("Justificativa FICTÍCIA.")
+    clicar(at, "mesa_dlg_reprovar")
+    assert MSG_409_DECISAO in [i.value for i in at.info]
+    clicar(at, "mesa_decisao_diff")
+    assert "**Versão 1 → versão 2**" in textos(at)
+    diff = next(c.value for c in at.code if c.language == "diff")
+    assert "+Versão FICTÍCIA da Ana." in diff
+
+
+def test_aprovar_avisa_alteracoes_nao_salvas_no_editor():
+    at = abrir("revisor", EDITADA_POR_ANA)
+    clicar(at, "mesa_aprovar")
+    assert MSG_NAO_SALVO not in [w.value for w in at.warning]
+    clicar(at, "mesa_dlg_cancelar")
+    at.text_area(key="mesa_texto").set_value("Rascunho FICTÍCIO não salvo.")
+    clicar(at, "mesa_aprovar")
+    assert MSG_NAO_SALVO in [w.value for w in at.warning]
+    clicar(at, "mesa_dlg_aprovar")  # aprova a versão salva, não o rascunho
+    voltou_para_a_fila(at, SUCESSO["aprovar"])
+    versao = item(at, EDITADA_POR_ANA)["mesa"]["versoes"][-1]
+    assert (versao["versao"], versao["situacao"]) == (2, "respondida")
+
+
+def test_429_na_decisao_vira_atencao(monkeypatch):
+    def limite(self, *args, **kwargs):
+        raise ErroApi(429, type=f"{TIPO}muitas-requisicoes", retry_after=30)
+
+    monkeypatch.setattr(ClienteMock, "revisao_decidir", limite)
+    at = abrir("revisor", EDITADA_POR_ANA)
+    clicar(at, "mesa_aprovar")
+    clicar(at, "mesa_dlg_aprovar")
+    texto = escapar_markdown(ErroApi(429, type=f"{TIPO}muitas-requisicoes", retry_after=30).mensagem_amigavel)
+    assert texto in [w.value for w in at.warning]
+    assert texto not in [e.value for e in at.error]
+
+
 def test_409_de_transicao_avisa_que_a_situacao_mudou(monkeypatch):
     def mudou(self, *args, **kwargs):
         raise ErroApi(
@@ -395,7 +446,11 @@ def test_ver_cpf_pede_motivo_e_nao_guarda_o_cpf_na_sessao():
     guardado = [str(v) for c, v in estado.items() if c != "mock_estado"]
     assert not any(cpf.removeprefix("CPF: ") in v for v in guardado)
     clicar(at, "mesa_dlg_fechar")
+    # "Fechar" fecha mesmo o diálogo (antes ele só sumia com o CPF e o diálogo ficava aberto).
     assert not any(t.value.startswith("CPF: ") for t in at.text)
+    assert "mesa_dlg_motivo_cpf" not in chaves_text_area(at)
+    assert not {"Mostrar CPF", "Fechar", "Cancelar"} & set(rotulos(at))
+    assert not any(str(c).startswith("mesa_dlg_") for c in at.session_state)
 
 
 def test_sem_cpf_ver_completo_nao_oferece():

@@ -40,6 +40,7 @@ Chaves documentadas (todas definidas aqui; nenhuma outra parte da web inventa ch
 | `mesa_texto`, `_base`, `_conflito`, `_comentario` | Editor da minuta (E03, #69); `_base`: versão lida. |
 | `mesa_publicar_pendencias`, `_erro_editor` | Opção e erro do editor. |
 | `mesa_diff`, `_diff_de`, `_diff_para` | Último diff pedido e versões escolhidas. |
+| `mesa_conflito_decisao` | 409 de versão numa decisão: (protocolo, versão decidida, atual). |
 | `mesa_dlg_*`, `mesa_pendencias_n` | Campos dos diálogos da E04 (apagados ao fechar). O CPF nunca. |
 | `rascunho_<campo>` | Cópia do campo acima (o Streamlit apaga o valor do campo ao trocar de página; AC-17). |
 

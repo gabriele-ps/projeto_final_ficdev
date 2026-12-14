@@ -42,6 +42,7 @@ from componentes.fila import (
     tipo_curto,
     ve_conteudo,
 )
+from componentes.pedido import aviso_do_erro, texto_do_erro
 from componentes.portal import painel
 from componentes.revisao import (
     APROVAR,
@@ -97,7 +98,10 @@ DIFF = "mesa_diff"  # último diff pedido: {protocolo, de, para, texto, alteraco
 DIFF_DE = "mesa_diff_de"
 DIFF_PARA = "mesa_diff_para"
 PENDENCIAS_N = "mesa_pendencias_n"
+CONFLITO_DECISAO = "mesa_conflito_decisao"  # (protocolo, versão decidida, versão atual) do 409
 PREFIXO_DIALOGO = "mesa_dlg_"
+FECHAR_CPF = f"{PREFIXO_DIALOGO}fechar_cpf"  # marca do "Fechar" (apagada com os diálogos)
+MSG_NAO_SALVO = "Você tem alterações não salvas no editor. Elas não entram nesta aprovação."
 ROTULO_BARRA = {
     REPROVAR: "Reprovar...",
     CORRIGIR: "Pedir correção...",
@@ -120,25 +124,33 @@ def _limpar_dialogos() -> None:
 
 
 def _aviso_do_erro(erro: ErroApi, texto_409_versao: str) -> tuple[str, str, str]:
-    """Aviso do topo para 403/409/5xx (o 422 fica no próprio formulário)."""
-    if erro.status == 409:
-        texto = texto_409_versao if erro.tipo_curto == "versao-desatualizada" else MSG_409_TRANSICAO
-        return aviso("info", texto)
-    return aviso(
-        "erro", escapar_markdown(erro.mensagem_amigavel), erro.codigo_suporte if erro.tecnico else ""
-    )
+    """Aviso do topo para 403/409/429/5xx (o 422 fica no próprio formulário)."""
+    if erro.status == 429:
+        return aviso("atencao", texto_do_erro(erro))
+    texto = texto_409_versao if erro.tipo_curto == "versao-desatualizada" else MSG_409_TRANSICAO
+    return aviso_do_erro(erro, texto)
 
 
 def _concluir(acao: str) -> None:
     """Depois da ação: resultado no topo (fixo + toast) e volta para a fila (wireframes E04)."""
     _limpar_dialogos()
+    st.session_state.pop(CONFLITO_DECISAO, None)
     sessao.definir_mensagem("sucesso", SUCESSO[acao])
     _voltar_para_a_fila()
     st.rerun()
 
 
-def _executar(acao: str, chamada: Any, texto_409_versao: str = MSG_409_DECISAO) -> None:
-    """Chama a API. 422 → erro no diálogo (ele fica aberto); outros erros → aviso e recarrega a mesa."""
+def _executar(
+    acao: str,
+    chamada: Any,
+    texto_409_versao: str = MSG_409_DECISAO,
+    protocolo: str | None = None,
+    versao: int | None = None,
+) -> None:
+    """Chama a API. 422 → erro no diálogo (ele fica aberto); outros erros → aviso e recarrega a mesa.
+
+    No 409 `versao-desatualizada` guarda a versão decidida e a atual para "Ver diferenças".
+    """
     try:
         with st.spinner("Registrando..."):
             chamada()
@@ -148,6 +160,9 @@ def _executar(acao: str, chamada: Any, texto_409_versao: str = MSG_409_DECISAO) 
             return
         st.session_state[AVISO] = _aviso_do_erro(erro, texto_409_versao)
         _limpar_dialogos()
+        atual = erro.extras.get("versao_atual")
+        if erro.tipo_curto == "versao-desatualizada" and protocolo and versao and isinstance(atual, int):
+            st.session_state[CONFLITO_DECISAO] = (protocolo, versao, atual)
         st.rerun()
     _concluir(acao)
 
@@ -166,11 +181,25 @@ def _botoes_dialogo(confirmar: str, chave: str) -> bool:
 
 
 # ------------------------------------------------------------------ diálogos (E04)
-def _dialogo_aprovar(protocolo: str, versao: int) -> None:
+def _editor_com_alteracoes(protocolo: str, versao: int, minuta: str) -> bool:
+    """True se o editor desta versão tem texto diferente da minuta salva."""
+    if st.session_state.get(BASE) != (protocolo, versao) or TEXTO not in st.session_state:
+        return False
+    return st.session_state[TEXTO] != minuta
+
+
+def _dialogo_aprovar(protocolo: str, versao: int, minuta: str) -> None:
+    if _editor_com_alteracoes(protocolo, versao, minuta):
+        st.warning(MSG_NAO_SALVO, icon=":material/warning:")
     st.write("A resposta será publicada ao solicitante e ele vai receber um e-mail.")
     st.write("Depois de aprovar, qualquer mudança cria uma nova versão que precisa de nova aprovação.")
     if _botoes_dialogo("Aprovar e publicar", "aprovar"):
-        _executar(APROVAR, lambda: sessao.cliente().revisao_decidir(protocolo, "aprovar", versao))
+        _executar(
+            APROVAR,
+            lambda: sessao.cliente().revisao_decidir(protocolo, "aprovar", versao),
+            protocolo=protocolo,
+            versao=versao,
+        )
 
 
 def _dialogo_justificativa(protocolo: str, versao: int, acao: str) -> None:
@@ -190,7 +219,12 @@ def _dialogo_justificativa(protocolo: str, versao: int, acao: str) -> None:
             st.error(erro, icon=":material/error:")
             return
         decisao = "reprovar" if acao == REPROVAR else "corrigir"
-        _executar(acao, lambda: sessao.cliente().revisao_decidir(protocolo, decisao, versao, texto.strip()))
+        _executar(
+            acao,
+            lambda: sessao.cliente().revisao_decidir(protocolo, decisao, versao, texto.strip()),
+            protocolo=protocolo,
+            versao=versao,
+        )
 
 
 def _adicionar_pendencia() -> None:
@@ -235,6 +269,8 @@ def _dialogo_complementar(protocolo: str, versao: int) -> None:
         _executar(
             COMPLEMENTAR,
             lambda: sessao.cliente().revisao_pedir_complementacao(protocolo, versao, pendencias, texto),  # type: ignore[arg-type]
+            protocolo=protocolo,
+            versao=versao,
         )
 
 
@@ -259,8 +295,18 @@ def _dialogo_reprocessar(protocolo: str) -> None:
         _executar(REPROCESSAR, lambda: sessao.cliente().revisao_reprocessar(protocolo))
 
 
+def _fechar_cpf() -> None:
+    st.session_state[FECHAR_CPF] = True
+
+
 def _dialogo_cpf(protocolo: str) -> None:
-    """O CPF fica só nesta execução do diálogo: nada vai para `st.session_state` (contrato)."""
+    """O CPF fica só nesta execução do diálogo: nada vai para `st.session_state` (contrato).
+
+    "Fechar" grava uma marca no clique; na execução seguinte do diálogo a marca fecha tudo.
+    """
+    if st.session_state.get(FECHAR_CPF):
+        _limpar_dialogos()
+        st.rerun()
     motivo = st.text_area(
         "Por que você precisa do CPF completo? (mínimo 10 caracteres)",
         key=f"{PREFIXO_DIALOGO}motivo_cpf",
@@ -284,8 +330,7 @@ def _dialogo_cpf(protocolo: str) -> None:
         st.error(texto or escapar_markdown(falha.mensagem_amigavel), icon=":material/error:")
         return
     st.text(f"CPF: {cpf}")
-    if st.button("Fechar", key=f"{PREFIXO_DIALOGO}fechar"):
-        _cancelar()
+    st.button("Fechar", key=f"{PREFIXO_DIALOGO}fechar", on_click=_fechar_cpf)
 
 
 def _abrir_dialogo(titulo: str, corpo: Any, *args: Any) -> None:
@@ -432,9 +477,10 @@ def _editor(mesa: ItemRevisao) -> None:
         st.caption(f":material/error: Erro: {erro}")
     st.checkbox("Publicar também as pendências", key=PUBLICAR_PENDENCIAS)
     st.text_input("Comentário da edição (interno, opcional)", key=COMENTARIO, max_chars=COMENTARIO_MAXIMO)
-    st.button(
-        "Salvar nova versão", key="mesa_salvar", icon=":material/save:", on_click=_salvar, args=(protocolo,)
-    )
+    if st.button("Salvar nova versão", key="mesa_salvar", icon=":material/save:"):
+        with st.spinner("Salvando nova versão..."):
+            _salvar(protocolo)
+        st.rerun()
 
 
 def _aba_minuta(mesa: ItemRevisao, editar: bool) -> None:
@@ -551,7 +597,7 @@ def _aba_versoes(mesa: ItemRevisao) -> None:
         st.session_state[DIFF_PARA] = numeros[-1]
     with st.container(horizontal=True, vertical_alignment="bottom"):
         de = st.selectbox("Comparar a versão", numeros, key=DIFF_DE)
-        para = st.selectbox("com a versão", numeros, key=DIFF_PARA)
+        para = st.selectbox("Comparar com a versão", numeros, key=DIFF_PARA)
         comparar = st.button("Comparar", key="mesa_comparar", icon=":material/difference:")
     if comparar:
         if de == para:
@@ -619,7 +665,8 @@ def barra_decisao(mesa: ItemRevisao, permissoes: Collection[str], reprocessament
                 icon=":material/verified:",
                 disabled=not pode_aprovar,
             ):
-                _abrir_dialogo(f"Aprovar a versão {versao}?", _dialogo_aprovar, protocolo, versao)
+                minuta = str(mesa["dicionario"].get("minuta_resposta") or "")
+                _abrir_dialogo(f"Aprovar a versão {versao}?", _dialogo_aprovar, protocolo, versao, minuta)
             for acao in (REPROVAR, CORRIGIR):
                 if acao in acoes and st.button(ROTULO_BARRA[acao], key=f"mesa_{acao}"):
                     titulo = (
@@ -638,10 +685,26 @@ def barra_decisao(mesa: ItemRevisao, permissoes: Collection[str], reprocessament
                 _abrir_dialogo("Tentar processar de novo?", _dialogo_reprocessar, protocolo)
 
 
+def _conflito_da_decisao(protocolo: str) -> None:
+    """Depois do 409 `versao-desatualizada` de uma decisão: "Ver diferenças" (wireframe E04, fluxos §7)."""
+    conflito = st.session_state.get(CONFLITO_DECISAO)
+    if not conflito or conflito[0] != protocolo:
+        st.session_state.pop(CONFLITO_DECISAO, None)
+        return
+    _, decidida, atual = conflito
+    if st.button("Ver diferenças", key="mesa_decisao_diff", icon=":material/difference:"):
+        _comparar(protocolo, decidida, atual)
+    diff = st.session_state.get(DIFF) or {}
+    if diff.get("de") == decidida and diff.get("para") == atual:
+        _mostrar_diff(protocolo)
+
+
 def mostrar(mesa: ItemRevisao, permissoes: Collection[str], leitura: bool) -> None:
     """Colunas (pedido 5 × minuta 7) e, fora do modo leitura, a barra de decisão."""
     cliente = sessao.cliente()
     editar = not leitura and pode_editar(mesa["solicitacao"]["situacao"], permissoes)
+    if not leitura:
+        _conflito_da_decisao(mesa["solicitacao"]["protocolo"])
     pedido, minuta = st.columns([5, 7])
     with pedido:
         coluna_pedido(mesa, permissoes, cliente.cpf_completo_disponivel and not leitura)
