@@ -143,7 +143,7 @@ Tabelas do PR #86 (`V202612121804__dados_auditoria.sql`, ainda em revisão):
 |---|---|---|---|
 | `audit.execucao_agente` | IA, **1 linha por invocação**: uma mensagem do chat, uma invocação do Workflow, uma geração de relatório | `alvo` (`mensagem`, `solicitacao`, `relatorio`), `alvo_id`, `status` (`em_andamento` → `concluida`/`erro`), `passos` (chamadas de ferramenta no chat; etapas executadas no Workflow), `custo_usd`, `erro` (só o código), `correlation_id` | texto de prompt, resposta ou documento |
 | `audit.chamada_ferramenta` | IA, 1 linha por chamada (inclusive a que falhou) | `ferramenta`, `entrada` (argumentos mascarados; no Workflow inclui `rodada` e `etapa`; textos longos viram tamanho + hash), `saida` (resumo: ids, contagens, scores; em erro `{"erro": "<CODIGO>"}`), `status`, `tentativa`, `latencia_ms` | texto de anexo, texto de chunk, minuta |
-| `audit.chamada_llm` | `ClienteLLM` via `RegistradorExecucao` (persistência em Postgres: issue #100) | modelo, `prompt_versao`, tokens, custo, latência, status | conteúdo |
+| `audit.chamada_llm` | `ClienteLLM` via `RegistradorExecucao` (`RegistradorPostgres`, #100) | modelo, `prompt_versao`, tokens, custo, latência, status | conteúdo |
 
 Uma solicitação pode ter várias invocações (retomada, rodadas novas). A rodada fica registrada em `audit.chamada_ferramenta.entrada` e em `alvo_id` + data, sem coluna própria (o PR #86 não tem) **[proposta v1]**.
 
