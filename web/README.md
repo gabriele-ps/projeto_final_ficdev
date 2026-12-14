@@ -58,6 +58,16 @@ com protocolo próprio (abrir o de outro perfil dá 404). Protocolos criados com
 `SEPLAG-AAAA-000500`. Documentos enviados ficam só na memória da sessão (`mock_estado`); a mesma
 `Idempotency-Key` com o mesmo corpo devolve a solicitação já criada, como na API.
 
+Para ver a fila da equipe (E02) e a mesa em modo leitura (E03, `?protocolo=`; #68):
+
+```bash
+MOCK=1 MOCK_ENTRAR_COMO=analista streamlit run web/Inicio.py   # ou MOCK_ENTRAR_COMO=auditor (modo leitura)
+```
+
+A fila FICTÍCIA (`web/mock/revisao.json`) tem 8 itens com as três faixas de SLA, alertas de
+duplicidade e de conteúdo suspeito, itens com e sem responsável e várias situações e serviços. É uma
+fila só para toda a equipe; "Atribuir a mim" (só com `minuta:editar`) muda o responsável na sessão.
+
 Variáveis de ambiente lidas pela web (nenhum segredo):
 
 | Variável | Uso |
@@ -85,6 +95,7 @@ Testes: `pytest tests/unit/web -q` (AppTest, sem navegador e sem rede).
 | `componentes/termos.py` | Termo e política vigentes de `GET /v1/termos/vigentes` (lidos uma vez por sessão): versões do aceite (S02, S07) e leitura (link `https` ou texto em expansor). |
 | `componentes/visual.py`, `situacao.py`, `formulario.py`, `graficos.py` | Componentes base do design system (#19). |
 | `componentes/solicitacoes.py` | Regras puras de S13–S17 (#67): filtros, paginação, datas em Cuiabá, rótulo da pendência, corpo do pedido e da complementação. |
+| `componentes/fila.py` | Regras puras de E02/E03 (#68): modo leitura, filtro de prazo, rótulos de alerta, resultado proposto, verificações e tabela de dados extraídos (tudo escapado). |
 | `componentes/pedido.py`, `documentos.py` | Peças de tela de S13–S17: nome do serviço, situação, campo dinâmico do serviço; envio e lista de documentos. |
 | `estilo/` | Tokens, preferências e CSS do design system. |
 
