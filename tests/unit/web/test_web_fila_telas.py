@@ -218,6 +218,24 @@ def test_sem_minuta_editar_nao_atribui(perfil):
     assert len(consultas(at)) == 8
 
 
+def test_api_sem_atribuicao_esconde_atribuir_e_so_as_minhas(monkeypatch):
+    """A API real ainda não tem `PUT .../atribuicao` (fora do MVP): nada de botão que daria erro."""
+    monkeypatch.setattr(ClienteMock, "atribuicao_disponivel", False)
+    at = abrir()
+    assert not any(r.startswith("Atribuir") for r in rotulos(at))
+    assert "fila_minhas" not in [t.key for t in at.main.toggle]
+    assert len(consultas(at)) == 8
+    at = abrir(protocolo=VENCIDA)
+    assert "Atribuir a mim" not in rotulos(at)
+
+
+def test_cliente_http_nao_tem_atribuicao_e_o_mock_tem():
+    from cliente_api import ClienteHttp
+
+    assert ClienteHttp.atribuicao_disponivel is False
+    assert ClienteMock.atribuicao_disponivel is True
+
+
 @pytest.mark.parametrize(("perfil", "leitura"), [("auditor", True), ("admin", True), ("gestor", False)])
 def test_modo_leitura_so_sem_minuta_editar_e_sem_minuta_aprovar(perfil, leitura):
     at = abrir(perfil)

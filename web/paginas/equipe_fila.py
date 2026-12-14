@@ -5,7 +5,9 @@
   wireframe: prazo (faixa de SLA com ícone + texto + data), protocolo e alertas, serviço, situação
   (rótulo da equipe), solicitante mascarado e responsável. Filtros por situação, serviço, prazo e
   "Só as minhas"; paginação de 20 em 20. "Atribuir ‹protocolo› a mim" só com `minuta:editar`
-  (`PUT .../atribuicao` sem corpo). Sem `minuta:editar` e sem `minuta:aprovar`: aviso "Modo leitura".
+  (`PUT .../atribuicao` sem corpo) e só se o cliente tiver a atribuição (`atribuicao_disponivel`: a
+  API real ainda não tem, fora do MVP; o MOCK tem). Sem ela, "Só as minhas" também some.
+  Sem `minuta:editar` e sem `minuta:aprovar`: aviso "Modo leitura".
 - Com `?protocolo=` (D2): E03 SÓ LEITURA nesta fase (`GET /v1/revisao/{protocolo}`): cabeçalho,
   alertas, pedido, solicitante, dados extraídos, verificações, pendências, anexos (só metadados),
   minuta atual como texto, fontes e histórico. Edição, diff e decisões ficam para a #69.
@@ -15,7 +17,7 @@ interpreta Markdown (rótulo, legenda, tabela) passa por `escapar_markdown`. O p
 usado depois de `protocolo_valido`. Dados do solicitante só chegam mascarados (contrato).
 """
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from typing import Any
 
 import streamlit as st
@@ -126,6 +128,11 @@ def _voltar_pagina_1() -> None:
 
 def _mudar_pagina(delta: int) -> None:
     st.session_state[PAGINA] = max(1, st.session_state.get(PAGINA, 1) + delta)
+
+
+def _atribuicao_ativa(permissoes: Collection[str]) -> bool:
+    """Com `minuta:editar` e só se a API tiver a atribuição (a real ainda não tem: fora do MVP)."""
+    return pode_atribuir(permissoes) and sessao.cliente().atribuicao_disponivel
 
 
 def _atribuir(protocolo: str) -> None:
@@ -258,7 +265,7 @@ def _fila() -> None:
         st.title("Fila de atendimento")
         st.write("Ordenada pelo prazo de revisão: vencidas primeiro.")
     permissoes = _permissoes()
-    atribuir = pode_atribuir(permissoes)
+    atribuir = _atribuicao_ativa(permissoes)
     if modo_leitura(permissoes):
         st.info(MSG_MODO_LEITURA_FILA, icon=":material/visibility:")
     mostrar_aviso(st.session_state.pop(AVISO, None))
@@ -445,7 +452,7 @@ def _mesa(mesa: ItemRevisao, catalogo: Mapping[str, Servico]) -> None:
     permissoes = _permissoes()
     st.set_page_config(page_title=f"{protocolo} — Mesa de revisão — {NOME_SITE}")
     _botao_voltar()
-    _cabecalho(mesa, catalogo, pode_atribuir(permissoes))
+    _cabecalho(mesa, catalogo, _atribuicao_ativa(permissoes))
     mostrar_aviso(st.session_state.pop(AVISO, None))
     if modo_leitura(permissoes):
         st.info(MSG_MODO_LEITURA_MESA, icon=":material/visibility:")

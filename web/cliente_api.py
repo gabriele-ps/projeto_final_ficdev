@@ -564,6 +564,10 @@ class ErroApi(Exception):
 class ClienteApi(Protocol):
     """Operações que a web usa. Nomes seguem o `operationId` do contrato."""
 
+    #: A API responde `PUT /v1/revisao/{protocolo}/atribuicao`? Sem isso, a fila esconde
+    #: "Atribuir a mim" e "Só as minhas" (#68).
+    atribuicao_disponivel: bool
+
     def auth_eu(self) -> UsuarioSessao:
         """`GET /v1/auth/eu` (`conta:propria`): dados, papéis e permissões da sessão."""
         ...
@@ -749,6 +753,10 @@ class ClienteHttp:
     `ao_registrar_correlacao` recebe o correlation_id de cada chamada, para a tela mostrar o
     "código para suporte". `transporte` serve aos testes (`httpx.MockTransport`).
     """
+
+    # A API real ainda não implementa a atribuição: ficou fora do MVP (docstring de
+    # `src/seplag_ia/api/revisao.py`). Decisão da Maria Luiza na #68: esconder o botão.
+    atribuicao_disponivel = False
 
     def __init__(
         self,
@@ -1109,6 +1117,8 @@ class ClienteMock:
     dicionário que a web guarda em `st.session_state` (ver `componentes/sessao.py`). Sem `estado`,
     cada instância começa do zero.
     """
+
+    atribuicao_disponivel = True  # a atribuição FICTÍCIA funciona (demonstração)
 
     CODIGO_FICTICIO = "123456"
     SENHA_FICTICIA = "Ficticia#Teste2026"  # FICTÍCIA: senha das contas do MOCK
