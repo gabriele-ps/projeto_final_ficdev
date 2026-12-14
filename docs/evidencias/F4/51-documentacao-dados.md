@@ -128,6 +128,17 @@ O resultado depende dos sites no momento do acesso.
 
 **Trechos citados pelo Gemini.** Dos 340 fatos, 275 puderam ser conferidos e 192 foram confirmados (69,81%). Os 65 restantes são de documentos sem texto. Dos 83 não confirmados, 66 vêm das 20 páginas quase vazias. Nos documentos com conteúdo, foram confirmados 190 de 207 (91,8%), e sobram 17 para o curador ler.
 
+**Depois da correção no pipeline (#42).** Página HTML com menos de 100 letras e números agora vai para a quarentena como `pouco_texto`. Os lotes foram ingeridos de novo no mesmo dia:
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Documentos com texto extraído | 114 | 96 |
+| Páginas recusadas por pouco texto | 0 | 18 |
+| Fatos conferidos | 275 | 213 |
+| Fatos confirmados | 192 (69,81%) | 192 (90,14%) |
+
+Nenhum fato confirmado se perdeu. Dos 20 documentos curtos, dois continuam com texto: o `SEP10-DOC-001`, que tem dois fatos confirmados, e o `GERAL-DOC-011`, um PDF só com a capa, que o curador deve recusar. Dos dois PDFs contados como digitalizados, só o `SEP10-DOC-012` é imagem: o `SEP05-DOC-004` tem uma fonte que impede a leitura do texto. **As outras tabelas desta página são da primeira ingestão.**
+
 **Regras de qualidade.** Nenhum documento está autorizado, porque isso cabe ao curador. Sem autorização, só três regras têm o que medir. Para ver as outras, os 114 documentos com texto foram autorizados numa transação desfeita em seguida. **É uma simulação, não uma curadoria.**
 
 | Regra | Avaliados | Falhas | Conformidade | Como foi medida |
@@ -142,7 +153,7 @@ O resultado depende dos sites no momento do acesso.
 | DQ12 Documento com data de acesso antiga | 114 | 0 | 100,00% | Simulação |
 
 - **DQ03:** 10 arquivos se repetem em mais de um documento. Parte é a mesma lei em vários lotes, o que é aceitável; parte é a página quase vazia do portal, igual em todos.
-- **Nenhuma regra acusa página quase vazia.** Ela só aparece de forma indireta, na DQ06 e na DQ03.
+- **Nenhuma regra acusa página quase vazia.** Ela só aparecia de forma indireta, na DQ06 e na DQ03. Desde a correção, o pipeline a recusa antes.
 
 **Cobertura por serviço** (documentos com 300 caracteres ou mais / documentos que citam o serviço):
 
@@ -167,7 +178,7 @@ São 56 testes de qualidade, 30 de indicadores e 50 do acervo. Os do acervo roda
 |---|---|
 | Documentar e testar a geração de trechos e vetores (passo 7) | #52, Squad IA |
 | Autorizar documentos e medir a cobertura sem simulação | Curadoria (#14, #78) |
-| Tratar como falha a página quase vazia | Squad Dados, no pipeline (#42) |
+| Trocar a fonte das 18 páginas recusadas por pouco texto | Curadoria (#14) |
 | Fontes do Planalto e dos sites com certificado recusado | Curadoria (#14): baixar à mão ou trocar a fonte |
 | Medir a busca do assistente (#50) | #52 |
 | Rodar no Neon | Núcleo |
