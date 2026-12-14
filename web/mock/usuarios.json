@@ -1,0 +1,76 @@
+{
+  "_comentario": "MOCK de GET /v1/auth/eu (schema UsuarioSessao). Dados FICTÍCIOS. Permissões = matriz de docs/01 §5 e tabela de x-permissao do contracts/openapi.yaml.",
+  "solicitante": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "nome_exibicao": "Maria",
+    "email_mascarado": "m***@exemplo.gov.br",
+    "papeis": ["solicitante"],
+    "permissoes": ["conta:propria", "chat:usar", "solicitacao:propria"],
+    "aceites_pendentes": []
+  },
+  "atendente": {
+    "id": "00000000-0000-4000-8000-000000000002",
+    "nome_exibicao": "Ana",
+    "email_mascarado": "a***@exemplo.gov.br",
+    "papeis": ["atendente"],
+    "permissoes": [
+      "conta:propria", "chat:usar", "solicitacao:propria",
+      "fila:ver", "solicitacao:ver_conteudo", "minuta:editar"
+    ],
+    "aceites_pendentes": []
+  },
+  "revisor": {
+    "id": "00000000-0000-4000-8000-000000000003",
+    "nome_exibicao": "Bruno",
+    "email_mascarado": "b***@exemplo.gov.br",
+    "papeis": ["revisor"],
+    "permissoes": [
+      "conta:propria", "chat:usar", "solicitacao:propria",
+      "fila:ver", "solicitacao:ver_conteudo", "minuta:editar", "minuta:aprovar",
+      "cpf:ver_completo"
+    ],
+    "aceites_pendentes": []
+  },
+  "gestor": {
+    "id": "00000000-0000-4000-8000-000000000004",
+    "nome_exibicao": "Carla",
+    "email_mascarado": "c***@exemplo.gov.br",
+    "papeis": ["gestor"],
+    "permissoes": [
+      "conta:propria", "chat:usar", "solicitacao:propria",
+      "fila:ver", "solicitacao:ver_conteudo", "minuta:aprovar", "dashboard:ver",
+      "relatorio:gerar", "relatorio:aprovar"
+    ],
+    "aceites_pendentes": []
+  },
+  "curador_acervo": {
+    "id": "00000000-0000-4000-8000-000000000005",
+    "nome_exibicao": "Davi",
+    "email_mascarado": "d***@exemplo.gov.br",
+    "papeis": ["curador_acervo"],
+    "permissoes": ["conta:propria", "chat:usar", "solicitacao:propria", "acervo:gerenciar"],
+    "aceites_pendentes": []
+  },
+  "auditor": {
+    "id": "00000000-0000-4000-8000-000000000006",
+    "nome_exibicao": "Elena",
+    "email_mascarado": "e***@exemplo.gov.br",
+    "papeis": ["auditor"],
+    "permissoes": [
+      "conta:propria", "chat:usar", "solicitacao:propria",
+      "fila:ver", "dashboard:ver", "auditoria:ver"
+    ],
+    "aceites_pendentes": []
+  },
+  "admin": {
+    "id": "00000000-0000-4000-8000-000000000007",
+    "nome_exibicao": "Servidor Fictício",
+    "email_mascarado": "s***@exemplo.gov.br",
+    "papeis": ["admin"],
+    "permissoes": [
+      "conta:propria", "chat:usar", "solicitacao:propria",
+      "fila:ver", "dashboard:ver", "acervo:gerenciar", "auditoria:ver", "admin:gerenciar"
+    ],
+    "aceites_pendentes": []
+  }
+}
