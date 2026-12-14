@@ -13,8 +13,10 @@ Guia para quem vai ler ou gravar nas tabelas dos schemas `app` e `audit` (e em `
 | `..1804__dados_auditoria` | eventos com cadeia de hash, execuções do agente, chamadas de ferramenta e de LLM |
 | `..1805__dados_papeis_permissoes` | papéis e permissões de `docs/01` §5 |
 | `..1806__dados_papel_aplicacao` | papel `seplag_app` e os direitos dele |
+| `V202612141000__dados_controle_processamento` | trava e checkpoint do processamento automático da solicitação (#148) |
 
 O acervo (`silver`, `quarentena`) está descrito em [`acervo.md`](acervo.md) e a qualidade, em [`qualidade.md`](qualidade.md). As tabelas de `rag` e `gold` virão com as issues de cada camada.
+Outras camadas: acervo em [`acervo.md`](acervo.md) e gold em [`gold.md`](gold.md). As tabelas de `rag` e `qualidade` virão com as issues de cada camada.
 
 ## O que o banco faz sozinho
 
@@ -70,6 +72,13 @@ Tabela nova que a API use precisa de `GRANT` na própria migração, e schema no
 
   Se a cifragem é feita na aplicação ou no banco será decidido no ADR de criptografia do Núcleo. Depois de decifrar, mascare antes de enviar ao LLM e nunca copie o texto para logs ou para `gold`.
 - **Execuções do agente:** em `audit.execucao_agente`, `alvo` é o tipo do contrato (`chat`, `processar_solicitacao` ou `relatorio_gerencial`) e `alvo_id` é o id da mensagem, da solicitação ou do relatório. `erro` aceita só o código (`^[a-z0-9_.]{1,60}$`), nunca a mensagem. Tempo esgotado é `timeout`, em ferramenta e em LLM.
+- **Uma execução por solicitação (#148):** antes de processar, pegue a solicitação com o comando abaixo. Zero linhas significa que outra execução está com ela. A trava vence sozinha se a execução morrer. Ao terminar, libere com `processando_ate = NULL` **e** `processando_execucao_id = :execucao` no `WHERE`. O comando não mexe em `versao`, mas muda `atualizado_em`.
+
+  ```sql
+  UPDATE app.solicitacao SET processando_ate = now() + interval '5 minutes', processando_execucao_id = :execucao
+  WHERE id = :id AND (processando_ate IS NULL OR processando_ate < now());
+  ```
+- **Retomada (#148):** `app.processamento_etapa` guarda uma linha por solicitação, rodada, etapa e item (o id do anexo, ou `-`). Reaproveite a linha `concluida` com a mesma `chave_entrada`. Grave sempre com `INSERT ... ON CONFLICT (solicitacao_id, rodada, etapa, item) DO UPDATE`: um `UPDATE` direto da saída pode dar deadlock com o encerramento da solicitação. A saída vai cifrada e some sozinha quando a solicitação chega a uma situação final; a limpeza do fim de cada rodada fica com o workflow. O banco não confere se `execucao_id` existe na auditoria.
 - **Chamadas de LLM:** em `audit.chamada_llm`, custo e tokens desconhecidos ficam nulos, nunca zero. Ao somar, avise quantas chamadas estão sem custo, porque `sum()` ignora nulos. `erro` aceita só o nome da classe, e `prompt_versao`, só `nome@1.2.3`.
 - **Tamanho da descrição:** o banco não lê o texto cifrado. Confira na aplicação o mínimo de 20 caracteres, sem contar espaços nas pontas.
 
@@ -79,7 +88,21 @@ Contas com solicitações não são apagadas: anule os campos pessoais de `app.u
 
 - **Descrição da solicitação:** é obrigatória. Na anonimização, grave cifrado um texto como `[conteúdo removido a pedido do titular]` e anule `campos_cifrado`.
 - **Resposta:** o conteúdo só pode virar `{"removido": true}`, e só pelo dono do banco. A função que a API chamará vem com a #49.
+- **Processamento automático:** apague as linhas de `app.processamento_etapa` das solicitações da conta. O banco só limpa as saídas em situação final, e uma solicitação com erro pode ter texto de anexo guardado.
 - **Anexos:** excluir uma conversa não apaga os anexos dela. Apague antes as linhas de `app.anexo` sem solicitação e, depois, os arquivos de `bronze.arquivo` que ficaram sem uso.
+
+## Travas do banco (advisory locks)
+
+Cada trava precisa de um número próprio: dois processos com o mesmo número bloqueiam um ao outro. Para uma trava nova, use `73000000` + o número da issue.
+
+| Número | Quem usa |
+|---|---|
+| 7300000001 | `scripts/migrate.py` |
+| 7300000002 | gravação em `audit.evento` |
+| 7300000003 | pipeline do acervo |
+| 7300000043 | carga dos dados fictícios |
+| 7300000045 | `gold.carregar()` |
+| 7300000047 | `qualidade.avaliar()` |
 
 ## Limitações conhecidas
 

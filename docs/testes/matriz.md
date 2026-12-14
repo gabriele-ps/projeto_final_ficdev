@@ -33,6 +33,42 @@ Evidências completas: [`docs/evidencias/F0/09-esqueleto-api.md`](../evidencias/
 | Entrada Vercel `api/index.py` | testes + instalação limpa e sem pacote | Passou (versão `desconhecida` sem metadados, risco B1) | 2026-12-12 |
 | DoD: ruff, segredos, pytest, cobertura >= 80% | 115 testes; api+core 98% | Passou | 2026-12-12 |
 
+## Issue #43: gerador de dados fictícios (Fase F1)
+
+Testes em `tests/unit/test_dados_ficticios.py` e, com banco, `tests/integration/test_carga_dados_ficticios.py`.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| CPFs válidos marcados como fictícios | `test_cpfs_validos_*`, `test_usuarios_marcados_*` | Passou | 2026-12-12 |
+| Distribuições realistas | `test_demanda_*`, `test_solicitacoes_so_dos_servicos_formais_*`, `test_lote_padrao_cobre_*`, `test_indicadores_*`, `test_ha_pendencias_*` (faixas hipotéticas, sem estatística real) | Passou | 2026-12-12 |
+| Reprodutível por seed | `test_mesmos_parametros_mesmo_lote`, `test_exportacao_identica_*` | Passou | 2026-12-12 |
+| Histórico só com transições permitidas e datas coerentes | `test_historico_*`, `test_complementacao_*`, `test_referencias_*` | Passou | 2026-12-12 |
+| Alimenta o dashboard e os testes | Arquivos: `test_script_exporta`. Banco: 7 testes de integração, com as migrações da #11 (commit `281233e`), em banco descartável | Passou; no CI, pulado até o merge da #11. Dashboard ainda não existe | 2026-12-12 |
+| Carga recusa produção e banco remoto | `test_destino_recusado`, `test_script_recusa_producao_antes_de_gerar` | Passou | 2026-12-12 |
+| Invariantes em tamanhos mínimos e extremos (QA independente) | `test_invariantes_em_tamanhos_minimos_e_extremos` (20 combinações de seed e tamanho), `test_texto_gerado_sem_cpf_nem_email_plausivel`; varredura de 194 lotes fora do repositório, com 1 achado (D1), corrigido: `test_conversa_de_origem_nao_comeca_antes_do_periodo` | Passou | 2026-12-12 |
+| Determinismo entre processos | `test_arquivos_identicos_entre_processos_com_hash_e_fuso_diferentes` (PYTHONHASHSEED e TZ diferentes) | Passou | 2026-12-12 |
+| Argumentos inválidos do script | `test_script_recusa_argumento_malformado_com_codigo_2`, `test_script_recusa_fora_dos_limites_sem_gravar_nada`; datas extremas terminavam em traceback (D2), corrigido: `test_script_recusa_data_fora_do_intervalo` | Passou | 2026-12-12 |
+| Barreira da carga (vários hosts, host na query, socket, hostaddr, PGHOST/PGSERVICE/PGHOSTADDR, AMBIENTE) | `test_destino_remoto_ou_ambiguo_recusado_em_desenvolvimento`, `test_ambiente_*`, `test_pghost_*`, `test_variavel_que_desvia_*` | Passou | 2026-12-12 |
+| Carga com as migrações da #11 (PR #86, commit `281233e`): ordem das mensagens, carga repetida sem tocar linhas, nada em sessão/OTP/notificação/auditoria | `test_ordem_das_mensagens_*`, `test_carga_repetida_nao_toca_*`, `test_carga_so_cria_contas_pendentes_*` | Passou (7 testes de integração) | 2026-12-12 |
+| Registros iguais ao contrato 1.3.0: respostas, pendências, citações e feedbacks (revisão do PR #88) | `test_registros_seguem_o_contrato_da_api`, `test_conferencia_do_contrato_acusa_erro` | Passou | 2026-12-13 |
+| Transições iguais às do domínio (revisão do PR #88) | `test_transicoes_iguais_as_do_dominio` | Passou | 2026-12-13 |
+| Serviços e prazos lidos do catálogo, sem fonte inventada (revisão do PR #88) | `test_mudar_o_catalogo_muda_os_servicos_e_os_prazos`, `test_prazo_da_pendencia_vem_do_catalogo_sem_fonte_inventada` | Passou | 2026-12-13 |
+| `eh_cpf_ficticio()` e marca nas perguntas e pendências (revisão do PR #88) | `test_reconhece_cpf_ficticio`, `test_todo_cpf_gerado_e_reconhecido`, `test_textos_marcados_e_sem_senha` | Passou | 2026-12-13 |
+| Carga nas regras novas do banco: títulos cifrados, complementações, resposta que não nasce aprovada | `test_titulos_e_complementacoes_entram_marcados_como_sem_cifra`, `test_versoes_da_resposta_terminam_na_situacao_gerada`, `test_pedidos_de_complementacao_batem_com_o_historico` | Passou (10 testes de integração) | 2026-12-13 |
+
+## Issue #13: validador do acervo (Fase F0)
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Valida contra `acervo_gemini.v1.json` | `tests/unit/test_validar_acervo.py` (`test_violacao_de_contrato`, `test_cada_campo_obrigatorio_ausente_e_nomeado`) | Passou | 2026-12-12 |
+| Integridade dos IDs (`documento_id`, `fatos_ids`, duplicados, prefixo, nome do arquivo) | `test_documento_id_orfao`, `test_fatos_ids_orfao_e_repetido`, `test_id_*`, `test_lote_diverge_do_nome_do_arquivo` | Passou | 2026-12-12 |
+| JSON malformado ou com tipos errados gera mensagem, sem traceback | `test_arquivo_ilegivel_e_erro_claro`, `test_chave_repetida_e_erro`, `test_tipos_errados_nunca_quebram_o_script` | Passou | 2026-12-12 |
+| Roda no CI para `data/acervo/gemini/*.json` (pasta vazia passa) | passo "Validar acervo" do `ci.yml`; `test_ci_valida_o_acervo_antes_dos_contratos`, `test_pasta_vazia_passa_com_mensagem`, `test_valida_todos_os_lotes_da_pasta` | Passou localmente; CI real após o push | 2026-12-12 |
+| Lote mínimo (só campos obrigatórios, lote GERAL) passa; datas inexistentes em todos os campos de data; aviso de trecho longo também em regras | `test_lote_minimo_so_com_campos_obrigatorios_passa`, `test_data_inexistente_em_cada_campo_de_data_do_documento`, `test_trecho_longo_de_regra_de_negocio_vira_aviso` (QA: 3 mutações sobreviventes mortas) | Passou | 2026-12-12 |
+| Ajustes da revisão: log sem injeção de comandos do GitHub Actions, ID só em ASCII, aviso de vigência invertida, limites de 80 e 600 caracteres | `test_seguro_*`, `test_*_nao_injeta_comando_no_log`, `test_id_com_caractere_fora_de_ascii_e_erro`, `test_vigencia_invertida_vira_aviso`, `test_valor_longo_e_cortado_em_80_caracteres`, `test_trecho_de_exatamente_600_caracteres_nao_gera_aviso` | Passou | 2026-12-12 |
+| Lotes reais (os 11 da #14, já na `develop`) | `python scripts/validar_acervo.py` → `acervo ok: 11 lote(s), 0 erro(s), 1 aviso(s)`. O aviso: `SEP02.json: fatos[26].localizacao: sem artigo, seção nem página` (para a curadoria; não reprova o CI) | Passou | 2026-12-13 |
+| Validação dos lotes num lugar só (revisão do PR #87) | `validar_contratos.py` não lê mais os lotes; o passo "Validar acervo" do CI cobre o schema e a integridade | Passou | 2026-12-13 |
+
 ## Issues #11 e #81: migrações base (Fase F0)
 
 Todos os testes estão em `tests/integration/test_migracoes_base.py` e rodam num banco descartável.
@@ -60,17 +96,6 @@ Todos os testes estão em `tests/integration/test_migracoes_base.py` e rodam num
 | Desafio de código fictício, sem destinatário e sempre declarado (#143) | `test_desafio_ficticio_nao_tem_destinatario` | Passou | 2026-12-13 |
 | Seeds idempotentes e `migrate.py` limpo duas vezes (#81) | `test_seeds_sao_idempotentes`; `test_aplica_migracoes_do_repositorio_duas_vezes` (`test_migrate_banco.py`) | Passou | 2026-12-12 |
 
-## Issue #13: validador do acervo (Fase F0)
-
-| Critério de aceite | Teste / evidência | Resultado | Data |
-|---|---|---|---|
-| Valida contra `acervo_gemini.v1.json` | `tests/unit/test_validar_acervo.py` (`test_violacao_de_contrato`, `test_cada_campo_obrigatorio_ausente_e_nomeado`) | Passou | 2026-12-12 |
-| Integridade dos IDs (`documento_id`, `fatos_ids`, duplicados, prefixo, nome do arquivo) | `test_documento_id_orfao`, `test_fatos_ids_orfao_e_repetido`, `test_id_*`, `test_lote_diverge_do_nome_do_arquivo` | Passou | 2026-12-12 |
-| JSON malformado ou com tipos errados gera mensagem, sem traceback | `test_arquivo_ilegivel_e_erro_claro`, `test_chave_repetida_e_erro`, `test_tipos_errados_nunca_quebram_o_script` | Passou | 2026-12-12 |
-| Roda no CI para `data/acervo/gemini/*.json` (pasta vazia passa) | passo "Validar acervo" do `ci.yml`; `test_ci_valida_o_acervo_antes_dos_contratos`, `test_pasta_vazia_passa_com_mensagem`, `test_valida_todos_os_lotes_da_pasta` | Passou localmente; CI real após o push | 2026-12-12 |
-| Lote mínimo (só campos obrigatórios, lote GERAL) passa; datas inexistentes em todos os campos de data; aviso de trecho longo também em regras | `test_lote_minimo_so_com_campos_obrigatorios_passa`, `test_data_inexistente_em_cada_campo_de_data_do_documento`, `test_trecho_longo_de_regra_de_negocio_vira_aviso` (QA: 3 mutações sobreviventes mortas) | Passou | 2026-12-12 |
-| Ajustes da revisão: log sem injeção de comandos do GitHub Actions, ID só em ASCII, aviso de vigência invertida, limites de 80 e 600 caracteres | `test_seguro_*`, `test_*_nao_injeta_comando_no_log`, `test_id_com_caractere_fora_de_ascii_e_erro`, `test_vigencia_invertida_vira_aviso`, `test_valor_longo_e_cortado_em_80_caracteres`, `test_trecho_de_exatamente_600_caracteres_nao_gera_aviso` | Passou | 2026-12-12 |
-
 ## Issue #42: pipeline do acervo (Fase F1)
 
 Testes em `tests/unit/test_acervo_download.py`, `tests/unit/test_acervo_extracao.py` e `tests/integration/test_acervo_carga.py` (banco descartável). Cobertura do pacote `pipelines/acervo`: 99% (carga 99%, download 99%, extração 98%).
@@ -95,6 +120,43 @@ Testes em `tests/unit/test_acervo_download.py`, `tests/unit/test_acervo_extracao
 
 Mutação (cópia fora do repositório, 20 mutantes): 14 mortos pela suíte existente; 6 sobreviveram. Três (M01 limite 0,5, M05 `ck_fato_verificado` 0,5, M07 número sem a palavra seguinte) foram mortos pelos testes novos desta seção. Mutantes equivalentes: M12 (HTML tem uma página só) e M15 (Python 3.13 já trata IPv4 mapeado em `is_global`). M03 (`>=` vira `>`) é coberto por `test_semelhanca_exatamente_0_8_verifica`. A mutação foi feita antes das correções da revisão.
 
+## Issue #45: camada gold (Fase F2)
+
+Todos os testes estão em `tests/integration/test_gold.py` e rodam num banco descartável.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Estrela do `docs/02` §12 | `test_gold_so_tem_as_colunas_previstas`, `test_dimensoes_iguais_ao_catalogo_e_aos_estados`, `test_calendario_sem_buracos` | Passou | 2026-12-13 |
+| Carga idempotente, inclusive simultânea | `test_carga_repetida_nao_muda_nada_e_registra_a_execucao`, `test_cargas_simultaneas_esperam_a_vez`, `test_carga_nao_espera_o_pipeline_do_acervo` | Passou | 2026-12-13 |
+| Pseudonimização do revisor e nenhum dado pessoal | `test_revisor_tem_pseudonimo_estavel`, `test_gold_nao_tem_valor_pessoal`, `test_aplicacao_le_e_carrega_mas_nao_grava`, `test_funcao_da_carga_e_segura` | Passou | 2026-12-13 |
+| Contagem origem × destino | `test_contagem_da_origem_igual_a_do_destino`, `test_custo_da_origem_igual_ao_do_destino`, `test_custo_desconhecido_e_avisado` | Passou | 2026-12-13 |
+| Conteúdo dos fatos e indicadores do §8.3 só com a gold | `test_solicitacao_no_fuso_de_cuiaba_com_tempo_prazo_e_canal`, `test_interacoes_do_chat`, `test_resposta_bloqueada_nao_conta_como_sem_evidencia`, `test_metricas_saem_so_da_gold`, `test_documento_com_versao_nova_deixa_de_contar_como_autorizado` | Passou | 2026-12-13 |
+| Mudança e exclusão na origem | `test_mudanca_de_situacao_atualiza_a_linha_e_preserva_o_prazo_da_decisao`, `test_conversa_apagada_sai_da_gold_e_a_solicitacao_fica` | Passou | 2026-12-13 |
+
+## Issue #46: indicadores e snapshot (Fase F2)
+
+Todos os testes estão em `tests/integration/test_kpis.py`. O recálculo em pandas parte das tabelas `app`, `audit` e `silver`, e não da gold.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Filtros de período, serviço e situação | `test_sql_bate_com_o_recalculo_em_pandas` (11 combinações), `test_periodo_inclui_as_duas_pontas_no_fuso_de_cuiaba`, `test_lista_vazia_e_o_mesmo_que_sem_filtro` | Passou | 2026-12-13 |
+| Recálculo em pandas igual ao SQL | `test_sql_bate_com_o_recalculo_em_pandas`, `test_totais_batem_entre_si_e_com_a_origem` | Passou | 2026-12-13 |
+| Snapshot com `versao_dados` | `test_snapshot_traz_os_mesmos_numeros_das_funcoes`, `test_versao_dados_depende_so_dos_dados_e_dos_filtros`, `test_versao_dados_e_o_sha256_do_conteudo`, `test_snapshot_recusa_filtro_invalido` | Passou | 2026-12-13 |
+| Snapshot sem protocolo, pessoa nem texto livre | `test_snapshot_nao_leva_protocolo_pessoa_nem_texto_livre` | Passou | 2026-12-13 |
+| Regras de borda: 24 horas, SLA, dias úteis, denominador zero, custo desconhecido | `test_custo_desconhecido_nao_aparece_como_zero`, `test_conversa_encerra_com_24_horas_sem_mensagem`, `test_conversa_vale_pela_ultima_mensagem_e_entra_inteira`, `test_sla_vence_no_fim_do_dia_e_conta_toda_decisao`, `test_vencendo_conta_dias_uteis`, `test_sem_dados_devolve_nulo_e_nunca_zero_ou_cem` | Passou | 2026-12-13 |
+| Formato do contrato e direitos | `test_indicadores_no_formato_do_contrato`, `test_aplicacao_executa_e_public_nao` | Passou | 2026-12-13 |
+| T5 | Vem do schema `qualidade` | Pendente da #47 | 2026-12-13 |
+
+## Issue #148: controle do processamento automático (Fase F2)
+
+Testes em `tests/integration/test_migracoes_base.py`, com o papel `seplag_app`.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Duas execuções não pegam a mesma solicitação; só quem pegou libera; trava vencida volta a ficar livre | `test_so_uma_execucao_pega_a_solicitacao` | Passou | 2026-12-14 |
+| Um resultado por etapa e item; erro só com código | `test_etapa_guarda_um_resultado_por_item` | Passou | 2026-12-14 |
+| Saída apagada nas situações finais do domínio, também com o workflow ainda rodando | `test_saidas_somem_quando_a_solicitacao_termina`, `test_saida_espera_o_encerramento_em_andamento` | Passou | 2026-12-14 |
+
 ## Issue #12: catálogo de serviços v1 (Fase F0)
 
 Todos os testes estão em `tests/unit/test_catalogo_servicos.py`.
@@ -103,8 +165,10 @@ Todos os testes estão em `tests/unit/test_catalogo_servicos.py`.
 |---|---|---|---|
 | SEP01–SEP10 + GERAL com nome, tag e tipo de atendimento iguais ao `docs/01` §2 | `test_catalogo_igual_a_tabela_dos_requisitos`, `test_solicitacao_formal_so_onde_o_tipo_de_atendimento_preve` | Passou | 2026-12-12 |
 | Descrição simples em todos os serviços | `test_catalogo_valido` (schema exige de 20 a 160 caracteres) | Passou | 2026-12-12 |
+| Perguntas de exemplo só do acervo, com resposta (RF29, #105) | `test_pergunta_de_exemplo_precisa_ter_resposta_no_acervo`, `test_perguntas_do_repositorio_vem_do_acervo`, `test_perguntas_de_exemplo_sao_opcionais`, `test_limites_das_perguntas`, `test_script_confere_as_perguntas` | Passou | 2026-12-13 |
+| Pergunta copiada do acervo é tratada como não confiável (revisão do PR #113) | `test_pergunta_com_caractere_de_controle_e_recusada`, `test_pergunta_nao_injeta_comando_no_log`, `test_pergunta_com_dado_pessoal_e_recusada_e_nao_vai_para_o_log`, `test_lote_ilegivel_conta_um_erro_e_nao_esconde_os_outros`, `test_catalogo_invalido_nao_quebra_o_script` | Passou | 2026-12-13 |
 | Prazos marcados como simulação até haver fonte | `test_prazos_sem_fonte_sao_simulacao`, `test_schema_rejeita` (prazo legal sem fonte e simulação com fonte) | Passou | 2026-12-12 |
-| JSON Schema do arquivo, validado no CI | `test_schema_rejeita` (11 casos), `test_script_acusa_catalogo_ruim`, `test_script_acusa_schema_ruim`; `python scripts/validar_contratos.py` | Passou | 2026-12-12 |
+| JSON Schema do arquivo, validado no CI | `test_schema_rejeita` (14 casos), `test_script_acusa_catalogo_ruim`, `test_script_acusa_schema_ruim`; `python scripts/validar_contratos.py` | Passou | 2026-12-12 |
 | Compatível com `ServicoAdmin` do OpenAPI | `test_compativel_com_a_api`, `test_servico_preenchido_atende_ao_schema_e_a_api` | Passou | 2026-12-12 |
 
 ## Issue #26: cadastro e login com CPF, senha forte e JWT (parte sem banco, Fase F1)
@@ -137,6 +201,7 @@ Testes em `tests/unit/test_seguranca_*.py`, `test_dominio_autenticacao.py` e `te
 | `refresh_token` ≤ 128 caracteres na API e no contrato 1.1.0 | `test_contrato_limita_refresh_token_a_128`, `test_refresh_acima_de_128_caracteres_422` | Passou | 2026-12-12 |
 | DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 555 testes; `core/seguranca` 100%, `dominio/autenticacao.py` 99% | Passou | 2026-12-12 |
 | Repositório Postgres, 2FA, SMTP, rate limit por tabela | Dependem da #11 / #36 / RF21 | Pendente | 2026-12-12 |
+
 ## Issue #28: solicitações, protocolo, idempotência, anexos e consulta (Fase F1, parte sem banco)
 
 Evidências completas: [`docs/evidencias/F1/28-solicitacoes.md`](../evidencias/F1/28-solicitacoes.md).
@@ -174,6 +239,26 @@ Evidências completas: [`docs/evidencias/F1/29-maquina-estados.md`](../evidencia
 | RN10 com versão da IA e `ultimo_editor_id` só UUID/None (`TypeError`), `recebida` → 403, `ator_papel` no CHECK do PR #86 | `test_versao_gerada_pela_ia_*`, `test_destino_sem_transicao_*`, `test_ator_da_equipe_*`, `test_papeis_de_ator_*` | Passou | 2026-12-12 |
 | DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 608 testes; `dominio/` 99% | Passou | 2026-12-12 |
 
+## Issue #82: contrato DicionarioResposta v1 (Fase F1)
+
+Evidências completas: [`docs/evidencias/F1/82-contrato-dicionario-resposta.md`](../evidencias/F1/82-contrato-dicionario-resposta.md).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Schema válido (`python scripts/validar_contratos.py`) | `test_schema_valido_no_metaschema`; `validar_contratos.py` (metaschema + exemplos); `test_validar_contratos.py` | Passou | 2026-12-12 |
+| Schema gerado do Pydantic (fonte única), sem edição manual | `test_arquivo_commitado_igual_a_saida_do_gerador`; `gerar_schemas.py --verificar`; `test_verificar_falha_quando_schema_editado_a_mao`, `test_verificar_falha_quando_schema_ausente_e_nao_cria_arquivo`, `test_gerar_sobrescreve_edicao_manual_e_e_idempotente` | Passou | 2026-12-12 |
+| `campos_publicos` explícito: enum [protocolo, categoria, minuta_resposta, fontes, pendencias] | `test_anotacoes_da_lista_de_permissao`, `test_campo_publico_fora_do_enum_rejeitado`, `test_campo_publico_repetido_rejeitado`, `test_campos_publicos_tipo_errado_rejeitado_pelos_dois` | Passou | 2026-12-12 |
+| Os 4 primeiros são obrigatórios; `pendencias` opcional | `test_faltar_obrigatorio_em_campos_publicos_rejeitado`; `test_campos_publicos_todas_as_combinacoes_schema_e_pydantic_concordam` (32 subconjuntos, schema e Pydantic concordam) | Passou | 2026-12-12 |
+| Schema e Pydantic equivalentes (campo extra, tipos, padrões, revisão) | `test_campo_extra_*`, `test_valores_invalidos_rejeitados`, `test_revisao_incoerente_rejeitada`, `test_campo_obrigatorio_ausente_rejeitado_pelos_dois`, `test_minuta_vazia_rejeitada_pelos_dois` | Passou | 2026-12-12 |
+| Exemplo fictício em `contracts/exemplos/` (com e sem pendências públicas) | `test_ha_exemplo_com_e_sem_pendencias_publicadas`, `test_exemplo_valido_no_schema_e_no_pydantic` | Passou | 2026-12-12 |
+| Exemplos sem PII real (CPF válido, e-mail, telefone) | `test_exemplos_sem_cpf_email_ou_telefone_reais`, `test_detector_de_cpf_reconhece_cpf_valido_e_ignora_mascarado` | Passou | 2026-12-12 |
+| API filtra só por lista de permissão (nunca bloqueio) | `test_projetar_publico_so_lista_de_permissao`, `test_pendencias_so_quando_listada`, `test_projetar_publico_model_construct_com_campo_interno_em_campos_publicos_e_rejeitado` (10 campos internos), `..._model_construct_com_campo_extra_nao_vaza`, `..._model_construct_incompleto_e_rejeitado_sem_keyerror`, `..._instancia_mutada_e_revalidada`, `test_projetar_publico_revalida_modelo_burlado`, `..._pendencias_listada_mas_vazia_devolve_lista_vazia`, `..._rejeita_entrada_que_nao_e_dicionario_valido` | Passou | 2026-12-12 |
+| Ressalvas da revisão: PII fora das mensagens de erro, datas/fuso/URL iguais no schema e no Pydantic, justificativa sem espaços, valor em lista | `test_erro_de_validacao_nao_expoe_valor`, `test_concordancia_schema_pydantic_em_formatos` (10 casos), `test_justificativa_so_com_espacos_rejeitada_pelo_pydantic`, `test_valor_extraido_aceita_lista_de_escalares` | Passou | 2026-12-12 |
+| Compatível com `contracts/openapi.yaml` | `test_enums_iguais_ao_openapi`, `test_protocolo_igual_ao_openapi`, `test_chaves_e_obrigatorios_compativeis_com_openapi`, `test_projecao_publica_cabe_na_resposta_publicada` | Passou | 2026-12-12 |
+| Alinhamento com o OpenAPI 1.3.0: `CodigoPendencia` igual ao OpenAPI, `fonte_prazo`/`prazo_interno_simulacao` (prazo exige exatamente um), `FUNDAMENTACAO_INSUFICIENTE` fora da projeção | `test_enums_iguais_ao_openapi[CodigoPendencia]`, `test_contrato_dicionario_resposta_1_3.py::test_prazo_*`, `::test_fundamentacao_insuficiente_nunca_vai_ao_solicitante`, `::test_projecao_publica_respeita_a_lista_de_permissao_de_codigos` | Passou | 2026-12-13 |
+| Citações coerentes: `indice` único, `[n]` existente, `orientacao_fornecida` com fonte não revogada | `::test_indice_de_fonte_repetido_e_recusado`, `::test_minuta_citando_fonte_inexistente_e_recusada`, `::test_orientacao_fornecida_exige_fonte_nao_revogada` | Passou | 2026-12-13 |
+| DoD: pytest, ruff, segredos, contratos, cobertura >= 80% | 1840 passed, 17 skipped (banco), após integrar `develop`; `contratos.py` 100%, total 99,78% | Passou | 2026-12-13 |
+
 ## Issue #27: RBAC, papéis e permissões + `exige()` (Fase F1, parte sem banco)
 
 Evidências completas: [`docs/evidencias/F1/27-rbac.md`](../evidencias/F1/27-rbac.md).
@@ -202,6 +287,66 @@ Guia: [`docs/dados/qualidade.md`](../dados/qualidade.md). Testes em `tests/integ
 | Amostra só com identificadores e limitada; parâmetros num lugar só; datas em America/Cuiaba | `test_amostra_*`, `test_dq10_amostra_*`, `test_parametros_*`, `test_datas_de_negocio_seguem_cuiaba_*` | Passou | 2026-12-13 |
 | Toda tabela e coluna com `COMMENT`; regras documentadas | `test_migracoes_base.py::test_toda_tabela_e_coluna_tem_comentario` (inclui `qualidade`), `test_toda_regra_esta_documentada` | Passou | 2026-12-13 |
 | Correções da revisão: 1 falha em 20.001 não vira 100%; DQ01 exige a versão mais recente; item que saiu do lote não mantém falha; DQ10 com JSON ilegível e DQ11 sem prazo são falhas; execuções simultâneas | `test_um_falho_em_20001_*`, `test_dq01_exige_aprovacao_*`, `test_item_que_saiu_do_lote_*`, `test_dq10_json_canonico_*`, `test_dq11_prazo_em_branco_*`, `test_execucoes_simultaneas_*` | Passou | 2026-12-13 |
+
+## Issue #44: regras de negócio e campos por serviço (Fase F1)
+
+Os testes estão em `tests/unit/test_regras_negocio.py`.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| `regras.json` com cada parâmetro com fonte ou marcado como simulação | `test_regras_validas`, `test_schema_rejeita` (9 casos), `test_schema_rejeita_valores_invalidos` (18 casos: tipo, limites, chave desconhecida, fonte inválida), ambos conferindo o caminho e o tipo do erro, `test_schema_aceita_limites` (5), `test_schema_aceita_itens_com_fonte` | Passou | 2026-12-12 |
+| Valores iguais a `docs/01` (§7 e RF21) e ao OpenAPI | `test_valores_iguais_aos_requisitos`, `test_valores_iguais_ao_openapi`, `test_alerta_de_complementacao_igual_a_rf21` (docs/01 §4; complemento docs/02 §14) | Passou | 2026-12-12 |
+| Prazos por serviço só em `servicos.json`, coerentes com os alertas | `test_prazos_simulados_dos_servicos_seguem_o_padrao_dos_requisitos`, `test_alertas_saem_antes_do_vencimento`, `test_schema_rejeita` | Passou | 2026-12-12 |
+| Schema validado no CI | `test_script_valida_regras_e_servicos`, `test_script_acusa_regras_ruins`, `test_script_main_aceita_a_copia_do_repositorio`, `test_script_main_falha_com_regras_ruins` (ausente, JSON malformado, campo faltando); `python scripts/validar_contratos.py` | Passou | 2026-12-12 |
+| Prazo legal só com fonte verificada (revisão do PR #99) | `test_prazo_legal_sem_fonte_verificada_e_recusado`, `test_schema_aceita_prazo_legal_verificado`. O da LAI ficou fora do arquivo | Passou; o valor da LAI depende da #14 | 2026-12-13 |
+| Campos e anexos obrigatórios por serviço | Listas vazias em `servicos.json` ("ainda não levantado") | Pendente (#14 e mudança de contrato) | 2026-12-12 |
+
+## Issue #16: cliente LLM com auditoria, prompts versionados e cliente falso (Fase F0)
+
+Testes em `tests/unit/test_ia_llm_openai.py`, `test_ia_llm_falso.py` e `test_ia_prompts_carregador.py`. Evidências: [`docs/evidencias/F0/16-cliente-llm.md`](../evidencias/F0/16-cliente-llm.md).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Wrapper OpenAI registra modelo, versão do prompt, tokens, custo e latência | `test_completar_registra_modelo_prompt_tokens_custo_e_latencia`, `test_calculo_de_custo_com_decimal`, `test_modelo_fora_da_tabela_nao_inventa_custo`, `test_como_execucao_exige_prompt_versionado` | Passou | 2026-12-13 |
+| Resposta sem `usage` não quebra | `test_resposta_sem_usage_registra_tokens_e_custo_desconhecidos`, `..._modelo_sem_preco_tem_custo_none`, `test_erro_sem_resposta_deixa_tokens_e_custo_desconhecidos`, `test_custo_registra_versao_da_tabela_*`, `test_tabela_padrao_nao_esta_conferida_*` | Passou (R1 resolvido: tokens/custo `None` quando desconhecidos; versão da tabela e `custo_conferido` no registro) | 2026-12-13 |
+| Retentativa (429/5xx/timeout), backoff com teto, esgotamento, sem retentativa em erro definitivo | `test_erro_transitorio_retenta_*`, `test_esgota_retentativas_*`, `test_backoff_respeita_o_teto`, `test_embeddings_429_esgota_*` | Passou | 2026-12-13 |
+| Streaming: retentativa só antes do 1º pedaço; falha no meio registra erro; sem `usage` final | `test_streaming_retenta_so_antes_do_primeiro_pedaco`, `test_streaming_interrompido_apos_primeiro_pedaco_nao_retenta`, `test_streaming_429_esgota_tentativas_na_abertura`, `test_streaming_sem_chunk_de_usage_*`, `test_stream_do_sdk_e_fechado_*`, `test_falha_ao_fechar_o_stream_*` | Passou | 2026-12-13 |
+| Sem conteúdo/PII em log, `ErroLLM` e registro | `test_log_json_tem_so_metadados_*`, `test_erro_definitivo_nao_retenta_e_nao_vaza_conteudo`, `test_log_de_erro_em_streaming_nao_vaza_conteudo`, `test_estruturado_sem_usage_e_erro_definitivo_*`, `test_erro_do_roteiro_nao_vaza_*`, `test_estruturado_invalido_nao_inclui_o_texto_*` | Passou | 2026-12-13 |
+| Resposta sem `choices` vira `ErroLLM` | `test_resposta_sem_choices_vira_erro_llm`, `test_completar_sem_conteudo_ou_com_recusa_*`, `test_estruturado_sem_choices_*` | Passou (B1 corrigido) | 2026-12-13 |
+| Carregador de prompts com cabeçalho YAML restrito | `test_prompt_real_persona_*`, `test_cabecalho_invalido`, `test_analisador_*`, `test_parser_recusa_o_que_nao_entende`, `test_exemplo_do_docs_ia_prompts_carrega`, `test_persona_real_pede_citacao_*`, `test_valores_com_dois_pontos_e_aspas`, `test_chave_duplicada_*`, `test_cabecalho_sem_fechamento_*`, `test_arquivo_vazio_*` | Passou | 2026-12-13 |
+| BOM, CRLF, arquivo grande, `---` no corpo | `test_crlf_e_bom_*`, `test_bom_com_crlf_*`, `test_arquivo_grande_demais_*` (limite 256 KB), `test_arquivo_perto_do_limite_carrega`, `test_traco_triplo_no_corpo_*` | Passou | 2026-12-13 |
+| Nome/versão hostil (`../`, NUL, Unicode, globs) não toca o disco | `test_nome_hostil_nunca_toca_o_disco`, `test_versao_hostil_e_rejeitada`, `test_semver_com_digitos_nao_ascii_*` | Passou | 2026-12-13 |
+| Versão mais recente por SemVer (0.10.0 > 0.9.0) | `test_escolhe_versao_mais_recente_por_semver_e_nao_por_texto`, `test_arquivos_com_semver_invalido_*` | Passou | 2026-12-13 |
+| Renderização literal (`{{outra}}`, `}}`, `\1`, `$&`, injeção por valor) | `test_valor_com_marcadores_*`, `test_valores_com_delimitadores_*`, `test_valor_com_quebra_de_linha_*` | Passou | 2026-12-13 |
+| Arquivo não UTF-8 ou diretório com nome de prompt viram `ErroPrompt` | `test_arquivo_binario_ou_latin1_*`, `test_diretorio_com_nome_de_prompt_*` | Passou (B2 e B3 corrigidos) | 2026-12-13 |
+| `ClienteFalso`: fila, função, streaming, estruturado inválido, embeddings | `tests/unit/test_ia_llm_falso.py` (inclui `test_streaming_*`, `test_estruturado_invalido_em_varias_formas_*`, `test_embeddings_aceitam_excecao_*`) | Passou | 2026-12-13 |
+| PII mascarada antes do SDK (`create`, `parse`, streaming, `embeddings.create`); `TrechoAcervo` sem mascarar; `ClienteFalso` igual | `test_ia_llm_privacidade_prazo.py::test_cpf_nao_chega_em_claro_*`, `::test_trecho_do_acervo_*`, `::test_cliente_falso_tambem_mascara` | Passou | 2026-12-13 |
+| Delimitador à prova da tag de fechamento (maiúsculas, espaços, `-`, acentos), fonte saneada, nonce | `::test_tag_de_fechamento_embutida_nao_fecha_o_bloco` (8 casos), `::test_fonte_e_saneada`, `::test_nonce_aleatorio_so_de_letras` | Passou | 2026-12-13 |
+| Prazo total por chamada, inclusive no streaming (`relogio` injetado) | `::test_timeout_por_tentativa_nao_passa_do_restante`, `::test_prazo_esgotado_interrompe_retentativas`, `::test_streaming_tem_teto_de_tempo_e_fecha_o_stream`, `::test_embeddings_respeitam_o_prazo_total` | Passou | 2026-12-13 |
+| DoD: ruff, segredos, pytest, cobertura >= 80% | 1894 passed, 17 skipped; total 99,58% (`carregador_prompts.py` 99%, fora do `omit`) | Passou | 2026-12-13 |
+
+## Issue #52: chunking estrutural e indexador com cache (Fase F1)
+
+Testes em `tests/unit/test_ia_rag_indexador.py` (`ClienteFalso`, sem rede). Documentação: [`docs/ia/rag.md`](../ia/rag.md).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Chunks por artigo/seção com metadados | `test_chunk_pequeno_agrupa_unidades_e_guarda_secao`, `test_rotulo_explicito_entre_colchetes`, `test_unidade_maior_que_o_limite_e_fatiada_com_sobreposicao`, `test_indexa_com_metadados_e_trecho_do_acervo_sem_mascarar` | Passou | 2026-12-13 |
+| Idempotência por (sha, chunker, modelo) | `test_reindexar_sem_mudanca_nao_chama_o_llm_nem_duplica`, `test_mudar_modelo_ou_chunker_reindexa` | Passou | 2026-12-13 |
+| Reindexação não duplica | `test_texto_alterado_inativa_versao_anterior_e_reaproveita_cache`, `test_falha_de_embedding_nao_grava_o_documento` | Passou | 2026-12-13 |
+| Acervo real da `develop` (lotes do Gemini) indexado de ponta a ponta | `test_acervo_real_da_develop_carrega_sem_duplicar`, `test_acervo_real_indexa_de_ponta_a_ponta_com_cliente_falso` (151 documentos) | Passou | 2026-12-13 |
+
+## Issue #53: busca híbrida com RRF, filtros e resposta citada (Fase F1)
+
+Testes em `tests/unit/test_ia_rag_busca.py`, com embeddings falsos de saco de palavras (sem rede).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Filtros de serviço, vigência e autorização | `test_filtros_autorizacao_vigencia_e_servico`, `test_chunks_de_outro_modelo_sao_ignorados` | Passou | 2026-12-13 |
+| Busca híbrida com RRF | `test_busca_hibrida_ordena_pelo_mais_relevante`, `test_termos_normaliza_acento_caixa_e_radical` | Passou | 2026-12-13 |
+| Citações verificadas | `test_resposta_com_citacao_valida`, `test_resposta_sem_citacao_valida_vira_nao_encontrei` (4 casos) | Passou | 2026-12-13 |
+| "Não encontrei" abaixo do limiar, sem chamar o modelo | `test_sem_evidencia_devolve_vazio`, `test_sem_evidencia_nao_chama_o_modelo_de_chat` | Passou | 2026-12-13 |
+| PII da pergunta mascarada; trecho revogado sinalizado | `test_pergunta_com_cpf_e_mascarada_antes_do_embedding`, `test_trecho_revogado_e_sinalizado_no_rotulo` | Passou | 2026-12-13 |
 
 ## Issue #110: contrato 1.4.0 (Fase F1)
 
