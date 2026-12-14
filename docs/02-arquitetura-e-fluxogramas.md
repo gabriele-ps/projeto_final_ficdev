@@ -568,6 +568,8 @@ erDiagram
     USUARIO ||--o{ SOLICITACAO : abre
     SOLICITACAO ||--o{ ANEXO : tem
     SOLICITACAO ||--o{ HISTORICO_SITUACAO : registra
+    SOLICITACAO ||--o{ PEDIDO_COMPLEMENTACAO : pede
+    SOLICITACAO ||--o{ PROCESSAMENTO_ETAPA : processa
     SOLICITACAO ||--o{ DICIONARIO_RESPOSTA : versoes
     DICIONARIO_RESPOSTA ||--o{ REVISAO : recebe
     SOLICITACAO ||--o{ NOTIFICACAO : gera
@@ -592,8 +594,10 @@ erDiagram
         text protocolo UK
         uuid usuario_id FK
         text servico_codigo
+        bytea descricao_cifrado
         text situacao
         date prazo
+        uuid protocolo_origem FK
         text idempotency_key UK
         timestamptz criado_em
     }
@@ -619,7 +623,7 @@ erDiagram
         uuid id PK
         uuid conversa_id FK
         text papel
-        text conteudo
+        bytea conteudo_cifrado
         text[] tags
         bool teve_evidencia
     }
@@ -632,10 +636,13 @@ erDiagram
     }
     CHAMADA_LLM {
         uuid id PK
+        uuid execucao_id FK
+        text operacao
         text modelo
         text prompt_versao
         int tokens_entrada
         int tokens_saida
+        numeric custo_usd
         int latencia_ms
     }
 ```
