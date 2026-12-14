@@ -191,7 +191,7 @@ Dispare depois do `POST /v1/solicitacoes` (em segundo plano, fora da requisiçã
 
 **O que a Experiência mostra (#69, mesa de revisão):** o `DicionarioResposta` com os dados extraídos e suas origens, as pendências, as fontes citadas, a minuta editável e os alertas internos (`classificacao_divergente`, `anexo_ilegivel`, `linhas_duplicadas`, `paginas_nao_processadas`). O solicitante só vê a resposta depois da aprovação humana.
 
-O checkpoint do Workflow fica em memória no MVP (decisão da #160). O estado da solicitação já persiste pelo domínio.
+O checkpoint do Workflow fica em `app.processamento_etapa` (`CheckpointPostgres`) quando a API tem banco, e em memória (`CheckpointMemoria`) nos testes e na demo local. A ligação com a API está em `docs/ia/workflow.md`, seção "O que o Núcleo implementa e liga" (#179).
 
 ---
 

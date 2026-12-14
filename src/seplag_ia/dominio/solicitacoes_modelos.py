@@ -21,6 +21,7 @@ from seplag_ia.dominio.repositorios import RegistroHistorico
 from seplag_ia.dominio.situacao_publica import EventoPublico, SituacaoPublica
 
 OPERACAO_CRIAR: Final = "solicitacoes_criar"
+OPERACAO_COMPLEMENTAR: Final = "solicitacoes_complementar"
 MAX_SEQUENCIA_ANO: Final = 999_999
 FORMATO_PROTOCOLO: Final = "SEPLAG-{ano:04d}-{numero:06d}"
 
@@ -47,6 +48,7 @@ MSG_SERVICO: Final = "Este serviço não aceita solicitação formal. Tire suas 
 MSG_PROTOCOLO_ORIGEM: Final = "Só é possível reabrir um protocolo seu encerrado por falta de complementação."
 MSG_ANEXOS: Final = "Algum anexo não foi encontrado ou já está em outra solicitação. Envie o arquivo de novo."
 MSG_ANEXO_VINCULADO: Final = "Este anexo já faz parte de uma solicitação e não pode ser removido."
+MSG_CAMPOS_DEMAIS: Final = f"A solicitação pode ter no máximo {MAX_CAMPOS} campos, somando os já enviados."
 
 
 def formatar_protocolo(ano: int, numero: int) -> str:
@@ -101,6 +103,34 @@ class EntradaSolicitacao:
                 "anexo_ids": [str(a) for a in self.anexo_ids],
                 "conversa_id": str(self.conversa_id) if self.conversa_id else None,
                 "protocolo_origem": self.protocolo_origem,
+            },
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+        )
+        return hashlib.sha256(canonico.encode("utf-8")).hexdigest()
+
+
+@dataclass(frozen=True, slots=True)
+class EntradaComplementacao:
+    """Corpo de ``solicitacoes_complementar`` já validado na borda (``ComplementacaoEntrada``).
+
+    ``texto`` ausente é ``None``. ``campos`` completa ou substitui, chave a chave, os campos que
+    a solicitação já tinha; ``anexo_ids`` são anexos novos do próprio usuário, ainda soltos.
+    """
+
+    texto: str | None = None
+    campos: Mapping[str, ValorCampo] = field(default_factory=dict)
+    anexo_ids: tuple[UUID, ...] = ()
+
+    def hash_corpo(self, protocolo: str) -> str:
+        """SHA-256 do corpo canônico **com o protocolo**: a mesma chave em outro protocolo é outro corpo."""
+        canonico = json.dumps(
+            {
+                "protocolo": protocolo,
+                "texto": self.texto,
+                "campos": dict(self.campos),
+                "anexo_ids": [str(a) for a in self.anexo_ids],
             },
             sort_keys=True,
             separators=(",", ":"),
@@ -284,6 +314,33 @@ class DetalhePublico:
 @dataclass(frozen=True, slots=True)
 class CriacaoSolicitacao:
     """Saída de :meth:`ServicoSolicitacoes.criar`."""
+
+    detalhe: DetalhePublico
+    repetida: bool
+
+
+@dataclass(frozen=True, slots=True)
+class ComplementacaoNova:
+    """O que o domínio entrega ao repositório ao complementar (texto livre já cifrado).
+
+    ``campos_cifrados`` é o objeto **inteiro** depois da junção com os campos anteriores (``None``
+    quando ficou vazio); só é gravado se ``campos_alterados``. ``texto_cifrado`` vai para a
+    resposta do último pedido de complementação em aberto (``app.pedido_complementacao``).
+    """
+
+    solicitacao_id: UUID
+    usuario_id: UUID
+    chave: ChaveIdempotencia
+    texto_cifrado: bytes | None
+    campos_cifrados: bytes | None
+    campos_alterados: bool
+    anexo_ids: tuple[UUID, ...]
+    respondida_em: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class ResultadoComplementacao:
+    """Saída de :meth:`ServicoSolicitacoes.complementar` (``repetida``: chave já usada, 200 com replay)."""
 
     detalhe: DetalhePublico
     repetida: bool

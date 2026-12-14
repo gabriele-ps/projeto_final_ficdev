@@ -15,7 +15,7 @@ Guia para quem vai ler ou gravar nas tabelas dos schemas `app` e `audit` (e em `
 | `..1806__dados_papel_aplicacao` | papel `seplag_app` e os direitos dele |
 | `V202612141000__dados_controle_processamento` | trava e checkpoint do processamento automático da solicitação (#148) |
 
-As tabelas de `rag`, `silver`, `gold`, `quarentena` e `qualidade` virão com as issues de cada camada.
+Outras camadas: acervo em [`acervo.md`](acervo.md) e gold em [`gold.md`](gold.md). As tabelas de `rag` e `qualidade` virão com as issues de cada camada.
 
 ## O que o banco faz sozinho
 
@@ -89,6 +89,19 @@ Contas com solicitações não são apagadas: anule os campos pessoais de `app.u
 - **Resposta:** o conteúdo só pode virar `{"removido": true}`, e só pelo dono do banco. A função que a API chamará vem com a #49.
 - **Processamento automático:** apague as linhas de `app.processamento_etapa` das solicitações da conta. O banco só limpa as saídas em situação final, e uma solicitação com erro pode ter texto de anexo guardado.
 - **Anexos:** excluir uma conversa não apaga os anexos dela. Apague antes as linhas de `app.anexo` sem solicitação e, depois, os arquivos de `bronze.arquivo` que ficaram sem uso.
+
+## Travas do banco (advisory locks)
+
+Cada trava precisa de um número próprio: dois processos com o mesmo número bloqueiam um ao outro. Para uma trava nova, use `73000000` + o número da issue.
+
+| Número | Quem usa |
+|---|---|
+| 7300000001 | `scripts/migrate.py` |
+| 7300000002 | gravação em `audit.evento` |
+| 7300000003 | pipeline do acervo |
+| 7300000043 | carga dos dados fictícios |
+| 7300000045 | `gold.carregar()` |
+| 7300000047 | `qualidade.avaliar()` |
 
 ## Limitações conhecidas
 

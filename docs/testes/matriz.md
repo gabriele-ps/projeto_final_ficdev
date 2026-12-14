@@ -120,6 +120,19 @@ Testes em `tests/unit/test_acervo_download.py`, `tests/unit/test_acervo_extracao
 
 Mutação (cópia fora do repositório, 20 mutantes): 14 mortos pela suíte existente; 6 sobreviveram. Três (M01 limite 0,5, M05 `ck_fato_verificado` 0,5, M07 número sem a palavra seguinte) foram mortos pelos testes novos desta seção. Mutantes equivalentes: M12 (HTML tem uma página só) e M15 (Python 3.13 já trata IPv4 mapeado em `is_global`). M03 (`>=` vira `>`) é coberto por `test_semelhanca_exatamente_0_8_verifica`. A mutação foi feita antes das correções da revisão.
 
+## Issue #45: camada gold (Fase F2)
+
+Todos os testes estão em `tests/integration/test_gold.py` e rodam num banco descartável.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Estrela do `docs/02` §12 | `test_gold_so_tem_as_colunas_previstas`, `test_dimensoes_iguais_ao_catalogo_e_aos_estados`, `test_calendario_sem_buracos` | Passou | 2026-12-13 |
+| Carga idempotente, inclusive simultânea | `test_carga_repetida_nao_muda_nada_e_registra_a_execucao`, `test_cargas_simultaneas_esperam_a_vez`, `test_carga_nao_espera_o_pipeline_do_acervo` | Passou | 2026-12-13 |
+| Pseudonimização do revisor e nenhum dado pessoal | `test_revisor_tem_pseudonimo_estavel`, `test_gold_nao_tem_valor_pessoal`, `test_aplicacao_le_e_carrega_mas_nao_grava`, `test_funcao_da_carga_e_segura` | Passou | 2026-12-13 |
+| Contagem origem × destino | `test_contagem_da_origem_igual_a_do_destino`, `test_custo_da_origem_igual_ao_do_destino`, `test_custo_desconhecido_e_avisado` | Passou | 2026-12-13 |
+| Conteúdo dos fatos e indicadores do §8.3 só com a gold | `test_solicitacao_no_fuso_de_cuiaba_com_tempo_prazo_e_canal`, `test_interacoes_do_chat`, `test_resposta_bloqueada_nao_conta_como_sem_evidencia`, `test_metricas_saem_so_da_gold`, `test_documento_com_versao_nova_deixa_de_contar_como_autorizado` | Passou | 2026-12-13 |
+| Mudança e exclusão na origem | `test_mudanca_de_situacao_atualiza_a_linha_e_preserva_o_prazo_da_decisao`, `test_conversa_apagada_sai_da_gold_e_a_solicitacao_fica` | Passou | 2026-12-13 |
+
 ## Issue #148: controle do processamento automático (Fase F2)
 
 Testes em `tests/integration/test_migracoes_base.py`, com o papel `seplag_app`.
@@ -293,6 +306,18 @@ Testes em `tests/unit/test_ia_rag_indexador.py` (`ClienteFalso`, sem rede). Docu
 | Reindexação não duplica | `test_texto_alterado_inativa_versao_anterior_e_reaproveita_cache`, `test_falha_de_embedding_nao_grava_o_documento` | Passou | 2026-12-13 |
 | Acervo real da `develop` (lotes do Gemini) indexado de ponta a ponta | `test_acervo_real_da_develop_carrega_sem_duplicar`, `test_acervo_real_indexa_de_ponta_a_ponta_com_cliente_falso` (151 documentos) | Passou | 2026-12-13 |
 
+## Issue #54: serviço de chat do assistente (Fase F1, recorte do MVP)
+
+Testes em `tests/unit/test_ia_agente_chat.py`, só com `ClienteFalso` (sem chamadas pagas). Documentação: [`docs/ia/agente-chat.md`](../ia/agente-chat.md).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Identifica-se como assistente virtual | `test_identifica_se_como_assistente_virtual_sem_chamar_llm` (3 perguntas) | Passou | 2026-12-13 |
+| Usa `buscar_acervo` e `consultar_servico` | `test_resposta_com_acervo_citacao_e_titulo`, `test_tags_filtram_a_busca`, `test_sem_evidencia_nao_sugere_servico_que_nao_aceita_solicitacao`, `test_t1_*`, `test_t2_*` | Passou | 2026-12-13 |
+| Memória janela + resumo por conversa | `test_memoria_vai_no_prompt_mascarada_e_sem_ser_fonte`, `test_janela_das_ultimas_6_mensagens`, `test_quando_resumir`, `test_gera_resumo_mascarado_na_11a_mensagem`, `test_falha_no_resumo_nao_derruba_a_resposta` | Passou | 2026-12-13 |
+| Título gerado | `test_titulo_limpo_curto_e_mascarado`, `test_titulo_de_reserva_quando_o_llm_falha` | Passou | 2026-12-13 |
+| Serviço consumido pela API | `tests/unit/test_api_conversas.py` (ligação feita na #30) | Passou | 2026-12-14 |
+
 ## Issue #53: busca híbrida com RRF, filtros e resposta citada (Fase F1)
 
 Testes em `tests/unit/test_ia_rag_busca.py`, com embeddings falsos de saco de palavras (sem rede).
@@ -318,3 +343,57 @@ Evidências completas: [`docs/evidencias/F1/110-contrato-1-4-0.md`](../evidencia
 | 503 em todas as operações `auth_*` (convite, 2FA, recuperação e redefinição de senha incluídos na 1.4.0) | `::test_todas_as_operacoes_auth_documentam_503` | Passou | 2026-12-13 |
 | Mudança compatível com a 1.3.0 | Comparação automática (nada removido, nenhum `required` novo, nenhum tipo estreitado) | Passou | 2026-12-13 |
 | DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 1677 testes; total 99,76% | Passou | 2026-12-13 |
+
+## Issue #57: Workflow `ProcessarSolicitacao` (Fase F1)
+
+Testes em `tests/unit/test_ia_workflow_processar.py` (`CheckpointMemoria`, sem LLM real) e `tests/integration/test_ia_workflow_checkpoint_postgres.py` (Postgres com o papel `seplag_app`).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Etapas e transições só pelo domínio | `test_caminho_feliz_chama_o_dominio_e_audita`, `test_dominio_recusa_transicao_vira_erro` | Passou | 2026-12-14 |
+| Retomada sem refazer etapas nem OCR | `test_retomada_pelo_checkpoint_nao_refaz_etapas` | Passou | 2026-12-14 |
+| Nova tentativa depois de erro não fica parada | `test_nova_tentativa_depois_de_erro_refaz_e_encaminha` (`retentativa` e `retomada`) | Passou | 2026-12-14 |
+| Complementação refaz o dicionário com o dado novo | `test_complementacao_refaz_o_dicionario_com_os_dados_novos` (`complementacao` e `retomada`) | Passou | 2026-12-14 |
+| Reprocessamento gera nova versão | `test_reprocessamento_sem_dados_novos_ainda_gera_nova_versao` | Passou | 2026-12-14 |
+| Uma execução por solicitação (trava) | `test_outra_execucao_com_a_trava_nao_faz_nada`, `test_trava_e_liberada_mesmo_com_excecao`, `test_trava_so_para_uma_execucao_e_so_a_dona_libera` | Passou | 2026-12-14 |
+| Checkpoint cifrado e limpo no fim da rodada (LGPD) | `test_checkpoint_guarda_saida_cifrada_e_apaga_no_fim_da_rodada`, `test_saida_cifrada_rodadas_e_limpeza` | Passou | 2026-12-14 |
+| Auditoria aceita por `audit.execucao_agente` | `test_execucao_agente_tem_as_colunas_da_tabela`, `test_execucao_agente_recusa_o_que_o_banco_recusa`, `test_workflow_ponta_a_ponta_com_trava_checkpoint_e_auditoria` | Passou | 2026-12-14 |
+
+## Issue #30: API de conversas e mensagens do chat (Fase F1, recorte do MVP)
+
+Testes em `tests/unit/test_dominio_conversas.py`, `tests/unit/test_api_conversas.py` (com um `ServicoChat` falso, sem LLM) e `tests/integration/test_repositorio_conversas.py` (memória e Postgres). Documentação: [`docs/nucleo/api-chat.md`](../nucleo/api-chat.md).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| CRUD de conversas e histórico paginado no schema do contrato | `test_criar_listar_obter_excluir`, `test_json_grava_mensagens_titulo_e_segue_o_contrato`, `test_listar_ordena_por_atualizacao_e_pagina` | Passou | 2026-12-14 |
+| Isolamento por usuário (404, nunca 403) em todas as rotas | `test_isolamento_entre_usuarios_em_todas_as_rotas`, `test_isolamento_entre_usuarios`, `test_ciclo_completo_e_isolamento[postgres]` | Passou | 2026-12-14 |
+| SSE na ordem `inicio`, `delta`, `citacoes`, `fim`, com `tipo` igual ao `event:` | `test_sse_ordem_e_formato_dos_eventos` (cada evento validado em `EventoChat`) | Passou | 2026-12-14 |
+| Falha da IA: evento `erro` no SSE, 503 no JSON, nada gravado | `test_sse_falha_do_llm_vira_evento_erro`, `test_falha_do_llm_no_json_e_503_sem_gravar`, `test_sse_erro_inesperado_vira_evento_erro_500` | Passou | 2026-12-14 |
+| Sem evidência → `oferta_solicitacao` (RN06) | `test_sem_evidencia_oferece_solicitacao` | Passou | 2026-12-14 |
+| Título gerado só na 1ª mensagem; memória com histórico e resumo (RF16) | `test_titulo_gerado_so_na_primeira_mensagem`, `test_turno_completo_grava_mensagens_titulo_e_resumo` | Passou | 2026-12-14 |
+| Anexo só do dono; com anexo, oferta de solicitação | `test_anexo_do_usuario_oferta_solicitacao_e_de_outro_404`, `test_anexo_vinculado_a_mensagem[postgres]` | Passou | 2026-12-14 |
+| Limite de 20 mensagens/min → 429 com `Retry-After` | `test_limite_de_20_mensagens_por_minuto`, `test_limite_janela_deslizante` | Passou | 2026-12-14 |
+| Sem LLM configurado → 503; montagem preguiçosa uma vez só | `test_sem_llm_configurado_envio_503_e_resto_funciona`, `test_assistente_montado_uma_vez_na_primeira_mensagem` | Passou | 2026-12-14 |
+| 401 sem token e 403 com aceite pendente | `test_sem_token_401_e_aceite_pendente_403`; RBAC em `test_api_conformidade_rbac.py` | Passou | 2026-12-14 |
+| Texto cifrado no banco | `test_ciclo_completo_e_isolamento[postgres]` (Postgres 16 local em contêiner descartável) | Passou | 2026-12-14 |
+
+## Issue #100: `RegistradorPostgres` em `audit.chamada_llm` (Fase F1)
+
+Testes em `tests/unit/test_ia_registro_postgres.py` (banco falso) e `tests/integration/test_ia_registro_postgres_banco.py` (Postgres com o papel `seplag_app`).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Implementa `RegistradorExecucao` e grava coluna a coluna | `test_grava_so_metadados_coluna_a_coluna`, `test_todas_as_operacoes_do_cliente_sao_aceitas` (6 operações) | Passou | 2026-12-14 |
+| Só metadados; `erro` só com o nome da classe | `test_cliente_falso_registra_no_banco_sem_conteudo`, `test_status_e_erro_no_formato_do_banco` | Passou | 2026-12-14 |
+| Custo desconhecido `NULL`; versão da tabela de preços | `test_custo_desconhecido_vai_nulo_nunca_zero`, `test_grava_so_metadados_coluna_a_coluna` | Passou | 2026-12-14 |
+| Id da chamada separado do `execucao_id` | `test_erro_timeout_e_vinculo_com_a_execucao`, `test_execucao_ainda_sem_linha_grava_sem_vinculo` | Passou | 2026-12-14 |
+| Falha do banco não derruba a chamada (reserva no log) | `test_banco_fora_do_ar_entrega_a_reserva_e_nao_levanta`, `test_banco_fora_do_ar_usa_a_reserva`, `test_nem_a_reserva_quebrada_derruba` | Passou | 2026-12-14 |
+
+## Issue #188: texto da complementação em `DadosSolicitacao` (Fase F1)
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Campo `complementacoes` em `DadosSolicitacao`, do mais antigo ao mais novo | `test_complementacao_so_com_texto_refaz_o_dicionario` | Passou | 2026-12-14 |
+| `gerar_dicionario` usa o texto (campos, pendências, descrição insuficiente) | `test_complementacao_preenche_campo_e_tira_a_pendencia`, `test_complementacao_mais_nova_vence_a_antiga_e_a_descricao`, `test_complementacao_conta_como_texto_do_solicitante` | Passou | 2026-12-14 |
+| Classificação considera o texto | `test_complementacao_entra_na_classificacao_por_palavras` | Passou | 2026-12-14 |
+| Delimitado como não confiável e mascarado (regra 6) | `test_complementacao_vai_ao_llm_delimitada_e_mascarada` (fechamento falso neutralizado, CPF fora do envio) | Passou | 2026-12-14 |
