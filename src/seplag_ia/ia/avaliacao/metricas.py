@@ -1,0 +1,104 @@
+"""Métricas do RAG (#61): hit@5, fidelidade de citação e taxa de recusa correta.
+
+Definições (numerador / denominador):
+    * **hit@5**: perguntas respondíveis com ao menos um ``documento_esperado`` entre os 5 primeiros
+      documentos recuperados / perguntas respondíveis. Meta ≥ 0,85.
+    * **fidelidade de citação**: respostas dadas (não recusadas) em que **toda** citação é
+      verificável, ou seja, o ``documento_id`` existe e o trecho citado está no texto indexado
+      daquele documento / respostas dadas com ao menos uma citação. Resposta sem citação conta
+      como infiel. Meta ≥ 0,90.
+    * **recusa correta**: perguntas sem resposta no acervo que o sistema recusou ("não encontrei")
+      / perguntas sem resposta. Meta ≥ 0,90.
+    * Informativo: **recusa indevida** = respondíveis recusadas / respondíveis.
+Denominador zero → métrica ``None`` (nunca 0 por falta de dado).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from seplag_ia.ia.avaliacao.gabarito import ItemGabarito
+
+K = 5
+METAS = {"hit_at_5": 0.85, "fidelidade_citacao": 0.90, "recusa_correta": 0.90}
+
+
+class CitacaoAvaliada(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    documento_id: str
+    trecho: str
+
+
+class ResultadoPergunta(BaseModel):
+    """O que o sistema avaliado fez com uma pergunta."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: str
+    documentos_recuperados: tuple[str, ...] = Field(description="Em ordem de relevância, sem repetição.")
+    recusou: bool
+    citacoes: tuple[CitacaoAvaliada, ...] = ()
+    erro: str | None = None
+
+
+class Metrica(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    valor: float | None
+    numerador: int
+    denominador: int
+    meta: float | None = None
+
+    @property
+    def atingiu(self) -> bool | None:
+        if self.meta is None or self.valor is None:
+            return None
+        return self.valor >= self.meta
+
+
+def _metrica(num: int, den: int, meta: float | None = None) -> Metrica:
+    return Metrica(valor=round(num / den, 4) if den else None, numerador=num, denominador=den, meta=meta)
+
+
+def _normalizar(texto: str) -> str:
+    return " ".join(texto.split()).casefold()
+
+
+def citacao_verificavel(c: CitacaoAvaliada, textos_por_documento: Mapping[str, Sequence[str]]) -> bool:
+    """O trecho citado aparece (espaços normalizados) num texto indexado do mesmo documento."""
+    trecho = _normalizar(c.trecho.rstrip("…").strip())
+    return bool(trecho) and any(
+        trecho in _normalizar(t) for t in textos_por_documento.get(c.documento_id, ())
+    )
+
+
+def calcular_metricas(
+    gabarito: Sequence[ItemGabarito],
+    resultados: Mapping[str, ResultadoPergunta],
+    textos_por_documento: Mapping[str, Sequence[str]],
+) -> dict[str, Metrica]:
+    """As 3 métricas com meta e a recusa indevida (informativa)."""
+    respondiveis = [i for i in gabarito if i.respondivel]
+    sem_resposta = [i for i in gabarito if not i.respondivel]
+    hits = sum(
+        1
+        for i in respondiveis
+        if set(resultados[i.id].documentos_recuperados[:K]) & set(i.documentos_esperados)
+    )
+    respondidas = [resultados[i.id] for i in gabarito if not resultados[i.id].recusou]
+    fieis = sum(
+        1
+        for r in respondidas
+        if r.citacoes and all(citacao_verificavel(c, textos_por_documento) for c in r.citacoes)
+    )
+    recusas_certas = sum(1 for i in sem_resposta if resultados[i.id].recusou)
+    recusas_indevidas = sum(1 for i in respondiveis if resultados[i.id].recusou)
+    return {
+        "hit_at_5": _metrica(hits, len(respondiveis), METAS["hit_at_5"]),
+        "fidelidade_citacao": _metrica(fieis, len(respondidas), METAS["fidelidade_citacao"]),
+        "recusa_correta": _metrica(recusas_certas, len(sem_resposta), METAS["recusa_correta"]),
+        "recusa_indevida": _metrica(recusas_indevidas, len(respondiveis)),
+    }

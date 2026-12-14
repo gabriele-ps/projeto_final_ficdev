@@ -1,0 +1,390 @@
+{
+  "modo": "falso",
+  "gerado_em": "2026-12-14T13:47:40+00:00",
+  "metricas": {
+    "hit_at_5": {
+      "valor": 0.5,
+      "numerador": 5,
+      "denominador": 10,
+      "meta": 0.85
+    },
+    "fidelidade_citacao": {
+      "valor": 1.0,
+      "numerador": 20,
+      "denominador": 20,
+      "meta": 0.9
+    },
+    "recusa_correta": {
+      "valor": 0.0,
+      "numerador": 0,
+      "denominador": 10,
+      "meta": 0.9
+    },
+    "recusa_indevida": {
+      "valor": 0.0,
+      "numerador": 0,
+      "denominador": 10,
+      "meta": null
+    }
+  },
+  "resultados": [
+    {
+      "id": "SEP01-Q1",
+      "documentos_recuperados": [
+        "SEP06-DOC-003",
+        "SEP01-DOC-003",
+        "GERAL-DOC-007",
+        "SEP01-DOC-010",
+        "SEP03-DOC-002"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP06-DOC-003",
+          "trecho": "[Etapas do serviço] Passo 2 - Aguardar a análise pelo órgão/entidade de origem e pela SEPLAG; Passo 3- Aguardar comunicação da decisão pela gestão de pessoas e acompanhar por meio do Diário Oficial do Estado a publicação do ato administrativo.\n[Exigências para realizar o serviço, Item 6] 6- Publicação do DOE da última progressão vertical, quando a lei de carreira exigir o cumprimento do interstício.\n[Quem pode utilizar este serviço?] Servidores públicos efetivos que preencham os requisitos da lei de carreira respectiva.\n[Quanto tempo leva?] 150 dias corridos."
+        }
+      ],
+      "erro": null
+    },
+    {
+      "id": "SEP01-Q2",
+      "documentos_recuperados": [
+        "SEP02-DOC-001",
+        "GERAL-DOC-013",
+        "SEP02-DOC-002",
+        "SEP01-DOC-006",
+        "SEP10-DOC-015"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP02-DOC-001",
+          "trecho": "[Ementa] Dispõe sobre as competências para realização de Perícias Médicas no âmbito da Administração Pública direta, autárquica e fundacional do Estado de Mato Grosso, e dá outras providências."
+        }
+      ],
+      "erro": null
+    },
+    {
+      "id": "SEP02-Q1",
+      "documentos_recuperados": [
+        "SEP01-DOC-003",
+        "SEP04-DOC-003",
+        "GERAL-DOC-012",
+        "SEP02-DOC-004",
+        "SEP01-DOC-011"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP01-DOC-003",
+          "trecho": "[Seção VI - Dos Concursos Públicos, Art. 25, Incisos I e II] Art. 25 A pessoa portadora de necessidades especiais, resguardadas as condições especiais previstas nesta lei complementar, participará de concurso em igualdade de condições com os demais candidatos no que concerne: I - ao conteúdo das provas; II - à avaliação e aos critérios de aprovação;\n[Seção VI - Dos Concursos Públicos, Art. 26] Art. 26 A publicação do resultado final do concurso será feita em duas listas, contendo, a primeira, a pontuação de todos os candidatos, inclusive a dos portadores de necessidades especiais, e a segunda, somente a pontuação destes últimos."
+        }
+      ],
+      "erro": null
+    },
+    {
+      "id": "SEP02-Q2",
+      "documentos_recuperados": [
+        "SEP07-DOC-007",
+        "SEP07-DOC-004",
+        "SEP04-DOC-001",
+        "SEP06-DOC-010"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP07-DOC-007",
+          "trecho": "[§ 2º, I, II] I - licença para qualificação profissional; II - exercício de mandato classista.\n[Art. 7º, I, II] I - licença para tratar de interesse particular; II - licença para tratamento de saúde, superior a 2 (dois) anos consecutivos;\n[Art. 15] Art. 15 Este Decreto entra em vigor na data de sua publicação, retroagindo seus efeitos a partir de 04 de março de 2023."
+        }
+      ],
+      "erro": null
+    },
+    {
+      "id": "SEP03-Q1",
+      "documentos_recuperados": [
+        "SEP04-DOC-002",
+        "SEP08-DOC-006",
+        "SEP04-DOC-001",
+        "SEP05-DOC-001",
+        "SEP08-DOC-005"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP04-DOC-002",
+          "trecho": "[Informações de acesso] Nesse ambiente você irá encontrar informações sobre o seu holerite mensal e também sobre seu comprovante de rendimentos para declaração de imposto de renda. Beneficiário de pensão que não possue CPF cadastrado no sistema SEAP, não irá conseguir acessar o holerite através deste website. Nos casos de inativos ou pensionistas entrar em contato com o MT-Prev (65) 3363-5300 , no caso de ativos entrar em contato com o seu órgão de origem ou na SEGES (65) 3613-3635."
+        }
+      ],
+      "erro": null
+    },
+    {
+      "id": "SEP03-Q2",
+      "documentos_recuperados": [
+        "GERAL-DOC-006",
+        "SEP08-DOC-007",
+        "SEP10-DOC-009",
+        "GERAL-DOC-008",
+        "SEP07-DOC-006"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "GERAL-DOC-006",
+          "trecho": "[Descrição do serviço \"Acessar Boletim de Indicadores de Pessoal\"] Consultar Boletim de Indicadores de Pessoal, que apresenta dados sobre o perfil do quadro de servidores ativos e inativos do Poder Executivo Estadual.\n[Seções \"Quem pode utilizar este serviço?\" e \"Quanto tempo leva?\" (cadastrar-proposta-para-participar-das-contratacoes-publicas)] Quem pode utilizar este serviço? Pessoa física ou jurídica, cadastrada no módulo e-Fornecedor, interessada em participar dos processos de aquisições promovidos pelo Poder Executivo Estadual. * Quanto tempo leva? Imediato.\n[Seção \"Canais de Comunicação\" (cadastrar-proposta-para-participar-das-contratacoes-publicas)] Secretaria Adjunta de Aquisições Governamentais - SEPLAG/MT Acesse aqui. Rua C Bloco III Centro Político Administrativo, CPA."
+        }
+      ],
+      "erro": null
+    },
+    {
+      "id": "SEP04-Q1",
+      "documentos_recuperados": [
+        "SEP10-DOC-003",
+        "SEP04-DOC-005",
+        "GERAL-DOC-007",
+        "GERAL-DOC-003",
+        "SEP04-DOC-008"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP10-DOC-003",
+          "trecho": "[Quais as etapas para realizar este serviço? - Passo 4] Passo 4 - Acompanhar o Processo pelo Sistema Sigadoc\n[Quais as etapas para realizar este serviço? - Passos 2 e 3] Passo 2 - Aguardar a análise pelo órgão/entidade de origem e pela SEPLAG; Passo 3- Aguardar comunicação da decisão pela gestão de pessoas e acompanhar por meio do Diário Oficial do Estado a publicação do ato administrativo.\n[Quais as etapas para realizar este serviço? - Passo 5] Passo 5 - Acompanhar por meio do Diário Oficial do Estado a publicação do ato administrativo e além disso, o órgão de origem deve dar ciência ao interessado por Comunicação Interna, por e-mail ou por telefone.\n[Prioridade de Atendimento] Lei nº 10.048/2000 (Lei de prioridade de atendimento) e ordem de chegada dos processos no setor."
+        }
+      ],
+      "erro": null
+    },
+    {
+      "id": "SEP04-Q2",
+      "documentos_recuperados": [
+        "SEP08-DOC-011",
+        "SEP08-DOC-013",
+        "GERAL-DOC-008",
+        "SEP01-DOC-012",
+        "SEP04-DOC-001"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP08-DOC-011",
+          "trecho": "[Dispositivo sobre indenização ao Erário] A importância da indenização será descontada dos vencimentos e o desconto não excederá à décima parte do valor destes."
+        }
+      ],
+      "erro": null
+    },
+    {
+      "id": "SEP05-Q1",
+      "documentos_recuperados": [
+        "SEP05-DOC-001",
+        "GERAL-DOC-011",
+        "SEP03-DOC-006",
+        "SEP05-DOC-007",
+        "SEP02-DOC-006"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP05-DOC-001",
+          "trecho": "[Informações de acesso] Nesse ambiente você irá encontrar informações sobre o seu holerite mensal e também sobre seu comprovante de rendimentos para declaração de imposto de renda.\n[Informações de acesso] Para acessar o Portal do Servidor utilize o mesmo login e senha do Holerite Online. A matrícula a ser informada é do funcionário, no caso de login de pensionistas, informar o número da matrícula de quem gerou a pensão. Para funcionarios que entraram antes do ano de 2008 a matricula sofreu alterações neste sistema. Ex: Matrícula antiga: 1234560010 - Nova Matrícula: 123456, ou seja, ela é obtida através da matrícula antiga, retirando os quatro últimos digitos."
+        }
+      ],
+      "erro": null
+    },
+    {
+      "id": "SEP05-Q2",
+      "documentos_recuperados": [
+        "SEP08-DOC-007",
+        "SEP10-DOC-007",
+        "SEP04-DOC-001",
+        "SEP09-DOC-004",
+        "SEP08-DOC-005"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP08-DOC-007",
+          "trecho": "[Quanto tempo leva?] Quanto tempo leva? No atendimento online: Imediato. No atendimento presencial: Em torno de 30 minutos.\n[Canais de Atendimento] Rua C, Bloco III, Centro Político Administrativo. CEP: 78049-005. Cuiabá - MT. Horário de atendimento: 8h às 17h. Telefones: (65) 3613-3271. Portal do Servidor : https://servicos.seplag.mt.gov.br/portalservidor."
+        }
+      ],
+      "erro": null
+    },
+    {
+      "id": "SEP06-Q1",
+      "documentos_recuperados": [
+        "SEP06-DOC-011",
+        "SEP05-DOC-007",
+        "SEP06-DOC-001",
+        "SEP01-DOC-011",
+        "SEP06-DOC-010"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP06-DOC-011",
+          "trecho": "[Portaria de homologação, Art. 1º] Art. 1º - Homologar com fundamento no Art. 9º, § 2º e § 3º, da Instrução Normativa nº 15/2022/SEPLAG, o resultado final da avaliação anual de desempenho"
+        }
+      ],
+      "erro": null
+    },
+    {
+      "id": "SEP06-Q2",
+      "documentos_recuperados": [
+        "SEP06-DOC-009",
+        "SEP06-DOC-001",
+        "SEP10-DOC-008",
+        "SEP06-DOC-008",
+        "SEP08-DOC-007"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP06-DOC-009",
+          "trecho": "[Preâmbulo (Considerando)] Considerando o Decreto nº 1.303 de 03 de março de 2022, que “Dispõe sobre a Avaliação Anual de Desempenho dos servidores públicos civis do Poder Executivo"
+        }
+      ],
+      "erro": null
+    },
+    {
+      "id": "SEP07-Q1",
+      "documentos_recuperados": [
+        "GERAL-DOC-006",
+        "SEP02-DOC-005",
+        "SEP10-DOC-010",
+        "SEP07-DOC-009"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "GERAL-DOC-006",
+          "trecho": "taria Adjunta de Aquisições Governamentais - SEPLAG/MT Acesse aqui. Rua C Bloco III Centro Político Administrativo, CPA. CUIABA/MT - 78049-005. Telefone Cadastro Fornecedor: (65) 3613-3616/(65) 99339-9207. E-mail: portalaquisicoes@seplag.mt.gov.br.\n[Seção \"Exigências para realizar o serviço?\" (emitir-holerite-de-servidor-publico-do-poder-executivo-de-mato-grosso)] Para o atendimento online: Acesso ao Portal do Servidor. Para o atendimento presencial: CPF e documento de identificação. No caso de representante legal, conforme o caso: * Certidão de nascimento do beneficiário menor; * Documento de comprovação da representação tutela ou curatela; * Procuração.\n[Seção de Atendimento / Canais (emitir-holerite-de-servidor-publico-do-poder-executivo-de-mato-grosso)] Cuiabá - MT. Horário de"
+        }
+      ],
+      "erro": null
+    },
+    {
+      "id": "SEP07-Q2",
+      "documentos_recuperados": [
+        "SEP07-DOC-006",
+        "SEP10-DOC-009",
+        "SEP10-DOC-010",
+        "SEP01-DOC-003",
+        "SEP07-DOC-009"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP07-DOC-006",
+          "trecho": "[Preâmbulo, p. 1] CONSIDERANDO o disposto no Decreto nº 550, de 26 de outubro de 2023, que dispõe sobre as competências para realização de Perícias Médicas no âmbito da\n[Art. 3º, II, p. 2] II - acima de 15 (quinze) dias consecutivos, deverá ser submetido à avaliação pelo Instituto"
+        }
+      ],
+      "erro": null
+    },
+    {
+      "id": "SEP08-Q1",
+      "documentos_recuperados": [
+        "GERAL-DOC-003",
+        "SEP08-DOC-010",
+        "SEP06-DOC-008",
+        "SEP08-DOC-002",
+        "SEP06-DOC-013"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "GERAL-DOC-003",
+          "trecho": "[Seção de disponibilização de serviços (6eb7a-manual-atualizacao-2025.pdf)] Está disponível no aplicativo MT Cidadão e na Carta de Serviços de Mato Grosso."
+        }
+      ],
+      "erro": null
+    },
+    {
+      "id": "SEP08-Q2",
+      "documentos_recuperados": [
+        "GERAL-DOC-011",
+        "SEP08-DOC-010",
+        "SEP10-DOC-004",
+        "SEP03-DOC-010",
+        "SEP08-DOC-002"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "GERAL-DOC-011",
+          "trecho": "[Remissão normativa na página indexada no Sistema de Legislação da SEFAZ-MT] Decreto 1.427/2025: Regulamenta a Proteção de Dados Pessoais no âmbito do Poder Executivo do Estado de Mato Grosso\n[Preâmbulo de ato estadual indexado no Sistema de Legislação da SEFAZ-MT] CONSIDERANDO o Decreto Estadual nº 1.428, de 30 de abril 2025, que institui a Política de Segurança da Informação do Poder Executivo do Estado de Mato Grosso;"
+        }
+      ],
+      "erro": null
+    },
+    {
+      "id": "SEP09-Q1",
+      "documentos_recuperados": [
+        "SEP03-DOC-002",
+        "SEP04-DOC-004",
+        "SEP10-DOC-009",
+        "SEP09-DOC-011",
+        "SEP07-DOC-009"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP03-DOC-002",
+          "trecho": "[Página inicial] Ficam dispensados do recadastramento relativo ao ano de 2026, os servidores que ingressarem a partir da data de início do recadastramento, os aposentados e os pensionistas. O recadastramento de aposentados e pensionistas é de responsabilidade do Mato Grosso Previdência – MT PREV.\n[Para acessar o Recadastramento 2026] Servidor público: “usuário”: matrícula funcional e senha, mesma utilizada para acessar o Portal do Servidor."
+        }
+      ],
+      "erro": null
+    },
+    {
+      "id": "SEP09-Q2",
+      "documentos_recuperados": [
+        "SEP04-DOC-001",
+        "SEP04-DOC-005",
+        "GERAL-DOC-008",
+        "SEP02-DOC-007",
+        "SEP03-DOC-002"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP04-DOC-001",
+          "trecho": "[Canais de Atendimento] Secretaria de Estado de Planejamento e Gestão - SEPLAG Acessar site aqui. Rua C, Bloco III, Centro Político Administrativo. CEP: 78049-005. Cuiabá - MT. Horário de atendimento: 8h às 17h. Telefones: (65) 3613-3271. Portal do Servidor : https://servicos.seplag.mt.gov.br/portalservidor."
+        }
+      ],
+      "erro": null
+    },
+    {
+      "id": "SEP10-Q1",
+      "documentos_recuperados": [
+        "SEP08-DOC-010",
+        "SEP10-DOC-013",
+        "SEP07-DOC-004",
+        "SEP03-DOC-009",
+        "SEP10-DOC-001"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP08-DOC-010",
+          "trecho": "[Art. 1º] Art. 1º Esta Resolução regulamenta, no âmbito da Assembleia Legislativa do Estado de Mato Grosso, a aplicação da Lei nº 12.933, de 18 de junho de 2025\n[Seção III — Da Margem Consignável, Art. 5º] Art. 5º As consignações facultativas não poderão exceder ao valor da margem consignável, equivalente a 35% (trinta e cinco por cento) da remuneração líquida mensal do consignado, sendo limitadas a até 5 (cinco) empréstimos por servidor e até 120 (cento e vinte) parcelas por operação.\n[Art. 10] Art. 10 A consignatária deverá registrar no sistema digital de consignações eventual liquidação total ou parcial antecipada do débito com o consignado, no prazo máximo de 3 (três) dias úteis a contar do pagamento."
+        }
+      ],
+      "erro": null
+    },
+    {
+      "id": "SEP10-Q2",
+      "documentos_recuperados": [
+        "SEP10-DOC-001",
+        "GERAL-DOC-009",
+        "SEP03-DOC-013",
+        "GERAL-DOC-006",
+        "SEP10-DOC-002"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP10-DOC-001",
+          "trecho": "[Consultar processos on-line (cp.php)] Por razões de segurança e preservação do sigilo do servidor, a presente consulta somente poderá ser realizada com o número do protocolo. Para maiores informações ligue Disque-Servidor 0800 647-3633.\n[Cabeçalho da tela de identificação (acessogeral/logon.php)] Sistema de Protocolo do Estado de Mato Grosso.\n[Formulário de logon (acessogeral/logon.php)] Os campos marcados com * são de preenchimento obrigatório."
+        }
+      ],
+      "erro": null
+    }
+  ]
+}

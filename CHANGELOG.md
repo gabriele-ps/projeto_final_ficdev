@@ -4,6 +4,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · Versiona
 
 ## [Não lançado]
 ### Adicionado
+- Avaliação reduzida do RAG (#61): gabarito com 20 perguntas (2 por serviço, metade sem resposta no acervo), métricas hit@5, fidelidade de citação e recusa correta, e `scripts/avaliar.py` com modo falso (sem rede) e real, gravando o relatório em `docs/evidencias/avaliacao/`.
 - Acervo de pesquisa do Gemini: 11 lotes (`GERAL` e `SEP01`–`SEP10`) em `data/acervo/gemini/`, validados no schema `acervo_gemini.v1` (#14).
 - ADR-008: uso da marca do Governo de MT e da logo SEPLAG no protótipo, só com foco na SEPLAG-MT e sempre com a faixa de protótipo (#122).
 - Piso de cobertura de 80% em `dominio/`, `core/` e `ia/` (exceto prompts): `fail_under = 80` no `pyproject.toml` e passo `coverage report --fail-under=80` no CI, fixado por teste (#22).
