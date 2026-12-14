@@ -67,6 +67,8 @@ _COMANDOS = {
     " mensagem_cifrado = NULL, resposta_cifrado = NULL WHERE solicitacao_id IN {solicitacoes}",
     "solicitacao": "UPDATE app.solicitacao SET descricao_cifrado = %(descricao)s, campos = %(vazio)s,"
     " campos_cifrado = NULL, pendencias = '[]' WHERE usuario_id = %(u)s",
+    # Depois de "solicitacao", que trava as linhas: quem grava a saída trava a solicitação e depois a etapa.
+    "processamento_etapa": "DELETE FROM app.processamento_etapa WHERE solicitacao_id IN {solicitacoes}",
     "usuario": "UPDATE app.usuario SET nome_cifrado = NULL, cpf_cifrado = NULL, cpf_hmac = NULL,"
     " email_cifrado = NULL, email_hmac = NULL, telefone_cifrado = NULL, senha_hash = NULL,"
     " nome_exibicao = %(nome)s, status = 'desativado', falhas_login = 0, bloqueado_ate = NULL,"

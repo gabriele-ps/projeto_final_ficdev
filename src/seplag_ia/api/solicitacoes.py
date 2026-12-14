@@ -31,6 +31,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, Stri
 from seplag_ia.api.auth import UsuarioAutenticado
 from seplag_ia.api.multipart import extrair_arquivo, ler_corpo_limitado
 from seplag_ia.api.permissoes import exige
+from seplag_ia.core.banco import banco_da_configuracao
 from seplag_ia.core.config import AMBIENTES_PUBLICADOS, Configuracao
 from seplag_ia.core.erros import ErroValidacaoPublica, ServicoIndisponivel
 from seplag_ia.core.seguranca.cifragem import CifradorDeTeste
@@ -52,6 +53,7 @@ from seplag_ia.dominio.solicitacoes import (
     ServicoSolicitacoes,
 )
 from seplag_ia.dominio.solicitacoes_memoria import PersistenciaSolicitacoesEmMemoria
+from seplag_ia.dominio.solicitacoes_postgres import PersistenciaSolicitacoesPostgres
 
 log = logging.getLogger("seplag_ia.api.solicitacoes")
 
@@ -90,13 +92,23 @@ def preparar_solicitacoes(
             },
         )
         return None
-    return servico or criar_servico_padrao()
+    return servico or criar_servico_padrao(config)
 
 
-def criar_servico_padrao() -> ServicoSolicitacoes:
-    """Serviço em memória com o catálogo de ``config/dominio`` e o cifrador de teste (dev/teste)."""
-    persistencia = PersistenciaSolicitacoesEmMemoria()
-    return ServicoSolicitacoes(persistencia, persistencia.anexos(), carregar_catalogo(), CifradorDeTeste())
+def criar_servico_padrao(config: Configuracao | None = None) -> ServicoSolicitacoes:
+    """Serviço com o catálogo de ``config/dominio`` e o cifrador de teste (dev/teste).
+
+    Com ``DATABASE_URL`` na configuração, persistência Postgres; sem ela, em memória.
+    """
+    cifrador = CifradorDeTeste()  # TODO(#37): cifrador real (pgcrypto) para preview/produção.
+    url = config.database_url.get_secret_value() if config and config.database_url else None
+    banco = banco_da_configuracao(url, config.database_papel if config else None)
+    persistencia: PersistenciaSolicitacoesEmMemoria | PersistenciaSolicitacoesPostgres
+    if banco is not None:
+        persistencia = PersistenciaSolicitacoesPostgres(banco, cifrador)
+    else:
+        persistencia = PersistenciaSolicitacoesEmMemoria()
+    return ServicoSolicitacoes(persistencia, persistencia.anexos(), carregar_catalogo(), cifrador)
 
 
 def servico_solicitacoes(request: Request) -> ServicoSolicitacoes:

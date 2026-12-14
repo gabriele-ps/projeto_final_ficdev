@@ -167,6 +167,18 @@ def _execucao(
     return id_
 
 
+def _etapa(c: psycopg.Connection, solicitacao: uuid.UUID, etapa: str = "extrair") -> None:
+    """Grava a etapa como o workflow: com a saída e refazendo a que já existe."""
+    c.execute(
+        "INSERT INTO app.processamento_etapa"
+        " (solicitacao_id, rodada, etapa, chave_entrada, status, saida_cifrado, execucao_id)"
+        " VALUES (%s, 1, %s, repeat('a', 64), 'concluida', %s, gen_random_uuid())"
+        " ON CONFLICT (solicitacao_id, rodada, etapa, item) DO UPDATE"
+        " SET saida_cifrado = excluded.saida_cifrado, execucao_id = excluded.execucao_id",
+        (solicitacao, etapa, PESSOAL.encode()),
+    )
+
+
 CAMINHOS = {
     "recebida": [],
     "cancelada": ["em_processamento", "aguardando_complementacao", "cancelada"],
@@ -176,7 +188,7 @@ CAMINHOS = {
 
 
 def _solicitacao(c: psycopg.Connection, usuario: uuid.UUID, situacao: str, **dados: object) -> uuid.UUID:
-    """Solicitação com histórico, minuta, revisão e execução do agente, na situação pedida."""
+    """Solicitação com etapa, histórico, minuta, revisão e execução do agente, na situação pedida."""
     id_ = _inserir(
         c,
         "app.solicitacao",
@@ -189,6 +201,7 @@ def _solicitacao(c: psycopg.Connection, usuario: uuid.UUID, situacao: str, **dad
         idempotency_key=str(uuid.uuid4()),
         **dados,
     )
+    _etapa(c, id_)
     anterior = None
     for passo in ["recebida", *CAMINHOS[situacao]]:
         if anterior:
@@ -810,6 +823,59 @@ def test_outra_conta_nao_e_afetada(conn: psycopg.Connection, titular: SimpleName
     assert None not in antes
     _anonimizar(conn, titular.id)
     assert retrato() == antes
+
+
+def test_anonimizacao_apaga_so_as_etapas_do_titular(
+    conn: psycopg.Connection, titular: SimpleNamespace
+) -> None:
+    # Ainda em andamento: é quando a saída, que pode ter texto de anexo, está guardada.
+    outra = _solicitacao(conn, _usuario(conn), "recebida")
+    etapas = "SELECT * FROM app.processamento_etapa WHERE solicitacao_id = ANY(%s)"
+    da_outra = conn.execute(etapas, ([outra],)).fetchall()
+    assert len(da_outra) == 1
+    assert PESSOAL.encode() in da_outra[0]
+    assert len(conn.execute(etapas, (titular.solicitacoes,)).fetchall()) == 3
+    assert _anonimizar(conn, titular.id)["processamento_etapa"] == 3
+    assert conn.execute(etapas, (titular.solicitacoes,)).fetchall() == []
+    assert conn.execute(etapas, ([outra],)).fetchall() == da_outra
+
+
+def test_anonimizacao_espera_o_workflow_sem_deadlock(banco: psycopg.Connection) -> None:
+    """O workflow ainda grava etapas de uma solicitação já cancelada: a exclusão espera e apaga todas."""
+    with _conectar(banco, autocommit=True) as preparo:
+        u = _usuario(preparo)
+        solicitacao = _inserir(
+            preparo,
+            "app.solicitacao",
+            usuario_id=u,
+            servico_codigo="SEP07",
+            descricao_cifrado=PESSOAL.encode(),
+            idempotency_key=str(uuid.uuid4()),
+        )
+        contagens: list[dict[str, int]] = []
+        try:
+            _etapa(preparo, solicitacao)
+            for passo in CAMINHOS["cancelada"]:
+                preparo.execute(
+                    "UPDATE app.solicitacao SET situacao = %s WHERE id = %s", (passo, solicitacao)
+                )
+            with _conectar(banco) as workflow, _conectar(banco, autocommit=True) as api:
+                _etapa(workflow, solicitacao, "minuta")
+                exclusao = threading.Thread(
+                    target=lambda: contagens.append(anonimizar_titular(api, u, CIFRADO)), daemon=True
+                )
+                exclusao.start()
+                prazo = time.monotonic() + 10
+                while not _um(preparo, "SELECT cardinality(pg_blocking_pids(%s))", api.info.backend_pid):
+                    assert time.monotonic() < prazo, "a exclusão não esperou o workflow"
+                    time.sleep(0.02)
+                _etapa(workflow, solicitacao)  # refaz a etapa que a exclusão vai apagar
+                workflow.commit()
+                exclusao.join(10)
+            assert [c["processamento_etapa"] for c in contagens] == [2]
+        finally:
+            preparo.execute("DELETE FROM app.solicitacao WHERE id = %s", (solicitacao,))
+            preparo.execute("DELETE FROM app.usuario WHERE id = %s", (u,))
 
 
 def test_resposta_de_conta_ativa_nao_pode_ser_removida(

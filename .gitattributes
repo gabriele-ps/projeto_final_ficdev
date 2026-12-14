@@ -1,0 +1,3 @@
+# Schemas gerados por scripts/gerar_schemas.py: sempre LF, em qualquer sistema.
+# Os testes e o --verificar comparam bytes; com core.autocrlf=true o Windows faria CRLF (#166).
+contracts/schemas/*.json text eol=lf

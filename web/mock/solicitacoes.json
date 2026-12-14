@@ -1,0 +1,158 @@
+{
+  "_comentario": "MOCK das solicitações (SolicitacaoDetalhe, visão do solicitante: só SituacaoPublica). Dados FICTÍCIOS. Anexos sem tamanho e sha256: o ClienteMock calcula a partir de um conteúdo fictício. 'demais_perfis' vira uma solicitação por perfil, com protocolo próprio (SEPLAG-2026-0003NN).",
+  "solicitante": [
+    {
+      "protocolo": "SEPLAG-2026-000130",
+      "servico": "SEP01",
+      "situacao": "recebida",
+      "prazo": null,
+      "criada_em": "2026-12-13T12:05:00Z",
+      "atualizada_em": "2026-12-13T12:05:00Z",
+      "descricao": "Pedido FICTÍCIO de demonstração: quero saber como acompanhar o resultado de um concurso.",
+      "campos": {},
+      "anexos": [],
+      "linha_do_tempo": [
+        {"situacao": "recebida", "quando": "2026-12-13T12:05:00Z", "descricao_publica": "Recebemos seu pedido."}
+      ],
+      "pendencias": [],
+      "mensagem_complementacao": null,
+      "protocolo_origem": null,
+      "resposta": null
+    },
+    {
+      "protocolo": "SEPLAG-2026-000123",
+      "servico": "SEP06",
+      "situacao": "em_processamento",
+      "prazo": null,
+      "criada_em": "2026-12-12T13:14:00Z",
+      "atualizada_em": "2026-12-12T13:20:00Z",
+      "descricao": "Pedido FICTÍCIO de demonstração: gostaria de saber como acompanhar minha progressão.",
+      "campos": {},
+      "anexos": [],
+      "linha_do_tempo": [
+        {"situacao": "recebida", "quando": "2026-12-12T13:14:00Z", "descricao_publica": "Recebemos seu pedido."},
+        {"situacao": "em_processamento", "quando": "2026-12-12T13:20:00Z", "descricao_publica": "Estamos analisando seu pedido."}
+      ],
+      "pendencias": [],
+      "mensagem_complementacao": null,
+      "protocolo_origem": null,
+      "resposta": null
+    },
+    {
+      "protocolo": "SEPLAG-2026-000118",
+      "servico": "SEP07",
+      "situacao": "aguardando_complementacao",
+      "prazo": "2026-12-20",
+      "criada_em": "2026-12-08T14:00:00Z",
+      "atualizada_em": "2026-12-10T15:00:00Z",
+      "descricao": "Pedido FICTÍCIO de demonstração: quero saber se posso pedir licença para capacitação.",
+      "campos": {},
+      "anexos": [
+        {"id": "00000000-0000-4000-a000-000000000118", "nome_arquivo": "declaracao-ficticia.pdf", "tipo": "application/pdf", "criado_em": "2026-12-08T14:00:00Z", "protocolo": "SEPLAG-2026-000118", "situacao_extracao": "extraido"}
+      ],
+      "linha_do_tempo": [
+        {"situacao": "recebida", "quando": "2026-12-08T14:00:00Z", "descricao_publica": "Recebemos seu pedido."},
+        {"situacao": "em_processamento", "quando": "2026-12-08T14:06:00Z", "descricao_publica": "Estamos analisando seu pedido."},
+        {"situacao": "aguardando_complementacao", "quando": "2026-12-10T15:00:00Z", "descricao_publica": "Pedimos uma informação a você."}
+      ],
+      "pendencias": [
+        {"codigo": "DOC_AUSENTE", "descricao": "Envie o documento FICTÍCIO que mostra a data de início do curso.", "prazo": "2026-12-20", "fonte_prazo": null, "prazo_interno_simulacao": true},
+        {"codigo": "DESCRICAO_INSUFICIENTE", "descricao": "Diga por quantos dias você quer a licença (exemplo FICTÍCIO).", "prazo": "2026-12-20", "fonte_prazo": null, "prazo_interno_simulacao": true}
+      ],
+      "mensagem_complementacao": "Mensagem FICTÍCIA da equipe: para continuar, precisamos do documento do curso e do número de dias.",
+      "protocolo_origem": null,
+      "resposta": null
+    },
+    {
+      "protocolo": "SEPLAG-2026-000097",
+      "servico": "SEP09",
+      "situacao": "respondida",
+      "prazo": null,
+      "criada_em": "2026-12-02T13:14:00Z",
+      "atualizada_em": "2026-12-10T20:02:00Z",
+      "descricao": "Pedido FICTÍCIO de demonstração: como atualizo meu endereço no cadastro?",
+      "campos": {},
+      "anexos": [
+        {"id": "00000000-0000-4000-a000-000000000097", "nome_arquivo": "comprovante-ficticio.pdf", "tipo": "application/pdf", "criado_em": "2026-12-02T13:14:00Z", "protocolo": "SEPLAG-2026-000097", "situacao_extracao": "extraido"}
+      ],
+      "linha_do_tempo": [
+        {"situacao": "recebida", "quando": "2026-12-02T13:14:00Z", "descricao_publica": "Recebemos seu pedido."},
+        {"situacao": "em_processamento", "quando": "2026-12-02T13:20:00Z", "descricao_publica": "Estamos analisando seu pedido."},
+        {"situacao": "respondida", "quando": "2026-12-10T20:02:00Z", "descricao_publica": "Sua resposta está pronta."}
+      ],
+      "pendencias": [],
+      "mensagem_complementacao": null,
+      "protocolo_origem": null,
+      "resposta": {
+        "protocolo": "SEPLAG-2026-000097",
+        "categoria": "SEP09",
+        "minuta_resposta": "Resposta FICTÍCIA de demonstração. Ela não vale como orientação oficial: no sistema real, este texto vem da versão aprovada por uma pessoa da equipe, com as fontes do acervo.",
+        "fontes": [
+          {"indice": 1, "documento_id": "SEP09-DOC-FICTICIO", "titulo": "Documento fictício de exemplo", "url": "https://example.org/documento-ficticio", "trecho": "Trecho FICTÍCIO usado só na demonstração do protótipo.", "data_acesso": "2026-12-10", "revogado": false}
+        ],
+        "pendencias": [],
+        "versao": 2,
+        "publicada_em": "2026-12-10T20:02:00Z"
+      }
+    },
+    {
+      "protocolo": "SEPLAG-2026-000085",
+      "servico": "SEP01",
+      "situacao": "cancelada_por_decurso",
+      "prazo": "2026-11-30",
+      "criada_em": "2026-11-14T12:00:00Z",
+      "atualizada_em": "2026-12-01T04:00:00Z",
+      "descricao": "Pedido FICTÍCIO de demonstração: preciso de informação sobre um edital antigo.",
+      "campos": {},
+      "anexos": [],
+      "linha_do_tempo": [
+        {"situacao": "recebida", "quando": "2026-11-14T12:00:00Z", "descricao_publica": "Recebemos seu pedido."},
+        {"situacao": "em_processamento", "quando": "2026-11-14T12:05:00Z", "descricao_publica": "Estamos analisando seu pedido."},
+        {"situacao": "aguardando_complementacao", "quando": "2026-11-20T15:00:00Z", "descricao_publica": "Pedimos uma informação a você."},
+        {"situacao": "cancelada_por_decurso", "quando": "2026-12-01T04:00:00Z", "descricao_publica": "O prazo para enviar a informação terminou."}
+      ],
+      "pendencias": [],
+      "mensagem_complementacao": null,
+      "protocolo_origem": null,
+      "resposta": null
+    },
+    {
+      "protocolo": "SEPLAG-2026-000070",
+      "servico": "SEP07",
+      "situacao": "cancelada",
+      "prazo": null,
+      "criada_em": "2026-11-05T12:00:00Z",
+      "atualizada_em": "2026-11-06T12:00:00Z",
+      "descricao": "Pedido FICTÍCIO de demonstração: dúvida sobre licença que já foi resolvida.",
+      "campos": {},
+      "anexos": [],
+      "linha_do_tempo": [
+        {"situacao": "recebida", "quando": "2026-11-05T12:00:00Z", "descricao_publica": "Recebemos seu pedido."},
+        {"situacao": "cancelada", "quando": "2026-11-06T12:00:00Z", "descricao_publica": "Você cancelou este pedido."}
+      ],
+      "pendencias": [],
+      "mensagem_complementacao": null,
+      "protocolo_origem": null,
+      "resposta": null
+    }
+  ],
+  "demais_perfis": {
+    "protocolo": "SEPLAG-2026-000300",
+    "servico": "SEP06",
+    "situacao": "em_processamento",
+    "prazo": null,
+    "criada_em": "2026-12-11T13:00:00Z",
+    "atualizada_em": "2026-12-11T13:05:00Z",
+    "descricao": "Pedido FICTÍCIO de demonstração aberto por uma pessoa da equipe para uso pessoal.",
+    "campos": {},
+    "anexos": [],
+    "linha_do_tempo": [
+      {"situacao": "recebida", "quando": "2026-12-11T13:00:00Z", "descricao_publica": "Recebemos seu pedido."},
+      {"situacao": "em_processamento", "quando": "2026-12-11T13:05:00Z", "descricao_publica": "Estamos analisando seu pedido."}
+    ],
+    "pendencias": [],
+    "mensagem_complementacao": null,
+    "protocolo_origem": null,
+    "resposta": null
+  }
+}

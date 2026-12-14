@@ -82,25 +82,6 @@ Conversas do chat. Retenção de 180 dias (RNF-LGPD-06)
 | `criado_em` | `timestamp with time zone` |  |  | Criação |
 | `atualizado_em` | `timestamp with time zone` |  |  | Última alteração. O repositório atualiza a conversa a cada mensagem |
 
-### `app.convite`
-
-Convites para a equipe da SEPLAG (RF23). Não há autocadastro de servidor interno
-
-| Coluna | Tipo | Pode faltar | Chave | Descrição |
-|---|---|---|---|---|
-| `id` | `uuid` |  | PK | Identificador |
-| `nome_cifrado` | `bytea` |  |  | Nome da pessoa convidada, cifrado |
-| `email_cifrado` | `bytea` |  |  | E-mail que recebe o convite, cifrado. A API mostra só mascarado |
-| `email_hmac` | `text` |  |  | HMAC-SHA256 do e-mail normalizado, igual ao de app.usuario |
-| `papeis` | `app.codigo_papel[]` |  |  | Perfis que a conta recebe no aceite. Nunca solicitante, e sem repetição |
-| `token_hash` | `text` |  | UK | SHA-256 do token do link. O token nunca é gravado. Reenviar troca o hash e invalida o link anterior |
-| `situacao` | `text` |  |  | Situação. Pendente com expira_em no passado já não vale, mesmo antes de a rotina diária marcar como expirado. Valores: `pendente`, `aceito`, `cancelado`, `expirado` |
-| `convidado_por` | `uuid` |  | FK → app.usuario | Quem convidou |
-| `usuario_id` | `uuid` | sim | FK → app.usuario | Conta ativada pelo aceite. Nulo nas outras situações |
-| `criado_em` | `timestamp with time zone` |  |  | Criação do convite |
-| `enviado_em` | `timestamp with time zone` |  |  | Último envio |
-| `expira_em` | `timestamp with time zone` |  |  | Fim da validade: no máximo 72 horas depois do último envio |
-
 ### `app.dicionario_resposta`
 
 Versões do DicionarioResposta de cada solicitação (RF10)
@@ -259,27 +240,22 @@ Pedidos de complementação e respostas do solicitante (RN02, RF19). Grave na me
 | `resposta_cifrado` | `bytea` | sim |  | Texto do solicitante (ComplementacaoEntrada.texto), cifrado (ver ADR de criptografia). Nulo se ele só mandou campos ou anexos |
 | `respondido_em` | `timestamp with time zone` | sim |  | Quando o solicitante complementou |
 
-### `app.preferencia_acessibilidade`
+### `app.processamento_etapa`
 
-Preferências de acessibilidade (RF27). Podem sugerir uma deficiência: não usar no painel, em log, na auditoria nem em tela da equipe
-
-| Coluna | Tipo | Pode faltar | Chave | Descrição |
-|---|---|---|---|---|
-| `usuario_id` | `uuid` |  | FK → app.usuario, PK | Dono. Sem linha: valem os padrões |
-| `tamanho_texto` | `text` |  |  | Tamanho do texto. Valores: `normal`, `grande`, `muito_grande` |
-| `alto_contraste` | `boolean` | sim |  | Alto contraste. Nulo: segue o sistema da pessoa |
-| `leitura_automatica` | `boolean` |  |  | Ouvir cada resposta automaticamente |
-| `resposta_completa` | `boolean` |  |  | Mostrar a resposta só quando estiver completa |
-
-### `app.preferencia_notificacao`
-
-Escolhas de e-mail por evento (RF21). Evento sem linha: envia
+Resultado de cada etapa do processamento automático, para retomar de onde parou sem refazer
 
 | Coluna | Tipo | Pode faltar | Chave | Descrição |
 |---|---|---|---|---|
-| `usuario_id` | `uuid` |  | FK → app.usuario, PK | Dono da escolha |
-| `tipo` | `text` |  | PK | Evento, com os valores de app.notificacao.tipo. Valores: `codigo_2fa`, `solicitacao_recebida`, `complementacao_pedida`, `complementacao_prazo_d2`, `resposta_aprovada`, `minuta_sla_d2`, `minuta_sla_vencida`, `relatorio_pronto_revisao`, `solicitacao_cancelada_decurso` |
-| `enviar_email` | `boolean` |  |  | Se o evento vai por e-mail. O código de acesso não pode ser desligado |
+| `solicitacao_id` | `uuid` |  | FK → app.solicitacao, PK | Solicitação |
+| `rodada` | `integer` |  | PK | Sobe 1 a cada complementação, reprocessamento ou nova tentativa |
+| `etapa` | `text` |  | PK | Nome da etapa do workflow (ex.: extrair) |
+| `item` | `text` |  | PK | Id do anexo, nas etapas por anexo. Nas demais, um hífen |
+| `chave_entrada` | `text` |  |  | SHA-256 da entrada da etapa. Mudou a entrada, a etapa é refeita |
+| `status` | `text` |  |  | Resultado. Valores: `concluida`, `erro` |
+| `saida_cifrado` | `bytea` | sim |  | Saída da etapa, cifrada (ver ADR de criptografia): pode ter texto de anexo. O banco apaga quando a solicitação termina |
+| `erro_codigo` | `text` | sim |  | Só o código do erro, nunca a mensagem |
+| `execucao_id` | `uuid` |  |  | Execução que gravou. Sem chave estrangeira: a linha em audit.execucao_agente é gravada no fim |
+| `concluida_em` | `timestamp with time zone` |  |  | Fim da etapa |
 
 ### `app.protocolo_sequencia`
 
@@ -301,18 +277,6 @@ Refresh tokens de cada sessão. Cada uso gera outro (rotação)
 | `criado_em` | `timestamp with time zone` |  |  | Emissão |
 | `expira_em` | `timestamp with time zone` |  |  | Validade (7 dias) |
 | `usado_em` | `timestamp with time zone` | sim |  | Quando foi trocado por outro. Consumo: UPDATE ... WHERE usado_em IS NULL |
-
-### `app.relato_acessibilidade`
-
-Problemas de acessibilidade enviados pela tela Ajuda (RF27). Não guardar conta, sessão nem IP
-
-| Coluna | Tipo | Pode faltar | Chave | Descrição |
-|---|---|---|---|---|
-| `id` | `uuid` |  | PK | Identificador (relato_id da API) |
-| `recebido_em` | `timestamp with time zone` |  |  | Recebimento |
-| `texto_cifrado` | `bytea` |  |  | O que aconteceu. Mascarado pela aplicação e depois cifrado |
-| `pagina` | `text` |  |  | Código da tela, como S08 ou E04 |
-| `codigo_suporte` | `uuid` | sim |  | correlation_id do erro, só se a pessoa marcar a opção. Pode levar à conta pela auditoria, então é anulado em 90 dias |
 
 ### `app.relatorio_gerencial`
 
@@ -400,6 +364,8 @@ Solicitações formais (RF01)
 | `versao` | `integer` |  |  | Concorrência otimista: UPDATE ... SET versao = versao + 1 WHERE versao = :esperada |
 | `criado_em` | `timestamp with time zone` |  |  | Recebimento |
 | `atualizado_em` | `timestamp with time zone` |  |  | Última alteração |
+| `processando_ate` | `timestamp with time zone` | sim |  | Até quando uma execução tem a solicitação só para ela. Nulo ou vencido = livre. Só quem pegou libera |
+| `processando_execucao_id` | `uuid` | sim |  | Última execução que pegou a solicitação. Sem chave estrangeira: a linha em audit.execucao_agente é gravada no fim |
 
 ### `app.transicao_permitida`
 
@@ -468,11 +434,12 @@ Perfis atribuídos a cada usuário
 
 | Função | Devolve | Descrição |
 |---|---|---|
-| `conferir_convite()` | `trigger` | Trigger: convite começa pendente, só é aceito ou cancelado dentro da validade e não muda depois de encerrado |
+| `apagar_saidas_do_processamento()` | `trigger` | Trigger: apaga as saídas das etapas quando a solicitação chega a uma situação final |
 | `definir_atualizado_em()` | `trigger` | Trigger: mantém atualizado_em em cada UPDATE |
 | `preparar_solicitacao()` | `trigger` | Trigger: gera o protocolo e exige a situação inicial recebida |
 | `proteger_dicionario()` | `trigger` | Trigger: versão do dicionário não nasce aprovada, só é aprovada a partir de aguardando_revisao e não muda de conteúdo |
 | `proximo_protocolo(p_ano integer)` | `text` | Próximo protocolo do ano. A linha do ano fica travada até o fim da transação: não há colisão nem número pulado |
+| `recusar_saida_de_solicitacao_encerrada()` | `trigger` | Trigger: grava a etapa sem a saída quando a solicitação já terminou |
 | `remover_respostas_do_titular(p_usuario_id uuid)` | `integer` | Troca por {"removido": true} o conteúdo das respostas de uma conta já anonimizada e devolve quantas mudou |
 | `validar_alteracao_solicitacao()` | `trigger` | Trigger: recusa transição fora de app.transicao_permitida e mudança nos dados que identificam a solicitação |
 | `validar_situacao_relatorio()` | `trigger` | Trigger: exige a situação inicial aguardando_revisao, recusa transição fora de app.transicao_relatorio_permitida mudança de conteúdo sem nova revisão e aprovação sem texto |
@@ -651,7 +618,75 @@ Itens que o pipeline não conseguiu aproveitar, com o motivo
 
 Acervo indexado para busca (chunks e embeddings)
 
-Ainda não há tabelas neste schema.
+### `rag.chunk`
+
+Trechos do acervo para a busca. Reindexar desativa os antigos e grava novos. Título, URL e autorização vêm de silver.documento
+
+| Coluna | Tipo | Pode faltar | Chave | Descrição |
+|---|---|---|---|---|
+| `id` | `uuid` |  | PK | Identificador da linha. O chunk_id se repete a cada reindexação |
+| `chunk_id` | `text` |  |  | Documento e ordem (ex.: SEP07-DOC-001-c0001). Único entre os ativos |
+| `documento_id` | `text` |  | FK → silver.documento, FK → silver.documento_versao | Documento de origem |
+| `versao_id` | `uuid` |  | FK → silver.documento_versao | Versão do arquivo de onde saiu o texto. O trecho só vai para a busca se ela for a ativa e a que o curador autorizou |
+| `ordem` | `integer` |  |  | Posição no documento, a partir de 1 |
+| `secao` | `text` | sim |  | Parte do documento (ex.: Art. 103) |
+| `pagina` | `integer` | sim |  | Página em que começa, para a citação. Nula se desconhecida |
+| `texto` | `text` |  |  | Texto do trecho. Conteúdo não confiável: delimite antes de enviar ao LLM |
+| `tokens_estimados` | `integer` |  |  | Tamanho estimado em tokens |
+| `sha256` | `text` |  |  | SHA-256 do texto. Com o modelo, é a chave do cache de embeddings |
+| `sha256_documento` | `text` |  |  | SHA-256 do texto do documento. Com versao_id, chunker e modelo, diz se é preciso reindexar |
+| `versao_chunker` | `text` |  |  | Versão e parâmetros do corte (ex.: estrutural@1.0.0:800:0.15) |
+| `modelo_embedding` | `text` |  |  | Modelo que gerou o vetor. Só compare vetores do mesmo modelo |
+| `embedding` | `public.vector(1536)` |  |  | Vetor do trecho |
+| `tsv` | `tsvector` |  |  | Índice de texto, gerado pelo banco |
+| `ativo` | `boolean` |  |  | Se vale para a busca. Os inativos são o histórico |
+| `criado_em` | `timestamp with time zone` |  |  | Indexação |
+
+### `rag.chunk_ativo` (view)
+
+Trechos ativos com os dados do documento, sempre atuais. A busca lê daqui e filtra por autorizado, revogado e servicos
+
+| Coluna | Tipo | Descrição |
+|---|---|---|
+| `id` | `uuid` | Identificador da linha. O chunk_id se repete a cada reindexação |
+| `chunk_id` | `text` | Documento e ordem (ex.: SEP07-DOC-001-c0001). Único entre os ativos |
+| `documento_id` | `text` | Documento de origem |
+| `versao_id` | `uuid` | Versão do arquivo de onde saiu o texto. O trecho só vai para a busca se ela for a ativa e a que o curador autorizou |
+| `ordem` | `integer` | Posição no documento, a partir de 1 |
+| `secao` | `text` | Parte do documento (ex.: Art. 103) |
+| `pagina` | `integer` | Página em que começa, para a citação. Nula se desconhecida |
+| `texto` | `text` | Texto do trecho. Conteúdo não confiável: delimite antes de enviar ao LLM |
+| `tokens_estimados` | `integer` | Tamanho estimado em tokens |
+| `sha256` | `text` | SHA-256 do texto. Com o modelo, é a chave do cache de embeddings |
+| `sha256_documento` | `text` | SHA-256 do texto do documento. Com versao_id, chunker e modelo, diz se é preciso reindexar |
+| `versao_chunker` | `text` | Versão e parâmetros do corte (ex.: estrutural@1.0.0:800:0.15) |
+| `modelo_embedding` | `text` | Modelo que gerou o vetor. Só compare vetores do mesmo modelo |
+| `embedding` | `public.vector(1536)` | Vetor do trecho |
+| `tsv` | `tsvector` | Índice de texto, gerado pelo banco |
+| `titulo` | `text` | Denominação oficial do documento, para a citação |
+| `url` | `text` | Página da fonte, para a citação |
+| `data_acesso` | `date` | Acesso à fonte, para a citação |
+| `servicos` | `text[]` | Serviços relacionados ao documento |
+| `vigente` | `boolean` | Se o documento não foi revogado |
+| `revogado` | `boolean` | Se o documento foi revogado. Só aparece com aviso (RN07) |
+| `autorizado` | `boolean` | Se a busca pode usar: o curador liberou o documento, e o trecho é da versão ativa que ele leu |
+
+### `rag.embedding_cache`
+
+Vetores já calculados, para não pagar duas vezes pelo mesmo texto. Só texto do acervo, nunca pergunta de usuário
+
+| Coluna | Tipo | Pode faltar | Chave | Descrição |
+|---|---|---|---|---|
+| `sha256` | `text` |  | PK | SHA-256 do trecho |
+| `modelo` | `text` |  | PK | Modelo que gerou o vetor |
+| `embedding` | `public.vector(1536)` |  |  | Vetor |
+| `criado_em` | `timestamp with time zone` |  |  | Cálculo |
+
+### Funções de `rag`
+
+| Função | Devolve | Descrição |
+|---|---|---|
+| `vetor_texto(p_texto text)` | `tsvector` | Texto sem acentos em tsvector de português. É o que a coluna tsv guarda |
 
 ## `gold`
 
