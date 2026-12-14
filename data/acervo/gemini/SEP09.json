@@ -1,0 +1,1420 @@
+{
+  "schema_version": "1.0",
+  "lote": "SEP09",
+  "data_pesquisa": "2026-12-13",
+  "pesquisador": "gemini-4-neon",
+  "resumo_cobertura": "Foram levantados 15 documentos oficiais primários sobre atualização cadastral e recadastramento no Estado de Mato Grosso, abrangendo o Portal de Recadastramento 2026 e o Portal do Servidor da SEPLAG-MT, registros legislativos de instruções normativas e decretos estaduais, o Manual Técnico de Atualização 2025, a Carta de Serviços do Censo Previdenciário do MTPrev, notícias institucionais sobre o prazo de 2026 (até 30 de dezembro) e leis federais aplicáveis (LGPD e Lei do Governo Digital). As fontes confirmam a divisão de competências entre SEPLAG-MT (servidores ativos e empregados públicos) e MTPrev (aposentados e pensionistas). Ficaram pendentes o texto integral das Instruções Normativas nº 008/2025/SEPLAG e nº 7/2026/SEPLAG, o PDF do Manual de Uso de 2026, a lista de documentos e etapas 2 a 7 para servidores ativos, o ato convocatório no IOMAT com sanções vigentes e horários/e-mail específicos da SEPLAG-MT.",
+  "documentos": [
+    {
+      "id": "SEP09-DOC-001",
+      "titulo": "Portal de Recadastramento",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
+      "tipo": "pagina_web",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://servicos.seplag.mt.gov.br/recadastramento/",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Recadastramento 2026",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Sistema ativo para o exercício de 2026."
+      },
+      "servicos_relacionados": [
+        "SEP09"
+      ],
+      "finalidade": "Orientar servidores ativos e empregados públicos sobre acesso, ativação de senha, regras de dispensa em 2026 e direcionamento de aposentados e pensionistas ao MTPrev.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "A página menciona 'Manual de uso: Documento', porém o link direto do arquivo não foi extraído."
+    },
+    {
+      "id": "SEP09-DOC-002",
+      "titulo": "Portal do Servidor",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
+      "tipo": "pagina_web",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://portaldoservidor.seplag.mt.gov.br/",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": null,
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Tela complementar de acesso disponível em https://servicos.seplag.mt.gov.br/portalservidor/."
+      },
+      "servicos_relacionados": [
+        "SEP09",
+        "SEP04",
+        "SEP05"
+      ],
+      "finalidade": "Informar regras de login, senha inicial, conversão de matrículas anteriores a 2008, requisitos para pensionistas e telefones de suporte para ativos e inativos.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP09-DOC-003",
+      "titulo": "Instrução Normativa nº 18/2020/SEPLAG (Estabelece procedimentos para a atualização cadastral periódica obrigatória dos servidores públicos)",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
+      "tipo": "instrucao_normativa",
+      "numero_ato": "Instrução Normativa nº 18/2020/SEPLAG",
+      "formato": "HTML",
+      "url": "https://app1.sefaz.mt.gov.br/sistema/legislacao/legislacaotribut.nsf/709f9c981a9d9f468425671300482be0/6b7376609a6e60d40425860f0068734f?OpenDocument",
+      "url_arquivo": null,
+      "data_publicacao": "2020-10-28",
+      "data_acesso": "2026-12-13",
+      "versao": "Consolidada até a Instrução Normativa 22/2020/SEPLAG",
+      "vigencia": {
+        "situacao": "alterado",
+        "inicio": "2020-10-28",
+        "fim": null,
+        "alterado_por": [
+          "Instrução Normativa nº 22/2020/SEPLAG"
+        ],
+        "observacao": "Alterada pela IN nº 22/2020/SEPLAG; possivelmente sucedida por instruções normativas posteriores de 2023, 2025 e 2026 sem confirmação de revogação expressa no texto consultado."
+      },
+      "servicos_relacionados": [
+        "SEP09"
+      ],
+      "finalidade": "Fornecer base normativa histórica sobre a estrutura da atualização cadastral periódica obrigatória em 07 etapas.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Data de 28/10/2020 confirmada por remissão na IN nº 22/2020/SEPLAG."
+    },
+    {
+      "id": "SEP09-DOC-004",
+      "titulo": "Instrução Normativa nº 22/2020/SEPLAG — Altera o parágrafo único do artigo 12 da Instrução Normativa nº 18/2020/SEPLAG, de 28 de outubro de 2020",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
+      "tipo": "instrucao_normativa",
+      "numero_ato": "Instrução Normativa nº 22/2020/SEPLAG",
+      "formato": "HTML",
+      "url": "https://www.iomat.mt.gov.br/apifront/portal/edicoes/publicacoes_ver_conteudo/1211851",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Texto original",
+      "vigencia": {
+        "situacao": "desconhecida",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Norma alteradora da IN nº 18/2020/SEPLAG; espelho legislativo disponível na base da SEFAZ-MT."
+      },
+      "servicos_relacionados": [
+        "SEP09"
+      ],
+      "finalidade": "Documentar a alteração promovida no parágrafo único do art. 12 da IN nº 18/2020/SEPLAG.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Espelho legislativo em https://app1.sefaz.mt.gov.br/Sistema/Legislacao/legislacaotribut.nsF/5edf9c5193c58088032567580038916b/0cae95e511ea2d3a042586420075c388?OpenDocument."
+    },
+    {
+      "id": "SEP09-DOC-005",
+      "titulo": "Instrução Normativa - SEPLAG/MT (Assunto: Atualização Cadastral Anual de Servidores; revoga a IN 6/2023/SEPLAG)",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
+      "tipo": "instrucao_normativa",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://app1.sefaz.mt.gov.br/Sistema/LEGISLACAO/LEGISLACAOtribut.nsf/2b2e6c5ed54869788425671300480214/bbe043dd7289112e03258ba9004d437c?OpenDocument",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": null,
+      "vigencia": {
+        "situacao": "desconhecida",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Revogou expressamente a IN nº 6/2023/SEPLAG; vigência frente às INs de 2025 e 2026 não confirmada pelo texto integral."
+      },
+      "servicos_relacionados": [
+        "SEP09"
+      ],
+      "finalidade": "Registrar a revogação da IN nº 6/2023/SEPLAG e a determinação de realização da atualização cadastral no site oficial da SEPLAG-MT.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Número do ato e data de publicação não exibidos no registro parcial consultado."
+    },
+    {
+      "id": "SEP09-DOC-006",
+      "titulo": "Índices de Publicações e Novidades Legislativas — Registros da Instrução Normativa nº 008/2025/SEPLAG, ato alterador da IN nº 008/2025/SEPLAG e Instrução Normativa - SEPLAG/MT nº 7/2026",
+      "orgao": "Secretaria de Estado de Fazenda de Mato Grosso (repositório legislativo) / SEPLAG-MT",
+      "tipo": "outro",
+      "numero_ato": "IN nº 008/2025/SEPLAG e IN nº 7/2026/SEPLAG/MT",
+      "formato": "HTML",
+      "url": "https://app1.sefaz.mt.gov.br/Sistema/Legislacao/legislacaotribut.nsF/pagWebNovidade?OpenPage&Start=1&Count=1000&ExpandView",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Índice de referência",
+      "vigencia": {
+        "situacao": "desconhecida",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [
+          "Ato alterador da IN nº 008/2025/SEPLAG (registrado no índice de novidades)"
+        ],
+        "observacao": "Atesta a existência da IN nº 008/2025/SEPLAG (alterada) e da IN nº 7/2026/SEPLAG, sem disponibilizar o texto integral dos artigos."
+      },
+      "servicos_relacionados": [
+        "SEP09"
+      ],
+      "finalidade": "Comprovar a existência oficial das normas mais recentes (2025 e 2026) sobre atualização cadastral periódica na SEPLAG-MT.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Índices complementares consultados em http://app1.sefaz.mt.gov.br/Sistema/LEGISLACAO/LEGISLACAOtribut.nsf/pagWebPublicacao?OpenPage&Start=6496&Count=30&ExpandView e http://app1.sefaz.mt.gov.br/Sistema/LEGISLACAO/LEGISLACAOtribut.nsf/pagWebPublicacao?OpenPage&Start=6736&Count=30&Expand=6741."
+    },
+    {
+      "id": "SEP09-DOC-007",
+      "titulo": "Decreto nº 52/2019 — Dispõe sobre os procedimentos relativos à atualização cadastral de servidores públicos civis e militares (com anotação de prorrogação por 45 dias)",
+      "orgao": "Governo do Estado de Mato Grosso",
+      "tipo": "decreto",
+      "numero_ato": "Decreto nº 52/2019",
+      "formato": "HTML",
+      "url": "http://app1.sefaz.mt.gov.br/Sistema/legislacao/legislacaotribut.nsf/7c7b6a9347c50f55032569140065ebbf/8e4de4a0bf668401842583ae00438c75?OpenDocument",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Registro com anotação de prorrogação de 45 dias",
+      "vigencia": {
+        "situacao": "desconhecida",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Situação de vigência não confirmada pelo texto integral; ato anterior às instruções normativas de 2020 a 2026."
+      },
+      "servicos_relacionados": [
+        "SEP09"
+      ],
+      "finalidade": "Registrar referência histórica estadual sobre prorrogação de prazo da atualização cadastral de servidores civis e militares.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP09-DOC-008",
+      "titulo": "Decreto Estadual sobre Atualização Cadastral Anual (registro na base legislativa SEFAZ-MT)",
+      "orgao": "Governo do Estado de Mato Grosso",
+      "tipo": "decreto",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "http://app1.sefaz.mt.gov.br/0325677500623408/7C7B6A9347C50F55032569140065EBBF/D80944A5402B3B5B84257B8A0060AE92",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Texto em base histórica",
+      "vigencia": {
+        "situacao": "desconhecida",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Vigência não confirmada pelo texto integral; relevante pelo registro histórico de abrangência a cedidos, afastados e permutados."
+      },
+      "servicos_relacionados": [
+        "SEP09"
+      ],
+      "finalidade": "Indicar o precedente normativo estadual de extensão da obrigatoriedade da atualização cadastral anual a servidores ativos cedidos, afastados e permutados.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Número do decreto e data de publicação não exibidos no registro parcial acessado."
+    },
+    {
+      "id": "SEP09-DOC-009",
+      "titulo": "Decreto nº 1.599, de 06 de agosto de 2025 (Regimento Interno da Secretaria de Estado de Meio Ambiente — SEMA)",
+      "orgao": "Governo do Estado de Mato Grosso",
+      "tipo": "decreto",
+      "numero_ato": "Decreto nº 1.599/2025",
+      "formato": "PDF",
+      "url": "https://www.seplag.mt.gov.br/documents/d/asset-library-76706404/sema-decreto-n-1-599-2025-de-06-08-2025-pdf",
+      "url_arquivo": "https://www.sema.mt.gov.br/transparencia/index.php/documentos/159/Regimento-Interno/7476/Decreto-n-1599-2025-de-06-08-2025-Regimento-Interno.pdf",
+      "data_publicacao": "2025-08-06",
+      "data_acesso": "2026-12-13",
+      "versao": "Texto vigente",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": "2025-08-06",
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Sem registro de alteração ou revogação nas fontes consultadas."
+      },
+      "servicos_relacionados": [
+        "SEP09",
+        "GERAL"
+      ],
+      "finalidade": "Exemplificar a competência setorial das unidades de gestão de pessoas para orientar e acompanhar a atualização cadastral periódica dos servidores.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP09-DOC-010",
+      "titulo": "Manual Técnico de Atualização 2025",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
+      "tipo": "manual",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "https://egprocessos.seplag.mt.gov.br/homepage/lista/sistema/1/macro-processo/",
+      "url_arquivo": "http://egprocessos.seplag.mt.gov.br/assets/uploads/files/manual_tecnico/6eb7a-manual-atualizacao-2025.pdf",
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Atualização 2025",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Referência técnica de 2025 vinculada ao macroprocesso '12.2 Recadastramento do Servidor'."
+      },
+      "servicos_relacionados": [
+        "SEP09"
+      ],
+      "finalidade": "Definir o conceito de censo previdenciário/recadastramento no RPPS e indicar a disponibilidade no aplicativo MT Cidadão e na Carta de Serviços.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Ano de edição (2025) consta no título e no nome do arquivo."
+    },
+    {
+      "id": "SEP09-DOC-011",
+      "titulo": "Realizar Censo Previdenciário (Catálogo de Serviços do Governo de Mato Grosso)",
+      "orgao": "Mato Grosso Previdência (MTPrev) / Portal de Serviços do Estado de Mato Grosso",
+      "tipo": "carta_servicos",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://portal.mt.gov.br/catalog/realizar-censo-previdenciario",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Versão ativa no catálogo estadual",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Complementada por páginas oficiais de perguntas frequentes do catálogo estadual."
+      },
+      "servicos_relacionados": [
+        "SEP09"
+      ],
+      "finalidade": "Fornecer passo a passo, regras de upload de documentos, protocolo, atendimento presencial excepcional e canais oficiais do MTPrev para aposentados e pensionistas.",
+      "publico_alvo": [
+        "aposentado",
+        "pensionista",
+        "responsavel_legal"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Páginas complementares de FAQ consultadas: https://portal.mt.gov.br/perguntas-frequentes/69ea5a42beaf0a703a5c4790, https://portal.mt.gov.br/perguntas-frequentes/69ea59adbeaf0a703a56ee1a e https://portal.mt.gov.br/perguntas-frequentes/69ea5a8e2d261020d9aa660e."
+    },
+    {
+      "id": "SEP09-DOC-012",
+      "titulo": "Servidores públicos de MT têm até 30 de dezembro para realizar atualização cadastral obrigatória (Intranet DETRAN-MT) / Informativo de início em 1.11 (Portal ACADEPOL/PJC-MT)",
+      "orgao": "Governo do Estado de Mato Grosso (Intranet DETRAN-MT / Portal ACADEPOL/PJC-MT)",
+      "tipo": "calendario",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://intranet.detran.mt.gov.br/web/mt/noticias?p_p_id=com_liferay_asset_publisher_web_portlet_AssetPublisherPortlet_INSTANCE_snyj&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&p_r_p_resetCur=false&_com_liferay_asset_publisher_web_portlet_AssetPublisherPortlet_INSTANCE_snyj_redirect=%2Fweb%2Fmt%2Fnoticias&_com_liferay_asset_publisher_web_portlet_AssetPublisherPortlet_INSTANCE_snyj_delta=20&_com_liferay_asset_publisher_web_portlet_AssetPublisherPortlet_INSTANCE_snyj_cur=6",
+      "url_arquivo": null,
+      "data_publicacao": "2026-11-28",
+      "data_acesso": "2026-12-13",
+      "versao": "Publicação original",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": "2026-11-28",
+        "fim": "2026-12-30",
+        "alterado_por": [],
+        "observacao": "Comunicado oficial referente ao prazo do exercício de 2026; registro complementar de 2026-11-04 em https://acadepol.pjc.mt.gov.br/amdepol/sindepo."
+      },
+      "servicos_relacionados": [
+        "SEP09"
+      ],
+      "finalidade": "Informar o prazo final divulgado oficialmente para a atualização cadastral obrigatória de servidores públicos estaduais em 2026.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_secundaria",
+      "observacoes": "Notícia oficial institucional que não substitui o ato convocatório no IOMAT (registrado como lacuna)."
+    },
+    {
+      "id": "SEP09-DOC-013",
+      "titulo": "Lei nº 13.709, de 14 de agosto de 2018 — Lei Geral de Proteção de Dados Pessoais (LGPD)",
+      "orgao": "Presidência da República / Congresso Nacional (Brasil)",
+      "tipo": "lei",
+      "numero_ato": "Lei nº 13.709/2018",
+      "formato": "HTML",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm",
+      "url_arquivo": null,
+      "data_publicacao": "2018-08-14",
+      "data_acesso": "2026-12-13",
+      "versao": "Texto compilado (com alterações da Lei nº 13.853/2019)",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": "2018-08-14",
+        "fim": null,
+        "alterado_por": [
+          "Lei nº 13.853/2019"
+        ],
+        "observacao": "Vigente em âmbito nacional com observância obrigatória por União, Estados, Distrito Federal e Municípios."
+      },
+      "servicos_relacionados": [
+        "SEP09",
+        "GERAL"
+      ],
+      "finalidade": "Fundamentar o direito do titular à correção de dados desatualizados e o tratamento interoperável de dados pessoais pelo Poder Público.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Texto original em https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm."
+    },
+    {
+      "id": "SEP09-DOC-014",
+      "titulo": "Lei nº 14.129/2021 — Dispõe sobre a digitalização da Administração Pública, prestação digital de serviços públicos e Governo Digital",
+      "orgao": "Presidência da República / Congresso Nacional (Brasil)",
+      "tipo": "lei",
+      "numero_ato": "Lei nº 14.129/2021",
+      "formato": "HTML",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2021/lei/l14129.htm",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Texto vigente",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Data exata de publicação não exibida no trecho capturado no relatório."
+      },
+      "servicos_relacionados": [
+        "SEP09",
+        "GERAL"
+      ],
+      "finalidade": "Fundamentar a gratuidade de acesso às plataformas de governo digital e a observância à Lei de Acesso à Informação e à LGPD.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP09-DOC-015",
+      "titulo": "Publicação nº 24042 — Diário Oficial da Assembleia Legislativa do Estado de Mato Grosso (norma de recadastramento de servidores do Poder Legislativo)",
+      "orgao": "Assembleia Legislativa do Estado de Mato Grosso (ALMT)",
+      "tipo": "outro",
+      "numero_ato": "Publicação nº 24042",
+      "formato": "HTML",
+      "url": "https://diariooficial.al.mt.gov.br/publicacoes/24042/",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-13",
+      "versao": "Publicação oficial no Diário da ALMT",
+      "vigencia": {
+        "situacao": "desconhecida",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Ato próprio do Poder Legislativo Estadual, catalogado para delimitar competência frente ao Poder Executivo/SEPLAG-MT."
+      },
+      "servicos_relacionados": [
+        "SEP09"
+      ],
+      "finalidade": "Delimitar que normas de recadastramento da ALMT se aplicam apenas a servidores do Poder Legislativo, não ao Poder Executivo gerido pela SEPLAG-MT.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Não aplicável aos servidores do Poder Executivo vinculados à SEPLAG-MT."
+    }
+  ],
+  "fatos": [
+    {
+      "id": "SEP09-FATO-001",
+      "servico": "SEP09",
+      "tipo_fato": "canal_atendimento",
+      "afirmacao": "O Portal de Recadastramento da SEPLAG-MT encontra-se identificado para o ciclo do Recadastramento 2026.",
+      "trecho_literal": "Bem-vindo(a) ao Recadastramento 2026!",
+      "documento_id": "SEP09-DOC-001",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Página inicial (cabeçalho de boas-vindas)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP09-FATO-002",
+      "servico": "SEP09",
+      "tipo_fato": "procedimento",
+      "afirmacao": "Quem ainda não possui usuário e senha no Portal de Recadastramento deve clicar na opção ESQUECI MINHA SENHA para ativar o acesso.",
+      "trecho_literal": "Caso não possua usuário e senha, clique na opção ESQUECI MINHA SENHA para ativar.",
+      "documento_id": "SEP09-DOC-001",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Página inicial — instruções de acesso"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP09-FATO-003",
+      "servico": "SEP09",
+      "tipo_fato": "criterio",
+      "afirmacao": "Estão dispensados do recadastramento de 2026 na SEPLAG-MT os servidores que ingressarem a partir da data de início do recadastramento, os aposentados e os pensionistas.",
+      "trecho_literal": "Ficam dispensados do recadastramento relativo ao ano de 2026, os servidores que ingressarem a partir da data de início do recadastramento, os aposentados e os pensionistas.",
+      "documento_id": "SEP09-DOC-001",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Página inicial — regras de dispensa"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP09-FATO-004",
+      "servico": "SEP09",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "O recadastramento de aposentados e pensionistas é de responsabilidade do Mato Grosso Previdência (MTPrev), e não da SEPLAG-MT.",
+      "trecho_literal": "O recadastramento de aposentados e pensionistas é de responsabilidade do Mato Grosso Previdência – MT PREV.",
+      "documento_id": "SEP09-DOC-001",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Página inicial — aviso de responsabilidade"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP09-FATO-005",
+      "servico": "SEP09",
+      "tipo_fato": "procedimento",
+      "afirmacao": "O acesso ao Portal do Servidor utiliza o mesmo login e senha do Holerite Online, devendo ser informada a matrícula do funcionário ou, no caso de pensionistas, a matrícula de quem gerou a pensão.",
+      "trecho_literal": "Para acessar o Portal do Servidor utilize o mesmo login e senha do Holerite Online. A matrícula a ser informada é do funcionário, no caso de login de pensionistas, informar o número da matrícula de quem gerou a pensão.",
+      "documento_id": "SEP09-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Informações de acesso"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP09-FATO-006",
+      "servico": "SEP09",
+      "tipo_fato": "requisito",
+      "afirmacao": "Para servidores que ingressaram antes de 2008, a nova matrícula no sistema do Portal do Servidor é obtida retirando os quatro últimos dígitos da matrícula antiga.",
+      "trecho_literal": "Para funcionarios que entraram antes do ano de 2008 a matricula sofreu alterações neste sistema. Ex: Matrícula antiga: 1234560010 - Nova Matrícula: 123456, ou seja, ela é obtida através da matrícula antiga, retirando os quatro últimos digitos.",
+      "documento_id": "SEP09-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Informações de acesso"
+      },
+      "confianca": "alta",
+      "observacao": "Mantida a ortografia original do portal ('funcionarios', 'matricula', 'digitos')."
+    },
+    {
+      "id": "SEP09-FATO-007",
+      "servico": "SEP09",
+      "tipo_fato": "requisito",
+      "afirmacao": "Beneficiário de pensão que não possui CPF cadastrado no sistema SEAP não consegue acessar o holerite pelo Portal do Servidor.",
+      "trecho_literal": "Beneficiário de pensão que não possue CPF cadastrado no sistema SEAP, não irá conseguir acessar o holerite através deste website.",
+      "documento_id": "SEP09-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Informações de acesso"
+      },
+      "confianca": "alta",
+      "observacao": "Mantida a grafia original 'possue' do documento."
+    },
+    {
+      "id": "SEP09-FATO-008",
+      "servico": "SEP09",
+      "tipo_fato": "contato",
+      "afirmacao": "Para suporte de acesso ao Portal do Servidor, inativos e pensionistas devem contatar o MTPrev pelo telefone (65) 3363-5300, enquanto servidores ativos devem procurar o órgão de origem ou a SEGES pelo telefone (65) 3613-3635.",
+      "trecho_literal": "Nos casos de inativos ou pensionistas entrar em contato com o MT-Prev (65) 3363-5300 , no caso de ativos entrar em contato com o seu órgão de origem ou na SEGES (65) 3613-3635.",
+      "documento_id": "SEP09-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Informações de acesso"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP09-FATO-009",
+      "servico": "SEP09",
+      "tipo_fato": "procedimento",
+      "afirmacao": "A senha inicial de acesso ao Portal do Servidor é o número do CPF sem traços ou pontos (sendo o CPF do próprio pensionista no caso de pensionistas).",
+      "trecho_literal": "A sua senha inicial é o número de seu CPF (sem traços ou pontos). No caso de pensionistas, a senha inicial é o CPF do pensionista.",
+      "documento_id": "SEP09-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Esqueci minha senha, item (1)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP09-FATO-010",
+      "servico": "SEP09",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A Instrução Normativa nº 18/2020/SEPLAG encontra-se consolidada na base legislativa estadual até a Instrução Normativa nº 22/2020/SEPLAG.",
+      "trecho_literal": "Consolidada até a Instrução Normativa 22/2020/SEPLAG.",
+      "documento_id": "SEP09-DOC-003",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Cabeçalho da ficha normativa (SEFAZ-MT)"
+      },
+      "confianca": "media",
+      "observacao": "Norma de 2020; existem INs posteriores de 2023, 2025 e 2026 sem texto integral recuperado."
+    },
+    {
+      "id": "SEP09-FATO-011",
+      "servico": "SEP09",
+      "tipo_fato": "procedimento",
+      "afirmacao": "Conforme a Instrução Normativa nº 18/2020/SEPLAG, a atualização cadastral é estruturada em 7 etapas, sendo a etapa 1 destinada à confirmação ou atualização dos dados pessoais.",
+      "trecho_literal": "Art. 5º A atualização cadastral será composta de 07 (sete) etapas, cumprindo ao servidor confirmar ou atualizar: I - etapa 1: os dados pessoais;",
+      "documento_id": "SEP09-DOC-003",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 5º",
+        "paragrafo": null,
+        "inciso": "I",
+        "secao": null
+      },
+      "confianca": "media",
+      "observacao": "Etapas 2 a 7 não constam no trecho recuperado e permanecem como lacuna."
+    },
+    {
+      "id": "SEP09-FATO-012",
+      "servico": "SEP09",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A Instrução Normativa nº 22/2020/SEPLAG alterou o parágrafo único do artigo 12 da Instrução Normativa nº 18/2020/SEPLAG, de 28 de outubro de 2020.",
+      "trecho_literal": "Altera o parágrafo único do artigo 12 da Instrução Normativa nº 18/2020/SEPLAG, de 28 de outubro de 2020.",
+      "documento_id": "SEP09-DOC-004",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Ementa"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP09-FATO-013",
+      "servico": "SEP09",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A Instrução Normativa nº 6/2023/SEPLAG/MT foi expressamente revogada por instrução normativa posterior da SEPLAG-MT.",
+      "trecho_literal": "Revogou a Instrução Normativa - SEPLAG/MT 6/2023.",
+      "documento_id": "SEP09-DOC-005",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Campo Alterou/Revogou da ficha normativa"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP09-FATO-014",
+      "servico": "SEP09",
+      "tipo_fato": "canal_atendimento",
+      "afirmacao": "A atualização cadastral anual deve ser efetuada por meio do site oficial da SEPLAG-MT (www.seplag.mt.gov.br).",
+      "trecho_literal": "Art. 3º A atualização cadastral deverá ser efetuada no site www.seplag.mt.gov.br da Secretaria de Estado de Planejamento e Gestão - SEPLAG",
+      "documento_id": "SEP09-DOC-005",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 3º",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "media",
+      "observacao": "Vigência da norma revogadora da IN 6/2023 frente às INs de 2025 e 2026 não confirmada na íntegra."
+    },
+    {
+      "id": "SEP09-FATO-015",
+      "servico": "SEP09",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A Instrução Normativa nº 008/2025/SEPLAG estabelece procedimentos para a atualização cadastral e possui registro de ato alterador no índice legislativo da SEFAZ-MT.",
+      "trecho_literal": "Altera dispositivos da Instrução Normativa nº 008/2025/SEPLAG, que estabelece procedimentos para a atualização cadastral",
+      "documento_id": "SEP09-DOC-006",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Índice Novidades Legislativas (SEFAZ-MT)"
+      },
+      "confianca": "media",
+      "observacao": "Texto integral da IN nº 008/2025/SEPLAG e de seu ato alterador não foi recuperado."
+    },
+    {
+      "id": "SEP09-FATO-016",
+      "servico": "SEP09",
+      "tipo_fato": "base_legal",
+      "afirmacao": "Existe registro oficial da Instrução Normativa - SEPLAG/MT nº 7/2026 tratando de Atualização Cadastral Periódica no índice legislativo estadual.",
+      "trecho_literal": "Atualização Cadastral Periódica, Instrução Normativa - SEPLAG/MT, 7, /2026.",
+      "documento_id": "SEP09-DOC-006",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Índice Publicações (SEFAZ-MT)"
+      },
+      "confianca": "media",
+      "observacao": "Texto integral da IN nº 7/2026/SEPLAG não foi recuperado."
+    },
+    {
+      "id": "SEP09-FATO-017",
+      "servico": "SEP09",
+      "tipo_fato": "prazo",
+      "afirmacao": "O Decreto Estadual nº 52/2019 registrou prorrogação de 45 dias no prazo de atualização cadastral em exercício anterior.",
+      "trecho_literal": "Prorrogado, por 45 dias, o prazo de atualização cadastral: Decreto 52/2019.",
+      "documento_id": "SEP09-DOC-007",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Cabeçalho / anotação de vigência (SEFAZ-MT)"
+      },
+      "confianca": "media",
+      "observacao": "Registro histórico de 2019; não corresponde ao calendário de 2026."
+    },
+    {
+      "id": "SEP09-FATO-018",
+      "servico": "SEP09",
+      "tipo_fato": "criterio",
+      "afirmacao": "Em decreto estadual histórico sobre Atualização Cadastral Anual, a obrigatoriedade estende-se também aos servidores públicos ativos cedidos, afastados e permutados.",
+      "trecho_literal": "§ 2º A obrigação da Atualização Cadastral Anual prevista neste Decreto estende-se aos servidores públicos ativos que se encontram cedidos, afastados, permutados",
+      "documento_id": "SEP09-DOC-008",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": "§ 2º",
+        "inciso": null,
+        "secao": "Registro histórico SEFAZ-MT"
+      },
+      "confianca": "media",
+      "observacao": "Número do decreto e vigência atual não confirmados no texto integral."
+    },
+    {
+      "id": "SEP09-FATO-019",
+      "servico": "SEP09",
+      "tipo_fato": "base_legal",
+      "afirmacao": "O Decreto Estadual nº 1.599/2025 atribui à unidade setorial de gestão de pessoas da SEMA-MT a competência de orientar e acompanhar a atualização cadastral periódica dos servidores.",
+      "trecho_literal": "VI - orientar e acompanhar a atualização cadastral periódica dos servidores;",
+      "documento_id": "SEP09-DOC-009",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": "VI",
+        "secao": "Dispositivo de competência regimental"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP09-FATO-020",
+      "servico": "SEP09",
+      "tipo_fato": "definicao",
+      "afirmacao": "No âmbito do Regime Próprio de Previdência Social (RPPS), o censo previdenciário ou recadastramento é o procedimento obrigatório de atualização da base de dados cadastral, funcional e financeira.",
+      "trecho_literal": "previdenciário ou recadastramento, que é o procedimento obrigatório de atualização da base de dados cadastral, funcional, e financeira do Regime Próprio de",
+      "documento_id": "SEP09-DOC-010",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seção conceitual do Manual Técnico 2025"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP09-FATO-021",
+      "servico": "SEP09",
+      "tipo_fato": "canal_atendimento",
+      "afirmacao": "O serviço descrito no Manual Técnico de Atualização 2025 está disponível no aplicativo MT Cidadão e na Carta de Serviços.",
+      "trecho_literal": "Está disponível no aplicativo MT Cidadão e na Carta de Serviços",
+      "documento_id": "SEP09-DOC-010",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seção de acesso / canais do Manual Técnico 2025"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP09-FATO-022",
+      "servico": "SEP09",
+      "tipo_fato": "procedimento",
+      "afirmacao": "Para realizar o Censo Previdenciário online do MTPrev, o primeiro passo é acessar o Sistema do Censo Previdenciário ou clicar em Censo Previdenciário no site do MTPrev.",
+      "trecho_literal": "Passo 1 - Acessar Sistema do Censo Previdenciário ou pelo site do MTPrev clicar em Censo Previdenciário.",
+      "documento_id": "SEP09-DOC-011",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Quais as etapas para realizar este serviço? — Atendimento Online"
+      },
+      "confianca": "alta",
+      "observacao": "Serviço de competência do MTPrev (aposentados e pensionistas)."
+    },
+    {
+      "id": "SEP09-FATO-023",
+      "servico": "SEP09",
+      "tipo_fato": "requisito",
+      "afirmacao": "O acesso ao Sistema do Censo Previdenciário do MTPrev pode ser feito com CPF e senha cadastrada no aplicativo MT Cidadão ou na Nota MT, podendo o usuário se cadastrar no MT Cidadão caso ainda não possua acesso.",
+      "trecho_literal": "O acesso pode ser feito usando CPF e senha cadastrada no aplicativo MT Cidadão ou na Nota MT. Se não tiver acesso, pode realizar o cadastro no aplicativo MT Cidadão.",
+      "documento_id": "SEP09-DOC-011",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Atendimento Online — Passo 2"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP09-FATO-024",
+      "servico": "SEP09",
+      "tipo_fato": "procedimento",
+      "afirmacao": "No Censo Previdenciário online do MTPrev, o segurado deve clicar em 'Salvar e Finalizar Etapa' para confirmar os dados e avançar ou concluir o procedimento.",
+      "trecho_literal": "Passo 7 - Clicar em Salvar e Finalizar Etapa para confirmar as informações e passar para a próxima etapa ou para finalizar o Censo Previdenciário.",
+      "documento_id": "SEP09-DOC-011",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Atendimento Online — Passo 7"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP09-FATO-025",
+      "servico": "SEP09",
+      "tipo_fato": "procedimento",
+      "afirmacao": "Após finalizar o Censo Previdenciário do MTPrev, a tela inicial exibe o Status Finalizado e o botão do Protocolo para emissão do comprovante.",
+      "trecho_literal": "Passo 8 - Após finalizar, você será redirecionado para a tela inicial, que constará o Status Finalizado e o botão do Protocolo para emissão do comprovante, se desejar.",
+      "documento_id": "SEP09-DOC-011",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Atendimento Online — Passo 8"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP09-FATO-026",
+      "servico": "SEP09",
+      "tipo_fato": "documento_exigido",
+      "afirmacao": "No Censo Previdenciário do MTPrev, os documentos e a foto enviados por upload devem estar em formato PDF ou Imagem, em página única cada, legíveis, sem rasuras e com tamanho máximo de 2MB por arquivo.",
+      "trecho_literal": "Obs.: Os documentos e a foto serão anexados, por upload, e devem estar em formato PDF ou Imagem, em uma única página cada um, legível, sem rasuras, com tamanho máximo de 2MB cada arquivo.",
+      "documento_id": "SEP09-DOC-011",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Exigências para realizar o serviço"
+      },
+      "confianca": "alta",
+      "observacao": "Regra documental aplicável ao Censo Previdenciário do MTPrev."
+    },
+    {
+      "id": "SEP09-FATO-027",
+      "servico": "SEP09",
+      "tipo_fato": "canal_atendimento",
+      "afirmacao": "Segurados do MTPrev com dificuldade tecnológica para o recenseamento online que precisarem excepcionalmente de atendimento presencial devem agendar pela Central Telefônica ou WhatsApp (65) 3363-5300.",
+      "trecho_literal": "Aqueles segurados com alguma dificuldade ou impossibilidade de realizar o recenseamento online, por dificuldades tecnológicas, que precisarem excepcionalmente de ATENDIMENTO PRESENCIAL, devem fazer o agendamento pela Central Telefônica ou Whatsapp (65) 3363-5300.",
+      "documento_id": "SEP09-DOC-011",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Outras Informações — Observações"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP09-FATO-028",
+      "servico": "SEP09",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "O Mato Grosso Previdência (MTPrev) atende na Av. Dr. Hélio Ribeiro, 487, Edifício Concorde Térreo, Residencial Paiaguás, Cuiabá-MT, CEP 78048-250, pela Central Telefônica/WhatsApp (65) 3363-5300, pelo e-mail atendimento@mtprev.mt.gov.br e pelo site https://www.mtprev.mt.gov.br/.",
+      "trecho_literal": "Mato Grosso Previdência - MTPrev. Av. Dr. Hélio Ribeiro, 487, Edifício Concorde Térreo, Residencial Paiaguás, Cuiabá-MT, CEP 78048-250. Central Telefônica ou Whatsapp (65) 3363-5300. E-mail: atendimento@mtprev.mt.gov.br. Site do MT Prev https://www.mtprev.mt.gov.br/",
+      "documento_id": "SEP09-DOC-011",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Canais de Comunicação"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP09-FATO-029",
+      "servico": "SEP09",
+      "tipo_fato": "calendario",
+      "afirmacao": "De acordo com notícia oficial divulgada em 28/11/2026 na intranet estadual, servidores públicos de Mato Grosso têm até 30 de dezembro de 2026 para realizar a atualização cadastral obrigatória.",
+      "trecho_literal": "Servidores públicos de MT têm até 30 de dezembro para realizar atualização cadastral obrigatória",
+      "documento_id": "SEP09-DOC-012",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Título da notícia de 28/11/2026 (Intranet DETRAN-MT)"
+      },
+      "confianca": "media",
+      "observacao": "Ato convocatório oficial de 2026 no IOMAT não foi localizado."
+    },
+    {
+      "id": "SEP09-FATO-030",
+      "servico": "GERAL",
+      "tipo_fato": "base_legal",
+      "afirmacao": "As normas gerais da Lei Geral de Proteção de Dados Pessoais (Lei nº 13.709/2018) são de interesse nacional e devem ser observadas pelos Estados, incluindo o Estado de Mato Grosso.",
+      "trecho_literal": "Parágrafo único. As normas gerais contidas nesta Lei são de interesse nacional e devem ser observadas pela União, Estados, Distrito Federal e Municípios.",
+      "documento_id": "SEP09-DOC-013",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 1º",
+        "paragrafo": "Parágrafo único",
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP09-FATO-031",
+      "servico": "GERAL",
+      "tipo_fato": "base_legal",
+      "afirmacao": "Pela LGPD, o titular dos dados pessoais tem direito de obter do controlador, a qualquer momento e mediante requisição, confirmação da existência de tratamento, acesso aos dados e correção de dados incompletos, inexatos ou desatualizados.",
+      "trecho_literal": "Art. 18. O titular dos dados pessoais tem direito a obter do controlador, em relação aos dados do titular por ele tratados, a qualquer momento e mediante requisição: I - confirmação da existência de tratamento; II - acesso aos dados; III - correção de dados incompletos, inexatos ou desatualizados;",
+      "documento_id": "SEP09-DOC-013",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 18",
+        "paragrafo": null,
+        "inciso": "I a III",
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP09-FATO-032",
+      "servico": "GERAL",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A LGPD determina que o Poder Público mantenha os dados em formato interoperável e estruturado para uso compartilhado visando à execução de políticas públicas e à prestação de serviços públicos.",
+      "trecho_literal": "Art. 25. Os dados deverão ser mantidos em formato interoperável e estruturado para o uso compartilhado, com vistas à execução de políticas públicas, à prestação de serviços públicos, à descentralização da atividade pública e à disseminação e ao acesso das informações pelo público em geral.",
+      "documento_id": "SEP09-DOC-013",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 25",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP09-FATO-033",
+      "servico": "GERAL",
+      "tipo_fato": "base_legal",
+      "afirmacao": "Conforme a Lei do Governo Digital (Lei nº 14.129/2021), a classificação quanto ao grau de sigilo e a limitação de acesso aos servidores autorizados e interessados observam a Lei de Acesso à Informação (Lei nº 12.527/2011).",
+      "trecho_literal": "Art. 10. A classificação da informação quanto ao grau de sigilo e a possibilidade de limitação do acesso aos servidores autorizados e aos interessados no processo observarão os termos da Lei nº 12.527, de 18 de novembro de 2011 (Lei de Acesso à Informação), e das demais normas vigentes.",
+      "documento_id": "SEP09-DOC-014",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 10",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP09-FATO-034",
+      "servico": "GERAL",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A Lei do Governo Digital assegura aos usuários de serviços públicos digitais a gratuidade no acesso às Plataformas de Governo Digital, além dos direitos previstos nas Leis nº 13.460/2017 e nº 13.709/2018 (LGPD).",
+      "trecho_literal": "Art. 27. São garantidos os seguintes direitos aos usuários da prestação digital de serviços públicos, além daqueles constantes das Leis nºs 13.460, de 26 de junho de 2017, e 13.709, de 14 de agosto de 2018 (Lei Geral de Proteção de Dados Pessoais): I - gratuidade no acesso às Plataformas de Governo Digital;",
+      "documento_id": "SEP09-DOC-014",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 27",
+        "paragrafo": null,
+        "inciso": "I",
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP09-FATO-035",
+      "servico": "SEP09",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "No âmbito próprio da Assembleia Legislativa de Mato Grosso (Poder Legislativo, fora da gestão da SEPLAG-MT), a atualização cadastral é considerada válida após o preenchimento de todas as informações obrigatórias do formulário eletrônico.",
+      "trecho_literal": "Art. 7º A atualização cadastral será considerada válida após o servidor preencher todas as informações obrigatórias do formulário eletrônico do recadastramento,",
+      "documento_id": "SEP09-DOC-015",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 7º",
+        "paragrafo": null,
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": "Regra exclusiva do Poder Legislativo (ALMT); não se aplica automaticamente ao Poder Executivo."
+    }
+  ],
+  "regras_negocio_candidatas": [
+    {
+      "id": "SEP09-RN-001",
+      "servico": "SEP09",
+      "descricao": "SE o usuário for aposentado ou pensionista ENTÃO informar que está dispensado do recadastramento da SEPLAG-MT e direcionar ao Mato Grosso Previdência (MTPrev).",
+      "condicao": "perfil_usuario IN ('aposentado', 'pensionista')",
+      "consequencia": "Exibir dispensa do Portal de Recadastramento da SEPLAG-MT e fornecer os canais oficiais do MTPrev (Censo Previdenciário e Central/WhatsApp (65) 3363-5300).",
+      "documento_id": "SEP09-DOC-001",
+      "trecho_literal": "O recadastramento de aposentados e pensionistas é de responsabilidade do Mato Grosso Previdência – MT PREV."
+    },
+    {
+      "id": "SEP09-RN-002",
+      "servico": "SEP09",
+      "descricao": "SE o servidor público ingressou no serviço estadual a partir da data de início do recadastramento de 2026 ENTÃO informar que está dispensado do recadastramento relativo ao ano de 2026.",
+      "condicao": "data_ingresso_servidor >= data_inicio_recadastramento_2026",
+      "consequencia": "Informar dispensa do recadastramento referente ao exercício de 2026.",
+      "documento_id": "SEP09-DOC-001",
+      "trecho_literal": "Ficam dispensados do recadastramento relativo ao ano de 2026, os servidores que ingressarem a partir da data de início do recadastramento, os aposentados e os pensionistas."
+    },
+    {
+      "id": "SEP09-RN-003",
+      "servico": "SEP09",
+      "descricao": "SE o servidor ativo ingressou antes de 2008 e não consegue logar com a matrícula antiga ENTÃO orientar a retirar os quatro últimos dígitos da matrícula antiga.",
+      "condicao": "ano_ingresso < 2008 AND erro_login_matricula == true",
+      "consequencia": "Orientar o uso da nova matrícula sem os quatro últimos dígitos (ex.: 1234560010 -> 123456).",
+      "documento_id": "SEP09-DOC-002",
+      "trecho_literal": "Para funcionarios que entraram antes do ano de 2008 a matricula sofreu alterações neste sistema. Ex: Matrícula antiga: 1234560010 - Nova Matrícula: 123456, ou seja, ela é obtida através da matrícula antiga, retirando os quatro últimos digitos."
+    },
+    {
+      "id": "SEP09-RN-004",
+      "servico": "SEP09",
+      "descricao": "SE o usuário não possui usuário e senha no Portal de Recadastramento ENTÃO orientar a clicar na opção ESQUECI MINHA SENHA para ativar o acesso.",
+      "condicao": "possui_credenciais_recadastramento == false",
+      "consequencia": "Indicar a opção 'ESQUECI MINHA SENHA' na página inicial do Portal de Recadastramento.",
+      "documento_id": "SEP09-DOC-001",
+      "trecho_literal": "Caso não possua usuário e senha, clique na opção ESQUECI MINHA SENHA para ativar."
+    },
+    {
+      "id": "SEP09-RN-005",
+      "servico": "SEP09",
+      "descricao": "SE o servidor ativo precisar de suporte de acesso ao Portal do Servidor ENTÃO orientar a procurar o órgão de origem ou a SEGES pelo telefone (65) 3613-3635.",
+      "condicao": "perfil_usuario == 'servidor_ativo' AND necessidade_suporte_acesso == true",
+      "consequencia": "Fornecer orientação de contato com o órgão de origem ou telefone da SEGES: (65) 3613-3635.",
+      "documento_id": "SEP09-DOC-002",
+      "trecho_literal": "Nos casos de inativos ou pensionistas entrar em contato com o MT-Prev (65) 3363-5300 , no caso de ativos entrar em contato com o seu órgão de origem ou na SEGES (65) 3613-3635."
+    },
+    {
+      "id": "SEP09-RN-006",
+      "servico": "SEP09",
+      "descricao": "SE o segurado do MTPrev tiver dificuldade tecnológica para fazer o Censo Previdenciário online ENTÃO orientar o agendamento de atendimento presencial excepcional pela Central Telefônica ou WhatsApp (65) 3363-5300.",
+      "condicao": "perfil_usuario IN ('aposentado', 'pensionista') AND dificuldade_tecnologica == true",
+      "consequencia": "Orientar o agendamento de atendimento presencial excepcional no MTPrev pelo número (65) 3363-5300.",
+      "documento_id": "SEP09-DOC-011",
+      "trecho_literal": "Aqueles segurados com alguma dificuldade ou impossibilidade de realizar o recenseamento online, por dificuldades tecnológicas, que precisarem excepcionalmente de ATENDIMENTO PRESENCIAL, devem fazer o agendamento pela Central Telefônica ou Whatsapp (65) 3363-5300."
+    },
+    {
+      "id": "SEP09-RN-007",
+      "servico": "SEP09",
+      "descricao": "SE o segurado do MTPrev for anexar documentos e foto no Censo Previdenciário online ENTÃO exigir formato PDF ou Imagem, em página única cada, legível, sem rasuras e até 2MB por arquivo.",
+      "condicao": "servico == 'censo_previdenciario_mtprev' AND acao == 'upload_documentos'",
+      "consequencia": "Validar e orientar o envio em PDF ou Imagem, página única, legível, sem rasuras e máximo de 2MB por arquivo.",
+      "documento_id": "SEP09-DOC-011",
+      "trecho_literal": "Obs.: Os documentos e a foto serão anexados, por upload, e devem estar em formato PDF ou Imagem, em uma única página cada um, legível, sem rasuras, com tamanho máximo de 2MB cada arquivo."
+    }
+  ],
+  "campos_solicitacao_sugeridos": [
+    {
+      "servico": "SEP09",
+      "campo": "perfil_vinculo",
+      "obrigatorio": true,
+      "descricao": "Identifica se o solicitante é servidor ativo, aposentado, pensionista ou servidor de outro Poder (para roteamento entre SEPLAG-MT e MTPrev).",
+      "documento_id": "SEP09-DOC-001"
+    },
+    {
+      "servico": "SEP09",
+      "campo": "matricula_funcional",
+      "obrigatorio": true,
+      "descricao": "Número da matrícula funcional do servidor ativo (ou do instituidor da pensão no Portal do Servidor), observando a remoção dos 4 últimos dígitos para ingressos anteriores a 2008.",
+      "documento_id": "SEP09-DOC-002"
+    },
+    {
+      "servico": "SEP09",
+      "campo": "cpf",
+      "obrigatorio": true,
+      "descricao": "CPF sem traços ou pontos utilizado como senha inicial no Portal do Servidor e como credencial de acesso no Censo Previdenciário (MT Cidadão / Nota MT).",
+      "documento_id": "SEP09-DOC-002"
+    },
+    {
+      "servico": "SEP09",
+      "campo": "data_ingresso_exercicio",
+      "obrigatorio": false,
+      "descricao": "Data de ingresso do servidor para verificar eventual dispensa do recadastramento de 2026 caso tenha ingressado a partir da data de início.",
+      "documento_id": "SEP09-DOC-001"
+    },
+    {
+      "servico": "SEP09",
+      "campo": "arquivos_comprobatorios_mtprev",
+      "obrigatorio": false,
+      "descricao": "Anexos exigidos no Censo Previdenciário do MTPrev em formato PDF ou Imagem, página única cada, legíveis, sem rasuras e com no máximo 2MB por arquivo.",
+      "documento_id": "SEP09-DOC-011"
+    }
+  ],
+  "faq": [
+    {
+      "pergunta": "Onde o servidor público ativo de Mato Grosso faz a atualização cadastral/recadastramento?",
+      "resposta_curta": "O recadastramento de servidores ativos é realizado online no Portal de Recadastramento da SEPLAG-MT (https://servicos.seplag.mt.gov.br/recadastramento/). Caso não tenha usuário e senha, basta clicar na opção 'ESQUECI MINHA SENHA' para ativar o acesso.",
+      "fatos_ids": [
+        "SEP09-FATO-001",
+        "SEP09-FATO-002",
+        "SEP09-FATO-014"
+      ]
+    },
+    {
+      "pergunta": "Aposentados e pensionistas devem fazer o recadastramento no portal da SEPLAG-MT?",
+      "resposta_curta": "Não. Aposentados e pensionistas estão dispensados do recadastramento de 2026 da SEPLAG-MT, pois o recadastramento (Censo Previdenciário) desse público é de responsabilidade do Mato Grosso Previdência (MTPrev).",
+      "fatos_ids": [
+        "SEP09-FATO-003",
+        "SEP09-FATO-004"
+      ]
+    },
+    {
+      "pergunta": "Qual é o prazo divulgado para a atualização cadastral obrigatória de 2026?",
+      "resposta_curta": "Segundo notícia oficial divulgada em 28/11/2026 na intranet estadual, os servidores públicos de Mato Grosso têm até 30 de dezembro de 2026 para realizar a atualização cadastral obrigatória.",
+      "fatos_ids": [
+        "SEP09-FATO-029"
+      ]
+    },
+    {
+      "pergunta": "Entrei no Estado antes de 2008 e minha matrícula não funciona no Portal do Servidor. O que devo fazer?",
+      "resposta_curta": "Para servidores que ingressaram antes de 2008, a matrícula foi alterada no sistema e deve ser informada retirando os quatro últimos dígitos da matrícula antiga (por exemplo, 1234560010 passa a ser 123456). Se o problema persistir, procure seu órgão de origem ou a SEGES pelo telefone (65) 3613-3635.",
+      "fatos_ids": [
+        "SEP09-FATO-006",
+        "SEP09-FATO-008"
+      ]
+    },
+    {
+      "pergunta": "Como acessar o Censo Previdenciário do MTPrev e emitir o comprovante?",
+      "resposta_curta": "Acesse o Sistema do Censo Previdenciário pelo site do MTPrev usando CPF e senha do aplicativo MT Cidadão ou da Nota MT. Ao concluir, clique em 'Salvar e Finalizar Etapa' e, na tela inicial, verifique o 'Status Finalizado' e use o botão do Protocolo para emitir o comprovante.",
+      "fatos_ids": [
+        "SEP09-FATO-022",
+        "SEP09-FATO-023",
+        "SEP09-FATO-024",
+        "SEP09-FATO-025"
+      ]
+    },
+    {
+      "pergunta": "Qual o formato e o tamanho máximo dos documentos enviados no Censo Previdenciário do MTPrev?",
+      "resposta_curta": "Os documentos e a foto devem ser anexados por upload em formato PDF ou Imagem, em uma única página cada um, legíveis, sem rasuras e com tamanho máximo de 2MB por arquivo.",
+      "fatos_ids": [
+        "SEP09-FATO-026"
+      ]
+    }
+  ],
+  "perguntas_exemplo": [
+    {
+      "pergunta": "Até que dia eu tenho que fazer o recadastramento obrigatório de 2026?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP09-FATO-029"
+      ],
+      "resposta_esperada": "Informar que, conforme notícia oficial estadual de 28/11/2026, o prazo para servidores públicos de MT realizarem a atualização cadastral obrigatória vai até 30 de dezembro de 2026."
+    },
+    {
+      "pergunta": "Sou aposentado do Estado, preciso entrar no site da SEPLAG pra me recadastrar?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP09-FATO-003",
+        "SEP09-FATO-004",
+        "SEP09-FATO-028"
+      ],
+      "resposta_esperada": "Esclarecer que aposentados estão dispensados do recadastramento da SEPLAG-MT, pois a responsabilidade é do MTPrev, fornecendo o site, e-mail e Central/WhatsApp (65) 3363-5300."
+    },
+    {
+      "pergunta": "Acabei de tomar posse depois que o recadastramento de 2026 começou, tenho que fazer mesmo assim?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP09-FATO-003"
+      ],
+      "resposta_esperada": "Informar que servidores que ingressarem a partir da data de início do recadastramento de 2026 estão dispensados do recadastramento relativo ao ano de 2026."
+    },
+    {
+      "pergunta": "Não tenho senha no Portal de Recadastramento, como faço pra ativar?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP09-FATO-002",
+        "SEP09-FATO-009"
+      ],
+      "resposta_esperada": "Orientar a clicar na opção 'ESQUECI MINHA SENHA' na página do Portal de Recadastramento para ativar o acesso; mencionar que no Portal do Servidor a senha inicial é o CPF sem traços ou pontos."
+    },
+    {
+      "pergunta": "Entrei no Estado em 2005 e o Portal do Servidor diz que minha matrícula tá errada, o que eu faço?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP09-FATO-006",
+        "SEP09-FATO-008"
+      ],
+      "resposta_esperada": "Explicar que, para ingressos anteriores a 2008, deve-se retirar os quatro últimos dígitos da matrícula antiga e, se precisar de suporte, contatar o órgão de origem ou a SEGES pelo (65) 3613-3635."
+    },
+    {
+      "pergunta": "Minha mãe é pensionista e não consegue mexer na internet pra fazer o Censo Previdenciário, tem atendimento presencial?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP09-FATO-027",
+        "SEP09-FATO-028"
+      ],
+      "resposta_esperada": "Informar que segurados do MTPrev com dificuldades tecnológicas podem solicitar excepcionalmente atendimento presencial agendando pela Central Telefônica ou WhatsApp (65) 3363-5300, no endereço do MTPrev."
+    },
+    {
+      "pergunta": "Qual o tamanho máximo dos arquivos que posso subir no Censo Previdenciário do MTPrev?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP09-FATO-026"
+      ],
+      "resposta_esperada": "Informar que os documentos e a foto devem estar em formato PDF ou Imagem, em página única cada, legíveis, sem rasuras e com no máximo 2MB por arquivo."
+    },
+    {
+      "pergunta": "Como eu sei se o meu Censo Previdenciário no MTPrev foi concluído e pego o comprovante?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP09-FATO-024",
+        "SEP09-FATO-025"
+      ],
+      "resposta_esperada": "Explicar que após clicar em 'Salvar e Finalizar Etapa', a tela inicial mostrará 'Status Finalizado' e o botão do Protocolo para emissão do comprovante."
+    },
+    {
+      "pergunta": "Qual login eu uso pra entrar no Censo Previdenciário do MTPrev?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP09-FATO-022",
+        "SEP09-FATO-023"
+      ],
+      "resposta_esperada": "Informar que o acesso é feito pelo site do MTPrev (em Censo Previdenciário) usando CPF e senha cadastrada no aplicativo MT Cidadão ou na Nota MT."
+    },
+    {
+      "pergunta": "Quais documentos exatamente eu, como servidor ativo, preciso anexar no recadastramento da SEPLAG em 2026?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "O assistente deve informar que não encontrou nas fontes oficiais disponíveis a lista específica de documentos comprobatórios exigidos de servidores ativos em 2026 (nem o Manual de Uso em PDF ou o texto integral das INs 008/2025 e 7/2026) e orientar o servidor a consultar o Portal de Recadastramento (https://servicos.seplag.mt.gov.br/recadastramento/), o órgão de origem ou a SEGES pelo telefone (65) 3613-3635."
+    },
+    {
+      "pergunta": "Se eu for servidor ativo e perder o prazo do recadastramento de 2026, meu salário vai ser bloqueado?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "O assistente deve dizer que não localizou nas fontes oficiais disponíveis o texto normativo vigente de 2026 sobre sanções funcionais ou bloqueio remuneratório para servidores ativos inadimplentes e recomendar contato com o órgão de origem ou com a SEGES pelo telefone (65) 3613-3635."
+    },
+    {
+      "pergunta": "Qual é o horário de atendimento presencial e o e-mail de suporte da SEPLAG-MT para dúvidas do recadastramento?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "O assistente deve informar que o horário de atendimento presencial e um e-mail dedicado da SEPLAG-MT para suporte ao recadastramento não constam nas fontes consultadas, indicando o telefone da SEGES (65) 3613-3635 ou o setor de gestão de pessoas do órgão de origem."
+    }
+  ],
+  "canais_atendimento": [
+    {
+      "nome": "Portal de Recadastramento (SEPLAG-MT)",
+      "tipo": "sistema",
+      "endereco_ou_url": "https://servicos.seplag.mt.gov.br/recadastramento/",
+      "horario": null,
+      "documento_id": "SEP09-DOC-001"
+    },
+    {
+      "nome": "Portal do Servidor / Holerite Online (SEPLAG-MT)",
+      "tipo": "portal",
+      "endereco_ou_url": "https://portaldoservidor.seplag.mt.gov.br/",
+      "horario": null,
+      "documento_id": "SEP09-DOC-002"
+    },
+    {
+      "nome": "SEGES — Suporte a Servidores Ativos (SEPLAG-MT)",
+      "tipo": "telefone",
+      "endereco_ou_url": "(65) 3613-3635",
+      "horario": null,
+      "documento_id": "SEP09-DOC-002"
+    },
+    {
+      "nome": "Mato Grosso Previdência (MTPrev) — Atendimento Presencial (Agendamento Excepcional)",
+      "tipo": "presencial",
+      "endereco_ou_url": "Av. Dr. Hélio Ribeiro, 487, Edifício Concorde Térreo, Residencial Paiaguás, Cuiabá-MT, CEP 78048-250",
+      "horario": null,
+      "documento_id": "SEP09-DOC-011"
+    },
+    {
+      "nome": "Mato Grosso Previdência (MTPrev) — Central Telefônica",
+      "tipo": "telefone",
+      "endereco_ou_url": "(65) 3363-5300",
+      "horario": null,
+      "documento_id": "SEP09-DOC-011"
+    },
+    {
+      "nome": "Mato Grosso Previdência (MTPrev) — WhatsApp",
+      "tipo": "whatsapp",
+      "endereco_ou_url": "(65) 3363-5300",
+      "horario": null,
+      "documento_id": "SEP09-DOC-011"
+    },
+    {
+      "nome": "Mato Grosso Previdência (MTPrev) — E-mail",
+      "tipo": "email",
+      "endereco_ou_url": "atendimento@mtprev.mt.gov.br",
+      "horario": null,
+      "documento_id": "SEP09-DOC-011"
+    },
+    {
+      "nome": "Mato Grosso Previdência (MTPrev) — Site Oficial",
+      "tipo": "portal",
+      "endereco_ou_url": "https://www.mtprev.mt.gov.br/",
+      "horario": null,
+      "documento_id": "SEP09-DOC-011"
+    },
+    {
+      "nome": "Carta de Serviços — Realizar Censo Previdenciário (MTPrev)",
+      "tipo": "portal",
+      "endereco_ou_url": "https://portal.mt.gov.br/catalog/realizar-censo-previdenciario",
+      "horario": null,
+      "documento_id": "SEP09-DOC-011"
+    }
+  ],
+  "lacunas": [
+    {
+      "descricao": "Texto integral das Instruções Normativas nº 008/2025/SEPLAG (e seu ato alterador) e nº 7/2026/SEPLAG/MT sobre atualização cadastral periódica.",
+      "motivo": "nao_localizado",
+      "sugestao": "Consultar diretamente as edições correspondentes do Diário Oficial do Estado no IOMAT (iomat.mt.gov.br) ou solicitar cópia integral à SEPLAG-MT via SIC/LAI."
+    },
+    {
+      "descricao": "Arquivo PDF e conteúdo textual do 'Manual de uso: Documento' referenciado na página inicial do Portal de Recadastramento 2026.",
+      "motivo": "acesso_restrito",
+      "sugestao": "Baixar o documento diretamente no navegador em https://servicos.seplag.mt.gov.br/recadastramento/ ou requisitar à SEPLAG-MT."
+    },
+    {
+      "descricao": "Descrição das etapas 2 a 7 da atualização cadastral e lista específica de documentos comprobatórios exigidos de servidores públicos ativos e empregados públicos no ciclo 2026.",
+      "motivo": "nao_localizado",
+      "sugestao": "Verificar no texto integral das INs 008/2025 e 7/2026/SEPLAG e no Manual de Uso de 2026 da SEPLAG-MT."
+    },
+    {
+      "descricao": "Ato convocatório oficial de abertura do calendário de recadastramento de 2026 no IOMAT e norma vigente detalhando eventuais sanções funcionais ou bloqueio remuneratório para servidores ativos inadimplentes.",
+      "motivo": "nao_localizado",
+      "sugestao": "Pesquisar no IOMAT (iomat.mt.gov.br) por portarias ou instruções normativas da SEPLAG-MT publicadas entre outubro e novembro de 2026."
+    },
+    {
+      "descricao": "Texto integral e confirmação definitiva de vigência do Decreto Estadual nº 52/2019 e da Instrução Normativa que revogou a IN nº 6/2023/SEPLAG.",
+      "motivo": "nao_localizado",
+      "sugestao": "Consultar os registros completos na base legislativa da SEFAZ-MT e no IOMAT."
+    },
+    {
+      "descricao": "Horário de atendimento presencial e endereço de e-mail institucional específico da SEPLAG-MT para suporte ao recadastramento de servidores ativos.",
+      "motivo": "nao_localizado",
+      "sugestao": "Consultar a Carta de Serviços da SEPLAG-MT no Portal de Serviços de Mato Grosso (portal.mt.gov.br) ou a lista de contatos no portal seplag.mt.gov.br."
+    },
+    {
+      "descricao": "Página autônoma da Lei Federal nº 12.527/2011 (Lei de Acesso à Informação — LAI) no portal do Planalto (capturada apenas por remissão em outros atos).",
+      "motivo": "nao_localizado",
+      "sugestao": "Incorporar a página oficial da Lei nº 12.527/2011 no portal planalto.gov.br no lote GERAL."
+    }
+  ]
+}

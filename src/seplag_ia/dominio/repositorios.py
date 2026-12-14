@@ -172,7 +172,7 @@ class ArmazenamentoEmMemoria:
         self.trava = threading.Lock()
 
     def adicionar_solicitacao(self, solicitacao: Solicitacao) -> None:
-        """Semeia uma solicitação (a criação com protocolo é de outra issue)."""
+        """Semeia uma solicitação (a criação com protocolo fica em ``dominio.solicitacoes``)."""
         with self.trava:
             self.solicitacoes[solicitacao.id] = solicitacao
 
