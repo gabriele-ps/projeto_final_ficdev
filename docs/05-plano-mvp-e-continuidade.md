@@ -2,7 +2,7 @@
 
 > Proposta do Núcleo para a reunião de 14/12/2026. Entrega: **17/12/2026, 23:59**.
 > Regra: **tudo o que o PDF do professor exige fica**. O que a equipe acrescentou (marcado [EQUIPE] em `docs/01`) sai ou fica na versão mais simples possível.
-> Se este plano conflitar com o PDF, o PDF vence: os itens marcados "conferir no PDF" precisam ser confirmados antes do corte.
+> Conferido contra o PDF do professor (`1 - projeto_final.pdf`, v1.0) em 13/12/2026. Se algo conflitar, o PDF vence.
 
 ## 1. Por que simplificar
 
@@ -32,22 +32,22 @@ O fluxo a demonstrar no vídeo:
 | Requisito | Versão mínima | Issues |
 |---|---|---|
 | RF01 Solicitações | protocolo, consulta e complementação; Postgres | #28 (parte Postgres), #29, #114 (só complementar), #67/#145 |
-| RF02 Multiformato | texto, PDF textual, DOCX, CSV/XLSX, JSON. Áudio só se o PDF exigir. **PDF digitalizado (OCR): conferir no PDF** | #56 |
+| RF02 Multiformato | **todos os 8 formatos são exigidos** (PDF §4): texto, áudio (transcrição), PDF textual, PDF digitalizado (OCR), DOCX, JSON, XLSX e CSV. Validar, preservar o original e não derrubar o serviço por erro de leitura | #56; o anexo de áudio na solicitação sai da #72 |
 | RF03 Extração e classificação | extração com referência de origem, classificação SEP01–10, pendência quando falta dado | #58 |
-| RF04 Persistência | Postgres com schemas `app`, `rag`, `bronze/silver/gold`, `audit`. **Sem RLS** (filtro por `usuario_id` no código basta) | #86, #11 |
+| RF04 Persistência | Postgres separando operacional (`app`, `audit`) e acervo (`rag`), que é o que o PDF exige. Medalhão `bronze/silver/gold` só no que já estiver pronto (o `gold` serve ao dashboard). **Sem RLS:** o filtro por `usuario_id` no código garante o isolamento | #86, #11 |
 | RF05 RAG | chunking + embeddings + busca (híbrida se já estiver pronta; senão, só vetorial), citação obrigatória, "não encontrei" | #42/#92, #52, #53 |
-| RF06 Chatbot | uma lista de conversas com histórico simples, citação, consulta só dos próprios protocolos. **Sem** renomear, fixar, arquivar, feedback ou TTS | #30, #54, #60, #66 |
+| RF06 Chatbot | perguntas com RAG e citação, esclarecer requisitos, **pedir complementação** e **consultar o andamento** (só dos próprios protocolos), identificar-se como assistente virtual. Histórico simples. **Sem** renomear, fixar, arquivar, feedback, voz ou TTS | #30, #54, #60, #66 |
 | RF07 Dashboard | 5 gráficos + 5 tabelas + filtros de período, categoria e situação | #45/#109, #46/#112, #70 |
 | RF08 Minuta gerencial | LLM só recebe números calculados; validador de números | #59, #34, #71 |
 | RF09 Revisão do relatório | aprovar, reprovar ou pedir correção, com versões | #34, #71 |
 | RF10 Dicionário de resposta | aprovação humana; só a versão aprovada vai ao cidadão | #15/#94, #82, #31, #69 (mesa simples) |
 | RF11 Agente | Agno Workflow + Agent, ferramentas testadas, quadro PEAS | #17, #57 |
 | RF12 Auditoria e falhas | `audit.*`, limite de chamadas, timeout, novas tentativas, idempotência | #16/#103, #100 |
-| Acesso | cadastro e login **com senha + JWT** (já existe), RBAC (já existe). Usuários da equipe criados pelo seed | #26, #27, #65/#119 (sem 2FA) |
+| Acesso (PDF §10: autenticação e autorização por perfil, isolamento de sessões) | cadastro e login **com senha + JWT** (já existe) e RBAC (já existe). Usuários da equipe criados pelo seed | #26, #27, #65/#119 (sem 2FA) |
 | Segurança mínima | senha com scrypt, segredos fora do código, dados fictícios, mascarar PII antes do LLM, delimitar conteúdo de documentos (prompt injection) | #55 (guardrails v1), #107 |
 | Avaliação | gabarito **reduzido** (~20 perguntas, 2 por serviço, com perguntas sem resposta) e métricas hit@5, fidelidade e recusa | #61 |
 | Entregáveis (PDF §11) | README, ficha de contexto, dados fictícios, esquemas, acervo, arquitetura + PEAS, matriz de testes, exemplos, relatório técnico, vídeo | #41, #51/#137, #64, #77, #43/#88, #44/#99, #13/#87 |
-| Deploy | **conferir no PDF se é exigido.** Se não for, a demonstração roda local (`docker compose`) e o deploy é extra | #10 |
+| Deploy | **não é exigido** (o PDF pede "configuração reproduzível"). A entrega roda localmente com `docker compose` + README. O deploy só entra se sobrar tempo no dia 16 | #10 vira `prio:baixa` |
 
 ## 4. O que sai (proposta de corte)
 
@@ -60,7 +60,7 @@ As issues são fechadas com o label `wontfix` e o comentário "fora do MVP (docs
 | Criptografia pgcrypto, RLS, rate limiting, modelo de ameaças | #37, #38 |
 | Direitos do titular, telas LGPD, retenção automática | #39, #74, #127 (o documento de LGPD do #118 entra se estiver pronto) |
 | Administração (convites, papéis, serviços, prazos) e curadoria por tela | #35, #73, #78, #138/#139 |
-| Áudio no chat, TTS, sino de notificações, feedback 👍/👎 | #72 (salvo se o PDF exigir áudio), #74 |
+| Voz no chat, TTS, sino de notificações, feedback 👍/👎 | #72 (exceto o anexo de áudio, que é RF02), #74 |
 | Teste de usabilidade com SUS; auditoria completa de acessibilidade | #76; #75 vira só o checklist básico |
 | Red team, otimização de custo e latência, performance do banco | #62, #63, #50/#120 |
 | Governança (glossário, linhagem), qualidade de dados além da T5 | #48/#117; #47/#111 só se a T5 for uma das 5 tabelas |
@@ -71,7 +71,7 @@ As issues são fechadas com o label `wontfix` e o comentário "fora do MVP (docs
 ## 5. Ordem de trabalho até 17/12
 
 1. **14/12:**
-   - reunião: aprovar este plano e conferir os itens "conferir no PDF";
+   - reunião: aprovar este plano;
    - fechar as issues cortadas;
    - mesclar os PRs sem bloqueador real, **começando pelo #86**, que destrava 7 PRs do Dados e a parte Postgres do Núcleo.
 2. **14–15/12:**
