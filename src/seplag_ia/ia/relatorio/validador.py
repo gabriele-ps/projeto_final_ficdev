@@ -3,7 +3,9 @@
 
 Todo número escrito no texto precisa existir no snapshot, com **tolerância de arredondamento**:
 ``12,5`` vale se o snapshot tiver ``12.46``; ``12,5%`` vale também para a fração ``0.1246``.
-Números dentro de textos do snapshot (datas, códigos como ``SEP04``) também valem.
+Números dentro de textos do snapshot (datas, códigos como ``SEP04``) também valem, **exceto** nas
+chaves de :data:`CHAVES_IGNORADAS`: ``definicao`` (texto da fórmula, ex.: "24 horas"),
+``versao_dados`` (hash) e ``gerado_em`` (horário da consulta), que não são dados (#112).
 Formato brasileiro aceito: ``1.234``, ``1.234,56``, ``12,5%``.
 """
 
@@ -23,10 +25,22 @@ _NUMERO = re.compile(
     r"(?<![\w.,-])(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+\.(?:\d{1,2}|\d{4,})|\d+(?:,\d+)?)(%?)(?![\w-]|[.,]\d)"
 )
 _DIGITOS = re.compile(r"\d+")
+CHAVES_IGNORADAS = frozenset({"definicao", "versao_dados", "gerado_em"})
+"""Chaves do snapshot cujos números não valem para a minuta (validador do §8.4, #112)."""
 
 
 def versao_dos_dados(snapshot: Any) -> str:
-    """Hash SHA-256 do snapshot em JSON canônico (chaves ordenadas). Mesmo snapshot → mesmo hash."""
+    """Versão dos dados do relatório.
+
+    Usa o ``versao_dados`` que ``gold.snapshot_indicadores`` já devolve (#112), para o relatório e o
+    painel mostrarem o mesmo hash. Sem ele, calcula o SHA-256 do JSON canônico (chaves ordenadas),
+    sem ``versao_dados`` e ``gerado_em``: mesmos dados → mesmo hash.
+    """
+    if isinstance(snapshot, dict):
+        pronto = snapshot.get("versao_dados")
+        if isinstance(pronto, str) and pronto.strip():
+            return pronto.strip()
+        snapshot = {k: v for k, v in snapshot.items() if k not in ("versao_dados", "gerado_em")}
     canonico = json.dumps(snapshot, ensure_ascii=False, sort_keys=True, separators=(",", ":"), default=str)
     return hashlib.sha256(canonico.encode("utf-8")).hexdigest()
 
@@ -51,8 +65,9 @@ def _valores(obj: Any) -> Iterable[Decimal]:
         for d in _DIGITOS.findall(obj):
             yield Decimal(d)
     elif isinstance(obj, dict):
-        for v in obj.values():
-            yield from _valores(v)
+        for chave, v in obj.items():
+            if chave not in CHAVES_IGNORADAS:
+                yield from _valores(v)
     elif isinstance(obj, (list, tuple)):
         yield Decimal(len(obj))
         for v in obj:
