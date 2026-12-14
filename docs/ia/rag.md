@@ -12,7 +12,8 @@ Issue #52 · RF05. A busca híbrida e a resposta citada ficam na #53.
 
 ## Regras
 
-- **Idempotência:** cada documento ativo guarda a chave `(sha256 do texto, versão do chunker com parâmetros, modelo de embedding)`. Com a mesma chave, nada acontece e o LLM não é chamado. Se a chave mudar, os chunks ativos do documento passam a inativos (o histórico fica guardado) e os novos entram ativos, sem duplicar `(documento_id, ordem)` entre os ativos.
+- **Idempotência:** cada documento ativo guarda a chave `(sha256 do texto, versão do chunker com parâmetros, modelo de embedding, autorizado, revogado, vigente)`. Com a mesma chave, nada acontece e o LLM não é chamado. Se a chave mudar, os chunks ativos do documento passam a inativos (o histórico fica guardado) e os novos entram ativos, sem duplicar `(documento_id, ordem)` entre os ativos.
+- **Curadoria na reindexação:** se só `autorizado`, `revogado` ou `vigente` mudarem (texto, chunker e modelo iguais), os chunks ativos são atualizados no lugar, sem chunking e sem embedding novo (`documentos_situacao_atualizada` no resumo). Assim, uma fonte revogada ou desautorizada sai da busca na próxima reindexação, mesmo com o texto igual (PDF: "impedir o uso de fontes excluídas ou sem autorização").
 - **Cache de embeddings** por `(sha256 do chunk, modelo)`: só texto novo gera chamada paga. Chunks iguais no mesmo documento geram um embedding só.
 - **Falha no embedding** (`ErroLLM`): o documento não é gravado e a versão anterior continua ativa.
 - **Acervo público sem mascarar:** os chunks vão ao `ClienteLLM` como `TrechoAcervo`, então telefones e e-mails oficiais continuam no vetor.
