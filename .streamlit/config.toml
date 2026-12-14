@@ -1,0 +1,38 @@
+# Tema claro do Assistente SEPLAG-MT (protótipo acadêmico): cores e fonte do protótipo visual
+# aprovado (docs/ux/prototipo/, #124), na família do azul institucional do manual de marca (#121).
+# Cores e contrastes medidos: web/estilo/tokens.py e docs/ux/design-system.md.
+# Alto contraste e tamanho do texto são camadas de CSS por cima deste tema (web/estilo/).
+[theme]
+base = "light"
+primaryColor = "#293273"
+backgroundColor = "#F5F6FA"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#253047"
+linkColor = "#293273"
+linkUnderline = true
+borderColor = "#6B7785"
+font = "Segoe UI, Calibri, Carlito, Arial, sans-serif"
+baseRadius = "0.375rem"
+
+# Cores semânticas (st.success/warning/error/info e st.badge) = tokens do design system.
+redColor = "#B3261E"
+redTextColor = "#B3261E"
+redBackgroundColor = "#F7E9E8"
+orangeColor = "#875C17"
+orangeTextColor = "#875C17"
+orangeBackgroundColor = "#FFF3D9"
+yellowColor = "#875C17"
+yellowTextColor = "#875C17"
+yellowBackgroundColor = "#FFF3D9"
+greenColor = "#1B6B3A"
+greenTextColor = "#1B6B3A"
+greenBackgroundColor = "#E8F0EB"
+blueColor = "#293273"
+blueTextColor = "#293273"
+blueBackgroundColor = "#EDF0F8"
+grayColor = "#4A5563"
+grayTextColor = "#4A5563"
+grayBackgroundColor = "#EEF1F4"
+
+[browser]
+gatherUsageStats = false
