@@ -692,10 +692,13 @@ def test_relogio_padrao_e_utc() -> None:
 
 def test_laco_de_automaticas_e_interrompido(monkeypatch: pytest.MonkeyPatch) -> None:
     import seplag_ia.dominio.maquina_estados as me
+    from seplag_ia.dominio import repositorios
 
     ida = Transicao(S.REPROVADA, S.EM_CORRECAO, frozenset({TipoAtor.SISTEMA}), automatica=True)
     volta = Transicao(S.EM_CORRECAO, S.REPROVADA, frozenset({TipoAtor.SISTEMA}), automatica=True)
     monkeypatch.setattr(me, "transicao_automatica", lambda de: ida if de is S.REPROVADA else volta)
+    # O repositório em memória confere a tabela como o trigger do banco: libera o laço falso.
+    monkeypatch.setattr(repositorios, "transicao_solicitacao", lambda de, para: ida)
     arm, maquina, sid, _ = montar(S.AGUARDANDO_REVISAO)
     with pytest.raises(RuntimeError, match="laço"):
         maquina.transicionar(

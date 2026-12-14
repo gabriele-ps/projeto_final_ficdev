@@ -856,8 +856,12 @@ def _blocos_sql_da_documentacao() -> list[str]:
 
 
 def test_consultas_da_documentacao_rodam_sobre_dados_carregados(cenario: Cenario) -> None:
-    """As seis consultas de docs/dados/acervo.md, copiadas do arquivo, devolvem o que a página promete."""
-    leitura, versao_ativa, autorizar, desautorizar, pendencias, ocr = _blocos_sql_da_documentacao()
+    """As consultas de docs/dados/acervo.md, copiadas do arquivo, devolvem o que a página promete.
+
+    As duas do índice de busca são testadas em test_rag_indice.py.
+    """
+    blocos = [b for b in _blocos_sql_da_documentacao() if "rag.chunk" not in b]
+    leitura, versao_ativa, autorizar, desautorizar, pendencias, ocr = blocos
     cenario.lote["documentos"][1]["vigencia"] = {"situacao": "revogado"}
     cenario.lote["documentos"][0]["servicos_relacionados"] = ["SEP07", "GERAL"]
     cenario.rodar()
