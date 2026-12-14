@@ -282,6 +282,41 @@ class MaquinaEstados:
             ``ErroDominio`` (400): motivo obrigatório ausente.
             Qualquer exceção do ``publicar`` ou da gravação é propagada.
         """
+        with self._uow() as uow:
+            resultado = self.transicionar_na_unidade(
+                uow,
+                solicitacao_id,
+                de,
+                para,
+                ator,
+                motivo,
+                correlation_id,
+                versao_linha_esperada=versao_linha_esperada,
+                ultimo_editor_id=ultimo_editor_id,
+            )
+            uow.commit()
+        self.logar(resultado)
+        return resultado
+
+    def transicionar_na_unidade(
+        self,
+        uow: UnidadeDeTrabalho,
+        solicitacao_id: UUID,
+        de: SituacaoSolicitacao,
+        para: SituacaoSolicitacao,
+        ator: Ator,
+        motivo: str | None = None,
+        correlation_id: str | None = None,
+        *,
+        versao_linha_esperada: int | None = None,
+        ultimo_editor_id: EditorDaVersao | NaoInformado = NAO_INFORMADO,
+    ) -> ResultadoTransicao:
+        """Igual a :meth:`transicionar`, mas dentro de uma unidade **já aberta** e sem ``commit()``.
+
+        Para o serviço de revisão (#31), que precisa ler a versão da minuta com trava, transicionar
+        e gravar a decisão (ou o pedido de complementação) na **mesma** transação. Quem chama faz o
+        ``commit()`` e depois :meth:`logar`. Mesmas validações e erros de :meth:`transicionar`.
+        """
         if (
             ultimo_editor_id is not None
             and ultimo_editor_id is not NAO_INFORMADO
@@ -292,54 +327,54 @@ class MaquinaEstados:
             raise ValueError("ultimo_editor_id é obrigatório para aprovar (RN10)")
         correlation_id = _validar_correlation_id(correlation_id)
         motivo_limpo = mascarar(motivo.strip()) if motivo and motivo.strip() else None
-        with self._uow() as uow:
-            solicitacao = uow.solicitacoes.obter(solicitacao_id)
-            if solicitacao is None or (
-                ator.tipo is TipoAtor.SOLICITANTE and ator.id != solicitacao.usuario_id
-            ):
-                raise NaoEncontrado("Solicitação não encontrada.")
-            dono = solicitacao.usuario_id
-            # A permissão é conferida pelo destino pedido (dado do cliente) e não pelo par
-            # (de, para): assim o 403 sai antes de qualquer resposta que revele a situação
-            # atual. Destino que nenhuma transição alcança (ex.: recebida) também é 403.
-            autorizam_destino = _AUTORIZADOS_POR_DESTINO.get(para, frozenset())
-            if not autorizam_destino or not _algum_autoriza(autorizam_destino, ator, dono):
-                raise _permissao_negada(autorizam_destino)
-            if versao_linha_esperada is not None and solicitacao.versao != versao_linha_esperada:
-                raise TransicaoInvalida(MSG_VERSAO_DESATUALIZADA, situacao_atual=solicitacao.situacao.value)
-            if (
-                para is SituacaoSolicitacao.APROVADA
-                and isinstance(ultimo_editor_id, UUID)
-                and ultimo_editor_id == ator.id
-            ):
-                raise SegregacaoDeFuncoes(
-                    "Quem editou a última versão não pode aprová-la. Peça a outro revisor ou ao gestor."
-                )
-            if solicitacao.situacao is not de:
-                raise TransicaoInvalida(
-                    mensagem_transicao_invalida(solicitacao.situacao, para),
-                    situacao_atual=solicitacao.situacao.value,
-                )
-            transicao = transicao_solicitacao(de, para)
-            if transicao is None:
-                raise TransicaoInvalida(mensagem_transicao_invalida(de, para), situacao_atual=de.value)
-            if not ator_autorizado(transicao, ator, dono):
-                raise _permissao_negada(transicao.autorizados)
-            if transicao.exige_motivo and motivo_limpo is None:
-                raise ErroDominio("Informe a justificativa para esta decisão.")
+        solicitacao = uow.solicitacoes.obter(solicitacao_id)
+        if solicitacao is None or (ator.tipo is TipoAtor.SOLICITANTE and ator.id != solicitacao.usuario_id):
+            raise NaoEncontrado("Solicitação não encontrada.")
+        dono = solicitacao.usuario_id
+        # A permissão é conferida pelo destino pedido (dado do cliente) e não pelo par
+        # (de, para): assim o 403 sai antes de qualquer resposta que revele a situação
+        # atual. Destino que nenhuma transição alcança (ex.: recebida) também é 403.
+        autorizam_destino = _AUTORIZADOS_POR_DESTINO.get(para, frozenset())
+        if not autorizam_destino or not _algum_autoriza(autorizam_destino, ator, dono):
+            raise _permissao_negada(autorizam_destino)
+        if versao_linha_esperada is not None and solicitacao.versao != versao_linha_esperada:
+            raise TransicaoInvalida(MSG_VERSAO_DESATUALIZADA, situacao_atual=solicitacao.situacao.value)
+        if (
+            para is SituacaoSolicitacao.APROVADA
+            and isinstance(ultimo_editor_id, UUID)
+            and ultimo_editor_id == ator.id
+        ):
+            raise SegregacaoDeFuncoes(
+                "Quem editou a última versão não pode aprová-la. Peça a outro revisor ou ao gestor."
+            )
+        if solicitacao.situacao is not de:
+            raise TransicaoInvalida(
+                mensagem_transicao_invalida(solicitacao.situacao, para),
+                situacao_atual=solicitacao.situacao.value,
+            )
+        transicao = transicao_solicitacao(de, para)
+        if transicao is None:
+            raise TransicaoInvalida(mensagem_transicao_invalida(de, para), situacao_atual=de.value)
+        if not ator_autorizado(transicao, ator, dono):
+            raise _permissao_negada(transicao.autorizados)
+        if transicao.exige_motivo and motivo_limpo is None:
+            raise ErroDominio("Informe a justificativa para esta decisão.")
 
-            registros = [self._aplicar(uow, solicitacao, transicao, ator, motivo_limpo, correlation_id)]
+        registros = [self._aplicar(uow, solicitacao, transicao, ator, motivo_limpo, correlation_id)]
+        solicitacao = self._atual(uow, solicitacao_id)
+        while (automatica := transicao_automatica(solicitacao.situacao)) is not None:
+            if len(registros) > MAX_AUTOMATICAS_ENCADEADAS:
+                raise RuntimeError("laço de transições automáticas: revise a tabela de estados")
+            registros.append(
+                self._aplicar(uow, solicitacao, automatica, Ator.sistema(), None, correlation_id)
+            )
             solicitacao = self._atual(uow, solicitacao_id)
-            while (automatica := transicao_automatica(solicitacao.situacao)) is not None:
-                if len(registros) > MAX_AUTOMATICAS_ENCADEADAS:
-                    raise RuntimeError("laço de transições automáticas: revise a tabela de estados")
-                registros.append(
-                    self._aplicar(uow, solicitacao, automatica, Ator.sistema(), None, correlation_id)
-                )
-                solicitacao = self._atual(uow, solicitacao_id)
-            uow.commit()
+        return ResultadoTransicao(solicitacao, tuple(registros))
 
-        for r in registros:
+    @staticmethod
+    def logar(resultado: ResultadoTransicao) -> None:
+        """Registra no log estruturado cada transição de ``resultado`` (chame depois do commit)."""
+        for r in resultado.registros:
             log.info(
                 "transicao",
                 extra={
@@ -352,7 +387,6 @@ class MaquinaEstados:
                     }
                 },
             )
-        return ResultadoTransicao(solicitacao, tuple(registros))
 
     @staticmethod
     def _atual(uow: UnidadeDeTrabalho, solicitacao_id: UUID) -> Solicitacao:

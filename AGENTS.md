@@ -44,6 +44,7 @@ No Claude Code são comandos `/`. No Codex, leia o arquivo e execute os passos d
 | Começar ou retomar | `.claude/commands/retomar.md` |
 | Escolher a próxima issue | `.claude/commands/proxima-tarefa.md` |
 | Abrir o PR | `.claude/commands/abrir-pr.md` |
+| Corrigi a revisão ou o PR anterior entrou | `.claude/commands/pronto-merge.md` |
 | Parar (fim de sessão ou de tokens) | `.claude/commands/handoff.md` |
 | Panorama do projeto | `.claude/commands/status-projeto.md` |
 

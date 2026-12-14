@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from seplag_ia.core.correlacao import correlation_id_atual
 
-Operacao = Literal["completar", "completar_estruturado", "transmitir", "embeddings"]
+Operacao = Literal["completar", "completar_estruturado", "transmitir", "embeddings", "ocr", "transcricao"]
 
 _PROMPT_VERSAO = re.compile(r"(?P<nome>[a-z][a-z0-9_]*)@(?P<versao>\d+\.\d+\.\d+)")
 
