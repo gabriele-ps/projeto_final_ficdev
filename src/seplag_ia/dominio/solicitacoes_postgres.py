@@ -12,7 +12,8 @@ implementação em memória:
 * **histórico**: o recebimento entra em ``app.historico_situacao`` (``de`` nulo); as leituras do
   domínio devolvem só as mudanças (``de`` preenchido), como a memória;
 * **auditoria**: evento ``solicitacao.transicao`` na cadeia ``audit.evento`` (advisory lock
-  ``7300000002``, o mesmo do *trigger* ``audit.conferir_evento``);
+  :data:`~seplag_ia.dominio.repositorios_postgres.CHAVE_LOCK_AUDITORIA`, o mesmo do *trigger*
+  ``audit.conferir_evento`` e das transições, #29);
 * **anexos**: metadados em ``app.anexo``; o original uma vez só por SHA-256 em ``bronze.arquivo``
   (``origem_dado = 'anexo'``). Gravação e exclusão do mesmo SHA-256 são serializadas por advisory lock.
 
@@ -34,11 +35,12 @@ from seplag_ia.core.banco import Banco, Conexao
 from seplag_ia.core.erros import Conflito, DadosInvalidos, NaoEncontrado, ServicoIndisponivel
 from seplag_ia.core.seguranca.cifragem import Cifrador
 from seplag_ia.dominio.anexos import TipoArquivo
-from seplag_ia.dominio.auditoria import EventoAuditoria, json_canonico, novo_evento
+from seplag_ia.dominio.auditoria import novo_evento
 from seplag_ia.dominio.estados import SituacaoSolicitacao
 from seplag_ia.dominio.maquina_estados import TIPO_EVENTO_TRANSICAO
 from seplag_ia.dominio.permissoes import Papel
 from seplag_ia.dominio.repositorios import RegistroHistorico
+from seplag_ia.dominio.repositorios_postgres import inserir_evento, ultimo_evento
 from seplag_ia.dominio.solicitacoes_modelos import (
     MSG_ANEXO_NAO_ENCONTRADO,
     MSG_ANEXO_VINCULADO,
@@ -56,9 +58,6 @@ from seplag_ia.dominio.solicitacoes_modelos import (
     SolicitacaoCompleta,
 )
 from seplag_ia.dominio.solicitacoes_portas import AnexoIndisponivel, RepositorioAnexos
-
-CHAVE_LOCK_AUDITORIA = 7_300_000_002
-"""Mesma chave do *trigger* ``audit.conferir_evento`` (docs/dados/modelo-operacional.md)."""
 
 MSG_CONVERSA: str = "Conversa não encontrada."
 MSG_EM_ANDAMENTO: str = (
@@ -281,30 +280,8 @@ class PersistenciaSolicitacoesPostgres:
 
     @staticmethod
     def _auditar_criacao(conn: Conexao, nova: NovaSolicitacao) -> None:
-        conn.execute("SELECT pg_advisory_xact_lock(%s)", (CHAVE_LOCK_AUDITORIA,))
-        ultimo = conn.execute(
-            "SELECT sequencia, tipo, entidade, entidade_id, ator_id, ator_papel, dados, correlation_id, "
-            "canonico, hash_anterior, hash FROM audit.evento ORDER BY sequencia DESC LIMIT 1"
-        ).fetchone()
-        anterior = (
-            EventoAuditoria(
-                sequencia=ultimo["sequencia"],
-                tipo=ultimo["tipo"],
-                entidade=ultimo["entidade"],
-                entidade_id=ultimo["entidade_id"],
-                ator_id=str(ultimo["ator_id"]) if ultimo["ator_id"] else None,
-                ator_papel=ultimo["ator_papel"],
-                dados=ultimo["dados"],
-                correlation_id=ultimo["correlation_id"],
-                ocorrido_em="",
-                hash_anterior=ultimo["hash_anterior"],
-                hash=ultimo["hash"],
-            )
-            if ultimo
-            else None
-        )
         evento = novo_evento(
-            anterior,
+            ultimo_evento(conn),
             tipo=TIPO_EVENTO_TRANSICAO,
             entidade="solicitacao",
             entidade_id=str(nova.id),
@@ -314,27 +291,7 @@ class PersistenciaSolicitacoesPostgres:
             correlation_id=nova.correlation_id,
             ocorrido_em=nova.criada_em.isoformat(),
         )
-        conn.execute(
-            """
-            INSERT INTO audit.evento (sequencia, tipo, entidade, entidade_id, ator_id, ator_papel, dados,
-                correlation_id, ocorrido_em, canonico, hash_anterior, hash)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-            """,
-            (
-                evento.sequencia,
-                evento.tipo,
-                evento.entidade,
-                evento.entidade_id,
-                evento.ator_id,
-                evento.ator_papel,
-                Jsonb(dict(evento.dados)),
-                evento.correlation_id,
-                nova.criada_em,
-                json_canonico(evento),
-                evento.hash_anterior,
-                evento.hash,
-            ),
-        )
+        inserir_evento(conn, evento)
 
     def obter(self, solicitacao_id: UUID) -> RegistroSolicitacao | None:
         with self.banco.transacao() as conn:
