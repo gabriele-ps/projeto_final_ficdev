@@ -40,3 +40,4 @@ Prompts não contêm segredo nem dado pessoal real. Prompts atuais:
 | Nome | Versão | Descrição |
 |---|---|---|
 | `persona_assistente` | 0.1.0 | Identidade (assistente virtual, protótipo acadêmico, não é canal oficial), tom simples, só com fonte, "não encontrei", recusa fora do escopo (RN06, RN12, RN13). Nome do assistente a definir com a Experiência. |
+| `rag_resposta` | 0.1.0 | Responder só com os trechos numerados do acervo, citar cada informação com `[n]`, sinalizar norma revogada e responder `NAO_ENCONTREI` sem evidência; as citações são conferidas por código (#53). |

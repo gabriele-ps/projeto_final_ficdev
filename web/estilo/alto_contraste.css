@@ -1,0 +1,44 @@
+/* Reforço do alto contraste (S20). Entra depois das variáveis da camada ALTO_CONTRASTE e é
+   ligado pelo interruptor ou por prefers-contrast: more (ver montar_css). O Streamlit pinta
+   a maior parte da tela com cores do tema, então aqui sobrescrevemos os elementos principais. */
+
+.stApp,
+[data-testid="stAppViewContainer"],
+[data-testid="stHeader"] {
+  background-color: var(--sx-fundo) !important;
+  color: var(--sx-texto) !important;
+}
+[data-testid="stSidebar"],
+[data-testid="stSidebar"] > div {
+  background-color: var(--sx-menu-fundo) !important;
+  border-right: 2px solid var(--sx-borda) !important;
+}
+.stApp :is(p, li, label, h1, h2, h3, h4, h5, h6, th, td, summary, [data-testid="stMarkdownContainer"]) {
+  color: var(--sx-texto) !important;
+}
+.stApp a {
+  color: var(--sx-link) !important;
+}
+button,
+[data-baseweb="input"],
+[data-baseweb="textarea"],
+[data-baseweb="select"] > div {
+  border: 2px solid var(--sx-borda) !important;
+}
+button[kind="primary"],
+[data-testid="stBaseButton-primary"] {
+  background-color: var(--sx-primaria) !important;
+  color: var(--sx-texto-sobre-primaria) !important;
+}
+/* O rótulo do botão é um <p> dentro de stMarkdownContainer, que a regra de texto acima pinta de
+   preto. Este seletor é mais específico e devolve a cor clara ao rótulo do botão primário. */
+.stApp button[kind="primary"] *,
+.stApp button[data-testid="stBaseButton-primary"] * {
+  color: var(--sx-texto-sobre-primaria) !important;
+}
+[data-testid="stAlert"],
+[data-testid="stExpander"],
+[data-testid="stVerticalBlockBorderWrapper"] {
+  border: 2px solid var(--sx-borda) !important;
+  background-color: var(--sx-fundo) !important;
+}
