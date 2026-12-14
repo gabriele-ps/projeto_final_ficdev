@@ -108,12 +108,15 @@ Escopo reduzido do MVP (docs/05 §3), em `docs/ia/avaliacao.md`:
 - **Gabarito:** `tests/eval/gabarito_reduzido.json`, com 20 perguntas, 2 por serviço SEP01–SEP10. Uma tem resposta no acervo e a outra não. Ele é gerado das `perguntas_exemplo` do Gemini, e um teste garante que continua igual ao acervo.
 - **Métricas** (numerador/denominador; nulo quando o denominador é zero):
 
-| Métrica | Meta | Resultado real |
-|---|---|---|
-| hit@5 | ≥ 0,85 | _a preencher_ |
-| Fidelidade de citação | ≥ 0,90 | _a preencher_ |
-| Recusa correta | ≥ 0,90 | _a preencher_ |
-| Recusa indevida (informativa) | — | _a preencher_ |
+| Métrica | Meta | Resultado real (14/12/2026) | Atingiu |
+|---|---|---|---|
+| hit@5 | ≥ 0,85 | 0,90 (9/10) | sim |
+| Fidelidade de citação | ≥ 0,90 | 1,00 (6/6) | sim |
+| Recusa correta | ≥ 0,90 | 1,00 (10/10) | sim |
+| Recusa indevida (informativa) | — | 0,40 (4/10) | — |
+| Erros técnicos (contam como falha) | — | 0 (0/20) | — |
+
+- **Leitura dos números:** a rodada real (`gpt-5.6-luna` e `text-embedding-3-small`) bate as três metas, sem erro técnico. O ponto fraco é a recusa indevida: 4 das 10 perguntas com resposta no acervo (SEP01, SEP06, SEP07 e SEP09) receberam "não encontrei", embora o documento esperado estivesse entre os 5 recuperados. O sistema erra para o lado seguro (recusa em vez de inventar), e esses 4 casos estão em análise para calibração. Evidência: `docs/evidencias/avaliacao/2026-12-14-real.md` e `.json`.
 
 - **Execução:** `python scripts/avaliar.py --real`, que grava `docs/evidencias/avaliacao/<data>-real.md`. O modo falso (sem rede) só prova o encanamento e roda no CI.
 - **Testes:** cada módulo de IA tem testes unitários sem rede (`ClienteFalso`), com cobertura ≥ 80% em `ia/` (a maioria acima de 95%).
