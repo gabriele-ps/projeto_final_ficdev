@@ -139,6 +139,14 @@ class RepositorioSolicitacoes(Protocol):
         """
         ...
 
+    def textos_complementacao(self, solicitacao_id: UUID) -> list[bytes]:
+        """Textos **cifrados** que o solicitante mandou ao complementar, do mais antigo para o mais novo.
+
+        Só as complementações com texto (quem mandou só campos ou anexos não entra). Quem decifra
+        é o chamador (o Workflow os recebe em ``DadosSolicitacao.complementacoes``, #188).
+        """
+        ...
+
     def resposta_publicada(self, solicitacao_id: UUID) -> RespostaPublicadaRegistro | None:
         """Resposta publicada (só existe depois da aprovação), ou ``None``."""
         ...
