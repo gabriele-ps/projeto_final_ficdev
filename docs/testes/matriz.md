@@ -96,17 +96,6 @@ Todos os testes estão em `tests/integration/test_migracoes_base.py` e rodam num
 | Desafio de código fictício, sem destinatário e sempre declarado (#143) | `test_desafio_ficticio_nao_tem_destinatario` | Passou | 2026-12-13 |
 | Seeds idempotentes e `migrate.py` limpo duas vezes (#81) | `test_seeds_sao_idempotentes`; `test_aplica_migracoes_do_repositorio_duas_vezes` (`test_migrate_banco.py`) | Passou | 2026-12-12 |
 
-## Issue #13: validador do acervo (Fase F0)
-
-| Critério de aceite | Teste / evidência | Resultado | Data |
-|---|---|---|---|
-| Valida contra `acervo_gemini.v1.json` | `tests/unit/test_validar_acervo.py` (`test_violacao_de_contrato`, `test_cada_campo_obrigatorio_ausente_e_nomeado`) | Passou | 2026-12-12 |
-| Integridade dos IDs (`documento_id`, `fatos_ids`, duplicados, prefixo, nome do arquivo) | `test_documento_id_orfao`, `test_fatos_ids_orfao_e_repetido`, `test_id_*`, `test_lote_diverge_do_nome_do_arquivo` | Passou | 2026-12-12 |
-| JSON malformado ou com tipos errados gera mensagem, sem traceback | `test_arquivo_ilegivel_e_erro_claro`, `test_chave_repetida_e_erro`, `test_tipos_errados_nunca_quebram_o_script` | Passou | 2026-12-12 |
-| Roda no CI para `data/acervo/gemini/*.json` (pasta vazia passa) | passo "Validar acervo" do `ci.yml`; `test_ci_valida_o_acervo_antes_dos_contratos`, `test_pasta_vazia_passa_com_mensagem`, `test_valida_todos_os_lotes_da_pasta` | Passou localmente; CI real após o push | 2026-12-12 |
-| Lote mínimo (só campos obrigatórios, lote GERAL) passa; datas inexistentes em todos os campos de data; aviso de trecho longo também em regras | `test_lote_minimo_so_com_campos_obrigatorios_passa`, `test_data_inexistente_em_cada_campo_de_data_do_documento`, `test_trecho_longo_de_regra_de_negocio_vira_aviso` (QA: 3 mutações sobreviventes mortas) | Passou | 2026-12-12 |
-| Ajustes da revisão: log sem injeção de comandos do GitHub Actions, ID só em ASCII, aviso de vigência invertida, limites de 80 e 600 caracteres | `test_seguro_*`, `test_*_nao_injeta_comando_no_log`, `test_id_com_caractere_fora_de_ascii_e_erro`, `test_vigencia_invertida_vira_aviso`, `test_valor_longo_e_cortado_em_80_caracteres`, `test_trecho_de_exatamente_600_caracteres_nao_gera_aviso` | Passou | 2026-12-12 |
-
 ## Issue #42: pipeline do acervo (Fase F1)
 
 Testes em `tests/unit/test_acervo_download.py`, `tests/unit/test_acervo_extracao.py` e `tests/integration/test_acervo_carga.py` (banco descartável). Cobertura do pacote `pipelines/acervo`: 99% (carga 99%, download 99%, extração 98%).
@@ -130,7 +119,6 @@ Testes em `tests/unit/test_acervo_download.py`, `tests/unit/test_acervo_extracao
 | Arquivos hostis: gzip que não produz saída, DOCTYPE em aba `.bin`, página faltante na quebra | `test_limites_valem_para_gzip_que_nao_produz_saida`, `test_xlsx_recusa_doctype_em_aba_com_outra_extensao`, `test_trecho_nao_atravessa_pagina_que_falta` | Passou | 2026-12-12 |
 
 Mutação (cópia fora do repositório, 20 mutantes): 14 mortos pela suíte existente; 6 sobreviveram. Três (M01 limite 0,5, M05 `ck_fato_verificado` 0,5, M07 número sem a palavra seguinte) foram mortos pelos testes novos desta seção. Mutantes equivalentes: M12 (HTML tem uma página só) e M15 (Python 3.13 já trata IPv4 mapeado em `is_global`). M03 (`>=` vira `>`) é coberto por `test_semelhanca_exatamente_0_8_verifica`. A mutação foi feita antes das correções da revisão.
-
 
 ## Issue #12: catálogo de serviços v1 (Fase F0)
 
@@ -176,6 +164,7 @@ Testes em `tests/unit/test_seguranca_*.py`, `test_dominio_autenticacao.py` e `te
 | `refresh_token` ≤ 128 caracteres na API e no contrato 1.1.0 | `test_contrato_limita_refresh_token_a_128`, `test_refresh_acima_de_128_caracteres_422` | Passou | 2026-12-12 |
 | DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 555 testes; `core/seguranca` 100%, `dominio/autenticacao.py` 99% | Passou | 2026-12-12 |
 | Repositório Postgres, 2FA, SMTP, rate limit por tabela | Dependem da #11 / #36 / RF21 | Pendente | 2026-12-12 |
+
 ## Issue #28: solicitações, protocolo, idempotência, anexos e consulta (Fase F1, parte sem banco)
 
 Evidências completas: [`docs/evidencias/F1/28-solicitacoes.md`](../evidencias/F1/28-solicitacoes.md).
