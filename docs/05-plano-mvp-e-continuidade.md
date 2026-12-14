@@ -21,6 +21,8 @@ Um PR só volta para o autor por um destes motivos:
 
 O resto (texto, estilo, sugestões, testes extras) vira **comentário não bloqueante** ou uma issue `prio:baixa` que pode nunca ser feita. A regra "zero ressalvas" está suspensa até a entrega.
 
+**Sinal de pronto para merge:** depois de corrigir uma revisão, ou quando o PR anterior da pilha entrar, o autor roda `/pronto-merge <N>`. Esse comando traz a develop, roda ruff, format e testes, espera o CI e marca o PR com o label `pronto-merge`. Não precisa avisar pelo WhatsApp: a Gabriele acompanha o label e manda o merge.
+
 PRs que já estão prontos para itens que saíram do escopo: **mescla se não tiver bloqueador real** (o trabalho já está feito) e **fecha se ainda precisar de trabalho**.
 
 ## 3. O que fica (MVP = o fluxo do PDF de ponta a ponta)

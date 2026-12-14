@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0",
+  "parametros": {
+    "descricao_minima_caracteres": {
+      "regra": "RN02",
+      "valor": 20,
+      "unidade": "caracteres",
+      "descricao": "Tamanho mínimo da descrição para abrir uma solicitação formal.",
+      "referencia": "docs/01-requisitos-e-regras.md §7 (RN02)",
+      "parametro_interno_simulacao": true,
+      "fonte": null
+    },
+    "alerta_complementacao_antecedencia_dias": {
+      "regra": null,
+      "valor": 2,
+      "unidade": "dias_corridos",
+      "descricao": "Antecedência do aviso ao solicitante antes de vencer o prazo de complementação.",
+      "referencia": "docs/01-requisitos-e-regras.md §4 (RF21); complemento: docs/02-arquitetura-e-fluxogramas.md §14",
+      "parametro_interno_simulacao": true,
+      "fonte": null
+    },
+    "alerta_sla_revisao_antecedencia_dias": {
+      "regra": "RN04",
+      "valor": 2,
+      "unidade": "dias_uteis",
+      "descricao": "Antecedência do alerta à equipe antes de vencer o SLA de revisão da minuta.",
+      "referencia": "docs/01-requisitos-e-regras.md §7 (RN04)",
+      "parametro_interno_simulacao": true,
+      "fonte": null
+    },
+    "duplicidade_similaridade_minima": {
+      "regra": "RN05",
+      "valor": 0.85,
+      "unidade": "proporcao",
+      "descricao": "Similaridade de texto a partir da qual o atendente recebe alerta de duplicidade.",
+      "referencia": "docs/01-requisitos-e-regras.md §7 (RN05)",
+      "parametro_interno_simulacao": true,
+      "fonte": null
+    },
+    "duplicidade_janela_dias": {
+      "regra": "RN05",
+      "valor": 30,
+      "unidade": "dias_corridos",
+      "descricao": "Período em que solicitações do mesmo solicitante e serviço são comparadas.",
+      "referencia": "docs/01-requisitos-e-regras.md §7 (RN05)",
+      "parametro_interno_simulacao": true,
+      "fonte": null
+    },
+    "retomada_solicitacao_parada_minutos": {
+      "regra": null,
+      "valor": 30,
+      "unidade": "minutos",
+      "descricao": "Tempo parado após o qual o job diário retoma a solicitação.",
+      "referencia": "docs/01-requisitos-e-regras.md §10; contracts/openapi.yaml (TarefaJob)",
+      "parametro_interno_simulacao": true,
+      "fonte": null
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "schema_version": "1.0",
+  "protocolo": "SEPLAG-2026-000123",
+  "categoria": "SEP07",
+  "dados_extraidos": {
+    "nome_solicitante": {
+      "valor": "Marta Ficticia de Souza",
+      "origem": {"arquivo_id": null, "trecho": "Nome informado no formulário (dado fictício)."}
+    },
+    "cpf": {
+      "valor": "***.230.123-**",
+      "origem": {"arquivo_id": "0f6c1a52-3b7e-4c1d-9a55-000000000001", "pagina": 1, "trecho": "CPF: ***.230.123-**"}
+    },
+    "tipo_licenca": {
+      "valor": "licença para capacitação",
+      "origem": {"arquivo_id": "0f6c1a52-3b7e-4c1d-9a55-000000000001", "pagina": 2, "trecho": "Solicito licença para capacitação (texto fictício)."}
+    },
+    "dias_solicitados": {
+      "valor": 30,
+      "origem": {"arquivo_id": "0f6c1a52-3b7e-4c1d-9a55-000000000002", "linha": 4, "celula": "C4"}
+    }
+  },
+  "verificacoes": [
+    {"regra": "RN02", "situacao": "atende", "detalhe": "Campos obrigatórios do serviço presentes (exemplo fictício)."},
+    {"regra": "RN03", "situacao": "nao_verificado", "detalhe": "Sem fonte no acervo para o limite de dias (exemplo fictício)."}
+  ],
+  "fontes": [
+    {
+      "indice": 1,
+      "documento_id": "SEP07-DOC-001",
+      "chunk_id": "SEP07-DOC-001-c0003",
+      "titulo": "Documento fictício de exemplo — licenças",
+      "url": "https://acervo.exemplo.invalid/SEP07-DOC-001",
+      "trecho": "Trecho fictício usado apenas para ilustrar o contrato.",
+      "pagina": 3,
+      "data_acesso": "2026-12-01",
+      "revogado": false
+    }
+  ],
+  "pendencias": [],
+  "alertas": ["possivel_injecao_prompt"],
+  "resultado_proposto": "orientacao_fornecida",
+  "minuta_resposta": "Olá! Recebemos sua solicitação SEPLAG-2026-000123. Texto fictício de exemplo em linguagem simples, com a fonte [1].",
+  "campos_publicos": ["protocolo", "categoria", "minuta_resposta", "fontes"],
+  "versao": 1,
+  "situacao": "aguardando_revisao",
+  "revisao": null,
+  "execucao": {
+    "execucao_id": "7d2e9b10-5c4a-4f3e-8b21-000000000123",
+    "modelo": "gpt-5.6-luna",
+    "prompt_versao": "minuta_individual@1.2.0",
+    "tokens_entrada": 1830,
+    "tokens_saida": 412,
+    "custo_usd": 0.0021,
+    "latencia_ms": 2350
+  }
+}

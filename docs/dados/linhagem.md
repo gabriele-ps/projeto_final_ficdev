@@ -32,7 +32,7 @@ flowchart LR
         SN["snapshot_indicadores"]
     end
     QA["qualidade.resultado<br/>vw_t5"]
-    RG["rag (Squad IA)"]
+    RG["rag.chunk (#152)"]
     PN["Painel<br/>G1 a G6, T1 a T6"]
     RL["Relatório gerencial"]
 
@@ -136,5 +136,5 @@ A G2 mostra 12 solicitações de licença. Para chegar até elas:
 | Eventos copiados por trigger para `bronze` | A gold lê `app` e `audit` direto | Está tudo no mesmo banco; a cópia repetiria dado pessoal ([`gold.md`](gold.md)) |
 | `solicitacao_normalizada`, `dado_extraido` e `interacao_chat` em `silver` | Não existem | Mesmo motivo |
 | Views materializadas `vw_kpi_*` | Funções com filtros | Mediana e percentuais precisam ser calculados com o filtro aplicado ([`metricas.md`](metricas.md)) |
-| `rag.chunk` alimenta a citação | A citação vem de `app.citacao` | O schema `rag` ainda está vazio (#52) |
+| `rag.chunk` alimenta a citação | A citação vem de `app.citacao` | A tabela existe (#152), mas a IA ainda não grava nela: o índice fica em memória |
 | Regras DQ também sobre a gold | Só sobre a origem | A gold é conferida por testes que comparam com a origem |

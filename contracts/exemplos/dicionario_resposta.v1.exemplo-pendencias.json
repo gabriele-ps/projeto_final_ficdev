@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.0",
+  "protocolo": "SEPLAG-2026-000124",
+  "categoria": "SEP09",
+  "dados_extraidos": {
+    "email_contato": {
+      "valor": "m***@***.invalid",
+      "origem": {"arquivo_id": null, "trecho": "E-mail informado no formulário (mascarado, fictício)."}
+    },
+    "telefone_contato": {
+      "valor": "(65) *****-**12",
+      "origem": {"arquivo_id": null}
+    }
+  },
+  "verificacoes": [
+    {"regra": "RN02", "situacao": "nao_atende", "detalhe": "Comprovante de endereço ausente (exemplo fictício)."}
+  ],
+  "fontes": [
+    {
+      "indice": 1,
+      "documento_id": "SEP09-DOC-001",
+      "chunk_id": "SEP09-DOC-001-c0001",
+      "titulo": "Documento fictício de exemplo — atualização cadastral",
+      "url": "https://acervo.exemplo.invalid/SEP09-DOC-001",
+      "trecho": "Trecho fictício usado apenas para ilustrar o contrato.",
+      "pagina": null,
+      "data_acesso": "2026-12-01"
+    }
+  ],
+  "pendencias": [
+    {"codigo": "DOC_AUSENTE", "descricao": "Envie um comprovante de endereço (exemplo fictício).", "prazo": "2026-12-20", "fonte_prazo": null, "prazo_interno_simulacao": true}
+  ],
+  "alertas": [],
+  "resultado_proposto": "complementacao_necessaria",
+  "minuta_resposta": "Olá! Para concluir a atualização cadastral, falta o comprovante de endereço [1]. Texto fictício de exemplo.",
+  "campos_publicos": ["protocolo", "categoria", "minuta_resposta", "fontes", "pendencias"],
+  "versao": 2,
+  "situacao": "respondida",
+  "revisao": {
+    "decisao": "aprovada",
+    "revisor_id": "3a9f0c44-1e2d-4b6a-8c7e-000000000009",
+    "data": "2026-12-05T14:30:00-04:00",
+    "justificativa": null,
+    "versao_aprovada": 2
+  },
+  "execucao": {
+    "execucao_id": "7d2e9b10-5c4a-4f3e-8b21-000000000124",
+    "modelo": "gpt-5.6-luna",
+    "prompt_versao": "minuta_individual@1.2.0"
+  }
+}
