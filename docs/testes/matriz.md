@@ -53,10 +53,11 @@ Todos os testes estão em `tests/integration/test_migracoes_base.py` e rodam num
 | Resposta gravada não muda sem nova revisão, nem pela aplicação nem pelo dono (revisão do PR #86) | `test_resposta_aprovada_nao_muda_sem_nova_revisao`, `test_versao_da_resposta_so_e_aprovada_depois_da_revisao`, `test_anonimizacao_da_resposta_e_so_do_dono` | Passou | 2026-12-13 |
 | Dono, data e chave da solicitação não mudam; a aplicação só altera as colunas previstas (revisão do PR #86) | `test_identificacao_da_solicitacao_nao_muda`, `test_colunas_que_a_aplicacao_pode_alterar`, `test_mensagem_e_citacao_so_mudam_nas_colunas_previstas` | Passou | 2026-12-13 |
 | Original do acervo não é apagado, nem quando é igual a um anexo (revisão do PR #86) | `test_aplicacao_apaga_o_anexo_mas_nao_o_mesmo_arquivo_do_acervo` | Passou | 2026-12-13 |
-| Valores iguais aos do contrato 1.3.0; erro da execução só com código (revisão do PR #86) | `test_execucoes_do_agente_aceitam_os_valores_do_contrato`, `test_codigo_por_email_aceita_as_finalidades_do_dominio`, `test_erro_da_execucao_so_aceita_codigo`, `test_aviso_so_guarda_o_codigo_do_erro_de_email` | Passou | 2026-12-13 |
+| Valores iguais aos do contrato (1.3.0 a 1.4.1); erro da execução só com código (revisão do PR #86) | `test_execucoes_do_agente_aceitam_os_valores_do_contrato`, `test_codigo_por_email_aceita_as_finalidades_do_dominio`, `test_erro_da_execucao_so_aceita_codigo`, `test_aviso_so_guarda_o_codigo_do_erro_de_email` | Passou | 2026-12-13 |
 | Relatório aprovado não muda de conteúdo nem ganha versão, também com gravação simultânea (revisão do PR #86) | `test_relatorio_so_muda_de_conteudo_com_nova_revisao`, `test_relatorio_sem_texto_nao_e_aprovado`, `test_aprovacao_espera_a_versao_que_esta_sendo_gravada` | Passou | 2026-12-13 |
 | Reabertura e pedidos de complementação (revisão do PR #86) | `test_reabertura_aponta_para_a_solicitacao_de_origem`, `test_pedidos_de_complementacao_ficam_todos_registrados` | Passou | 2026-12-13 |
 | Sequência de protocolos fechada para a aplicação (revisão do PR #86) | `test_aplicacao_nao_mexe_na_sequencia_de_protocolos` | Passou | 2026-12-13 |
+| Desafio de código fictício, sem destinatário e sempre declarado (#143) | `test_desafio_ficticio_nao_tem_destinatario` | Passou | 2026-12-13 |
 | Seeds idempotentes e `migrate.py` limpo duas vezes (#81) | `test_seeds_sao_idempotentes`; `test_aplica_migracoes_do_repositorio_duas_vezes` (`test_migrate_banco.py`) | Passou | 2026-12-12 |
 
 ## Issue #12: catálogo de serviços v1 (Fase F0)
