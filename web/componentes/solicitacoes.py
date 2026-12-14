@@ -213,11 +213,12 @@ def frase_documentos_faltando(faltando: int) -> str:
 
 
 def url_publicavel(url: str | None) -> bool:
-    """True só para `https://` sem espaço nem parêntese (o link vai num `st.markdown`)."""
+    """True só para `https://` sem espaço, parêntese nem usuário/senha (o link vai num `st.markdown`)."""
     if not url or any(c in url for c in " ()<>[]\n"):
         return False
     partes = urlsplit(url)
-    return partes.scheme == "https" and bool(partes.hostname)
+    sem_credencial = "@" not in partes.netloc  # `https://usuario:senha@host` engana quem lê o link
+    return partes.scheme == "https" and bool(partes.hostname) and sem_credencial
 
 
 def campos_pendentes(

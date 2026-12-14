@@ -38,12 +38,14 @@ CITACAO = {
         "<script>alert(1)</script>",
         ":red[texto vermelho] :material/warning:",
         "$x^2$",
+        "Título\n===",  # título setext (h1)
+        "Título\n---",  # título setext (h2)
     ],
 )
 def test_texto_seguro_escapa_link_imagem_html_icone_cor_e_formula(malicioso):
     seguro = texto_seguro(malicioso)
     # Nenhum caractere especial sobra sem a barra invertida antes (o Markdown o mostra como texto).
-    assert not re.search(r"(?<!\\)[\[\]()<>:$!]", seguro), seguro
+    assert not re.search(r"(?<!\\)[\[\]()<>:$!=\-]", seguro), seguro
 
 
 def test_texto_seguro_mantem_quebras_de_linha_e_funciona_em_pedacos():
@@ -117,7 +119,7 @@ def test_linha_da_citacao_sem_link_quando_a_url_nao_e_https_segura(url):
 
 def test_linha_da_citacao_escapa_o_titulo():
     linha = linha_citacao({**CITACAO, "titulo": "[x](javascript:alert(1)) <img src=x>"})
-    assert "\\[x\\]\\(javascript\\:alert\\(1\\)\\) \\<img src=x\\>" in linha
+    assert "\\[x\\]\\(javascript\\:alert\\(1\\)\\) \\<img src\\=x\\>" in linha
 
 
 def eventos(*tipos_e_dados):
