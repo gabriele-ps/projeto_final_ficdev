@@ -71,6 +71,18 @@ Todos os testes estão em `tests/integration/test_migracoes_base.py` e rodam num
 | Lote mínimo (só campos obrigatórios, lote GERAL) passa; datas inexistentes em todos os campos de data; aviso de trecho longo também em regras | `test_lote_minimo_so_com_campos_obrigatorios_passa`, `test_data_inexistente_em_cada_campo_de_data_do_documento`, `test_trecho_longo_de_regra_de_negocio_vira_aviso` (QA: 3 mutações sobreviventes mortas) | Passou | 2026-12-12 |
 | Ajustes da revisão: log sem injeção de comandos do GitHub Actions, ID só em ASCII, aviso de vigência invertida, limites de 80 e 600 caracteres | `test_seguro_*`, `test_*_nao_injeta_comando_no_log`, `test_id_com_caractere_fora_de_ascii_e_erro`, `test_vigencia_invertida_vira_aviso`, `test_valor_longo_e_cortado_em_80_caracteres`, `test_trecho_de_exatamente_600_caracteres_nao_gera_aviso` | Passou | 2026-12-12 |
 
+## Issue #152: índice da busca do acervo (Fase F1)
+
+Testes em `tests/integration/test_rag_indice.py`, com o papel `seplag_app`.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Reindexar não duplica e guarda o histórico | `test_reindexar_desativa_e_nao_duplica` | Passou | 2026-12-14 |
+| Só entra na busca o que o curador autorizou, na versão que ele leu; revogado vem marcado | `test_so_entra_na_busca_o_que_o_curador_autorizou`, `test_revogado_aparece_marcado` | Passou | 2026-12-14 |
+| Busca por texto sem acento e com flexão; busca por vetor usa o HNSW e não perde resultado com filtro | `test_busca_por_texto_ignora_acento_e_flexao`, `test_busca_por_vetor_usa_o_indice_e_nao_perde_resultado_com_filtro` | Passou | 2026-12-14 |
+| Trecho inválido é recusado; a aplicação só desativa | `test_trecho_invalido_e_recusado`, `test_versao_precisa_ser_do_mesmo_documento`, `test_aplicacao_so_desativa_o_trecho` | Passou | 2026-12-14 |
+| Cache de embeddings; comandos da documentação | `test_cache_de_embeddings_aceita_repeticao`, `test_consultas_da_documentacao` | Passou | 2026-12-14 |
+
 ## Issue #42: pipeline do acervo (Fase F1)
 
 Testes em `tests/unit/test_acervo_download.py`, `tests/unit/test_acervo_extracao.py` e `tests/integration/test_acervo_carga.py` (banco descartável). Cobertura do pacote `pipelines/acervo`: 99% (carga 99%, download 99%, extração 98%).

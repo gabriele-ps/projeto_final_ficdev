@@ -846,6 +846,7 @@ def test_colunas_que_a_aplicacao_pode_alterar(conn: psycopg.Connection) -> None:
         "app.solicitacao": "campos campos_cifrado conversa_id descricao_cifrado pendencias prazo prazo_sla"
         " responsavel_id situacao versao",
         "audit.execucao_agente": "concluido_em custo_usd erro passos status",
+        "rag.chunk": "ativo",
         "silver.documento": "autorizado autorizado_em autorizado_por versao_autorizada_id",
     }
 
