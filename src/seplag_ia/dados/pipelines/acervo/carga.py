@@ -431,8 +431,8 @@ def _processar_documento(
     if arquivo and arquivo_id is None:  # o original fica guardado mesmo quando a extração falha
         arquivo_id = _guardar_arquivo(conn, arquivo, id_execucao)
 
-    # Arquivo sem texto vira versão à espera de OCR. Em HTML, é página de bloqueio ou manutenção: não há
-    # o que o OCR ler, e a versão boa continua em uso.
+    # Arquivo sem texto vira versão à espera de OCR. HTML sem texto ou com pouco texto é página de bloqueio,
+    # manutenção ou montada por JavaScript: não há o que o OCR ler, e a versão boa continua em uso.
     ativar = falha is None or (
         falha.motivo == "sem_texto" and arquivo is not None and arquivo.mime != download.MIME_HTML
     )
