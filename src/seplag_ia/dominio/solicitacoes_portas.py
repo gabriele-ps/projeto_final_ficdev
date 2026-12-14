@@ -1,11 +1,9 @@
 """Portas de persistência das solicitações e dos anexos (``Protocol``), #28.
 
 A implementação em memória fica em :mod:`seplag_ia.dominio.solicitacoes_memoria`; a de Postgres
-(tabelas do PR #86) é ``TODO(#28)``.
+(``app.solicitacao``, ``app.idempotencia``, ``app.anexo`` e ``bronze.arquivo``, migração
+``V202612121803``) em :mod:`seplag_ia.dominio.solicitacoes_postgres`.
 """
-
-# TODO(#28): repositório Postgres sobre app.solicitacao, app.idempotencia, app.anexo e bronze.arquivo
-# (tabelas do PR #86).
 
 from __future__ import annotations
 
@@ -46,7 +44,7 @@ class RepositorioSolicitacoes(Protocol):
         protocolo do ano de ``criada_em`` em America/Cuiaba, grava a solicitação em ``recebida``,
         vincula os anexos, grava a chave e o evento de auditoria (com ``nova.correlation_id``).
 
-        Postgres (``TODO(#28)``, tabelas do PR #86):
+        Postgres (:mod:`seplag_ia.dominio.solicitacoes_postgres`):
 
         1. ``INSERT INTO app.idempotencia ... ON CONFLICT (usuario_id, operacao, chave) DO
            NOTHING`` **antes** de pedir o protocolo (``recurso_id`` nulo = em andamento). Se não
@@ -121,8 +119,9 @@ class RepositorioAnexos(Protocol):
         * se o anexo igual já está vinculado a uma solicitação, cria um ``app.anexo`` **novo**
           (com o nome novo), para que o mesmo arquivo possa entrar em outra solicitação;
         * o original é guardado uma vez só por SHA-256: o anexo novo reaproveita o blob. No
-          Postgres vale a mesma regra: ``bronze.arquivo`` tem ``sha256`` único
-          (``INSERT ... ON CONFLICT (sha256) DO NOTHING``) e cada ``app.anexo`` aponta para ele.
+          Postgres vale a mesma regra: ``bronze.arquivo`` é único por ``(sha256, origem_dado)``
+          (``INSERT ... ON CONFLICT (sha256, origem_dado) DO NOTHING``) e cada ``app.anexo`` aponta
+          para ele.
         """
         ...
 

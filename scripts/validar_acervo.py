@@ -109,7 +109,7 @@ def _ler(caminho: Path) -> tuple[Any, list[Problema]]:
         return None, [Problema("", f"não foi possível ler o arquivo: {e.strerror}")]
     except UnicodeDecodeError as e:
         return None, [Problema("", f"o arquivo não está em UTF-8 (byte {e.start}); salve como UTF-8")]
-    if texto.startswith("﻿"):
+    if texto.startswith("\ufeff"):
         return None, [Problema("", "o arquivo tem BOM no início; salve como UTF-8 sem BOM")]
     if not texto.strip():
         return None, [Problema("", "o arquivo está vazio")]
