@@ -700,6 +700,22 @@ def test_refresh_e_codigo_so_podem_ser_consumidos_uma_vez(conn: psycopg.Connecti
         assert [conn.execute(comando).rowcount for _ in range(2)] == [1, 0]
 
 
+def test_desafio_ficticio_nao_tem_destinatario(conn: psycopg.Connection) -> None:
+    """O fictício se comporta como o real (#143); sem destinatário, só se for declarado fictício."""
+    usuario = _usuario(conn)
+    conn.execute("SET LOCAL ROLE seplag_app")
+    inserir = (
+        "INSERT INTO app.otp (usuario_id, ficticio, finalidade, codigo_hmac, expira_em) "
+        "VALUES (%s, %s, 'confirmar_email', repeat('a', 64), now() + interval '10 minutes') RETURNING id"
+    )
+    ficticio = conn.execute(inserir, (None, True)).fetchone()[0]
+    tentativa = "UPDATE app.otp SET tentativas = tentativas + 1 WHERE id = %s RETURNING tentativas"
+    assert conn.execute(tentativa, (ficticio,)).fetchone() == (1,)
+    for valores in ((None, False), (usuario, True)):
+        with pytest.raises(errors.CheckViolation, match="ck_otp_ficticio"), conn.transaction():
+            conn.execute(inserir, valores)
+
+
 # ---------------------------------------------------------------- auditoria
 
 
