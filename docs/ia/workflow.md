@@ -41,7 +41,7 @@ Implementado na #179.
 
 - **`PortaSolicitacao`**: `dominio/processamento.py` (`PortaSolicitacaoDominio`), sobre o `ServicoRevisao` e a `MaquinaEstados`:
   - `carregar`: descrição e campos **decifrados**, anexos vinculados e a situação no enum do contrato. Solicitação inexistente → `LookupError`.
-  - `complementacoes` (#188): texto das respostas aos pedidos de complementação, **decifrado**, do pedido mais antigo para o mais novo (só os respondidos). O preenchimento a partir de `app.pedido_complementacao.resposta_cifrado` é do Núcleo; enquanto não for feito, o campo fica vazio e nada muda.
+  - `complementacoes` (#188): texto das respostas aos pedidos de complementação, **decifrado**, do pedido mais antigo para o mais novo (só os respondidos). O Núcleo o preenche a partir de `app.pedido_complementacao.resposta_cifrado` (`RepositorioSolicitacoes.textos_complementacao`); as complementações só com campos ou anexos ficam fora.
   - `conteudo_anexo`: no Postgres, o filtro de dono está no próprio `SELECT` (`a.id = %s AND a.solicitacao_id = %s`). Anexo de outra solicitação, ou ainda não vinculado, → `None`.
   - `marcar_extracao`: `concluida` é gravada como `extraido` (valor do banco e do contrato) e `erro` como `erro`.
   - `salvar_dicionario`: `ServicoRevisao.registrar_minuta_ia`, que grava a versão da IA e leva `em_processamento → aguardando_revisao` **na mesma transação**. É idempotente: se a solicitação já está em `aguardando_revisao` com uma versão da IA de mesmo conteúdo, nada é gravado.

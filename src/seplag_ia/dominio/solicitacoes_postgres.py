@@ -407,7 +407,8 @@ class PersistenciaSolicitacoesPostgres:
         with self.banco.transacao() as conn:
             linhas = conn.execute(
                 "SELECT resposta_cifrado FROM app.pedido_complementacao "
-                "WHERE solicitacao_id = %s AND resposta_cifrado IS NOT NULL ORDER BY respondido_em, id",
+                "WHERE solicitacao_id = %s AND resposta_cifrado IS NOT NULL "
+                "ORDER BY respondido_em, registrado_em, id",
                 (solicitacao_id,),
             ).fetchall()
         return [bytes(linha["resposta_cifrado"]) for linha in linhas]
