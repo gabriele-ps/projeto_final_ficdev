@@ -35,6 +35,8 @@ Chaves documentadas (todas definidas aqui; nenhuma outra parte da web inventa ch
 | `detalhe_arquivos`, `detalhe_arquivos_protocolo` | Bytes de "Baixar ‹nome›", só do protocolo aberto. |
 | `nova_servico`, `nova_descricao`, `nova_campo_*` | Campos da S13. |
 | `complementar_texto`, `complementar_campo_*` | Campos da S17. |
+| `fila_situacoes`, `_servicos`, `_sla`, `_minhas`, `_pagina` | Filtros e página da E02 (#68). |
+| `fila_aviso` | Aviso do topo da E02/E03 (ex.: erro ao atribuir). |
 | `rascunho_<campo>` | Cópia do campo acima (o Streamlit apaga o valor do campo ao trocar de página; AC-17). |
 
 As permissões são lidas UMA vez, no login (`iniciar`), e guardadas em `sessao_usuario`; o menu não

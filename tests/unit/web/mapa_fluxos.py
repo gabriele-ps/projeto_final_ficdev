@@ -47,13 +47,15 @@ PAGINA_INICIAL_D4 = {
 }
 
 # Telas já construídas: arquivo → título (`st.title`) da tela pronta, no lugar do placeholder
-# "Em construção". #65: S01–S07; #67: S13–S17 (lista e nova solicitação; o detalhe usa `?protocolo=`).
+# "Em construção". #65: S01–S07; #67: S13–S17 (lista e nova solicitação; o detalhe usa `?protocolo=`);
+# #68: E02 (a E03 em modo leitura usa `?protocolo=`).
 TELAS_PRONTAS: dict[str, str] = {
     "paginas/publico_boas_vindas.py": "Tire suas dúvidas sobre serviços da SEPLAG-MT",
     "paginas/publico_entrar.py": "Entrar",
     "paginas/publico_cadastro.py": "Criar conta",
     "paginas/cidadao_solicitacoes.py": "Minhas solicitações",
     "paginas/cidadao_nova_solicitacao.py": "Nova solicitação",
+    "paginas/equipe_fila.py": "Fila de atendimento",
 }
 
 
