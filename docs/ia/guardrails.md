@@ -22,6 +22,8 @@ Bloqueio não é erro. O serviço:
 
 A API (`api/conversas.py`) repassa `bloqueada_por_guardrail` ao domínio, que grava em `app.mensagem.bloqueada_por_guardrail`.
 
+**A troca bloqueada sai da memória.** Em `ServicoConversas.preparar_turno`, `sem_trocas_bloqueadas` tira do histórico a resposta marcada e a pergunta que a originou. Assim, um ataque bloqueado não volta ao LLM nos turnos seguintes, nem no contexto do RAG nem no `gerar_resumo`. Também o histórico que vai ao prompt do RAG (resumo e janela) entra num bloco `<documento_nao_confiavel fonte="conversa">`, como já acontecia no resumo (regra 6).
+
 ## Limites conhecidos e próximos passos
 
 - Regras por palavra-chave têm falso negativo (paráfrase, outra língua, texto ofuscado) e falso positivo (um nome próprio logo depois do dado pedido). A defesa principal continua sendo a delimitação do conteúdo não confiável e o agente sem ferramentas que aprovem ou leiam dados de outra pessoa.

@@ -409,3 +409,4 @@ Testes em `tests/unit/test_ia_guardrails.py` (sem LLM). Documentação: `docs/ia
 | Fora do escopo recusado (RN12) | `test_fora_do_escopo_bloqueado`, `test_com_tag_de_servico_o_escopo_nao_bloqueia` | Passou | 2026-12-14 |
 | Perguntas legítimas não são bloqueadas | `test_perguntas_legitimas_passam` (22 casos, incluindo dado próprio e contato de órgão) | Passou | 2026-12-14 |
 | Mensagem educada, sem LLM, `bloqueada_por_guardrail` até o domínio | `test_servico_bloqueia_sem_chamar_o_llm`, `test_api_repassa_bloqueada_por_guardrail`, `test_mensagens_educadas_sem_detalhe_tecnico` | Passou | 2026-12-14 |
+| Troca bloqueada fora do histórico e do resumo; histórico delimitado no prompt (B1 da revisão) | `test_troca_bloqueada_nao_volta_ao_llm_nem_no_rag_nem_no_resumo`, `test_sem_trocas_bloqueadas_tira_so_o_par`, `test_memoria_vai_no_prompt_mascarada_e_sem_ser_fonte` | Passou | 2026-12-14 |
