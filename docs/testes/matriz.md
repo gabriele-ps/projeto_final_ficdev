@@ -33,6 +33,19 @@ Evidências completas: [`docs/evidencias/F0/09-esqueleto-api.md`](../evidencias/
 | Entrada Vercel `api/index.py` | testes + instalação limpa e sem pacote | Passou (versão `desconhecida` sem metadados, risco B1) | 2026-12-12 |
 | DoD: ruff, segredos, pytest, cobertura >= 80% | 115 testes; api+core 98% | Passou | 2026-12-12 |
 
+## Issue #13: validador do acervo (Fase F0)
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Valida contra `acervo_gemini.v1.json` | `tests/unit/test_validar_acervo.py` (`test_violacao_de_contrato`, `test_cada_campo_obrigatorio_ausente_e_nomeado`) | Passou | 2026-12-12 |
+| Integridade dos IDs (`documento_id`, `fatos_ids`, duplicados, prefixo, nome do arquivo) | `test_documento_id_orfao`, `test_fatos_ids_orfao_e_repetido`, `test_id_*`, `test_lote_diverge_do_nome_do_arquivo` | Passou | 2026-12-12 |
+| JSON malformado ou com tipos errados gera mensagem, sem traceback | `test_arquivo_ilegivel_e_erro_claro`, `test_chave_repetida_e_erro`, `test_tipos_errados_nunca_quebram_o_script` | Passou | 2026-12-12 |
+| Roda no CI para `data/acervo/gemini/*.json` (pasta vazia passa) | passo "Validar acervo" do `ci.yml`; `test_ci_valida_o_acervo_antes_dos_contratos`, `test_pasta_vazia_passa_com_mensagem`, `test_valida_todos_os_lotes_da_pasta` | Passou localmente; CI real após o push | 2026-12-12 |
+| Lote mínimo (só campos obrigatórios, lote GERAL) passa; datas inexistentes em todos os campos de data; aviso de trecho longo também em regras | `test_lote_minimo_so_com_campos_obrigatorios_passa`, `test_data_inexistente_em_cada_campo_de_data_do_documento`, `test_trecho_longo_de_regra_de_negocio_vira_aviso` (QA: 3 mutações sobreviventes mortas) | Passou | 2026-12-12 |
+| Ajustes da revisão: log sem injeção de comandos do GitHub Actions, ID só em ASCII, aviso de vigência invertida, limites de 80 e 600 caracteres | `test_seguro_*`, `test_*_nao_injeta_comando_no_log`, `test_id_com_caractere_fora_de_ascii_e_erro`, `test_vigencia_invertida_vira_aviso`, `test_valor_longo_e_cortado_em_80_caracteres`, `test_trecho_de_exatamente_600_caracteres_nao_gera_aviso` | Passou | 2026-12-12 |
+| Lotes reais (os 11 da #14, já na `develop`) | `python scripts/validar_acervo.py` → `acervo ok: 11 lote(s), 0 erro(s), 1 aviso(s)`. O aviso: `SEP02.json: fatos[26].localizacao: sem artigo, seção nem página` (para a curadoria; não reprova o CI) | Passou | 2026-12-13 |
+| Validação dos lotes num lugar só (revisão do PR #87) | `validar_contratos.py` não lê mais os lotes; o passo "Validar acervo" do CI cobre o schema e a integridade | Passou | 2026-12-13 |
+
 ## Issues #11 e #81: migrações base (Fase F0)
 
 Todos os testes estão em `tests/integration/test_migracoes_base.py` e rodam num banco descartável.
@@ -68,8 +81,10 @@ Todos os testes estão em `tests/unit/test_catalogo_servicos.py`.
 |---|---|---|---|
 | SEP01–SEP10 + GERAL com nome, tag e tipo de atendimento iguais ao `docs/01` §2 | `test_catalogo_igual_a_tabela_dos_requisitos`, `test_solicitacao_formal_so_onde_o_tipo_de_atendimento_preve` | Passou | 2026-12-12 |
 | Descrição simples em todos os serviços | `test_catalogo_valido` (schema exige de 20 a 160 caracteres) | Passou | 2026-12-12 |
+| Perguntas de exemplo só do acervo, com resposta (RF29, #105) | `test_pergunta_de_exemplo_precisa_ter_resposta_no_acervo`, `test_perguntas_do_repositorio_vem_do_acervo`, `test_perguntas_de_exemplo_sao_opcionais`, `test_limites_das_perguntas`, `test_script_confere_as_perguntas` | Passou | 2026-12-13 |
+| Pergunta copiada do acervo é tratada como não confiável (revisão do PR #113) | `test_pergunta_com_caractere_de_controle_e_recusada`, `test_pergunta_nao_injeta_comando_no_log`, `test_pergunta_com_dado_pessoal_e_recusada_e_nao_vai_para_o_log`, `test_lote_ilegivel_conta_um_erro_e_nao_esconde_os_outros`, `test_catalogo_invalido_nao_quebra_o_script` | Passou | 2026-12-13 |
 | Prazos marcados como simulação até haver fonte | `test_prazos_sem_fonte_sao_simulacao`, `test_schema_rejeita` (prazo legal sem fonte e simulação com fonte) | Passou | 2026-12-12 |
-| JSON Schema do arquivo, validado no CI | `test_schema_rejeita` (11 casos), `test_script_acusa_catalogo_ruim`, `test_script_acusa_schema_ruim`; `python scripts/validar_contratos.py` | Passou | 2026-12-12 |
+| JSON Schema do arquivo, validado no CI | `test_schema_rejeita` (14 casos), `test_script_acusa_catalogo_ruim`, `test_script_acusa_schema_ruim`; `python scripts/validar_contratos.py` | Passou | 2026-12-12 |
 | Compatível com `ServicoAdmin` do OpenAPI | `test_compativel_com_a_api`, `test_servico_preenchido_atende_ao_schema_e_a_api` | Passou | 2026-12-12 |
 
 ## Issue #26: cadastro e login com CPF, senha forte e JWT (parte sem banco, Fase F1)
