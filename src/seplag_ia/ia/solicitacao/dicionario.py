@@ -1,0 +1,264 @@
+"""Geração do ``DicionarioResposta`` v1 e da minuta individual (RF03, RF10; T6, ``extrair_campos``, T7, T8).
+
+Contrato de entrada/saída:
+    entrada: :class:`EntradaDicionario` (protocolo, serviço informado, descrição, campos do
+        formulário, textos extraídos dos anexos (T4/T5), ids dos anexos que falharam e as fontes
+        já recuperadas do acervo (T1), numeradas 1..n);
+    saída: :class:`ResultadoDicionario` com o ``DicionarioResposta`` **validado** pelo Pydantic do
+        contrato (#94), na ``situacao`` ``aguardando_revisao``, e os registros de LLM (RF12).
+
+Regras (o LLM nunca decide estado, aprovação nem pendência; ADR-003):
+    * campo esperado ausente → verificação ``nao_atende`` + pendência pública ``CAMPO_AUSENTE``;
+    * anexo que falhou na extração → pendência ``DOC_ILEGIVEL`` + alerta ``anexo_ilegivel``;
+    * descrição curta e sem anexos legíveis → ``DESCRICAO_INSUFICIENTE``;
+    * sem fonte vigente e sem pendência pública → ``encaminhar_humano`` + ``FUNDAMENTACAO_INSUFICIENTE``
+      (interna, nunca publicada);
+    * a minuta só cita ``[n]`` que existam em ``fontes``; se o LLM falhar ou citar fonte inexistente,
+      usa o modelo de texto determinístico (sem inventar nada).
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+
+from seplag_ia.core.privacidade import mascarar
+from seplag_ia.dominio.contratos import (
+    Citacao,
+    CodigoPendencia,
+    CodigoServico,
+    DicionarioResposta,
+    Execucao,
+    Pendencia,
+    ResultadoProposto,
+    SituacaoSolicitacao,
+    SituacaoVerificacao,
+    ValorExtraido,
+    Verificacao,
+)
+from seplag_ia.ia.carregador_prompts import carregar_prompt
+from seplag_ia.ia.delimitador import delimitar_nao_confiavel
+from seplag_ia.ia.extracao.modelos import TextoExtraido
+from seplag_ia.ia.llm.registro import RegistroExecucao, consolidar_execucao
+from seplag_ia.ia.llm.tipos import ClienteLLM, ErroLLM, Mensagem, TrechoAcervo
+from seplag_ia.ia.solicitacao.campos import extrair_campos, fontes_de
+from seplag_ia.ia.solicitacao.classificacao import Classificacao, classificar
+from seplag_ia.ia.solicitacao.regras import (
+    CAMPOS_ESPERADOS,
+    CONFIANCA_MINIMA_DIVERGENCIA,
+    DESCRICAO_MINIMA_CARACTERES,
+    ROTULOS,
+)
+
+LOGGER = logging.getLogger("seplag_ia.ia.solicitacao")
+_CITACAO = re.compile(r"\[(\d+)\]")
+CAMPOS_PUBLICOS_PADRAO = ("protocolo", "categoria", "minuta_resposta", "fontes", "pendencias")
+ASSINATURA = "Atenciosamente,\nAssistente Virtual SEPLAG-MT (protótipo acadêmico)"
+NOMES_SERVICO = {
+    "SEP01": "concursos públicos", "SEP02": "posse em cargo público", "SEP03": "remuneração",
+    "SEP04": "holerite", "SEP05": "informe de rendimentos", "SEP06": "progressão funcional",
+    "SEP07": "licenças", "SEP08": "consignação", "SEP09": "atualização cadastral",
+    "SEP10": "andamento de requerimentos", "GERAL": "assuntos gerais da SEPLAG-MT",
+}  # fmt: skip
+
+
+@dataclass(frozen=True)
+class EntradaDicionario:
+    """Tudo o que o Workflow já tem quando chega à etapa ``gerar_dicionario``."""
+
+    protocolo: str
+    servico: CodigoServico
+    descricao: str
+    execucao_id: str
+    campos_formulario: Mapping[str, object] = field(default_factory=dict)
+    extraidos: Sequence[TextoExtraido] = ()
+    anexos_com_erro: Sequence[str] = ()
+    fontes: Sequence[Citacao] = ()
+    campos_obrigatorios: Sequence[str] | None = None  # do catálogo; None/vazio = CAMPOS_ESPERADOS
+
+
+@dataclass(frozen=True)
+class ResultadoDicionario:
+    """Dicionário validado, a classificação e as chamadas de LLM feitas (para ``audit``)."""
+
+    dicionario: DicionarioResposta
+    classificacao: Classificacao
+    registros: tuple[RegistroExecucao, ...]
+    minuta_por_llm: bool
+
+
+def _verificacoes_e_pendencias(
+    entrada: EntradaDicionario, campos: Mapping[str, ValorExtraido]
+) -> tuple[list[Verificacao], list[Pendencia]]:
+    esperados = tuple(entrada.campos_obrigatorios or CAMPOS_ESPERADOS.get(entrada.servico.value, ()))
+    verificacoes: list[Verificacao] = []
+    pendencias: list[Pendencia] = []
+    for campo in esperados:
+        rotulo = ROTULOS.get(campo, campo.replace("_", " "))
+        if campo in campos:
+            verificacoes.append(Verificacao(regra=f"RN02:{campo}", situacao=SituacaoVerificacao.ATENDE))
+            continue
+        verificacoes.append(
+            Verificacao(
+                regra=f"RN02:{campo}",
+                situacao=SituacaoVerificacao.NAO_ATENDE,
+                detalhe=f"{rotulo} não encontrado",
+            )
+        )
+        pendencias.append(Pendencia(codigo=CodigoPendencia.CAMPO_AUSENTE, descricao=f"Informe o {rotulo}."))
+    verificacoes.append(
+        Verificacao(
+            regra="RN02:anexos",
+            situacao=SituacaoVerificacao.NAO_VERIFICADO,
+            detalhe="conferência de anexos obrigatórios pelo revisor",
+        )
+    )
+    for _ in entrada.anexos_com_erro:
+        pendencias.append(
+            Pendencia(
+                codigo=CodigoPendencia.DOC_ILEGIVEL,
+                descricao=(
+                    "Um dos anexos não pôde ser lido. Envie de novo em PDF, imagem nítida, "
+                    "DOCX, XLSX, CSV ou JSON."
+                ),
+            )
+        )
+    tem_texto_de_anexo = any(a.partes for a in entrada.extraidos)
+    if len(entrada.descricao.strip()) < DESCRICAO_MINIMA_CARACTERES and not tem_texto_de_anexo:
+        pendencias.append(
+            Pendencia(
+                codigo=CodigoPendencia.DESCRICAO_INSUFICIENTE,
+                descricao="Descreva com mais detalhes o que você precisa.",
+            )
+        )
+    return verificacoes, pendencias
+
+
+def _alertas(entrada: EntradaDicionario, classificacao: Classificacao) -> list[str]:
+    alertas = {a for anexo in entrada.extraidos for a in anexo.alertas}
+    if entrada.anexos_com_erro:
+        alertas.add("anexo_ilegivel")
+    if (
+        classificacao.codigo is not None
+        and classificacao.codigo != entrada.servico
+        and classificacao.confianca >= CONFIANCA_MINIMA_DIVERGENCIA
+    ):
+        alertas.add("classificacao_divergente")
+    return sorted(alertas)
+
+
+def _minuta_modelo(servico: CodigoServico, pendencias: Sequence[Pendencia], fontes: Sequence[Citacao]) -> str:
+    """Texto determinístico, usado sem LLM ou quando a saída do LLM não passa na validação."""
+    partes = [f"Olá, recebemos sua solicitação sobre {NOMES_SERVICO[servico.value]}."]
+    publicas = [p for p in pendencias if p.codigo is not CodigoPendencia.FUNDAMENTACAO_INSUFICIENTE]
+    if publicas:
+        partes.append(
+            "Para darmos andamento, precisamos que você:\n" + "\n".join(f"- {p.descricao}" for p in publicas)
+        )
+    vigentes = [f for f in fontes if not f.revogado]
+    if vigentes:
+        fonte = vigentes[0]
+        trecho = fonte.trecho if len(fonte.trecho) <= 400 else fonte.trecho[:400].rsplit(" ", 1)[0] + "…"
+        partes.append(f"Orientação conforme {fonte.titulo} [{fonte.indice}]:\n{trecho}")
+    elif not publicas:
+        partes.append("Sua solicitação foi encaminhada para análise da equipe da SEPLAG-MT.")
+    partes.append(ASSINATURA)
+    return "\n\n".join(partes)
+
+
+def _minuta_llm(
+    cliente: ClienteLLM,
+    entrada: EntradaDicionario,
+    pendencias: Sequence[Pendencia],
+    campos: Mapping[str, ValorExtraido],
+) -> tuple[str | None, RegistroExecucao | None]:
+    prompt = carregar_prompt("minuta_individual")
+    publicas = [p for p in pendencias if p.codigo is not CodigoPendencia.FUNDAMENTACAO_INSUFICIENTE]
+    sistema = prompt.renderizar(
+        servico=NOMES_SERVICO[entrada.servico.value],
+        pendencias="\n".join(f"- {p.descricao}" for p in publicas) or "nenhuma",
+        campos_informados=", ".join(sorted(campos)) or "nenhum",
+    )
+    trechos = tuple(
+        TrechoAcervo(texto=f"[{f.indice}] {f.titulo}\n{f.trecho}", fonte=f.documento_id)
+        for f in entrada.fontes
+    )
+    pedido = delimitar_nao_confiavel(entrada.descricao or "(sem descrição)", "solicitacao")
+    try:
+        resposta = cliente.completar(
+            [Mensagem(papel="system", conteudo=sistema), Mensagem(papel="user", conteudo=(*trechos, pedido))],
+            prompt_versao=prompt.prompt_versao,
+        )
+    except ErroLLM as erro:
+        return None, erro.registro
+    texto = resposta.texto.strip()
+    citadas = {int(n) for n in _CITACAO.findall(texto)}
+    if not texto or not citadas <= {f.indice for f in entrada.fontes}:
+        LOGGER.warning("minuta_descartada", extra={"dados": {"motivo": "citacao_invalida_ou_vazia"}})
+        return None, resposta.registro
+    return texto, resposta.registro
+
+
+def gerar_dicionario(entrada: EntradaDicionario, cliente: ClienteLLM | None = None) -> ResultadoDicionario:
+    """Monta e valida o ``DicionarioResposta`` v1 (``versao=1``, ``aguardando_revisao``).
+
+    Raises:
+        pydantic.ValidationError: só se a entrada violar o contrato (ex.: protocolo fora do padrão).
+    """
+    campos = extrair_campos(fontes_de(entrada.descricao, entrada.extraidos), entrada.campos_formulario)
+    texto_classificacao = "\n".join(
+        [entrada.descricao, *(p.texto for anexo in entrada.extraidos for p in anexo.partes)]
+    )
+    classificacao = classificar(texto_classificacao, cliente)
+    registros: list[RegistroExecucao] = [classificacao.registro] if classificacao.registro else []
+
+    verificacoes, pendencias = _verificacoes_e_pendencias(entrada, campos)
+    vigentes = [f for f in entrada.fontes if not f.revogado]
+    if pendencias:
+        resultado = ResultadoProposto.COMPLEMENTACAO_NECESSARIA
+    elif vigentes:
+        resultado = ResultadoProposto.ORIENTACAO_FORNECIDA
+    else:
+        resultado = ResultadoProposto.ENCAMINHAR_HUMANO
+        pendencias.append(
+            Pendencia(
+                codigo=CodigoPendencia.FUNDAMENTACAO_INSUFICIENTE,
+                descricao="Nenhuma fonte vigente do acervo fundamenta a resposta; revisor deve analisar.",
+            )
+        )
+
+    minuta: str | None = None
+    if cliente is not None and entrada.fontes:
+        minuta, registro = _minuta_llm(cliente, entrada, pendencias, campos)
+        if registro is not None:
+            registros.append(registro)
+    minuta_por_llm = minuta is not None
+    if minuta is None:
+        minuta = _minuta_modelo(entrada.servico, pendencias, entrada.fontes)
+
+    execucao = None
+    if registros:
+        prompt = registros[-1].prompt_versao_completa
+        execucao = Execucao.model_validate(
+            consolidar_execucao(entrada.execucao_id, registros, prompt_versao=prompt)
+        )
+
+    dicionario = DicionarioResposta(
+        schema_version="1.0",
+        protocolo=entrada.protocolo,
+        categoria=entrada.servico,
+        dados_extraidos=dict(campos),
+        verificacoes=verificacoes,
+        fontes=list(entrada.fontes),
+        pendencias=pendencias,
+        alertas=_alertas(entrada, classificacao),
+        resultado_proposto=resultado,
+        minuta_resposta=mascarar(minuta),
+        campos_publicos=list(CAMPOS_PUBLICOS_PADRAO),
+        versao=1,
+        situacao=SituacaoSolicitacao.AGUARDANDO_REVISAO,
+        execucao=execucao,
+    )
+    return ResultadoDicionario(dicionario, classificacao, tuple(registros), minuta_por_llm)
