@@ -48,6 +48,13 @@ class ResultadoPergunta(BaseModel):
     recusou: bool
     citacoes: tuple[CitacaoAvaliada, ...] = ()
     erro: str | None = None
+    motivo: str | None = Field(
+        default=None,
+        description=(
+            "Motivo do RAG: respondida | sem_evidencia | modelo_nao_encontrou | citacao_invalida "
+            "(None com erro técnico). Não entra nas métricas; serve para analisar as recusas."
+        ),
+    )
 
 
 class Metrica(BaseModel):

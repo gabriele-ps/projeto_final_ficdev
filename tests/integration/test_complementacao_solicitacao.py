@@ -158,6 +158,25 @@ def test_banco_guarda_texto_cifrado_no_pedido_e_auditoria(svc, cenario, relogio)
     assert recurso == (sid,)
 
 
+def test_textos_complementacao_cifrados_em_ordem_e_sem_os_so_de_campos(svc, cenario, relogio):
+    """#188: a leitura que alimenta ``DadosSolicitacao.complementacoes``."""
+    usuario = cenario.novo_usuario()
+    protocolo = _aguardando(svc, cenario, relogio, usuario, "cria-7")
+    sid = cenario.persistencia.obter_por_protocolo(protocolo).id
+    assert cenario.persistencia.textos_complementacao(sid) == []
+    svc.complementar(usuario, protocolo, EntradaComplementacao(TEXTO), "comp-7a")
+    for chave, entrada in (
+        ("comp-7b", EntradaComplementacao(campos={"a": 1})),
+        ("comp-7c", EntradaComplementacao("Outro.")),
+    ):
+        cenario.transitar(sid, S.EM_PROCESSAMENTO, S.AGUARDANDO_COMPLEMENTACAO, relogio.avancar(hours=1))
+        relogio.avancar(hours=1)
+        svc.complementar(usuario, protocolo, entrada, chave)
+    textos = cenario.persistencia.textos_complementacao(sid)
+    assert TEXTO.encode() not in b"".join(textos)
+    assert [CifradorDeTeste().decifrar(t) for t in textos] == [TEXTO, "Outro."]
+
+
 @pytest.mark.parametrize("backend", ["postgres"], indirect=True)
 def test_sem_pedido_aberto_grava_pedido_do_sistema_respondido(svc, cenario, relogio):
     usuario = cenario.novo_usuario()

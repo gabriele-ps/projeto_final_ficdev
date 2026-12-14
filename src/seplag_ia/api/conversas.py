@@ -159,6 +159,7 @@ class AssistenteChat:
                     "chamadas_llm": len(r.registros),
                     "teve_evidencia": r.teve_evidencia,
                     "citacoes": len(r.citacoes),
+                    "motivo_bloqueio": r.motivo_bloqueio,
                 }
             },
         )
@@ -170,6 +171,7 @@ class AssistenteChat:
             servico_sugerido=r.servico_sugerido if r.servico_sugerido in _CODIGOS_SERVICO else None,
             titulo_sugerido=r.titulo_sugerido,
             resumo_atualizado=r.resumo_atualizado,
+            bloqueada_por_guardrail=r.bloqueada_por_guardrail,
         )
 
 
