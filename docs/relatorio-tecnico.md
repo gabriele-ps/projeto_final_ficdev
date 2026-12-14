@@ -69,11 +69,11 @@ Avaliação do RAG com o gabarito reduzido (20 perguntas, 2 por serviço SEP01�
 
 ### 4.1 Cortadas do MVP (decisão de 14/12/2026, `docs/05` §4)
 
-Eram requisitos da equipe [EQUIPE], não do PDF. As issues foram fechadas com o comentário "fora do MVP" e podem ser retomadas.
+Eram requisitos da equipe [EQUIPE], não do PDF. As issues cortadas foram fechadas com o comentário "fora do MVP" e podem ser retomadas, exceto #10, #72 e #75, que seguem abertas com escopo reduzido.
 
 | Item | Efeito no protótipo | Issues |
 |---|---|---|
-| 2FA por e-mail e recuperação de senha | login só com senha forte (scrypt) + JWT com refresh rotativo | #36, #143, #144 |
+| 2FA por e-mail e recuperação de senha | login só com senha forte (scrypt) + JWT com refresh rotativo | #36, #115, #144 |
 | Envio de e-mail (SMTP), outbox e cron | **o protótipo não envia e-mail.** O notificador de console registra só "código enviado", sem o código e sem o endereço | #32, #33 |
 | Criptografia de dados pessoais (pgcrypto) e RLS | CPF e e-mail são gravados com o `CifradorDeTeste`, um embaralhamento reversível que **não é criptografia**. A busca usa HMAC-SHA256. O isolamento entre usuários é garantido pelo filtro de `usuario_id` do token no código, sem RLS | #37, #38 |
 | Rate limiting | sem limite de requisições por usuário | #38 |
@@ -90,7 +90,7 @@ Por causa das duas primeiras linhas, a API recusa subir a autenticação em `pre
 - **Acervo:** só o que foi levantado e autorizado na curadoria. Muitos documentos entram só com trechos literais. Perguntas sobre normas não indexadas recebem "não encontrei", e isso é intencional.
 - **Índice do RAG:** a persistência em `rag.chunk` está no PR #170 **(pendente: #170)**. Até lá o índice é montado em memória a cada início da API.
 - **Checkpoint do Workflow** em memória (#160): se a API reiniciar no meio do processamento, a etapa é refeita. As etapas são idempotentes, então refazer não duplica nada.
-- **Chat:** usa o `MotorRag` determinístico, não o `agno.Agent` com ferramentas (#17). A resposta chega inteira, sem streaming token a token.
+- **Chat:** usa o `MotorRag` determinístico, não o `agno.Agent` com ferramentas (spike #17 concluído; a troca fica para depois da entrega). A resposta chega inteira, sem streaming token a token.
 - **OCR e transcrição:** a qualidade depende do arquivo. Documentos com mais de 20 páginas sem texto geram o alerta `paginas_nao_processadas` para o revisor.
 - **Classificação:** com baixa confiança, vale o serviço escolhido pelo cidadão, e a divergência vira alerta para o revisor.
 - **Upload:** até 4 MB por arquivo, limite herdado do desenho para a Vercel.
@@ -115,9 +115,9 @@ Por causa das duas primeiras linhas, a API recusa subir a autenticação em `pre
 | Registro | Onde | Conteúdo |
 |---|---|---|
 | Log técnico | saída padrão, JSON | evento, nível, `correlation_id`; PII mascarada |
-| Execução do agente | `audit.execucao_agente` | etapas, status, tentativas, custo total |
-| Chamada ao LLM | `audit.chamada_llm` | modelo, `prompt_versao`, tokens, custo, latência; **sem o conteúdo** |
-| Trilha de decisões | `audit.*` | quem fez o quê e quando: transições de estado, revisões, aprovações |
+| Execução do agente | `audit.execucao_agente` | etapas (passos), status e custo total |
+| Chamada ao LLM | `audit.chamada_llm` | modelo, `prompt_versao`, tokens, custo, latência, tentativas; **sem o conteúdo** |
+| Trilha de decisões | `audit.evento` (encadeada por hash; conferida por `audit.verificar_cadeia`) | quem fez o quê e quando: transições de estado, revisões, aprovações |
 
 Exemplos de execução estão em `docs/evidencias/`.
 
@@ -126,5 +126,5 @@ Exemplos de execução estão em `docs/evidencias/`.
 1. Cifragem real com pgcrypto, RLS e rate limiting (#37, #38): pré-requisito para qualquer uso fora do ambiente de desenvolvimento.
 2. SMTP, 2FA e recuperação de senha (#32, #36).
 3. Deploy (#10) e teste de usabilidade com SUS (#76).
-4. `MotorAgno` no chat, com streaming (#17), e checkpoint do Workflow no Postgres (#160).
+4. `MotorAgno` no chat, com streaming (spike #17), e checkpoint do Workflow no Postgres (#160).
 5. Gabarito completo de 60 perguntas para a avaliação do RAG (RNF-QUA-03).
