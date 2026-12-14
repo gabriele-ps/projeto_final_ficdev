@@ -1,7 +1,7 @@
 # =====================================================================================
 # Contrato da API REST — Assistente Inteligente SEPLAG-MT (protótipo acadêmico)
 #
-# Versão do contrato: 1.4.1 (caminhos com prefixo /v1; ver info.version). Dono: Squad Núcleo.
+# Versão do contrato: 1.5.0 (caminhos com prefixo /v1; ver info.version). Dono: Squad Núcleo.
 # Consumidores: Squad Experiência (web/cliente_api.py) e Squad IA (serviço de chat).
 #
 # Regra de mudança (docs/03-git-e-coordenacao.md §5):
@@ -33,7 +33,7 @@
 openapi: 3.1.0
 info:
   title: API Assistente Inteligente SEPLAG-MT
-  version: 1.4.1
+  version: 1.5.0
   summary: Contrato v1 entre a API (Squad Núcleo), a web (Squad Experiência) e a IA (Squad IA).
   description: |
     Protótipo acadêmico (projeto final FIC Dev IA). **Não é canal oficial da SEPLAG-MT.**
@@ -1205,6 +1205,11 @@ paths:
       description: |
         Fora de `aguardando_complementacao` → 409 (transição inválida), com `situacao_atual` na
         situação pública (ADR-006). Exige `Idempotency-Key`.
+
+        Repetição (1.5.0, #114): a mesma chave com o mesmo corpo não dispara o processamento de novo
+        e devolve 200 com o detalhe **atual** da solicitação (que pode já ter avançado), não uma
+        cópia da primeira resposta. Se a primeira chamada com a chave ainda está em andamento, a
+        segunda espera ela terminar e recebe a repetição, em vez de 409 `.../em-andamento`.
       x-permissao: solicitacao:propria
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -4125,9 +4130,20 @@ components:
     ComplementacaoEntrada:
       type: object
       minProperties: 1
+      description: |
+        Ao menos um item com conteúdo: texto que não esteja em branco, um campo ou um anexo
+        (`{"campos": {}}` → 422).
       properties:
-        texto: {type: string, minLength: 1, maxLength: 5000}
-        campos: {type: object, additionalProperties: {type: [string, number, boolean, "null"]}}
+        texto: {type: string, minLength: 1, maxLength: 5000, pattern: "\\S"}
+        campos:
+          type: object
+          description: |
+            Mesmos limites de `SolicitacaoEntrada.campos` (1.5.0, #114; a API já os aplica com 422):
+            até 50 campos, nome de 1 a 64 caracteres, valor texto até 1000 caracteres; valor
+            aninhado não é aceito.
+          maxProperties: 50
+          propertyNames: {minLength: 1, maxLength: 64}
+          additionalProperties: {type: [string, number, boolean, "null"], maxLength: 1000}
         anexo_ids: {type: array, maxItems: 10, uniqueItems: true, items: {type: string, format: uuid}}
 
     # ------------------------------------------------ revisão
