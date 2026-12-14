@@ -160,6 +160,18 @@ Testes em `tests/unit/test_ia_rag_indexador.py` (`ClienteFalso`, sem rede). Docu
 | Reindexação não duplica | `test_texto_alterado_inativa_versao_anterior_e_reaproveita_cache`, `test_falha_de_embedding_nao_grava_o_documento` | Passou | 2026-12-13 |
 | Acervo real da `develop` (lotes do Gemini) indexado de ponta a ponta | `test_acervo_real_da_develop_carrega_sem_duplicar`, `test_acervo_real_indexa_de_ponta_a_ponta_com_cliente_falso` (151 documentos) | Passou | 2026-12-13 |
 
+## Issue #53: busca híbrida com RRF, filtros e resposta citada (Fase F1)
+
+Testes em `tests/unit/test_ia_rag_busca.py`, com embeddings falsos de saco de palavras (sem rede).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Filtros de serviço, vigência e autorização | `test_filtros_autorizacao_vigencia_e_servico`, `test_chunks_de_outro_modelo_sao_ignorados` | Passou | 2026-12-13 |
+| Busca híbrida com RRF | `test_busca_hibrida_ordena_pelo_mais_relevante`, `test_termos_normaliza_acento_caixa_e_radical` | Passou | 2026-12-13 |
+| Citações verificadas | `test_resposta_com_citacao_valida`, `test_resposta_sem_citacao_valida_vira_nao_encontrei` (4 casos) | Passou | 2026-12-13 |
+| "Não encontrei" abaixo do limiar, sem chamar o modelo | `test_sem_evidencia_devolve_vazio`, `test_sem_evidencia_nao_chama_o_modelo_de_chat` | Passou | 2026-12-13 |
+| PII da pergunta mascarada; trecho revogado sinalizado | `test_pergunta_com_cpf_e_mascarada_antes_do_embedding`, `test_trecho_revogado_e_sinalizado_no_rotulo` | Passou | 2026-12-13 |
+
 ## Issue #110: contrato 1.4.0 (Fase F1)
 
 Evidências completas: [`docs/evidencias/F1/110-contrato-1-4-0.md`](../evidencias/F1/110-contrato-1-4-0.md).
