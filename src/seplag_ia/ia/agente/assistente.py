@@ -12,6 +12,10 @@ T3 ``consultar_andamento`` (#60), que entram nos PRs deles):
 4. **Decisão por código:** sem evidência ou sem citação válida, a resposta é "não encontrei" com
    oferta de solicitação, qualquer que seja o texto do modelo (RN06).
 5. **Título** automático na 1ª mensagem.
+6. **Anexos (#177):** o chat recebe só nome e tipo (:class:`AnexoChat`), nunca o conteúdo. Com
+   anexo, o código acrescenta à resposta o aviso fixo de :func:`aviso_anexos`: cita o nome
+   **mascarado e saneado**, não diz que leu o arquivo e convida a abrir a solicitação formal
+   (``oferta_solicitacao = true``). O nome nunca vai ao LLM.
 
 **Motor plugável (ADR-003).** A decisão de arquitetura é um ``agno.Agent``. Enquanto o spike #17
 não fecha como medir custo e auditar as chamadas do Agno, o serviço usa :class:`MotorRag`
@@ -29,15 +33,19 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from seplag_ia.core.privacidade import mascarar
 from seplag_ia.dominio.catalogo import Catalogo
 from seplag_ia.ia.agente.ferramentas import CodigoServico, ErroFerramenta, consultar_servico
 from seplag_ia.ia.agente.memoria import (
+    ABRE_NOME_ANEXO,
+    FECHA_NOME_ANEXO,
     MensagemConversa,
     contexto_da_conversa,
     gerar_resumo,
     gerar_titulo,
     precisa_resumir,
 )
+from seplag_ia.ia.extracao.modelos import TipoArquivo
 from seplag_ia.ia.llm.registro import RegistroExecucao
 from seplag_ia.ia.llm.tipos import ClienteLLM, ErroLLM
 from seplag_ia.ia.rag.busca import BuscadorMemoria
@@ -63,6 +71,53 @@ def pergunta_sobre_identidade(texto: str) -> bool:
     return bool(_PERGUNTA_IDENTIDADE.search(_normalizar(texto)))
 
 
+MAX_ANEXOS_CHAT = 10
+MAX_NOME_ANEXO_NO_TEXTO = 80
+ROTULOS_TIPO = {
+    TipoArquivo.PDF: "PDF", TipoArquivo.PNG: "imagem PNG", TipoArquivo.JPEG: "imagem JPEG",
+    TipoArquivo.DOCX: "documento DOCX", TipoArquivo.XLSX: "planilha XLSX", TipoArquivo.CSV: "planilha CSV",
+    TipoArquivo.JSON: "arquivo JSON", TipoArquivo.TEXTO: "texto", TipoArquivo.MP3: "áudio MP3",
+    TipoArquivo.WAV: "áudio WAV", TipoArquivo.M4A: "áudio M4A", TipoArquivo.WEBM: "áudio WEBM",
+}  # fmt: skip
+_CONTROLE = re.compile(r"[\x00-\x1f\x7f]+")
+_ASPAS_E_TAGS = re.compile(r"[\"“”<>`]")
+
+
+class AnexoChat(BaseModel):
+    """Anexo da mensagem do chat: **só** nome e tipo, nunca o conteúdo (contrato 1.3.0, #84 L07)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    nome_arquivo: str = Field(min_length=1, max_length=255, description="Dado do usuário (não confiável)")
+    tipo: TipoArquivo
+
+
+def nome_seguro(nome: str) -> str:
+    """Nome para exibir: mascarado (CPF, e-mail, telefone), sem controle, aspas nem ``<>``, curto."""
+    limpo = _ASPAS_E_TAGS.sub("'", _CONTROLE.sub(" ", mascarar(nome)))
+    limpo = " ".join(limpo.split()) or "sem nome"
+    if len(limpo) > MAX_NOME_ANEXO_NO_TEXTO:
+        limpo = limpo[: MAX_NOME_ANEXO_NO_TEXTO - 1].rstrip() + "…"
+    return limpo
+
+
+def aviso_anexos(anexos: Sequence[AnexoChat]) -> str:
+    """Texto fixo, montado por código, para a mensagem com anexo (sem LLM; não diz que leu)."""
+    itens = [
+        f"{ABRE_NOME_ANEXO}{nome_seguro(a.nome_arquivo)}{FECHA_NOME_ANEXO} ({ROTULOS_TIPO[a.tipo]})"
+        for a in anexos
+    ]
+    if len(itens) == 1:
+        recebidos, objeto = f"Recebi o arquivo {itens[0]}", "envie o arquivo nela"
+    else:
+        lista = ", ".join(itens[:-1]) + f" e {itens[-1]}"
+        recebidos, objeto = f"Recebi os arquivos {lista}", "envie os arquivos nela"
+    return (
+        f"{recebidos}. Pelo chat eu não abro o conteúdo de arquivos. Para a equipe da SEPLAG-MT "
+        f"conferir a documentação, com revisão humana, abra uma solicitação formal e {objeto}."
+    )
+
+
 class EntradaChat(BaseModel):
     """O que a API passa ao serviço (recorte de ``EntradaChat`` do contrato §7.1)."""
 
@@ -76,6 +131,11 @@ class EntradaChat(BaseModel):
     )
     resumo: str | None = Field(default=None, description="Resumo gravado da conversa (mascarado)")
     gerar_titulo: bool = False
+    anexos: list[AnexoChat] = Field(
+        default_factory=list,
+        max_length=MAX_ANEXOS_CHAT,
+        description="Só nome e tipo dos anexos já validados pela API; o conteúdo nunca chega ao chat",
+    )
 
 
 class ResultadoChat(BaseModel):
@@ -157,6 +217,9 @@ class ServicoChat:
                 registros.append(resposta.registro)
             texto, citacoes = resposta.texto, resposta.citacoes
             evidencia, oferta = resposta.encontrado, resposta.oferecer_solicitacao
+
+        if entrada.anexos:  # aviso fixo por código; o nome do arquivo nunca vai ao LLM
+            texto, oferta = f"{texto}\n\n{aviso_anexos(entrada.anexos)}", True
 
         titulo = None
         if entrada.gerar_titulo:

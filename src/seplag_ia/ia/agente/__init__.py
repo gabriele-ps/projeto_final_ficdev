@@ -2,17 +2,20 @@
 
 from seplag_ia.ia.agente.assistente import (
     APRESENTACAO,
+    AnexoChat,
     EntradaChat,
     MotorAgente,
     MotorRag,
     ResultadoChat,
     ServicoChat,
+    aviso_anexos,
 )
 from seplag_ia.ia.agente.ferramentas import ErroFerramenta, buscar_acervo, consultar_servico
 from seplag_ia.ia.agente.memoria import MensagemConversa
 
 __all__ = [
     "APRESENTACAO",
+    "AnexoChat",
     "EntradaChat",
     "ErroFerramenta",
     "MensagemConversa",
@@ -20,6 +23,7 @@ __all__ = [
     "MotorRag",
     "ResultadoChat",
     "ServicoChat",
+    "aviso_anexos",
     "buscar_acervo",
     "consultar_servico",
 ]

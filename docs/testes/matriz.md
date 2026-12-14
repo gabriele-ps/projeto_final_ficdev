@@ -388,3 +388,14 @@ Testes em `tests/unit/test_ia_registro_postgres.py` (banco falso) e `tests/integ
 | Custo desconhecido `NULL`; versão da tabela de preços | `test_custo_desconhecido_vai_nulo_nunca_zero`, `test_grava_so_metadados_coluna_a_coluna` | Passou | 2026-12-14 |
 | Id da chamada separado do `execucao_id` | `test_erro_timeout_e_vinculo_com_a_execucao`, `test_execucao_ainda_sem_linha_grava_sem_vinculo` | Passou | 2026-12-14 |
 | Falha do banco não derruba a chamada (reserva no log) | `test_banco_fora_do_ar_entrega_a_reserva_e_nao_levanta`, `test_banco_fora_do_ar_usa_a_reserva`, `test_nem_a_reserva_quebrada_derruba` | Passou | 2026-12-14 |
+
+## Issue #177: anexos no chat, só nome e tipo (Fase F1)
+
+Testes em `tests/unit/test_ia_chat_anexos.py` (sem LLM real).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| 1 anexo: cita o nome, não diz "li"/"analisei", `oferta_solicitacao = true` | `test_um_anexo_cita_o_nome_nao_diz_que_leu_e_oferta_solicitacao`, `test_varios_anexos_e_tipos`, `test_identidade_com_anexo_tambem_avisa` | Passou | 2026-12-14 |
+| Nome com CPF ou injeção não vaza nem é obedecido | `test_nome_com_cpf_nao_vaza`, `test_nome_com_injecao_nao_e_obedecido_nem_vai_ao_llm`, `test_nome_do_anexo_nao_volta_ao_llm_pela_memoria`, `test_nome_fica_curto_e_nunca_vazio` | Passou | 2026-12-14 |
+| Sem anexo, nada muda (testes do #155) | `test_sem_anexo_nada_muda`, `tests/unit/test_ia_agente_chat.py` inteiro | Passou | 2026-12-14 |
+| Só nome e tipo (sem conteúdo) | `test_anexo_so_com_nome_e_tipo` | Passou | 2026-12-14 |
