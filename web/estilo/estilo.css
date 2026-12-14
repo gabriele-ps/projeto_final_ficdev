@@ -1,0 +1,77 @@
+/* Design system — camada base. Só CSS, sem JS (AC-01/02/06 dependem do ADR #85).
+   As variáveis --sx-* vêm de tokens.py (montar_css as escreve em :root antes deste arquivo). */
+
+/* Foco visível: 3 px, contraste >= 3:1 (WCAG 2.4.7, 2.4.13). */
+:focus-visible {
+  outline: var(--sx-foco-espessura) solid var(--sx-foco) !important;
+  outline-offset: var(--sx-foco-deslocamento) !important;
+}
+[data-baseweb="input"]:focus-within,
+[data-baseweb="textarea"]:focus-within,
+[data-baseweb="select"]:focus-within {
+  outline: var(--sx-foco-espessura) solid var(--sx-foco) !important;
+  outline-offset: var(--sx-foco-deslocamento) !important;
+}
+
+/* O foco nunca fica escondido atrás do st.chat_input nem do cabeçalho (WCAG 2.4.11). */
+html,
+[data-testid="stMain"],
+[data-testid="stAppViewContainer"],
+section.main {
+  scroll-padding-top: 4rem;
+  scroll-padding-bottom: 8rem;
+}
+
+/* st.caption, ajudas e instruções de campo com contraste >= 4,5:1 (o padrão do Streamlit usa opacidade). */
+[data-testid="stCaptionContainer"],
+[data-testid="stCaptionContainer"] *:not(a),
+[data-testid="InputInstructions"],
+[data-testid="InputInstructions"] *:not(a) {
+  color: var(--sx-texto-suave) !important;
+  opacity: 1 !important;
+}
+[data-testid="stCaptionContainer"] {
+  font-size: var(--sx-tipo-pequeno);
+}
+
+/* Link nunca só por cor (WCAG 1.4.1). */
+[data-testid="stMarkdownContainer"] a {
+  color: var(--sx-link);
+  text-decoration: underline;
+}
+
+/* Alvos de toque e clique >= 24 px (WCAG 2.5.8). */
+.stButton button,
+.stDownloadButton button,
+.stLinkButton a,
+[data-testid="stPageLink"] a {
+  min-height: var(--sx-alvo-minimo);
+}
+
+/* Quem pede menos movimento não recebe animações (WCAG 2.3.3). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Modo de cores forçadas do Windows: usa as cores do sistema e mantém borda e foco. */
+@media (forced-colors: active) {
+  :focus-visible,
+  [data-baseweb="input"]:focus-within,
+  [data-baseweb="textarea"]:focus-within,
+  [data-baseweb="select"]:focus-within {
+    outline: var(--sx-foco-espessura) solid Highlight !important;
+  }
+  button,
+  [data-baseweb="input"],
+  [data-baseweb="textarea"],
+  [data-baseweb="select"] {
+    border: 1px solid ButtonText !important;
+  }
+}
