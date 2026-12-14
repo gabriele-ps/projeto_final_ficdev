@@ -1142,3 +1142,44 @@ def test_mock_complementacao_recusa_a_pendencia_interna():
     with pytest.raises(ErroApi) as erro:
         cliente_mock("atendente").revisao_pedir_complementacao("SEPLAG-2026-000201", 1, interna)
     assert erro.value.status == 422
+
+
+def test_mock_justificativa_curta_da_422_tambem_ao_aprovar():
+    with pytest.raises(ErroApi) as erro:
+        cliente_mock("revisor").revisao_decidir("SEPLAG-2026-000205", "aprovar", 2, "ok")
+    assert erro.value.status == 422
+
+
+@pytest.mark.parametrize(
+    ("decisao", "justificativa", "situacao_da_versao"),
+    [
+        ("aprovar", None, "respondida"),
+        ("reprovar", "Motivo FICTÍCIO.", "reprovada"),
+        ("corrigir", "Motivo FICTÍCIO.", "em_correcao"),
+    ],
+)
+def test_mock_grava_a_situacao_na_versao_como_o_dominio(decisao, justificativa, situacao_da_versao):
+    estado: dict = {}
+    bruno = cliente_mock("revisor", estado)
+    bruno.revisao_decidir("SEPLAG-2026-000205", decisao, 2, justificativa)
+    detalhe = bruno.revisao_detalhe("SEPLAG-2026-000205")
+    assert detalhe["versoes"][-1]["situacao"] == situacao_da_versao
+    assert bruno.revisao_obter_versao("SEPLAG-2026-000205", 2)["situacao"] == situacao_da_versao
+
+
+def test_mock_complementacao_grava_a_situacao_na_versao():
+    estado: dict = {}
+    ana = cliente_mock("atendente", estado)
+    pendencias = [{"codigo": "OUTRO", "descricao": "Detalhe FICTÍCIO."}]
+    ana.revisao_pedir_complementacao("SEPLAG-2026-000201", 1, pendencias)
+    assert ana.revisao_detalhe("SEPLAG-2026-000201")["versoes"][-1]["situacao"] == "aguardando_complementacao"
+
+
+@pytest.mark.parametrize("corpo", [{}, {"cpf": ""}, {"cpf": None}, []])
+def test_http_cpf_sem_o_campo_vira_erro_tecnico(corpo):
+    def rota(pedido: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=corpo)
+
+    with pytest.raises(ErroApi) as erro:
+        cliente_http(rota).revisao_ver_cpf("SEPLAG-2026-000201", "Motivo FICTÍCIO suficiente.")
+    assert erro.value.tecnico

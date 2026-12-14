@@ -1186,7 +1186,12 @@ class ClienteHttp:
     def revisao_ver_cpf(self, protocolo: str, motivo: str) -> str:
         """`POST /v1/revisao/{protocolo}/solicitante/cpf`. O CPF volta só para quem chamou."""
         caminho = f"/v1/revisao/{_protocolo(protocolo)}/solicitante/cpf"
-        return str(self._requisitar("POST", caminho, corpo={"motivo": motivo})["cpf"])
+        resposta = self._requisitar("POST", caminho, corpo={"motivo": motivo})
+        cpf = resposta.get("cpf") if isinstance(resposta, Mapping) else None
+        if not isinstance(cpf, str) or not cpf:
+            # 200 fora do contrato: erro técnico (código para suporte), nunca KeyError na tela.
+            raise ErroApi(502, title="Resposta fora do contrato", caminho=caminho)
+        return cpf
 
 
 # ------------------------------------------------------------------ cliente MOCK
@@ -2167,6 +2172,11 @@ class ClienteMock:
         )
         return {"de": de, "para": para, "alteracoes": alteracoes, "diff_unificado": unificado}
 
+    def _marcar_versao(self, item: dict[str, Any], versao: int, situacao: str) -> None:
+        """Como `marcar_versao` do domínio: a situação fica no resumo e no dicionário da versão."""
+        resumo = next(v for v in item["mesa"]["versoes"] if v["versao"] == versao)
+        resumo["situacao"] = self._por_versao(item)[versao]["situacao"] = situacao
+
     def revisao_decidir(
         self, protocolo: str, decisao: Decisao, versao: int, justificativa: str | None = None
     ) -> DecisaoResultado:
@@ -2175,7 +2185,7 @@ class ClienteMock:
         usuario = self._usuario_mock("minuta:aprovar")
         item = self._item_fila(protocolo)
         texto = (justificativa or "").strip()
-        if decisao != "aprovar" and len(texto) < 5:
+        if (decisao != "aprovar" or justificativa is not None) and len(texto) < 5:
             self._recusar_422([{"campo": "justificativa", "mensagem": "Escreva pelo menos 5 caracteres."}])
         atual = self._conferir_versao(item, versao)
         resumo = next(v for v in item["mesa"]["versoes"] if v["versao"] == atual)
@@ -2185,14 +2195,16 @@ class ClienteMock:
             raise self._erro_409(
                 "transicao-invalida", "Este pedido mudou de situação.", situacao_atual=item["situacao"]
             )
+        # Situação gravada na versão como o domínio: aprovar → respondida (publicada),
+        # reprovar → reprovada, corrigir → em_correcao.
         if decisao == "aprovar":
             self._novo_evento(item, "aprovada")
             self._novo_evento(item, "respondida")
-            resumo["situacao"] = self._por_versao(item)[atual]["situacao"] = "aprovada"
+            self._marcar_versao(item, atual, "respondida")
         else:
             if decisao == "reprovar":
                 self._novo_evento(item, "reprovada")
-                resumo["situacao"] = self._por_versao(item)[atual]["situacao"] = "reprovada"
+            self._marcar_versao(item, atual, "reprovada" if decisao == "reprovar" else "em_correcao")
             self._novo_evento(item, "em_correcao")
         return self._resultado(item, atual, publicada=decisao == "aprovar")
 
@@ -2227,6 +2239,7 @@ class ClienteMock:
                 "transicao-invalida", "Este pedido mudou de situação.", situacao_atual=item["situacao"]
             )
         self._novo_evento(item, "aguardando_complementacao")
+        self._marcar_versao(item, atual, "aguardando_complementacao")
         return self._resultado(item, atual)
 
     def revisao_reprocessar(self, protocolo: str, orientacao: str | None = None) -> DecisaoResultado:
