@@ -62,6 +62,7 @@ class ChatFalso:
         self.entradas = []
         self.falha: Exception | None = None
         self.sem_evidencia = False
+        self.servico_sugerido = "SEP07"
 
     def responder(self, entrada):
         self.entradas.append(entrada)
@@ -73,7 +74,7 @@ class ChatFalso:
                 citacoes=[],
                 teve_evidencia=False,
                 oferta_solicitacao=True,
-                servico_sugerido="SEP07",
+                servico_sugerido=self.servico_sugerido,
                 execucao_id=uuid4(),
             )
         return ResultadoChat(
@@ -247,6 +248,18 @@ def test_sem_evidencia_oferece_solicitacao(cli, h, chat):
     validar("RespostaAssistente", corpo)
     assert corpo["teve_evidencia"] is False and corpo["oferta_solicitacao"] is True
     assert corpo["servico_sugerido"] == "SEP07" and corpo["citacoes"] == []
+
+
+def test_servico_sugerido_fora_do_contrato_e_descartado(cli, h, chat):
+    chat.sem_evidencia, chat.servico_sugerido = True, "SEP99"
+    corpo = enviar(cli, h, nova(cli, h)["id"]).json()
+    validar("RespostaAssistente", corpo)
+    assert corpo["servico_sugerido"] is None and corpo["oferta_solicitacao"] is True
+
+
+def test_configuracao_llm_invalida_deixa_so_o_chat_indisponivel():
+    ambiente = {"OPENAI_API_KEY": "chave-ficticia", "LLM_TIMEOUT_S": "nao-e-numero"}
+    assert preparar_assistente(ambiente=ambiente) is None
 
 
 def test_falha_do_llm_no_json_e_503_sem_gravar(cli, h, chat):

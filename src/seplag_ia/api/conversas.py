@@ -29,7 +29,7 @@ import re
 import threading
 from collections.abc import Callable, Iterator, Mapping
 from datetime import date, datetime
-from typing import Annotated, Any, Literal, Protocol
+from typing import Annotated, Any, Literal, Protocol, get_args
 from uuid import UUID
 
 from fastapi import APIRouter, Body, Depends, Query, Request, Response, status
@@ -93,6 +93,9 @@ def _citacao_do_rag(c: Any) -> CitacaoRegistro:
         data_acesso=date.fromisoformat(c.data_acesso),
         revogado=c.revogado,
     )
+
+
+_CODIGOS_SERVICO = frozenset(get_args(CodigoServico))  # a IA só pode sugerir código do contrato
 
 
 class AssistenteChat:
@@ -164,7 +167,7 @@ class AssistenteChat:
             citacoes=tuple(_citacao_do_rag(c) for c in r.citacoes),
             teve_evidencia=r.teve_evidencia,
             oferta_solicitacao=r.oferta_solicitacao,
-            servico_sugerido=r.servico_sugerido,
+            servico_sugerido=r.servico_sugerido if r.servico_sugerido in _CODIGOS_SERVICO else None,
             titulo_sugerido=r.titulo_sugerido,
             resumo_atualizado=r.resumo_atualizado,
         )
@@ -202,7 +205,12 @@ def preparar_assistente(
     """
     if servico_chat is not None:
         return AssistenteChat(servico_chat)
-    if carregar_configuracao_llm(ambiente).api_key is not None:
+    try:
+        api_key = carregar_configuracao_llm(ambiente).api_key
+    except ValueError as erro:  # LLM_* inválida: só o chat fica indisponível, não a API inteira
+        log.error("assistente_indisponivel", extra={"dados": {"motivo": type(erro).__name__}})
+        return None
+    if api_key is not None:
         return AssistenteChat(fabrica=fabrica)
     log.warning("assistente_indisponivel", extra={"dados": {"motivo": "OPENAI_API_KEY ausente"}})
     return None
@@ -444,7 +452,7 @@ def eventos_chat(
             extensoes=erro.extensoes,
         )
     except Exception as erro:  # o stream já começou: o erro precisa ir como evento
-        log.exception("chat_stream_falhou", extra={"dados": {"erro": type(erro).__name__}})
+        log.error("chat_stream_falhou", extra={"dados": {"erro": type(erro).__name__}})
         problema = corpo_problema(request, 500)
     else:
         for pedaco in pedacos(registrada.texto):
