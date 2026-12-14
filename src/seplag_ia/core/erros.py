@@ -39,6 +39,16 @@ class TransicaoInvalida(ErroDominio):
     titulo = "Transição de estado inválida"
 
 
+class VersaoDesatualizada(TransicaoInvalida):
+    """A versão da minuta enviada (``versao_base`` ou ``versao``) não é a atual (#84 L20) → 409.
+
+    Leva a extensão ``versao_atual``; a web oferece "ver diferenças" e recarregar.
+    """
+
+    tipo = "versao-desatualizada"
+    titulo = "Versão desatualizada"
+
+
 class Conflito(ErroDominio):
     """Conflito com o estado atual (idempotência, recurso já existente)."""
 
