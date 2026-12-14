@@ -4,6 +4,7 @@ Código: `src/seplag_ia/ia/relatorio/`. Consumidor: `relatorios_gerar` e `relato
 
 ```python
 from seplag_ia.ia.relatorio import gerar_minuta_gerencial
+
 m = gerar_minuta_gerencial(snapshot, cliente, filtros=filtros, orientacao=None)
 # m.texto_markdown, m.versao_dados, m.snapshot, m.indicadores_usados, m.alertas, m.modelo, m.prompt_versao
 ```
