@@ -33,6 +33,29 @@ Evidências completas: [`docs/evidencias/F0/09-esqueleto-api.md`](../evidencias/
 | Entrada Vercel `api/index.py` | testes + instalação limpa e sem pacote | Passou (versão `desconhecida` sem metadados, risco B1) | 2026-12-12 |
 | DoD: ruff, segredos, pytest, cobertura >= 80% | 115 testes; api+core 98% | Passou | 2026-12-12 |
 
+## Issue #43: gerador de dados fictícios (Fase F1)
+
+Testes em `tests/unit/test_dados_ficticios.py` e, com banco, `tests/integration/test_carga_dados_ficticios.py`.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| CPFs válidos marcados como fictícios | `test_cpfs_validos_*`, `test_usuarios_marcados_*` | Passou | 2026-12-12 |
+| Distribuições realistas | `test_demanda_*`, `test_solicitacoes_so_dos_servicos_formais_*`, `test_lote_padrao_cobre_*`, `test_indicadores_*`, `test_ha_pendencias_*` (faixas hipotéticas, sem estatística real) | Passou | 2026-12-12 |
+| Reprodutível por seed | `test_mesmos_parametros_mesmo_lote`, `test_exportacao_identica_*` | Passou | 2026-12-12 |
+| Histórico só com transições permitidas e datas coerentes | `test_historico_*`, `test_complementacao_*`, `test_referencias_*` | Passou | 2026-12-12 |
+| Alimenta o dashboard e os testes | Arquivos: `test_script_exporta`. Banco: 7 testes de integração, com as migrações da #11 (commit `281233e`), em banco descartável | Passou; no CI, pulado até o merge da #11. Dashboard ainda não existe | 2026-12-12 |
+| Carga recusa produção e banco remoto | `test_destino_recusado`, `test_script_recusa_producao_antes_de_gerar` | Passou | 2026-12-12 |
+| Invariantes em tamanhos mínimos e extremos (QA independente) | `test_invariantes_em_tamanhos_minimos_e_extremos` (20 combinações de seed e tamanho), `test_texto_gerado_sem_cpf_nem_email_plausivel`; varredura de 194 lotes fora do repositório, com 1 achado (D1), corrigido: `test_conversa_de_origem_nao_comeca_antes_do_periodo` | Passou | 2026-12-12 |
+| Determinismo entre processos | `test_arquivos_identicos_entre_processos_com_hash_e_fuso_diferentes` (PYTHONHASHSEED e TZ diferentes) | Passou | 2026-12-12 |
+| Argumentos inválidos do script | `test_script_recusa_argumento_malformado_com_codigo_2`, `test_script_recusa_fora_dos_limites_sem_gravar_nada`; datas extremas terminavam em traceback (D2), corrigido: `test_script_recusa_data_fora_do_intervalo` | Passou | 2026-12-12 |
+| Barreira da carga (vários hosts, host na query, socket, hostaddr, PGHOST/PGSERVICE/PGHOSTADDR, AMBIENTE) | `test_destino_remoto_ou_ambiguo_recusado_em_desenvolvimento`, `test_ambiente_*`, `test_pghost_*`, `test_variavel_que_desvia_*` | Passou | 2026-12-12 |
+| Carga com as migrações da #11 (PR #86, commit `281233e`): ordem das mensagens, carga repetida sem tocar linhas, nada em sessão/OTP/notificação/auditoria | `test_ordem_das_mensagens_*`, `test_carga_repetida_nao_toca_*`, `test_carga_so_cria_contas_pendentes_*` | Passou (7 testes de integração) | 2026-12-12 |
+| Registros iguais ao contrato 1.3.0: respostas, pendências, citações e feedbacks (revisão do PR #88) | `test_registros_seguem_o_contrato_da_api`, `test_conferencia_do_contrato_acusa_erro` | Passou | 2026-12-13 |
+| Transições iguais às do domínio (revisão do PR #88) | `test_transicoes_iguais_as_do_dominio` | Passou | 2026-12-13 |
+| Serviços e prazos lidos do catálogo, sem fonte inventada (revisão do PR #88) | `test_mudar_o_catalogo_muda_os_servicos_e_os_prazos`, `test_prazo_da_pendencia_vem_do_catalogo_sem_fonte_inventada` | Passou | 2026-12-13 |
+| `eh_cpf_ficticio()` e marca nas perguntas e pendências (revisão do PR #88) | `test_reconhece_cpf_ficticio`, `test_todo_cpf_gerado_e_reconhecido`, `test_textos_marcados_e_sem_senha` | Passou | 2026-12-13 |
+| Carga nas regras novas do banco: títulos cifrados, complementações, resposta que não nasce aprovada | `test_titulos_e_complementacoes_entram_marcados_como_sem_cifra`, `test_versoes_da_resposta_terminam_na_situacao_gerada`, `test_pedidos_de_complementacao_batem_com_o_historico` | Passou (10 testes de integração) | 2026-12-13 |
+
 ## Issue #13: validador do acervo (Fase F0)
 
 | Critério de aceite | Teste / evidência | Resultado | Data |
@@ -220,6 +243,17 @@ Testes em `tests/unit/test_ia_llm_openai.py`, `test_ia_llm_falso.py` e `test_ia_
 | Delimitador à prova da tag de fechamento (maiúsculas, espaços, `-`, acentos), fonte saneada, nonce | `::test_tag_de_fechamento_embutida_nao_fecha_o_bloco` (8 casos), `::test_fonte_e_saneada`, `::test_nonce_aleatorio_so_de_letras` | Passou | 2026-12-13 |
 | Prazo total por chamada, inclusive no streaming (`relogio` injetado) | `::test_timeout_por_tentativa_nao_passa_do_restante`, `::test_prazo_esgotado_interrompe_retentativas`, `::test_streaming_tem_teto_de_tempo_e_fecha_o_stream`, `::test_embeddings_respeitam_o_prazo_total` | Passou | 2026-12-13 |
 | DoD: ruff, segredos, pytest, cobertura >= 80% | 1894 passed, 17 skipped; total 99,58% (`carregador_prompts.py` 99%, fora do `omit`) | Passou | 2026-12-13 |
+
+## Issue #52: chunking estrutural e indexador com cache (Fase F1)
+
+Testes em `tests/unit/test_ia_rag_indexador.py` (`ClienteFalso`, sem rede). Documentação: [`docs/ia/rag.md`](../ia/rag.md).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Chunks por artigo/seção com metadados | `test_chunk_pequeno_agrupa_unidades_e_guarda_secao`, `test_rotulo_explicito_entre_colchetes`, `test_unidade_maior_que_o_limite_e_fatiada_com_sobreposicao`, `test_indexa_com_metadados_e_trecho_do_acervo_sem_mascarar` | Passou | 2026-12-13 |
+| Idempotência por (sha, chunker, modelo) | `test_reindexar_sem_mudanca_nao_chama_o_llm_nem_duplica`, `test_mudar_modelo_ou_chunker_reindexa` | Passou | 2026-12-13 |
+| Reindexação não duplica | `test_texto_alterado_inativa_versao_anterior_e_reaproveita_cache`, `test_falha_de_embedding_nao_grava_o_documento` | Passou | 2026-12-13 |
+| Acervo real da `develop` (lotes do Gemini) indexado de ponta a ponta | `test_acervo_real_da_develop_carrega_sem_duplicar`, `test_acervo_real_indexa_de_ponta_a_ponta_com_cliente_falso` (151 documentos) | Passou | 2026-12-13 |
 
 ## Issue #110: contrato 1.4.0 (Fase F1)
 
