@@ -133,7 +133,6 @@ Todos os testes estão em `tests/integration/test_gold.py` e rodam num banco des
 | Conteúdo dos fatos e indicadores do §8.3 só com a gold | `test_solicitacao_no_fuso_de_cuiaba_com_tempo_prazo_e_canal`, `test_interacoes_do_chat`, `test_resposta_bloqueada_nao_conta_como_sem_evidencia`, `test_metricas_saem_so_da_gold`, `test_documento_com_versao_nova_deixa_de_contar_como_autorizado` | Passou | 2026-12-13 |
 | Mudança e exclusão na origem | `test_mudanca_de_situacao_atualiza_a_linha_e_preserva_o_prazo_da_decisao`, `test_conversa_apagada_sai_da_gold_e_a_solicitacao_fica` | Passou | 2026-12-13 |
 
-
 ## Issue #148: controle do processamento automático (Fase F2)
 
 Testes em `tests/integration/test_migracoes_base.py`, com o papel `seplag_app`.
