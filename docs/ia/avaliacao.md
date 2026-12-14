@@ -35,3 +35,21 @@ python scripts/avaliar.py --real --filtrar-servico   # busca só no serviço da 
 O relatório vai para `docs/evidencias/avaliacao/<data>-<modo>.md` e `.json`, com as métricas e o resultado por pergunta.
 
 **O modo falso não mede qualidade:** os embeddings do `ClienteFalso` vêm de um hash, e o "modelo" sempre responde citando [1]. Os números de entrega saem do modo real, rodado pelo Adriano com a chave.
+
+## Motivo de cada recusa e calibração (0.2.0)
+
+O relatório grava o `motivo` de cada pergunta (coluna **Motivo** e `motivos_recusa` no JSON) e a versão do prompt usado (`prompt_rag`):
+
+| Motivo | Onde a recusa acontece |
+|---|---|
+| `sem_evidencia` | Na busca: nenhum trecho passa do limiar (similaridade 0,35 ou cobertura de termos 0,6). O modelo nem é chamado. |
+| `modelo_nao_encontrou` | No modelo: recebeu os trechos e respondeu `NAO_ENCONTREI`. |
+| `citacao_invalida` | Na verificação por código: a resposta não citou `[n]` ou citou um número inexistente. |
+| `respondida` | Não recusou. |
+
+Na rodada real de 14/12/2026 (prompt 0.1.0), as 4 recusas indevidas (SEP01-Q1, SEP06-Q1, SEP07-Q1, SEP09-Q1) tinham documentos recuperados, então não vieram do limiar. Por isso o limiar foi mantido. O ajuste foi o `rag_resposta@0.2.0`:
+- responde de forma direta quando um trecho traz o ponto central (também trecho curto, dado citado em outro ato ou regra do trecho aplicada ao caso, sem cálculo);
+- responde de forma parcial quando falta parte do que foi perguntado, sempre citando e dizendo, na última frase, o que a fonte não cobre;
+- continua respondendo `NAO_ENCONTREI` quando falta o dado central pedido (número, data, prazo, valor, norma, documento, contato) e não responde só com informação vizinha. Essa regra protege a recusa correta: as 10 perguntas sem resposta do gabarito pedem exatamente esse tipo de dado.
+
+Para comparar, rode `python scripts/avaliar.py --real` e confira, contra a rodada de 14/12 (0.1.0), que a recusa correta e a fidelidade não caíram.

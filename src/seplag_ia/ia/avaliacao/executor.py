@@ -14,6 +14,7 @@ from datetime import UTC, datetime
 
 from seplag_ia.ia.avaliacao.gabarito import ItemGabarito
 from seplag_ia.ia.avaliacao.metricas import CitacaoAvaliada, K, Metrica, ResultadoPergunta, calcular_metricas
+from seplag_ia.ia.carregador_prompts import carregar_prompt
 from seplag_ia.ia.llm.tipos import ClienteLLM, ErroLLM
 from seplag_ia.ia.rag import (
     MAX_TOKENS_ACERVO_GEMINI,
@@ -62,6 +63,7 @@ def responder_rag(rag: RagMontado, cliente: ClienteLLM, *, filtrar_servico: bool
             id=item.id,
             documentos_recuperados=recuperados,
             recusou=not resposta.encontrado,
+            motivo=resposta.motivo,
             citacoes=tuple(
                 CitacaoAvaliada(documento_id=c.documento_id, trecho=c.trecho) for c in resposta.citacoes
             ),
@@ -77,17 +79,30 @@ class RelatorioAvaliacao:
     metricas: Mapping[str, Metrica]
     resultados: Sequence[ResultadoPergunta]
     gabarito: Sequence[ItemGabarito]
+    prompt_rag: str = ""
 
     @property
     def n_erros(self) -> int:
         return sum(1 for r in self.resultados if r.erro is not None)
+
+    @property
+    def motivos_recusa(self) -> dict[str, int]:
+        """Recusas por motivo (``sem_evidencia`` = limiar da busca; os outros = depois do modelo)."""
+        contagem: dict[str, int] = {}
+        for r in self.resultados:
+            if r.recusou:
+                chave = r.motivo or "desconhecido"
+                contagem[chave] = contagem.get(chave, 0) + 1
+        return dict(sorted(contagem.items()))
 
     def como_json(self) -> str:
         return json.dumps(
             {
                 "modo": self.modo,
                 "gerado_em": self.gerado_em.isoformat(timespec="seconds"),
+                "prompt_rag": self.prompt_rag,
                 "n_erros": self.n_erros,
+                "motivos_recusa": self.motivos_recusa,
                 "metricas": {k: m.model_dump() for k, m in self.metricas.items()},
                 "resultados": [r.model_dump(mode="json") for r in self.resultados],
             },
@@ -108,7 +123,7 @@ class RelatorioAvaliacao:
             "",
             f"Gerado em {self.gerado_em.isoformat(timespec='seconds')} com `scripts/avaliar.py`. "
             f"Gabarito: {len(self.gabarito)} perguntas (2 por serviço SEP01–SEP10; "
-            "metade sem resposta no acervo).",
+            f"metade sem resposta no acervo). Prompt do RAG: `{self.prompt_rag}`.",
             "",
             "| Métrica | Valor | Numerador/denominador | Meta | Atingiu |",
             "|---|---|---|---|---|",
@@ -125,10 +140,15 @@ class RelatorioAvaliacao:
             f"**Perguntas com erro técnico: {self.n_erros}.** Erro conta como falha em todas as "
             "métricas, nunca como recusa.",
             "",
+            "**Recusas por motivo:** "
+            + (", ".join(f"`{k}` {v}" for k, v in self.motivos_recusa.items()) or "nenhuma")
+            + ". `sem_evidencia` vem do limiar da busca; `modelo_nao_encontrou` e `citacao_invalida`, "
+            "da resposta do modelo.",
+            "",
             "## Por pergunta",
             "",
-            "| Id | Respondível | Hit@5 | Recusou | Citações | Erro |",
-            "|---|---|---|---|---|---|",
+            "| Id | Respondível | Hit@5 | Recusou | Motivo | Citações | Erro |",
+            "|---|---|---|---|---|---|---|",
         ]
         por_id = {r.id: r for r in self.resultados}
         for item in self.gabarito:
@@ -140,7 +160,7 @@ class RelatorioAvaliacao:
             )
             linhas.append(
                 f"| {item.id} | {'sim' if item.respondivel else 'não'} | {hit} "
-                f"| {'sim' if r.recusou else 'não'} | {len(r.citacoes)} | {r.erro or ''} |"
+                f"| {'sim' if r.recusou else 'não'} | {r.motivo or ''} | {len(r.citacoes)} | {r.erro or ''} |"
             )
         if self.modo == "falso":
             linhas += [
@@ -173,4 +193,11 @@ def avaliar(
                 )
             )
     metricas = calcular_metricas(gabarito, {r.id: r for r in resultados}, textos_por_documento)
-    return RelatorioAvaliacao(modo, agora or datetime.now(UTC), metricas, resultados, gabarito)
+    return RelatorioAvaliacao(
+        modo,
+        agora or datetime.now(UTC),
+        metricas,
+        resultados,
+        gabarito,
+        prompt_rag=carregar_prompt("rag_resposta").prompt_versao,
+    )
