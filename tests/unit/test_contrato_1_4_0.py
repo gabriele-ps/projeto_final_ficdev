@@ -1,23 +1,31 @@
-"""Contrato 1.3.1 (#110): mudanças compatíveis que alinham o contrato ao banco e à API.
+"""Contrato 1.4.0 (#110): mudanças compatíveis que alinham o contrato ao banco e à API.
 
 1. ``ExecucaoAgente`` e ``chamadas_llm`` aceitam ``null`` = desconhecido (``audit.chamada_llm``,
    ``RegistroExecucao``), sem tirar nenhum campo de ``required``.
 2. ``SolicitacaoEntrada.campos`` com os mesmos limites que a API já aplica (constantes do domínio).
 3. e 4. ``anexos_enviar`` e ``TipoArquivo`` documentam o reuso do anexo e as recusas da API.
 5. Todas as operações ``auth_*`` documentam o 503 ``servico-indisponivel`` (convite, 2FA,
-   recuperação e redefinição de senha entraram na 1.3.1).
+   recuperação e redefinição de senha entraram na 1.4.0).
+
+Os casos de anexo com ``TestClient`` conferem que o que o contrato descreve é o que a API devolve.
 """
 
 from __future__ import annotations
 
+import io
+import json
+import zipfile
 from pathlib import Path
 from typing import Any
 
 import jsonschema
 import pytest
 import yaml
+from apoio_auth import entrar_como, servico_teste
+from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
+from seplag_ia.api.main import PREFIXO_V1, criar_app
 from seplag_ia.api.multipart import (
     MAXIMO_CABECALHO_PARTE,
     MAXIMO_CABECALHOS,
@@ -25,8 +33,13 @@ from seplag_ia.api.multipart import (
     MAXIMO_PARTES,
 )
 from seplag_ia.api.solicitacoes import SolicitacaoEntrada
+from seplag_ia.core.config import carregar_configuracao
 from seplag_ia.core.erros import ErroValidacaoPublica
-from seplag_ia.dominio.anexos import EXTENSOES, TipoArquivo
+from seplag_ia.core.seguranca.cifragem import CifradorDeTeste
+from seplag_ia.dominio.anexos import EXTENSOES, MSG_CSV_UTF8, MSG_MACRO, TipoArquivo
+from seplag_ia.dominio.catalogo import carregar_catalogo
+from seplag_ia.dominio.solicitacoes import ServicoSolicitacoes
+from seplag_ia.dominio.solicitacoes_memoria import PersistenciaSolicitacoesEmMemoria
 from seplag_ia.dominio.solicitacoes_modelos import MAX_CAMPOS, MAX_CHAVE_CAMPO, MAX_TEXTO_CAMPO
 
 CONTRATO = Path(__file__).resolve().parents[2] / "contracts" / "openapi.yaml"
@@ -62,10 +75,10 @@ def _txt(texto: str) -> str:
     return " ".join(texto.split())
 
 
-def test_versao_1_3_1(doc: dict[str, Any]) -> None:
-    assert doc["info"]["version"] == "1.3.1"
-    assert "# Versão do contrato: 1.3.1 " in CONTRATO.read_text(encoding="utf-8")
-    assert "Valor desconhecido é `null`, não zero (1.3.1, #110" in _txt(doc["info"]["description"])
+def test_versao_1_4_0(doc: dict[str, Any]) -> None:
+    assert doc["info"]["version"] == "1.4.0"
+    assert "# Versão do contrato: 1.4.0 " in CONTRATO.read_text(encoding="utf-8")
+    assert "Valor desconhecido é `null`, não zero (1.4.0, #110" in _txt(doc["info"]["description"])
 
 
 # ------------------------------------------------------------------ 1. valores desconhecidos
@@ -102,6 +115,9 @@ def test_execucao_aceita_valores_conhecidos_e_desconhecidos(doc: dict[str, Any])
     assert validador.is_valid(EXECUCAO_CONHECIDA)
     desconhecida = {**EXECUCAO_CONHECIDA, **dict.fromkeys(CAMPOS_ANULAVEIS_EXECUCAO)}
     assert validador.is_valid(desconhecida)
+    # `latencia_ms` pode faltar (em andamento) e não entra em `required`.
+    assert "latencia_ms" not in doc["components"]["schemas"]["ExecucaoAgente"]["required"]
+    assert validador.is_valid({k: v for k, v in EXECUCAO_CONHECIDA.items() if k != "latencia_ms"})
     # Presença continua obrigatória (nada saiu de `required`) e negativo continua inválido.
     for campo in ("tokens_entrada", "tokens_saida", "custo_usd"):
         assert not validador.is_valid({k: v for k, v in EXECUCAO_CONHECIDA.items() if k != campo}), campo
@@ -119,11 +135,22 @@ def test_chamada_llm_aceita_valores_conhecidos_e_desconhecidos(doc: dict[str, An
         assert not validador.is_valid({**base, "chamadas_llm": [sem]}), campo
     assert not validador.is_valid({**base, "chamadas_llm": [{**CHAMADA_CONHECIDA, "custo_usd": -0.1}]})
     assert not validador.is_valid({**base, "chamadas_llm": [{**CHAMADA_CONHECIDA, "modelo": None}]})
+    for versao in ("minuta@1.2", "Minuta@1.2.0", "minuta_individual", "minuta@1.2.0-beta", "@1.2.0"):
+        chamada = {**CHAMADA_CONHECIDA, "prompt_versao": versao}
+        assert not validador.is_valid({**base, "chamadas_llm": [chamada]}), versao
+
+
+def test_prompt_versao_com_o_mesmo_padrao_do_banco(schemas: dict[str, Any]) -> None:
+    """Mesmo CHECK de `audit.chamada_llm.prompt_versao` (PR #86); os 5 campos seguem obrigatórios."""
+    itens = _chamadas_llm(schemas)["items"]
+    assert itens["properties"]["prompt_versao"]["pattern"] == r"^[a-z][a-z0-9_]*@[0-9]+\.[0-9]+\.[0-9]+$"
+    assert set(CAMPOS_ANULAVEIS_CHAMADA) <= set(itens["required"])
 
 
 def test_semantica_de_desconhecido_documentada(schemas: dict[str, Any]) -> None:
     execucao = _txt(schemas["ExecucaoAgente"]["description"])
     assert "basta uma chamada desconhecida para o total ser `null`" in execucao
+    assert "pode faltar ou vir `null`" in execucao and "não a soma das latências" in execucao
     assert "`null` não é 0" in execucao
     chamadas = _txt(_chamadas_llm(schemas)["description"])
     for trecho in ("`prompt_versao`: `null` em chamada sem prompt versionado (embeddings)", "nunca é 0"):
@@ -149,7 +176,7 @@ def test_limites_de_campos_iguais_as_constantes_do_dominio(schemas: dict[str, An
 
 def _api_aceita(corpo: dict[str, Any]) -> bool:
     try:
-        SolicitacaoEntrada.model_validate(corpo)
+        SolicitacaoEntrada.model_validate_json(json.dumps(corpo))
     except (ValidationError, ErroValidacaoPublica):
         return False
     return True
@@ -200,7 +227,9 @@ def test_anexos_enviar_documenta_reuso_so_se_nao_vinculado(por_id: dict[str, Any
     descricao = _txt(por_id["anexos_enviar"]["description"])
     for trecho in (
         "mesmo dono já tem um anexo com o mesmo SHA-256 **ainda não vinculado**",
-        "devolve esse anexo (mesmo `id`",
+        "devolve esse anexo sem alteração",
+        "(mesmo `id`, `nome_arquivo`, `tipo` e `criado_em` do primeiro envio",
+        "issue #135",
         "**já está vinculado**, a API cria um anexo novo",
         "reaproveita o original",
         "Anexo de outro dono nunca é devolvido",
@@ -213,7 +242,7 @@ def test_anexos_enviar_documenta_recusas_com_os_limites_do_codigo(por_id: dict[s
     op = por_id["anexos_enviar"]
     descricao = _txt(op["description"])
     assert MAXIMO_PARTES == 5 and f"mais de {MAXIMO_PARTES} partes" in descricao
-    assert MAXIMO_CABECALHO_PARTE == 4 * 1024 and "maior que 4 KiB" in descricao
+    assert MAXIMO_CABECALHO_PARTE == 4 * 1024
     assert MAXIMO_CABECALHOS == 16 * 1024 and "16 KiB somando todas as partes" in descricao
     assert MAXIMO_CONTENT_TYPE == 1024 and "`Content-Type` da requisição maior que 1 KiB" in descricao
     for trecho in (
@@ -222,6 +251,9 @@ def test_anexos_enviar_documenta_recusas_com_os_limites_do_codigo(por_id: dict[s
         "salvar como UTF-8",
         "`audio/mp4`) só com a extensão `.m4a`",
         "**Multipart malformado → 400 `requisicao-invalida`:**",
+        "Todas as 422 de conteúdo do arquivo usam o `type` `.../tipo-arquivo-nao-permitido`",
+        "maior que 4 KiB (contando as quebras de linha",
+        'Sem a parte `arquivo` → 422 `validacao`, com `erros[0].campo = "arquivo"`',
         "`Content-Disposition` ausente ou duplicado na mesma parte",
     ):
         assert trecho in descricao, trecho
@@ -241,7 +273,7 @@ def test_tipo_arquivo_documenta_extensoes_do_codigo(schemas: dict[str, Any]) -> 
 
 
 # ------------------------------------------------------------------ 5. 503 em toda auth_*
-AUTH_COM_503_NA_1_3_1 = (
+AUTH_COM_503_NA_1_4_0 = (
     "auth_aceitar_convite",
     "auth_verificar_2fa",
     "auth_iniciar_recuperacao_senha",
@@ -252,10 +284,58 @@ AUTH_COM_503_NA_1_3_1 = (
 def test_todas_as_operacoes_auth_documentam_503(por_id: dict[str, Any]) -> None:
     """Autenticação sem persistência → 503 em qualquer rota de auth (mesma resposta em todas)."""
     auth = {operation_id: op for operation_id, op in por_id.items() if operation_id.startswith("auth_")}
-    assert len(auth) >= 11 and set(AUTH_COM_503_NA_1_3_1) <= set(auth)
+    assert len(auth) >= 11 and set(AUTH_COM_503_NA_1_4_0) <= set(auth)
     sem_503 = sorted(
         operation_id
         for operation_id, op in auth.items()
         if op["responses"].get("503") != {"$ref": "#/components/responses/ServicoIndisponivel"}
     )
     assert sem_503 == []
+
+
+# ------------------------------------------------------------------ anexos na API (TestClient)
+@pytest.fixture
+def cli_anexos() -> tuple[TestClient, dict[str, str]]:
+    auth = servico_teste()
+    persistencia = PersistenciaSolicitacoesEmMemoria()
+    svc = ServicoSolicitacoes(persistencia, persistencia.anexos(), carregar_catalogo(), CifradorDeTeste())
+    app = criar_app(carregar_configuracao({"AMBIENTE": "teste"}), autenticacao=auth, servico_solicitacoes=svc)
+    _, token = entrar_como(auth, ["solicitante"])
+    return TestClient(app), {"Authorization": f"Bearer {token}"}
+
+
+def _problema_422(resp: Any, tipo: str) -> dict[str, Any]:
+    assert resp.status_code == 422, resp.text
+    assert resp.headers["content-type"].startswith("application/problem+json")
+    corpo = resp.json()
+    assert corpo["type"].endswith("/" + tipo)
+    return corpo
+
+
+def _docx_com_macro() -> bytes:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as arquivo:
+        for nome in ("[Content_Types].xml", "word/document.xml", "word/vbaProject.bin"):
+            arquivo.writestr(nome, "<x/>")
+    return buffer.getvalue()
+
+
+def test_api_recusa_macro_com_o_detail_do_contrato(cli_anexos: tuple[TestClient, dict[str, str]]) -> None:
+    cli, h = cli_anexos
+    resp = cli.post(f"{PREFIXO_V1}/anexos", headers=h, files={"arquivo": ("oficio.docx", _docx_com_macro())})
+    assert _problema_422(resp, "tipo-arquivo-nao-permitido")["detail"] == MSG_MACRO
+
+
+def test_api_recusa_csv_latin1_com_o_detail_do_contrato(
+    cli_anexos: tuple[TestClient, dict[str, str]],
+) -> None:
+    cli, h = cli_anexos
+    conteudo = "nome;cidade\nMaria Fictícia;Cuiabá\n".encode("latin-1")
+    resp = cli.post(f"{PREFIXO_V1}/anexos", headers=h, files={"arquivo": ("planilha.csv", conteudo)})
+    assert _problema_422(resp, "tipo-arquivo-nao-permitido")["detail"] == MSG_CSV_UTF8
+
+
+def test_api_sem_a_parte_arquivo_e_422_validacao(cli_anexos: tuple[TestClient, dict[str, str]]) -> None:
+    cli, h = cli_anexos
+    resp = cli.post(f"{PREFIXO_V1}/anexos", headers=h, files={"outro": ("a.pdf", b"%PDF-1.4\n")})
+    assert _problema_422(resp, "validacao")["erros"][0]["campo"] == "arquivo"

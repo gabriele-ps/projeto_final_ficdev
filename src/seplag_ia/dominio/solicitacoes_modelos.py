@@ -34,7 +34,7 @@ MAX_CHAVE_CAMPO: Final = 64
 MAX_TEXTO_CAMPO: Final = 1000
 """Limites de ``campos`` na borda (quantidade, tamanho da chave e do texto de cada valor).
 
-Espelham ``SolicitacaoEntrada.campos`` no contrato 1.3.1 (``maxProperties``,
+Espelham ``SolicitacaoEntrada.campos`` no contrato 1.4.0 (``maxProperties``,
 ``propertyNames.minLength``/``maxLength`` e ``maxLength`` do valor); um teste compara os dois.
 """
 
