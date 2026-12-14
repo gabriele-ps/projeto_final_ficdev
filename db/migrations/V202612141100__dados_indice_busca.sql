@@ -43,7 +43,7 @@ COMMENT ON COLUMN rag.chunk.pagina IS 'Página em que começa, para a citação.
 COMMENT ON COLUMN rag.chunk.texto IS 'Texto do trecho. Conteúdo não confiável: delimite antes de enviar ao LLM';
 COMMENT ON COLUMN rag.chunk.tokens_estimados IS 'Tamanho estimado em tokens';
 COMMENT ON COLUMN rag.chunk.sha256 IS 'SHA-256 do texto. Com o modelo, é a chave do cache de embeddings';
-COMMENT ON COLUMN rag.chunk.sha256_documento IS 'SHA-256 do texto do documento. Com chunker e modelo, diz se é preciso reindexar';
+COMMENT ON COLUMN rag.chunk.sha256_documento IS 'SHA-256 do texto do documento. Com versao_id, chunker e modelo, diz se é preciso reindexar';
 COMMENT ON COLUMN rag.chunk.versao_chunker IS 'Versão e parâmetros do corte (ex.: estrutural@1.0.0:800:0.15)';
 COMMENT ON COLUMN rag.chunk.modelo_embedding IS 'Modelo que gerou o vetor. Só compare vetores do mesmo modelo';
 COMMENT ON COLUMN rag.chunk.embedding IS 'Vetor do trecho';

@@ -101,7 +101,7 @@ VALUES (:chunk_id, :documento_id, :versao_id, :ordem, :secao, :pagina, :texto, :
     :sha256_documento, :versao_chunker, :modelo, :vetor);
 ```
 
-- A chave da versão indexada é `(sha256_documento, versao_chunker, modelo_embedding)` de qualquer trecho ativo do documento.
+- A chave da versão indexada é `(versao_id, sha256_documento, versao_chunker, modelo_embedding)` de qualquer trecho ativo do documento. Não deixe o `versao_id` de fora: um PDF republicado com o mesmo texto ganha versão nova, e os trechos presos à antiga somem da busca sem erro. Nesse caso os vetores vêm do cache, sem custo.
 - `chunk_id` se repete entre a versão antiga e a nova. A chave da tabela é `id`.
 - `versao_id` é obrigatório: é a versão do arquivo de onde saiu o texto. Trecho de versão antiga ou não autorizada fica fora da busca sozinho.
 - **Não indexe direto os trechos de `data/acervo/gemini`:** parte deles não foi encontrada no documento oficial. Use o texto de `silver.documento_pagina` (consulta acima) ou, se preferir os trechos curtos, só os de `silver.fato` com `verificado`, com o `versao_id` do próprio fato.

@@ -170,6 +170,20 @@ def test_so_entra_na_busca_o_que_o_curador_autorizou(conn: psycopg.Connection) -
     assert _autorizados(conn) == [f"{DOC}-c0001"]
 
 
+def test_arquivo_novo_com_o_mesmo_texto_pede_reindexacao(conn: psycopg.Connection) -> None:
+    """PDF republicado sem mudar o texto: só o ``versao_id`` mostra que o índice ficou para trás."""
+    _chunk(conn)
+    conn.execute("RESET ROLE")
+    nova = _versao(conn, DOC, 2)
+    _autorizar(conn, DOC)
+    conn.execute("SET LOCAL ROLE seplag_app")
+    assert _autorizados(conn) == []
+    assert conn.execute("SELECT versao_id = %s FROM rag.chunk_ativo", (nova,)).fetchone() == (False,)
+    conn.execute("UPDATE rag.chunk SET ativo = false WHERE documento_id = %s AND ativo", (DOC,))
+    _chunk(conn)  # mesmo texto e mesmo sha256_documento, com a versão nova
+    assert _autorizados(conn) == [f"{DOC}-c0001"]
+
+
 def test_trecho_sem_versao_conferida_e_recusado(conn: psycopg.Connection) -> None:
     """Trecho da pesquisa que ninguém achou no arquivo não pode ser citado como texto oficial."""
     _chunk(conn)
