@@ -9,8 +9,16 @@ from seplag_ia.dominio.catalogo import carregar_catalogo
 from seplag_ia.ia.agente import EntradaChat, MotorRag, ServicoChat
 
 servico = ServicoChat(MotorRag(buscador, cliente_llm), cliente_llm, carregar_catalogo())
-r = servico.responder(EntradaChat(conversa_id=..., texto=..., tags=["SEP07"], historico=[...],
-                                  resumo=resumo_gravado, gerar_titulo=primeira_mensagem))
+r = servico.responder(
+    EntradaChat(
+        conversa_id=...,
+        texto=...,
+        tags=["SEP07"],
+        historico=[...],
+        resumo=resumo_gravado,
+        gerar_titulo=primeira_mensagem,
+    )
+)
 r.texto, r.citacoes, r.teve_evidencia, r.oferta_solicitacao, r.servico_sugerido
 r.titulo_sugerido, r.resumo_atualizado  # a API grava (o resumo já vem mascarado)
 r.registros  # chamadas LLM com tokens, custo e latência, para a auditoria
