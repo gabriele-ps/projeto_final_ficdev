@@ -4,6 +4,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · Versiona
 
 ## [Não lançado]
 ### Adicionado
+- `RegistradorPostgres` (#100; RF12, RNF-QUA-04): cada chamada ao LLM vira uma linha de `audit.chamada_llm`, só com metadados (custo desconhecido fica nulo, erro só com o nome da classe), ligada à execução do agente quando houver. Se o banco falhar, o registro vai para o log e a chamada segue. A migração `V202612142000` passa a aceitar as operações `ocr` e `transcricao`.
 - Pedidos formais na web (RF01, RF02, RF19): "Minhas solicitações" com o bloco "Precisa da sua ação", filtro por situação, tabela do protótipo e paginação; "Nova solicitação" com serviços que aceitam pedido formal, documentos, etapa "Confira seu pedido" e protocolo na tela; detalhe do protocolo com a resposta aprovada, fontes, linha do tempo, cancelamento e reabertura; envio de complementação. O solicitante vê só a situação pública, e o envio repetido não duplica o pedido (`Idempotency-Key`). No modo de teste, solicitações e documentos FICTÍCIOS (#67).
 - Menu com os nomes do protótipo (Assistente virtual, Fila de atendimento, Dashboard, Relatórios gerenciais) e, para a equipe, o trabalho primeiro e "Meus atendimentos" depois; entrada automática no modo de teste com `MOCK_ENTRAR_COMO` (#124).
 - Boas-vindas (S01) mais enxuta: serviços em cartões com ícone, sem perguntas de exemplo (vão para o Assistente virtual, #66; RF29 em #133) e sem o botão de pedido formal; na interface, o Dashboard fica só para o Gestor (API: #132); fonte Segoe UI e cores do protótipo (#124).
