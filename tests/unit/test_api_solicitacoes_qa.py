@@ -18,7 +18,7 @@ from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 import pytest
-from apoio_auth import entrar_como, servico_teste
+from apoio_auth import entrar_como, sem_processamento, servico_teste
 from fastapi.testclient import TestClient
 from jsonschema import Draft202012Validator
 from test_api_solicitacoes import (
@@ -120,6 +120,7 @@ class Ambiente:
             carregar_configuracao({"AMBIENTE": "teste"}),
             autenticacao=self.auth,
             servico_solicitacoes=self.svc,
+            disparo_processamento=sem_processamento(),  # o Workflow tem testes próprios (#179)
         )
         self.cli = ClienteValidado(app)
 

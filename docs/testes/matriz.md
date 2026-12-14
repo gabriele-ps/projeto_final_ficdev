@@ -120,6 +120,19 @@ Testes em `tests/unit/test_acervo_download.py`, `tests/unit/test_acervo_extracao
 
 Mutação (cópia fora do repositório, 20 mutantes): 14 mortos pela suíte existente; 6 sobreviveram. Três (M01 limite 0,5, M05 `ck_fato_verificado` 0,5, M07 número sem a palavra seguinte) foram mortos pelos testes novos desta seção. Mutantes equivalentes: M12 (HTML tem uma página só) e M15 (Python 3.13 já trata IPv4 mapeado em `is_global`). M03 (`>=` vira `>`) é coberto por `test_semelhanca_exatamente_0_8_verifica`. A mutação foi feita antes das correções da revisão.
 
+## Issue #45: camada gold (Fase F2)
+
+Todos os testes estão em `tests/integration/test_gold.py` e rodam num banco descartável.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Estrela do `docs/02` §12 | `test_gold_so_tem_as_colunas_previstas`, `test_dimensoes_iguais_ao_catalogo_e_aos_estados`, `test_calendario_sem_buracos` | Passou | 2026-12-13 |
+| Carga idempotente, inclusive simultânea | `test_carga_repetida_nao_muda_nada_e_registra_a_execucao`, `test_cargas_simultaneas_esperam_a_vez`, `test_carga_nao_espera_o_pipeline_do_acervo` | Passou | 2026-12-13 |
+| Pseudonimização do revisor e nenhum dado pessoal | `test_revisor_tem_pseudonimo_estavel`, `test_gold_nao_tem_valor_pessoal`, `test_aplicacao_le_e_carrega_mas_nao_grava`, `test_funcao_da_carga_e_segura` | Passou | 2026-12-13 |
+| Contagem origem × destino | `test_contagem_da_origem_igual_a_do_destino`, `test_custo_da_origem_igual_ao_do_destino`, `test_custo_desconhecido_e_avisado` | Passou | 2026-12-13 |
+| Conteúdo dos fatos e indicadores do §8.3 só com a gold | `test_solicitacao_no_fuso_de_cuiaba_com_tempo_prazo_e_canal`, `test_interacoes_do_chat`, `test_resposta_bloqueada_nao_conta_como_sem_evidencia`, `test_metricas_saem_so_da_gold`, `test_documento_com_versao_nova_deixa_de_contar_como_autorizado` | Passou | 2026-12-13 |
+| Mudança e exclusão na origem | `test_mudanca_de_situacao_atualiza_a_linha_e_preserva_o_prazo_da_decisao`, `test_conversa_apagada_sai_da_gold_e_a_solicitacao_fica` | Passou | 2026-12-13 |
+
 ## Issue #148: controle do processamento automático (Fase F2)
 
 Testes em `tests/integration/test_migracoes_base.py`, com o papel `seplag_app`.
@@ -363,6 +376,18 @@ Testes em `tests/unit/test_dominio_conversas.py`, `tests/unit/test_api_conversas
 | Sem LLM configurado → 503; montagem preguiçosa uma vez só | `test_sem_llm_configurado_envio_503_e_resto_funciona`, `test_assistente_montado_uma_vez_na_primeira_mensagem` | Passou | 2026-12-14 |
 | 401 sem token e 403 com aceite pendente | `test_sem_token_401_e_aceite_pendente_403`; RBAC em `test_api_conformidade_rbac.py` | Passou | 2026-12-14 |
 | Texto cifrado no banco | `test_ciclo_completo_e_isolamento[postgres]` (Postgres 16 local em contêiner descartável) | Passou | 2026-12-14 |
+
+## Issue #100: `RegistradorPostgres` em `audit.chamada_llm` (Fase F1)
+
+Testes em `tests/unit/test_ia_registro_postgres.py` (banco falso) e `tests/integration/test_ia_registro_postgres_banco.py` (Postgres com o papel `seplag_app`).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Implementa `RegistradorExecucao` e grava coluna a coluna | `test_grava_so_metadados_coluna_a_coluna`, `test_todas_as_operacoes_do_cliente_sao_aceitas` (6 operações) | Passou | 2026-12-14 |
+| Só metadados; `erro` só com o nome da classe | `test_cliente_falso_registra_no_banco_sem_conteudo`, `test_status_e_erro_no_formato_do_banco` | Passou | 2026-12-14 |
+| Custo desconhecido `NULL`; versão da tabela de preços | `test_custo_desconhecido_vai_nulo_nunca_zero`, `test_grava_so_metadados_coluna_a_coluna` | Passou | 2026-12-14 |
+| Id da chamada separado do `execucao_id` | `test_erro_timeout_e_vinculo_com_a_execucao`, `test_execucao_ainda_sem_linha_grava_sem_vinculo` | Passou | 2026-12-14 |
+| Falha do banco não derruba a chamada (reserva no log) | `test_banco_fora_do_ar_entrega_a_reserva_e_nao_levanta`, `test_banco_fora_do_ar_usa_a_reserva`, `test_nem_a_reserva_quebrada_derruba` | Passou | 2026-12-14 |
 
 ## Issue #55: guardrails do chat v1 (Fase F1)
 
