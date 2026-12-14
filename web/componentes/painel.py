@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import csv
 import io
+import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
@@ -28,12 +29,24 @@ _INICIO_FORMULA = ("=", "+", "-", "@", "\t", "\r")
 
 # ------------------------------------------------------------------ formatação
 def _numero(valor: Any) -> float | None:
+    """Número finito, ou None (nulo, booleano, texto, NaN e infinito não são número)."""
     if valor is None or isinstance(valor, bool):
         return None
     try:
-        return float(valor)
+        numero = float(valor)
     except (TypeError, ValueError):
         return None
+    return numero if math.isfinite(numero) else None
+
+
+def _nao_finito(valor: Any) -> bool:
+    """True para NaN e ±infinito (em número ou texto): tratados como "sem valor"."""
+    if isinstance(valor, bool):
+        return False
+    try:
+        return not math.isfinite(float(valor))
+    except (TypeError, ValueError):
+        return False
 
 
 def formatar_data(valor: Any) -> str:
@@ -54,7 +67,7 @@ def formatar_data_hora(valor: Any) -> str:
 
 def formatar_celula(valor: Any, tipo: str) -> str:
     """Valor de uma célula conforme o `tipo` da coluna. `None` vira "—"."""
-    if valor is None:
+    if valor is None or (tipo in ("inteiro", "decimal", "percentual") and _nao_finito(valor)):
         return SEM_VALOR
     if tipo in ("inteiro", "decimal", "percentual"):
         numero = _numero(valor)
@@ -137,17 +150,20 @@ def celula_segura(texto: str) -> str:
 
 
 def _celula_csv(valor: Any, tipo: str) -> str:
+    """Célula do CSV. Todo texto que não é número sai por `celula_segura` (data inválida também)."""
     if valor is None:
         return ""
     if tipo in ("inteiro", "decimal", "percentual"):
+        if _nao_finito(valor):
+            return ""
         numero = _numero(valor)
         if numero is not None:
             texto = str(int(numero)) if numero == int(numero) else repr(numero)
             return texto.replace(".", ",")
     if tipo == "data":
-        return formatar_data(valor)
+        return celula_segura(formatar_data(valor))
     if tipo == "data_hora":
-        return formatar_data_hora(valor)
+        return celula_segura(formatar_data_hora(valor))
     return celula_segura(str(valor))
 
 

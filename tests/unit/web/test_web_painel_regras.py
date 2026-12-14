@@ -139,11 +139,22 @@ def test_csv_datas_em_dd_mm_aaaa():
     assert linhas[1] == ["01/12/2026", "01/12/2026 09:00"]
 
 
+@pytest.mark.parametrize("tipo", ["texto", "data", "data_hora"])
 @pytest.mark.parametrize("perigosa", ['=HYPERLINK("http://x")', "+1+1", "-2+3", "@SUM(A1)", "\tcmd", "\rcmd"])
-def test_csv_neutraliza_injecao_de_formula(perigosa):
-    linhas = ler_csv(gerar_csv(vis_falsa([[perigosa, 1, 1.0]])))
+def test_csv_neutraliza_injecao_de_formula(perigosa, tipo):
+    # Data inválida volta como texto cru: também precisa do apóstrofo.
+    colunas = [{"nome": "x", "rotulo": "X", "tipo": tipo}]
+    linhas = ler_csv(gerar_csv(vis_falsa([[perigosa]], colunas)))
     assert linhas[1][0] == "'" + perigosa
     assert celula_segura("texto normal") == "texto normal"
+
+
+@pytest.mark.parametrize("valor", [float("nan"), float("inf"), float("-inf"), "NaN", "Infinity"])
+def test_nan_e_infinito_viram_sem_valor(valor):
+    vis = vis_falsa([["A", valor, valor]])
+    assert linhas_formatadas(vis) == [["A", SEM_VALOR, SEM_VALOR]]
+    assert ler_csv(gerar_csv(vis))[1] == ["A", "", ""]
+    assert formatar_indicador({"valor": valor, "unidade": "percentual"}) == SEM_VALOR
 
 
 def test_csv_neutraliza_formula_no_cabecalho():
