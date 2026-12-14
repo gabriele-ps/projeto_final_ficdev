@@ -1,8 +1,8 @@
 """Valida os contratos: JSON Schemas e JSONs de config são JSON válidos, cada
 `contracts/schemas/*.json` segue o metaschema draft 2020-12, cada
 `contracts/exemplos/<nome>.exemplo*.json` valida contra `contracts/schemas/<nome>.json`, o
-`contracts/openapi.yaml` segue o OpenAPI 3.1 (ADR-005) e o catálogo de serviços segue o
-`servicos.v1.json`, com perguntas de exemplo que o acervo responde.
+`contracts/openapi.yaml` segue o OpenAPI 3.1 (ADR-005), `servicos.json` e `regras.json`
+(config/dominio) seguem os seus schemas e as perguntas de exemplo do catálogo têm resposta no acervo.
 
 Os lotes de `data/acervo/gemini` ficam com `scripts/validar_acervo.py` (schema e integridade)."""
 
@@ -76,8 +76,8 @@ def _validar_schemas_e_exemplos(contratos: Path) -> int:
     return falhas
 
 
-def _validar_servicos(caminho: Path, esquema: Path) -> int:
-    """Valida o catálogo de serviços contra o schema; devolve o número de erros."""
+def _validar_config_dominio(caminho: Path, esquema: Path) -> int:
+    """Valida um arquivo de config/dominio contra o schema; devolve o número de erros."""
     if not caminho.exists():
         print(f"ERRO {_rel(caminho)}: arquivo ausente")
         return 1
@@ -150,8 +150,11 @@ def _validar_perguntas(catalogo: Path, lotes: list[Path]) -> int:
 
 def main() -> int:
     falhas = 0
-    catalogo = RAIZ / "config" / "dominio" / "servicos.json"
-    outros = [p for p in RAIZ.glob("config/dominio/*.json") if p != catalogo]
+    com_schema = {
+        RAIZ / "config" / "dominio" / f"{nome}.json": RAIZ / "contracts" / "schemas" / f"{nome}.v1.json"
+        for nome in ("servicos", "regras")
+    }
+    outros = [p for p in RAIZ.glob("config/dominio/*.json") if p not in com_schema]
     for p in [*RAIZ.glob("contracts/schemas/*.json"), *outros]:
         try:
             json.loads(p.read_text(encoding="utf-8"))
@@ -161,8 +164,11 @@ def main() -> int:
     falhas += _validar_schemas_e_exemplos(RAIZ / "contracts")
     falhas += _validar_openapi(RAIZ / "contracts" / "openapi.yaml")
     lotes = sorted(RAIZ.glob("data/acervo/gemini/*.json"))
-    erros_catalogo = _validar_servicos(catalogo, RAIZ / "contracts" / "schemas" / "servicos.v1.json")
-    falhas += erros_catalogo or _validar_perguntas(catalogo, lotes)
+    for arquivo, esquema in com_schema.items():
+        erros = _validar_config_dominio(arquivo, esquema)
+        if not erros and arquivo.name == "servicos.json":
+            erros = _validar_perguntas(arquivo, lotes)
+        falhas += erros
     print("contratos ok" if not falhas else f"{falhas} erro(s)")
     return 1 if falhas else 0
 
