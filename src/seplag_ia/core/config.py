@@ -16,6 +16,12 @@ Variáveis:
     JWT_SEGREDO: chave HS256 dos access tokens (≥ 32 bytes). Obrigatória em ``preview`` e
         ``producao``; em ``desenvolvimento``/``teste``, se faltar, a API usa uma chave efêmera
         (ver ``core.seguranca.tokens``). Guardada como ``SecretStr`` (não aparece em repr/log).
+    DATABASE_URL: Postgres (``postgresql://`` ou ``postgresql+psycopg://``). Com ela, autenticação
+        e solicitações usam os repositórios Postgres; sem ela, em ``desenvolvimento``/``teste``,
+        ficam em memória (em ``preview``/``producao`` sem banco, as rotas respondem 503).
+        Guardada como ``SecretStr``.
+    DATABASE_PAPEL: papel que a API assume em cada conexão (padrão ``seplag_app``, o papel de
+        direitos mínimos das migrações). Vazio = o do próprio usuário da URL (não recomendado).
 """
 
 from __future__ import annotations
@@ -48,6 +54,8 @@ class Configuracao(BaseModel):
     web_origens: tuple[str, ...] = (ORIGEM_PADRAO,)
     nivel_log: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     jwt_segredo: SecretStr | None = None
+    database_url: SecretStr | None = None
+    database_papel: str | None = "seplag_app"
 
     @field_validator("web_origens")
     @classmethod
@@ -99,4 +107,6 @@ def carregar_configuracao(ambiente: Mapping[str, str] | None = None) -> Configur
         web_origens=_separar_origens(env.get("WEB_ORIGEM", ORIGEM_PADRAO)),
         nivel_log=env.get("NIVEL_LOG", "INFO").strip().upper(),
         jwt_segredo=env.get("JWT_SEGREDO", "").strip() or None,
+        database_url=env.get("DATABASE_URL", "").strip() or None,
+        database_papel=env.get("DATABASE_PAPEL", "seplag_app").strip() or None,
     )
