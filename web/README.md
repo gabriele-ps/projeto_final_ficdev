@@ -1,0 +1,130 @@
+# web/ — interface Streamlit do Assistente SEPLAG-MT
+
+Protótipo acadêmico: não é canal oficial da SEPLAG-MT. Squad Experiência.
+
+## Como rodar
+
+```bash
+# Sem API (dados fictícios de web/mock/): use este modo até a API existir
+MOCK=1 streamlit run web/Inicio.py
+
+# Com a API local (uvicorn em :8000)
+API_URL=http://localhost:8000 streamlit run web/Inicio.py
+```
+
+No Windows (PowerShell): `$env:MOCK="1"; streamlit run web/Inicio.py`.
+
+Com `MOCK=1`, dá para **entrar sozinho** com um dos 7 perfis (docs/01 §5) pela variável
+`MOCK_ENTRAR_COMO`. Use uma das 3 visões da demonstração (`cidadao`, `analista`, `gestor`) ou o nome
+de um papel do contrato (`solicitante`, `atendente`, `revisor`, `gestor`, `curador_acervo`, `auditor`, `admin`):
+
+```bash
+MOCK=1 MOCK_ENTRAR_COMO=analista streamlit run web/Inicio.py
+```
+
+Na interface, atendente e revisor aparecem como **Analista** (as 3 visões do protótipo e do PDF:
+Cidadão, Analista e Gestor). Os papéis e as permissões da API continuam os de docs/01 §5.
+
+A entrada automática acontece uma vez por sessão do navegador ("Sair da conta" continua funcionando) e
+só existe no MOCK, que é recusado com `AMBIENTE=producao`. O rodapé avisa que o modo de teste está ligado.
+
+Com `MOCK=1`, o cadastro, o login com código, a recuperação de senha e o aceite dos termos também
+funcionam de ponta a ponta, com dados FICTÍCIOS definidos no `ClienteMock` (`web/cliente_api.py`):
+
+| O quê | Valor fictício |
+|---|---|
+| Conta pronta | `maria.ficticia@exemplo.gov.br` ou CPF `356.230.123-53` (exemplo do contrato) |
+| Conta com aceite de termos pendente (S07) | `termos.pendentes@exemplo.gov.br` |
+| Senha das duas contas | `ClienteMock.SENHA_FICTICIA` (mostrada no quadro de teste da página Entrar) |
+| Código de verificação (e-mail, 2FA, recuperação) | `ClienteMock.CODIGO_FICTICIO` = `123456` |
+| Termo de uso e política vigentes | versão `1.1`, texto FICTÍCIO (`web/mock/termos_vigentes.json`) |
+
+O MOCK simula: cadastro com CPF ou e-mail já usado (mesmo 202, sem revelar; o código nunca confere),
+conta ainda não confirmada (401 genérico no login), código errado (401; depois de 5 erros o desafio
+deixa de valer), reenvio antes de 60 s (429), 5 senhas erradas seguidas (429 por 60 s) e senha comum
+(422 no campo da senha). O estado da simulação fica em `st.session_state["mock_estado"]`, sem CPF,
+e-mail ou senha em texto.
+
+Para ver as telas de pedido formal (S13–S17, #67) já como cidadão:
+
+```bash
+MOCK=1 MOCK_ENTRAR_COMO=cidadao streamlit run web/Inicio.py
+```
+
+O MOCK tem solicitações FICTÍCIAS (`web/mock/solicitacoes.json`): para o cidadão, uma de cada caso da
+tela (recebida, em análise, precisa da sua ação com pendências e prazo, respondida com resposta e
+fontes, encerrada por falta de complementação e cancelada); para os outros perfis, uma em análise,
+com protocolo próprio (abrir o de outro perfil dá 404). Protocolos criados começam em
+`SEPLAG-AAAA-000500`. Documentos enviados ficam só na memória da sessão (`mock_estado`); a mesma
+`Idempotency-Key` com o mesmo corpo devolve a solicitação já criada, como na API.
+
+Variáveis de ambiente lidas pela web (nenhum segredo):
+
+| Variável | Uso |
+|---|---|
+| `MOCK` | `1` liga os dados fictícios. Recusado (erro `ConfiguracaoInvalida`) com `AMBIENTE=producao`. |
+| `API_URL` | URL base da API (padrão `http://localhost:8000`). Fora de `localhost`/`127.0.0.1`, só `https`. |
+| `AMBIENTE` | O mesmo indicador de `seplag_ia.core.config` (`desenvolvimento`, `teste`, `preview`, `producao`). Defina `producao` no deploy da web. |
+
+Testes: `pytest tests/unit/web -q` (AppTest, sem navegador e sem rede).
+
+## Estrutura
+
+| Caminho | O que é |
+|---|---|
+| `Inicio.py` | Ponto de entrada: preferências e CSS, `st.navigation` (escondido), barra lateral, página atual ou estado de bloqueio, aviso de protótipo. |
+| `cliente_api.py` | **Único** ponto de acesso à API (`httpx`), com `MOCK=1`, renovação do token serializada por sessão (lê os tokens do `session_state` a cada chamada; só 400/401/422 no refresh encerram a sessão), `X-Correlation-ID` e erros RFC 7807 em `ErroApi`. |
+| `mock/*.json` | Dados fictícios no formato do `contracts/openapi.yaml` (os testes validam). |
+| `paginas/` | Uma página por arquivo (`publico_*`, `cidadao_*`, `equipe_*`, `gestao_*`, `conta_*`, `ajuda`). |
+| `componentes/navegacao.py` | Mapa página × permissão × seção (fluxos §3). Python puro. |
+| `componentes/layout.py` | Barra lateral na ordem D5, mensagens do topo, estados (sem permissão, erro, em construção). |
+| `componentes/acessibilidade.py` | Painel S20 (tamanho do texto, alto contraste, voz, resposta completa) e persistência na URL. |
+| `componentes/sessao.py` | Chaves do `st.session_state` (tabela no docstring), login, aceite pendente e saída. |
+| `componentes/cpf.py`, `senha.py`, `codigo.py`, `validacao.py`, `texto.py` | Funções puras da entrada (#65): CPF (dígitos verificadores e máscara), medidor de senha, código de 6 dígitos e horário em Cuiabá, validação dos formulários e escape de Markdown para dado da API. |
+| `componentes/entrada.py` | Peças de tela de S02–S07: campo com erro no rótulo, resumo de erros, medidor, reenvio e avisos. |
+| `componentes/termos.py` | Termo e política vigentes de `GET /v1/termos/vigentes` (lidos uma vez por sessão): versões do aceite (S02, S07) e leitura (link `https` ou texto em expansor). |
+| `componentes/visual.py`, `situacao.py`, `formulario.py`, `graficos.py` | Componentes base do design system (#19). |
+| `componentes/solicitacoes.py` | Regras puras de S13–S17 (#67): filtros, paginação, datas em Cuiabá, rótulo da pendência, corpo do pedido e da complementação. |
+| `componentes/pedido.py`, `documentos.py` | Peças de tela de S13–S17: nome do serviço, situação, campo dinâmico do serviço; envio e lista de documentos. |
+| `estilo/` | Tokens, preferências e CSS do design system. |
+
+Regras: a web não importa `seplag_ia` nem fala com o banco ou com a OpenAI; tokens ficam só em
+`st.session_state` (nunca na URL nem em log); conteúdo de usuário ou de documento é mostrado com
+`st.text`, nunca com `st.markdown`. Exceção: `TermoVigente.texto_markdown`, que a API publica para
+ser mostrado formatado (vai para `st.markdown`, sem HTML).
+
+## Como funciona a navegação
+
+- O menu é montado pelas **permissões** de `GET /v1/auth/eu`, não pelo nome do papel (D1).
+- Todas as páginas ficam registradas no `st.navigation(position="hidden")`; o menu visível é
+  desenhado com `st.page_link` na ordem D5. Por isso uma página sem permissão aberta por link mostra
+  "Você não tem acesso a esta área" em vez de sumir.
+- A página inicial depende das permissões (D4): fila para a equipe, acervo para o curador,
+  assistente para o solicitante, Boas-vindas antes do login.
+- Entrada em etapas de uma página (D3): Criar conta (S02 → S03) e Entrar (S04 → S05, S06 em
+  paralelo). Com `aceites_pendentes` não vazio depois do login, a única página é Entrar, que mostra a
+  S07; o menu, o sino e a Ajuda somem até o aceite, e "Sair" continua disponível.
+
+## Formulários (wireframes §1.4 e §1.5)
+
+- Erro e ajuda ficam no rótulo (`rotulo_campo`), o erro se repete em `st.caption` abaixo do campo e o
+  resumo (`mostrar_resumo_erros`) vem antes do formulário. A web não move o foco.
+- Botões ficam ativos: o clique que não pode seguir explica o motivo (ex.: aceite não marcado).
+- `autocomplete` conforme a tabela do AC-15 (o `st.text_input` do Streamlit 1.68 aceita o parâmetro).
+- Código de 6 dígitos num campo só, colável, `max_chars=12`; espaços e hífens saem antes do envio.
+  "Reenviar código" fica sempre ativo, com o horário liberado em `st.info` antes do botão.
+- O CPF some da sessão depois do envio e só aparece mascarado (`***.230.123-**`).
+
+## Como adicionar uma página
+
+1. Crie `web/paginas/<area>_<nome>.py`. Comece com um `st.title` único (ou use
+   `pagina_em_construcao(titulo, descricao, issue=N)` enquanto a tela não existe). Não chame
+   `aplicar_estilo` nem `aviso_prototipo`: o `Inicio.py` já faz isso.
+2. Registre a página em `PAGINAS` (`web/componentes/navegacao.py`), na posição do menu, com
+   `permissao` (um valor de `x-permissao` do contrato), `secao`, ícone Material e `url_path`.
+3. Se a página for de uma seção nova ou mudar o mapa, atualize `docs/ux/fluxos.md` §3.2 e a tabela
+   esperada em `tests/unit/web/mapa_fluxos.py`.
+4. Chamadas à API: acrescente o método em `cliente_api.py` (no `ClienteApi`, no `ClienteHttp` e no
+   `ClienteMock`), o dado fictício em `web/mock/` e a validação contra o schema em
+   `tests/unit/web/test_web_cliente_api.py`.
+5. Toda tela tem estado vazio, carregando e erro (fluxos §8). Para erro, use `mostrar_erro(...)`.
