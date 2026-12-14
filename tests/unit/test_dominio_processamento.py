@@ -33,6 +33,7 @@ from seplag_ia.dominio.processamento_memoria import ProcessamentoEmMemoria
 from seplag_ia.dominio.revisao import ServicoRevisao
 from seplag_ia.dominio.solicitacoes import EntradaSolicitacao, ServicoSolicitacoes
 from seplag_ia.dominio.solicitacoes_memoria import PersistenciaSolicitacoesEmMemoria
+from seplag_ia.dominio.solicitacoes_modelos import ChaveIdempotencia, ComplementacaoNova
 from seplag_ia.ia.extracao import Extrator
 from seplag_ia.ia.llm import ClienteFalso
 from seplag_ia.ia.solicitacao.classificacao import SaidaClassificacao
@@ -131,6 +132,30 @@ def test_carregar_sem_campos_e_inexistente(cen: Cenario) -> None:
     assert dict(cen.porta.carregar(sid).campos) == {} and cen.porta.carregar(sid).anexos == ()
     with pytest.raises(LookupError):
         cen.porta.carregar(uuid4())
+
+
+def _complementacao(sid: UUID, usuario: UUID, texto: str | None, quando: datetime) -> ComplementacaoNova:
+    cifrado = CifradorDeTeste().cifrar(texto) if texto is not None else None
+    chave = ChaveIdempotencia(usuario, "solicitacoes_complementar", uuid4().hex, "hash")
+    return ComplementacaoNova(sid, usuario, chave, cifrado, None, False, (), quando)
+
+
+def test_carregar_traz_os_textos_das_complementacoes_decifrados_em_ordem(cen: Cenario) -> None:
+    """#188: o texto de cada complementação chega ao Workflow; a que só trouxe campos fica fora."""
+    sid, _ = cen.nova()
+    assert cen.porta.carregar(sid).complementacoes == ()
+    agora = cen.relogio()
+    cen.persistencia.complementacoes[sid] = [
+        _complementacao(sid, cen.usuario, "Segue o certificado fictício.", agora),
+        _complementacao(sid, cen.usuario, None, agora + timedelta(hours=1)),
+        _complementacao(sid, cen.usuario, "Corrigi a carga horária.", agora + timedelta(hours=2)),
+    ]
+    assert cen.porta.carregar(sid).complementacoes == (
+        "Segue o certificado fictício.",
+        "Corrigi a carga horária.",
+    )
+    outra, _ = cen.nova(com_anexo=False)
+    assert cen.porta.carregar(outra).complementacoes == ()  # nada vaza de uma solicitação para outra
 
 
 def test_conteudo_so_do_anexo_da_propria_solicitacao(cen: Cenario) -> None:

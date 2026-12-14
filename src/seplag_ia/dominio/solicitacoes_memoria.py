@@ -223,6 +223,10 @@ class PersistenciaSolicitacoesEmMemoria:
         with self._trava:
             return list(self._pedidos.get(solicitacao_id, ()))
 
+    def textos_complementacao(self, solicitacao_id: UUID) -> list[bytes]:
+        with self._trava:
+            return [c.texto_cifrado for c in self.complementacoes.get(solicitacao_id, ()) if c.texto_cifrado]
+
     def resposta_publicada(self, solicitacao_id: UUID) -> RespostaPublicadaRegistro | None:
         with self._trava:
             return self._respostas.get(solicitacao_id)
