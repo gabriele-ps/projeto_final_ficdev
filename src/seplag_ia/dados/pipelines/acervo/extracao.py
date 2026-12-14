@@ -138,7 +138,7 @@ def _pdf(conteudo: bytes) -> _Paginas:
     # A ordem é a do arquivo: em PDF gerado por editor ela é a de leitura, inclusive em
     # colunas. Ordenar por posição (sort=True) intercalaria as colunas.
     opcoes = pymupdf.TEXT_PRESERVE_WHITESPACE | pymupdf.TEXT_MEDIABOX_CLIP
-    with pymupdf.open(stream=conteudo, filetype="pdf") as doc:
+    with pymupdf.Document(stream=conteudo, filetype="pdf") as doc:
         if not doc.is_pdf:
             raise _erro("corrompido", "O conteúdo não é um PDF.")
         if doc.needs_pass:
