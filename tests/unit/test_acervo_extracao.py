@@ -43,7 +43,7 @@ def _motivo(conteudo: bytes, mime: str) -> str:
 
 
 def _pdf(*paginas: str, **opcoes: object) -> bytes:
-    with pymupdf.open() as doc:
+    with pymupdf.Document() as doc:
         for texto in paginas:
             pagina = doc.new_page()
             if texto:
@@ -104,7 +104,7 @@ def test_pdf_misto_mantem_numeracao_e_pagina_curta():
 
 
 def test_pdf_nao_intercala_colunas():
-    with pymupdf.open() as doc:
+    with pymupdf.Document() as doc:
         pagina = doc.new_page()
         pagina.insert_textbox((50, 50, 280, 300), "Art. 1º primeira\nesquerda dois\nesquerda três")
         pagina.insert_textbox((310, 50, 550, 300), "Art. 2º direita\ndireita dois")
