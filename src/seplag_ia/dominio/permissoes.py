@@ -1,12 +1,23 @@
-"""Catálogo de permissões e papéis do RBAC (docs/01 §5), idênticos aos enums do contrato.
+"""Catálogo do RBAC (docs/01 §5): permissões, papéis e a matriz papel → permissões.
 
-As permissões de cada papel ficam no banco (``app.papel_permissao``), não no código; aqui só
-existe o **catálogo** de nomes, para o domínio dizer qual permissão uma operação exige.
+* :class:`Permissao` e :class:`Papel` são idênticos aos enums do contrato.
+* :data:`PERMISSOES_POR_PAPEL` é a **única** cópia da matriz do §5 no código. Em produção a
+  fonte é ``app.papel_permissao`` (seed dos 7 perfis, PR #86); o repositório em memória e os
+  testes usam este mapa, e um teste garante que os dois não divergem.
+* :func:`faltante` decide se um conjunto de permissões atende ao que uma operação exige. A API
+  usa por meio de ``exige(...)`` (:mod:`seplag_ia.api.permissoes`).
+
+Permissões de **posse** (:data:`PERMISSOES_DE_POSSE`): ter ``solicitacao:propria`` só diz que o
+papel pode usar a operação; se o recurso é do usuário é verificado no domínio, com 404 para quem
+não é dono (sem revelar que o recurso existe).
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from enum import StrEnum
+from types import MappingProxyType
+from typing import Literal
 
 
 class Permissao(StrEnum):
@@ -47,3 +58,103 @@ PAPEL_SISTEMA = "sistema"
 
 PAPEIS_DE_ATOR: frozenset[str] = frozenset({PAPEL_SISTEMA, *Papel})
 """Valores aceitos em ``ator_papel`` (CHECK de ``app.historico_situacao``, PR #86)."""
+
+
+PERMISSOES_FORA_DE_PAPEL: frozenset[Permissao] = frozenset({Permissao.PUBLICO, Permissao.CRON})
+"""Permissões do contrato que nenhum papel recebe: ``publico`` dispensa autenticação e ``cron``
+é verificada pelo ``CRON_SECRET`` (RNF-SEG-10), não por usuário."""
+
+PERMISSOES_DE_POSSE: frozenset[Permissao] = frozenset(
+    {Permissao.CONTA_PROPRIA, Permissao.CHAT_USAR, Permissao.SOLICITACAO_PROPRIA}
+)
+"""Permissões que valem só para os recursos do próprio usuário. ``exige`` confere o papel; a
+posse (``usuario_id`` do token = dono do recurso) é conferida no domínio, com 404 para terceiros."""
+
+PERMISSOES_COMUNS: frozenset[Permissao] = PERMISSOES_DE_POSSE
+"""1ª linha do §5 ("usar chat / abrir e acompanhar as próprias solicitações"): todos os perfis."""
+
+PERMISSOES_POR_PAPEL: Mapping[Papel, frozenset[Permissao]] = MappingProxyType(
+    {
+        Papel.SOLICITANTE: PERMISSOES_COMUNS,
+        Papel.ATENDENTE: PERMISSOES_COMUNS
+        | {
+            Permissao.FILA_VER,
+            Permissao.SOLICITACAO_VER_CONTEUDO,
+            Permissao.MINUTA_EDITAR,
+        },
+        Papel.REVISOR: PERMISSOES_COMUNS
+        | {
+            Permissao.FILA_VER,
+            Permissao.SOLICITACAO_VER_CONTEUDO,
+            Permissao.MINUTA_EDITAR,
+            Permissao.MINUTA_APROVAR,
+            Permissao.CPF_VER_COMPLETO,
+        },
+        Papel.GESTOR: PERMISSOES_COMUNS
+        | {
+            Permissao.FILA_VER,
+            Permissao.SOLICITACAO_VER_CONTEUDO,
+            Permissao.MINUTA_APROVAR,
+            Permissao.DASHBOARD_VER,
+            Permissao.RELATORIO_GERAR,
+            Permissao.RELATORIO_APROVAR,
+        },
+        Papel.CURADOR_ACERVO: PERMISSOES_COMUNS | {Permissao.ACERVO_GERENCIAR},
+        Papel.AUDITOR: PERMISSOES_COMUNS
+        | {Permissao.FILA_VER, Permissao.DASHBOARD_VER, Permissao.AUDITORIA_VER},
+        Papel.ADMIN: PERMISSOES_COMUNS
+        | {
+            Permissao.FILA_VER,
+            Permissao.DASHBOARD_VER,
+            Permissao.ACERVO_GERENCIAR,
+            Permissao.AUDITORIA_VER,
+            Permissao.ADMIN_GERENCIAR,
+        },
+    }
+)
+"""Matriz do §5, imutável. Vários papéis somam permissões (:func:`permissoes_dos_papeis`)."""
+
+_CODIGOS_PAPEL = frozenset(Papel)
+
+
+def permissoes_dos_papeis(papeis: Iterable[str]) -> tuple[Permissao, ...]:
+    """União das permissões dos ``papeis``, na ordem do enum e sem repetição.
+
+    Papéis desconhecidos (ex.: ``sistema`` ou um código antigo no token) não concedem nada.
+    """
+    concedidas: set[Permissao] = set()
+    for papel in papeis:
+        if papel in _CODIGOS_PAPEL:
+            concedidas |= PERMISSOES_POR_PAPEL[Papel(papel)]
+    return tuple(p for p in Permissao if p in concedidas)
+
+
+ModoExigencia = Literal["todas", "alguma"]
+
+
+def faltante(
+    possuidas: Iterable[str], exigidas: Iterable[Permissao], modo: ModoExigencia = "todas"
+) -> Permissao | None:
+    """Permissão que falta para a operação, ou ``None`` se ``possuidas`` atende.
+
+    Args:
+        possuidas: permissões efetivas do usuário.
+        exigidas: permissões da operação (pelo menos uma).
+        modo: ``"todas"`` exige cada uma; ``"alguma"`` basta uma delas.
+
+    Returns:
+        Em ``"todas"``, a primeira exigida que falta; em ``"alguma"``, a primeira da lista
+        (nenhuma foi atendida). É o valor da extensão ``permissao`` do 403.
+
+    Raises:
+        ValueError: ``exigidas`` vazia ou ``modo`` desconhecido.
+    """
+    lista = tuple(exigidas)
+    if not lista:
+        raise ValueError("Informe ao menos uma permissão exigida.")
+    tem = set(possuidas)
+    if modo == "todas":
+        return next((p for p in lista if p not in tem), None)
+    if modo == "alguma":
+        return None if any(p in tem for p in lista) else lista[0]
+    raise ValueError(f"Modo de exigência desconhecido: {modo!r}.")

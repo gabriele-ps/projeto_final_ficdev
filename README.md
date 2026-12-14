@@ -69,3 +69,48 @@ curl -i -H "X-Correlation-ID: 0b8f3c2e-5d1a-4c6b-9e7f-112233445566" http://local
 - Variáveis: `AMBIENTE` (`desenvolvimento`, `teste`, `preview`, `producao`; em produção `/docs` fica desligado), `WEB_ORIGEM` (origens do CORS separadas por vírgula; padrão `http://localhost:8501`; `*` é recusado) e `NIVEL_LOG` (padrão `INFO`). O código não carrega `.env` sozinho: use `--env-file`.
 - Erros sempre em `application/problem+json` (RFC 7807) com `correlation_id`; o cabeçalho `X-Correlation-ID` (UUID) é aceito e devolvido em toda resposta. Logs em JSON, com CPF, e-mail e telefone mascarados.
 - Na Vercel, a entrada é `api/index.py` e o `vercel.json` reescreve todas as rotas para ela.
+- **`AMBIENTE` na Vercel é derivado do `VERCEL_ENV`** e não precisa ser configurado no painel: `production` → `producao`, `preview` → `preview` e `development` (`vercel dev`) → `desenvolvimento`. A API **não sobe** (`ErroConfiguracao`) se `AMBIENTE` estiver definido com valor diferente do derivado (ex.: `AMBIENTE=teste` num deploy de produção), se o `VERCEL_ENV` tiver valor desconhecido ou se houver `VERCEL` sem `VERCEL_ENV`. Fora da Vercel vale o `AMBIENTE` (padrão `desenvolvimento`).
+
+### Autenticação (`/v1/auth`, issue #26)
+- Rotas: `POST /cadastro` (202), `POST /confirmar-email` (204), `POST /codigo/reenvio` (sempre 202; 429 antes de 60 s), `POST /login` (200, `etapa: "concluido"` até o 2FA da #36), `POST /refresh` (200), `POST /logout` (204) e `GET /eu` (200). Status e corpos seguem `contracts/openapi.yaml`.
+- `JWT_SEGREDO`: chave HS256 com no mínimo 32 bytes. Ela é **obrigatória** em `preview` e `producao`: `resolver_chave_jwt` falha sem ela ao montar o serviço de autenticação (hoje, nesses ambientes, a auth responde 503 antes disso, porque ainda não há persistência). Em `desenvolvimento` e `teste`, se faltar, a API usa uma chave temporária e avisa no log; os tokens deixam de valer quando a API reinicia. Para gerar uma chave: `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+- TTLs fixos da RNF-SEG-04: o access token (JWT) vale 15 min (`expires_in: 900`) e o refresh, que é opaco e de uso único, vale 7 dias (`refresh_expires_in: 604800`). Reusar um refresh já usado revoga a sessão inteira, e o logout revoga a sessão do claim `sid`.
+- Conta ainda não confirmada: um novo cadastro com o mesmo e-mail só reenvia o código. A senha nunca muda por um pedido sem autenticação, e quem esqueceu a senha antes de confirmar usa a recuperação (RF15). Durante o bloqueio por tentativas erradas, nem a senha certa entra, nem quando chega no meio de uma rajada.
+- Senha (RNF-SEG-01): pelo menos 12 caracteres, com maiúscula, minúscula, número e símbolo. Não pode ser uma senha comum nem conter o nome, o CPF ou o e-mail. O hash usa scrypt com n=2¹⁴, r=8, p=1 e salt de 16 bytes (RNF-SEG-02).
+- **Limitação atual:** contas e sessões ficam em memória e se perdem quando a API reinicia (a gravação no Postgres vem depois da #11). O código por e-mail não é enviado de verdade: o log registra apenas "código enviado", sem o código e sem o e-mail. Para ver o fluxo completo, rode os testes (`pytest tests/unit/test_api_auth.py`).
+- **Só em `desenvolvimento` e `teste`:** em `preview` e `producao`, se a autenticação estiver com o repositório em memória ou com o notificador de console, a API **sobe normalmente** (o `/health` segue no ar), mas `/v1/auth/*` e as rotas protegidas respondem **503** `servico-indisponivel` ("Autenticação indisponível: persistência não configurada."), e a inicialização registra o erro `autenticacao_indisponivel` no log. A autenticação volta quando o repositório Postgres (tabelas do PR #86) e o SMTP estiverem ligados.
+- **Orientação para a web: serialize o refresh.** Dois `POST /v1/auth/refresh` com o mesmo token ao mesmo tempo contam como reuso (detecção de roubo) e **revogam a sessão**. A web deve fazer um refresh por vez, por exemplo com uma trava em `st.session_state`, e reaproveitar o resultado nas outras chamadas que receberam 401. O `refresh_token` tem no máximo 128 caracteres.
+
+### Autorização (RBAC, issue #27)
+Toda rota protegida declara a permissão do `x-permissao` da operação no contrato com `exige(...)` (`seplag_ia.api.permissoes`):
+```python
+from typing import Annotated
+from seplag_ia.api.auth import UsuarioAutenticado
+from seplag_ia.api.permissoes import exige
+from seplag_ia.dominio.permissoes import Permissao
+
+
+@router.post("/{protocolo}/decisoes", operation_id="revisao_decidir")
+def revisao_decidir(usuario: Annotated[UsuarioAutenticado, exige(Permissao.MINUTA_APROVAR)]): ...
+
+
+@router.get("/fila", operation_id="revisao_listar_fila", dependencies=[exige(Permissao.FILA_VER)])
+def revisao_listar_fila(): ...
+```
+- Respostas: 503 `servico-indisponivel` (autenticação desligada), 401 `nao-autenticado` (sem token ou sessão inválida), 403 `aceite-pendente` (termos sem aceite) e 403 `sem-permissao` com a extensão `permissao` (nada além disso). O 403 não revela papéis nem dados do usuário.
+- `exige(a, b)` exige as duas; `exige(a, b, modo="alguma")` basta uma. `exigir_aceites=False` só nas operações `titular_*` e `catalogo_*`. `publico` e `cron` são recusados na montagem: rota pública não usa `exige` e os jobs usam o `CRON_SECRET`.
+- As permissões vêm dos papéis **atuais** do usuário (não dos papéis gravados no token), então retirar um papel vale na próxima requisição. A matriz do §5 fica numa única fonte no código, `dominio/permissoes.py::PERMISSOES_POR_PAPEL`, e um teste compara essa matriz com o §5, com o contrato e com a seed de `app.papel_permissao` (PR #86).
+- `exige` confere só o papel. A posse (`conta:propria`, `chat:usar`, `solicitacao:propria`) é verificada no domínio, que responde 404 a quem não é dono. Regras extras, como a segregação de funções (RN10), também ficam no domínio.
+- O teste `tests/unit/test_api_conformidade_rbac.py` percorre as rotas `/v1/*` e falha se alguma operação protegida do contrato não tiver `exige` com exatamente o seu `x-permissao`. As rotas `auth_*` usam `usuario_atual` direto.
+
+## Qualidade e cobertura
+```bash
+ruff check . && ruff format --check .
+pytest -q --cov                                   # falha se a cobertura ficar abaixo de 80%
+coverage report --fail-under=80 --skip-empty      # mesmo piso, como no passo do CI
+```
+O piso de 80% vale para `dominio/`, `core/` e `ia/` (exceto `ia/prompts/`), conforme o `source`/`omit` do `pyproject.toml` (RNF-QUA-02). Detalhes em [`docs/evidencias/F1/22-cobertura.md`](docs/evidencias/F1/22-cobertura.md).
+
+Atenção ao rodar testes parciais:
+- O piso vale para a suíte completa. Numa execução parcial com `--cov`, use `--cov-fail-under=0` (ou `--no-cov`), senão ela falha por cobertura baixa.
+- Armadilha: em `pytest --cov tests/x.py` o caminho vira argumento do `--cov`. Escreva `pytest --cov --cov-fail-under=0 tests/x.py`.

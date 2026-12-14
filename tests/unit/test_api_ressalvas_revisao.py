@@ -105,12 +105,12 @@ def cliente():
 
 
 def test_query_invalida_da_400_com_erros(cliente):
-    resp = cliente.get(PREFIXO_V1 + "/_teste/lista?pagina=abc")
+    resp = cliente.get(PREFIXO_V1 + "/_teste/lista?pagina=xyzw")
     assert resp.status_code == 400
     corpo = resp.json()
     assert corpo["type"] == BASE_TIPO + "requisicao-invalida"
     assert corpo["erros"] == [{"campo": "pagina", "mensagem": "Informe um número inteiro."}]
-    assert "abc" not in resp.text
+    assert "xyzw" not in resp.text  # fora do alfabeto hex do correlation_id
 
 
 def test_query_fora_do_limite_da_400(cliente):

@@ -104,7 +104,7 @@ projeto_final_ficdev/
 
 ```mermaid
 flowchart TD
-    A([Acessa o site]) --> B["Boas-vindas<br/>o que faço · cartões SEP01–10 · perguntas de exemplo<br/>aviso protótipo acadêmico"]
+    A([Acessa o site]) --> B["Boas-vindas<br/>o que faço · cartões SEP01–10<br/>aviso protótipo acadêmico"]
     B --> C{Tem conta?}
     C -- não --> D["Cadastro<br/>nome · CPF · e-mail · senha forte · aceite LGPD"]
     D --> E["Confirmar e-mail<br/>código de 6 dígitos"]
@@ -124,7 +124,7 @@ flowchart TD
     end
     H --> SB
 
-    S1 --> CH["Chat<br/>tags de assunto no topo (pílulas)<br/>texto · 🎤 áudio · 📎 anexo"]
+    S1 --> CH["Chat<br/>tags de assunto no topo (pílulas)<br/>perguntas de exemplo no chat vazio<br/>texto · 🎤 áudio · 📎 anexo"]
     S2 --> CH
     CH --> R["Resposta com citações<br/>🔊 ouvir · 👍👎 · copiar"]
     R --> Q{Precisa de<br/>pedido formal?}
@@ -157,8 +157,8 @@ flowchart TD
     M1 --> CP["Pedir complementação ao cidadão<br/>(minuta:editar — atendente/revisor)"]
 
     GE --> DB1["Dashboard<br/>5 gráficos + 5 tabelas · filtros"]
-    AT --> DB1
-    RV --> DB1
+    AU --> DB1
+    AD --> DB1
     GE --> RG["Gerar minuta do relatório gerencial"]
     RG --> RR["Revisão do relatório<br/>aprovar · reprovar · corrigir"]
     RR --> EXP["Relatório aprovado<br/>exportar MD/PDF"]
@@ -167,6 +167,8 @@ flowchart TD
     AU --> AUD["Auditoria<br/>execuções do agente · chamadas LLM · decisões · acessos a CPF"]
     AD --> ADM["Administração<br/>convidar usuários · papéis · serviços/tags · prazos · retenção"]
 ```
+
+Na v1 (contrato 1.3.0, #84 L09), tags e retenção ficam versionadas em `config/dominio/` e aparecem **só para leitura** na administração; o admin edita prazos e ativação dos serviços, convites e papéis.
 
 ## 5. Autenticação, cadastro e 2FA
 
@@ -247,6 +249,17 @@ stateDiagram-v2
 ```
 
 As transições são validadas em `dominio/estados.py` **e** por *trigger* no banco (`app.transicao_permitida`). Cada transição grava `app.historico_situacao` e `audit.evento`.
+
+**O solicitante vê só a situação pública** (contrato 1.3.0, ADR-006). Antes de responder nas rotas `solicitacoes_*` e na ferramenta de andamento do chat, o domínio converte o estado acima pelo mapeamento de `docs/01` §10.2: tudo o que ainda está com a equipe ou com a IA (`aguardando_revisao`, `aprovada`, `reprovada`, `em_correcao`, `erro_processamento`) aparece como `em_processamento`, e eventos seguidos com a mesma situação pública viram um só na linha do tempo.
+
+```mermaid
+flowchart LR
+    H["app.historico_situacao<br/>(estado interno)"] --> M["Domínio converte<br/>(tabela docs/01 §10.2)"]
+    M --> C["Colapsa eventos seguidos<br/>com a mesma situação pública"]
+    C --> S["SolicitacaoDetalhe / SolicitacaoResumo<br/>(SituacaoPublica)"]
+    C --> A["Ferramenta de andamento do chat (RN11)"]
+    H --> R["Mesa de revisão (equipe)<br/>estado interno"]
+```
 
 ## 7. Fluxo ponta a ponta da solicitação (PDF §8)
 
