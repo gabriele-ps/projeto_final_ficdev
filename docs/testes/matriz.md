@@ -33,6 +33,29 @@ Evidências completas: [`docs/evidencias/F0/09-esqueleto-api.md`](../evidencias/
 | Entrada Vercel `api/index.py` | testes + instalação limpa e sem pacote | Passou (versão `desconhecida` sem metadados, risco B1) | 2026-12-12 |
 | DoD: ruff, segredos, pytest, cobertura >= 80% | 115 testes; api+core 98% | Passou | 2026-12-12 |
 
+## Issue #43: gerador de dados fictícios (Fase F1)
+
+Testes em `tests/unit/test_dados_ficticios.py` e, com banco, `tests/integration/test_carga_dados_ficticios.py`.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| CPFs válidos marcados como fictícios | `test_cpfs_validos_*`, `test_usuarios_marcados_*` | Passou | 2026-12-12 |
+| Distribuições realistas | `test_demanda_*`, `test_solicitacoes_so_dos_servicos_formais_*`, `test_lote_padrao_cobre_*`, `test_indicadores_*`, `test_ha_pendencias_*` (faixas hipotéticas, sem estatística real) | Passou | 2026-12-12 |
+| Reprodutível por seed | `test_mesmos_parametros_mesmo_lote`, `test_exportacao_identica_*` | Passou | 2026-12-12 |
+| Histórico só com transições permitidas e datas coerentes | `test_historico_*`, `test_complementacao_*`, `test_referencias_*` | Passou | 2026-12-12 |
+| Alimenta o dashboard e os testes | Arquivos: `test_script_exporta`. Banco: 7 testes de integração, com as migrações da #11 (commit `281233e`), em banco descartável | Passou; no CI, pulado até o merge da #11. Dashboard ainda não existe | 2026-12-12 |
+| Carga recusa produção e banco remoto | `test_destino_recusado`, `test_script_recusa_producao_antes_de_gerar` | Passou | 2026-12-12 |
+| Invariantes em tamanhos mínimos e extremos (QA independente) | `test_invariantes_em_tamanhos_minimos_e_extremos` (20 combinações de seed e tamanho), `test_texto_gerado_sem_cpf_nem_email_plausivel`; varredura de 194 lotes fora do repositório, com 1 achado (D1), corrigido: `test_conversa_de_origem_nao_comeca_antes_do_periodo` | Passou | 2026-12-12 |
+| Determinismo entre processos | `test_arquivos_identicos_entre_processos_com_hash_e_fuso_diferentes` (PYTHONHASHSEED e TZ diferentes) | Passou | 2026-12-12 |
+| Argumentos inválidos do script | `test_script_recusa_argumento_malformado_com_codigo_2`, `test_script_recusa_fora_dos_limites_sem_gravar_nada`; datas extremas terminavam em traceback (D2), corrigido: `test_script_recusa_data_fora_do_intervalo` | Passou | 2026-12-12 |
+| Barreira da carga (vários hosts, host na query, socket, hostaddr, PGHOST/PGSERVICE/PGHOSTADDR, AMBIENTE) | `test_destino_remoto_ou_ambiguo_recusado_em_desenvolvimento`, `test_ambiente_*`, `test_pghost_*`, `test_variavel_que_desvia_*` | Passou | 2026-12-12 |
+| Carga com as migrações da #11 (PR #86, commit `281233e`): ordem das mensagens, carga repetida sem tocar linhas, nada em sessão/OTP/notificação/auditoria | `test_ordem_das_mensagens_*`, `test_carga_repetida_nao_toca_*`, `test_carga_so_cria_contas_pendentes_*` | Passou (7 testes de integração) | 2026-12-12 |
+| Registros iguais ao contrato 1.3.0: respostas, pendências, citações e feedbacks (revisão do PR #88) | `test_registros_seguem_o_contrato_da_api`, `test_conferencia_do_contrato_acusa_erro` | Passou | 2026-12-13 |
+| Transições iguais às do domínio (revisão do PR #88) | `test_transicoes_iguais_as_do_dominio` | Passou | 2026-12-13 |
+| Serviços e prazos lidos do catálogo, sem fonte inventada (revisão do PR #88) | `test_mudar_o_catalogo_muda_os_servicos_e_os_prazos`, `test_prazo_da_pendencia_vem_do_catalogo_sem_fonte_inventada` | Passou | 2026-12-13 |
+| `eh_cpf_ficticio()` e marca nas perguntas e pendências (revisão do PR #88) | `test_reconhece_cpf_ficticio`, `test_todo_cpf_gerado_e_reconhecido`, `test_textos_marcados_e_sem_senha` | Passou | 2026-12-13 |
+| Carga nas regras novas do banco: títulos cifrados, complementações, resposta que não nasce aprovada | `test_titulos_e_complementacoes_entram_marcados_como_sem_cifra`, `test_versoes_da_resposta_terminam_na_situacao_gerada`, `test_pedidos_de_complementacao_batem_com_o_historico` | Passou (10 testes de integração) | 2026-12-13 |
+
 ## Issue #13: validador do acervo (Fase F0)
 
 | Critério de aceite | Teste / evidência | Resultado | Data |
@@ -72,6 +95,40 @@ Todos os testes estão em `tests/integration/test_migracoes_base.py` e rodam num
 | Sequência de protocolos fechada para a aplicação (revisão do PR #86) | `test_aplicacao_nao_mexe_na_sequencia_de_protocolos` | Passou | 2026-12-13 |
 | Desafio de código fictício, sem destinatário e sempre declarado (#143) | `test_desafio_ficticio_nao_tem_destinatario` | Passou | 2026-12-13 |
 | Seeds idempotentes e `migrate.py` limpo duas vezes (#81) | `test_seeds_sao_idempotentes`; `test_aplica_migracoes_do_repositorio_duas_vezes` (`test_migrate_banco.py`) | Passou | 2026-12-12 |
+
+## Issue #42: pipeline do acervo (Fase F1)
+
+Testes em `tests/unit/test_acervo_download.py`, `tests/unit/test_acervo_extracao.py` e `tests/integration/test_acervo_carga.py` (banco descartável). Cobertura do pacote `pipelines/acervo`: 99% (carga 99%, download 99%, extração 98%).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Baixa com retentativa e SHA-256 | `test_repete_status_transitorio_com_espera_exponencial`, `test_desiste_apos_o_numero_de_tentativas`, `test_respeita_retry_after_com_teto`, `test_repete_falha_de_rede_alternando_o_ip`, `test_baixa_e_conecta_no_ip_conferido`; SHA no ponta a ponta (`ck_arquivo_sha256` do banco) | Passou | 2026-12-12 |
+| Proteção contra SSRF (IP não público, redirecionamento, credenciais) | `test_bloqueia_ip_nao_publico_mesmo_entre_publicos`, `test_confere_cada_redirecionamento`, `test_recusa_url_fora_do_padrao`; ponta a ponta: hosts que resolvem para 10.0.0.5 e 169.254.169.254 vão à quarentena e o servidor não recebe requisição | Passou | 2026-12-12 |
+| bronze.arquivo (original guardado, repetido reaproveitado) | `test_carga_completa`, `test_arquivo_igual_a_um_anexo_ganha_linha_propria_no_acervo`, `test_erro_de_extracao_preserva_a_versao_ativa` | Passou | 2026-12-12 |
+| silver documento / versão / página (PDF, HTML, DOCX, XLSX, ODT, CSV, JSON) | `tests/unit/test_acervo_extracao.py` (66 casos); `test_ponta_a_ponta_pelo_cli_com_servidor_simulado` (CLI real, servidor HTTP real, 4 formatos gerados em memória, validador real; PDF 2 páginas, XLSX 1 página por aba) | Passou | 2026-12-12 |
+| Trechos literais verificados (pg_trgm >= 0,8 e números conferem) | `test_limite_de_semelhanca_de_0_8` (0,852 verifica; 0,716 e 0,473 não), `test_o_banco_recusa_verificado_abaixo_de_0_8`, `test_numeros_conferem_exige_o_numero_com_a_palavra_seguinte` (7 casos), `test_versao_nova_e_volta_a_antiga`, `test_trecho_entre_paginas`, `test_numero_da_pagina_vizinha_nao_valida_trecho_divergente` | Passou | 2026-12-12 |
+| Semelhança exatamente 0,800 verifica (limite inclusivo) | `test_semelhanca_exatamente_0_8_verifica` (defeito achado pelo QA e corrigido) | Passou | 2026-12-12 |
+| Idempotente | `test_segunda_execucao_nao_altera_nada`; ponta a ponta: 2 execuções pelo CLI, dados idênticos | Passou | 2026-12-12 |
+| Quarentena recebe inválidos e resolve quando o problema some | `test_lote_invalido_vai_para_quarentena_e_nao_para_os_outros`, `test_falha_de_download_preserva_a_versao_ativa`, `test_sem_texto_aguarda_ocr_e_resolve_quando_o_texto_aparece`, `test_fato_mudado_e_conferido_mesmo_sem_download` | Passou | 2026-12-12 |
+| Pipeline nunca autoriza; retira a autorização ao mudar o conteúdo ou sair do lote | `test_carga_completa` (`autorizados == []`), `test_versao_nova_e_volta_a_antiga`, `test_o_que_sai_do_lote_fica_fora_de_uso`; mutações M08, M09 mortas | Passou | 2026-12-12 |
+| Consultas de `docs/dados/acervo.md` funcionam | `test_consultas_da_documentacao_rodam_sobre_dados_carregados` (extrai os 6 blocos SQL do próprio arquivo) | Passou | 2026-12-12 |
+| Desempenho da conferência (RNF) | `test_conferencia_de_300_paginas_e_30_fatos`: 300 páginas e 30 fatos, ~11,7 s (0,39 s por fato); limite do teste 90 s | Passou | 2026-12-12 |
+| Autorização vale só para a versão lida e cai se mudar a citação ou a vigência | `test_autorizacao_da_versao_antiga_nao_libera_a_nova`, `test_versao_autorizada_precisa_ser_do_mesmo_documento`, `test_mudar_citacao_ou_vigencia_retira_a_autorizacao`, `test_mudar_so_a_data_de_acesso_mantem_a_autorizacao` | Passou | 2026-12-12 |
+| Página de bloqueio ou código HTML variável não mexe na versão boa | `test_html_sem_conteudo_preserva_a_versao_boa`, `test_html_com_codigo_diferente_e_mesmo_texto_nao_cria_versao` | Passou | 2026-12-13 |
+| Página só com menu, formulário ou aviso vai para a quarentena e não vira texto do acervo | `test_html_com_pouco_texto`, `test_html_no_limite_de_texto`, `test_pagina_so_com_menu_nao_vira_versao_e_se_resolve_com_o_conteudo`; nos 11 lotes reais, as 18 páginas sem conteúdo foram recusadas e nenhuma página útil se perdeu | Passou | 2026-12-13 |
+| Arquivos hostis: gzip que não produz saída, DOCTYPE em aba `.bin`, página faltante na quebra | `test_limites_valem_para_gzip_que_nao_produz_saida`, `test_xlsx_recusa_doctype_em_aba_com_outra_extensao`, `test_trecho_nao_atravessa_pagina_que_falta` | Passou | 2026-12-12 |
+
+Mutação (cópia fora do repositório, 20 mutantes): 14 mortos pela suíte existente; 6 sobreviveram. Três (M01 limite 0,5, M05 `ck_fato_verificado` 0,5, M07 número sem a palavra seguinte) foram mortos pelos testes novos desta seção. Mutantes equivalentes: M12 (HTML tem uma página só) e M15 (Python 3.13 já trata IPv4 mapeado em `is_global`). M03 (`>=` vira `>`) é coberto por `test_semelhanca_exatamente_0_8_verifica`. A mutação foi feita antes das correções da revisão.
+
+## Issue #148: controle do processamento automático (Fase F2)
+
+Testes em `tests/integration/test_migracoes_base.py`, com o papel `seplag_app`.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Duas execuções não pegam a mesma solicitação; só quem pegou libera; trava vencida volta a ficar livre | `test_so_uma_execucao_pega_a_solicitacao` | Passou | 2026-12-14 |
+| Um resultado por etapa e item; erro só com código | `test_etapa_guarda_um_resultado_por_item` | Passou | 2026-12-14 |
+| Saída apagada nas situações finais do domínio, também com o workflow ainda rodando | `test_saidas_somem_quando_a_solicitacao_termina`, `test_saida_espera_o_encerramento_em_andamento` | Passou | 2026-12-14 |
 
 ## Issue #12: catálogo de serviços v1 (Fase F0)
 
@@ -117,6 +174,7 @@ Testes em `tests/unit/test_seguranca_*.py`, `test_dominio_autenticacao.py` e `te
 | `refresh_token` ≤ 128 caracteres na API e no contrato 1.1.0 | `test_contrato_limita_refresh_token_a_128`, `test_refresh_acima_de_128_caracteres_422` | Passou | 2026-12-12 |
 | DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 555 testes; `core/seguranca` 100%, `dominio/autenticacao.py` 99% | Passou | 2026-12-12 |
 | Repositório Postgres, 2FA, SMTP, rate limit por tabela | Dependem da #11 / #36 / RF21 | Pendente | 2026-12-12 |
+
 ## Issue #28: solicitações, protocolo, idempotência, anexos e consulta (Fase F1, parte sem banco)
 
 Evidências completas: [`docs/evidencias/F1/28-solicitacoes.md`](../evidencias/F1/28-solicitacoes.md).
@@ -186,6 +244,19 @@ Evidências completas: [`docs/evidencias/F1/27-rbac.md`](../evidencias/F1/27-rba
 | `exige('perm')` em todas as rotas | `test_api_conformidade_rbac.py` (percorre as rotas `/v1/*`, cruza com `app.openapi()` e compara com `x-permissao`; aponta Mount/WebSocket, `auth_*` sem `usuario_atual` e contrato incompleto) | Passou | 2026-12-12 |
 | 401/403/503 documentados no contrato (1.2.0) | `test_contrato_openapi.py::test_operacoes_protegidas_documentam_401_403_e_503`; `scripts/validar_contratos.py` | Passou | 2026-12-12 |
 | DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 1017 testes; total 99%, `dominio/permissoes.py` 100% | Passou | 2026-12-12 |
+
+## Issue #44: regras de negócio e campos por serviço (Fase F1)
+
+Os testes estão em `tests/unit/test_regras_negocio.py`.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| `regras.json` com cada parâmetro com fonte ou marcado como simulação | `test_regras_validas`, `test_schema_rejeita` (9 casos), `test_schema_rejeita_valores_invalidos` (18 casos: tipo, limites, chave desconhecida, fonte inválida), ambos conferindo o caminho e o tipo do erro, `test_schema_aceita_limites` (5), `test_schema_aceita_itens_com_fonte` | Passou | 2026-12-12 |
+| Valores iguais a `docs/01` (§7 e RF21) e ao OpenAPI | `test_valores_iguais_aos_requisitos`, `test_valores_iguais_ao_openapi`, `test_alerta_de_complementacao_igual_a_rf21` (docs/01 §4; complemento docs/02 §14) | Passou | 2026-12-12 |
+| Prazos por serviço só em `servicos.json`, coerentes com os alertas | `test_prazos_simulados_dos_servicos_seguem_o_padrao_dos_requisitos`, `test_alertas_saem_antes_do_vencimento`, `test_schema_rejeita` | Passou | 2026-12-12 |
+| Schema validado no CI | `test_script_valida_regras_e_servicos`, `test_script_acusa_regras_ruins`, `test_script_main_aceita_a_copia_do_repositorio`, `test_script_main_falha_com_regras_ruins` (ausente, JSON malformado, campo faltando); `python scripts/validar_contratos.py` | Passou | 2026-12-12 |
+| Prazo legal só com fonte verificada (revisão do PR #99) | `test_prazo_legal_sem_fonte_verificada_e_recusado`, `test_schema_aceita_prazo_legal_verificado`. O da LAI ficou fora do arquivo | Passou; o valor da LAI depende da #14 | 2026-12-13 |
+| Campos e anexos obrigatórios por serviço | Listas vazias em `servicos.json` ("ainda não levantado") | Pendente (#14 e mudança de contrato) | 2026-12-12 |
 
 ## Issue #16: cliente LLM com auditoria, prompts versionados e cliente falso (Fase F0)
 
