@@ -167,8 +167,10 @@ def montar_solicitacao(
     campos: Mapping[str, Any],
     anexo_ids: Sequence[str],
     protocolo_origem: str | None = None,
+    conversa_id: str | None = None,
 ) -> dict[str, Any]:
-    """Corpo de `POST /v1/solicitacoes` (`SolicitacaoEntrada`). `protocolo_origem` só na reabertura."""
+    """Corpo de `POST /v1/solicitacoes` (`SolicitacaoEntrada`). `protocolo_origem` só na reabertura;
+    `conversa_id` só quando o pedido veio do atalho do chat (#66)."""
     corpo: dict[str, Any] = {
         "servico": servico,
         "descricao": descricao.strip(),
@@ -177,6 +179,8 @@ def montar_solicitacao(
     }
     if protocolo_origem:
         corpo["protocolo_origem"] = protocolo_origem
+    if conversa_id:
+        corpo["conversa_id"] = conversa_id
     return corpo
 
 

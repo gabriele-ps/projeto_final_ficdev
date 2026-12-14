@@ -11,7 +11,9 @@ Fluxo de cada execução (moldura do protótipo aprovado, #124):
    lateral montado pelas permissões de `GET /v1/auth/eu` (D1);
 4. a página escolhida, ou o estado de bloqueio (sem permissão, precisa entrar, já conectado);
    com aceite de termos pendente, a única página é Entrar, que mostra a S07 (fluxos §3.2);
-5. rodapé com o aviso de protótipo, último bloco da área principal (AC-08).
+5. "Conectado como…" no fim do menu lateral (depois da página, que pode pôr uma seção sua no menu,
+   como as conversas do Assistente) e o rodapé com o aviso de protótipo, último bloco da área
+   principal (AC-08).
 """
 
 from __future__ import annotations
@@ -23,6 +25,7 @@ from componentes.layout import (
     abas_portal,
     barra_lateral,
     cabecalho,
+    conta_na_barra_lateral,
     mostrar_bloqueio,
     mostrar_mensagem_topo,
     nota_mock,
@@ -75,4 +78,6 @@ if situacao == "permitido":
 else:
     mostrar_bloqueio(situacao, definicao_atual, paginas, inicial.arquivo)
 
+if usuario is not None:
+    conta_na_barra_lateral(usuario)  # depois da página: a seção própria dela fica antes da conta
 aviso_prototipo(nota_mock())

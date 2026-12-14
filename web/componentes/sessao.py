@@ -36,12 +36,23 @@ Chaves documentadas (todas definidas aqui; nenhuma outra parte da web inventa ch
 | `nova_servico`, `nova_descricao`, `nova_campo_*` | Campos da S13. |
 | `complementar_texto`, `complementar_campo_*` | Campos da S17. |
 | `rascunho_<campo>` | Cópia do campo acima (o Streamlit apaga o valor do campo ao trocar de página; AC-17). |
+| `nova_conversa_id`, `nova_servico_chat` | S13 aberta pelo chat: conversa de origem e serviço da conversa. |
+| `chat_conversa` | `Conversa` aberta no Assistente (o id também fica em `?conversa=`, sem dado pessoal). |
+| `chat_mensagens` | `{conversa_id, itens}`: mensagens da conversa aberta (relidas ao trocar de conversa). |
+| `chat_extras` | `{mensagem_id: {...}}`: oferta, serviço sugerido e guardrail do evento `fim`. |
+| `chat_lista`, `chat_lista_limite` | Conversas da barra lateral (ativas e arquivadas) e quantas mostrar. |
+| `chat_tags`, `chat_tags_aviso` | Pílulas de assunto (`st.pills`, até 3) e o aviso de limite. |
+| `chat_entrada`, `chat_pendente` | Campo da pergunta e a pergunta a enviar agora (campo ou exemplo). |
+| `chat_falha` | Última pergunta que falhou: texto parcial, mensagem e código para suporte (S09). |
+| `chat_feedback_aberto`, `chat_motivo_*`, `chat_comentario_*` | "Não ajudou": resposta aberta e campos. |
+| `chat_excluir`, `chat_nome_*` | Diálogo de exclusão (S12) e campo "Nome da conversa" de cada conversa. |
 
 As permissões são lidas UMA vez, no login (`iniciar`), e guardadas em `sessao_usuario`; o menu não
 chama `GET /v1/auth/eu` a cada execução. Mudança de papel vale a partir do próximo login.
 
-Ao sair, só os tokens, o usuário e o que é da conta são apagados; as preferências de
-acessibilidade e os rascunhos ficam (wireframes §1.5, item 14).
+Ao sair, só os tokens, o usuário e o que é da conta são apagados (inclusive as conversas guardadas
+pelo Assistente, `chat_*`); as preferências de acessibilidade e os rascunhos ficam (wireframes §1.5,
+item 14).
 """
 
 from __future__ import annotations
@@ -78,6 +89,7 @@ CHAVE_CAMPOS_A_LIMPAR = "campos_a_limpar"
 CHAVE_TERMOS = "termos_vigentes"
 CHAVE_TRAVA_REFRESH = "sessao_trava_refresh"
 CHAVE_CATALOGO = "catalogo_servicos"
+PREFIXO_CHAT = "chat_"  # tudo do Assistente (S08–S12): sai junto com a conta
 PREFIXO_RASCUNHO = "rascunho_"
 
 # Protege só a CRIAÇÃO da trava de cada sessão (setdefault do session_state não é atômico).
@@ -195,6 +207,7 @@ def iniciar(tokens: Tokens) -> UsuarioSessao:
     fica na página Entrar, que mostra a S07; o `Inicio.py` devolve qualquer outra página para lá
     até o aceite (fluxos §3.2 e §4.1). Levanta `ErroApi` se a API recusar; a sessão fica limpa.
     """
+    limpar_chat()  # nada de conversa de outra conta na mesma aba
     _guardar_tokens(tokens)
     try:
         dados = atualizar_usuario()
@@ -297,6 +310,7 @@ def encerrar() -> None:
             cliente().sair()
     _guardar_tokens(None)
     limpar_fluxos_de_entrada()
+    limpar_chat()
     definir_mensagem("sucesso", "Você saiu da sua conta.")
     st.session_state[CHAVE_IR_INICIO] = True
 
@@ -307,6 +321,12 @@ PREFIXOS_FLUXO_ENTRADA = ("cadastro_", "entrar_", "recuperar_", "aceite_")
 def limpar_fluxos_de_entrada() -> None:
     """Apaga etapas e campos de S02–S07 (depois de entrar ou sair, nada fica para trás)."""
     for chave in [c for c in st.session_state if str(c).startswith(PREFIXOS_FLUXO_ENTRADA)]:
+        del st.session_state[chave]
+
+
+def limpar_chat() -> None:
+    """Apaga o que o Assistente guardou na sessão (conversas, mensagens, pílulas, falhas)."""
+    for chave in [c for c in st.session_state if str(c).startswith(PREFIXO_CHAT)]:
         del st.session_state[chave]
 
 

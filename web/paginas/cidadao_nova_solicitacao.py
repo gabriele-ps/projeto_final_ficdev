@@ -5,6 +5,9 @@ Sem `st.form`, porque os campos mudam com o serviço. A `Idempotency-Key` é cri
 abre e repetida em cada tentativa com o mesmo corpo; corpo diferente (a pessoa voltou e editou) ganha
 chave nova, para a API não responder 409. Os textos digitados ficam como rascunho (AC-17).
 
+Aberta pelo atalho "Abrir solicitação formal" do chat (#66): serviço da conversa e última pergunta
+já preenchidos (`preencher_nova_pelo_chat`), aviso para conferir e `conversa_id` no corpo.
+
 Visual do protótipo aprovado (#124): título e a frase "A resposta individual depende de revisão
 humana.", formulário num painel e o botão principal na largura toda. Seções e microtextos dos
 wireframes S13–S14. Serviços só com `aceita_solicitacao_formal`. Dado da API vai escapado.
@@ -23,6 +26,7 @@ from componentes.layout import mostrar_erro
 from componentes.pedido import (
     NOVA_AVISO,
     NOVA_CHAVE,
+    NOVA_CONVERSA,
     NOVA_CRIADA,
     NOVA_DESCRICAO,
     NOVA_ERROS,
@@ -30,6 +34,7 @@ from componentes.pedido import (
     NOVA_ORIGEM,
     NOVA_PREFIXO_CAMPO,
     NOVA_SERVICO,
+    NOVA_SERVICO_CHAT,
     PREFIXO_NOVA,
     aviso_do_erro,
     campo_servico,
@@ -62,6 +67,8 @@ CRIADA = NOVA_CRIADA
 CAMPO_SERVICO = NOVA_SERVICO
 CAMPO_DESCRICAO = NOVA_DESCRICAO
 PREFIXO_CAMPO = NOVA_PREFIXO_CAMPO
+CONVERSA = NOVA_CONVERSA
+SERVICO_CHAT = NOVA_SERVICO_CHAT
 
 SUBTITULO = "Para pedidos que precisam de análise da equipe. Você recebe um número de protocolo."
 FRASE_PROTOTIPO = "A resposta individual depende de revisão humana."
@@ -71,6 +78,8 @@ ROTULO_DOCUMENTOS = (
     "Documentos (opcional): escolha os arquivos no botão abaixo. Até 10 arquivos de até 4 MB cada."
 )
 MSG_SEM_SERVICO = "No momento, nenhum serviço aceita pedido formal por aqui."
+MSG_VINDO_DO_CHAT = "Trouxemos o assunto e sua última pergunta da conversa. Confira antes de enviar."
+MSG_ASSUNTO_SEM_PEDIDO = "Este assunto não tem pedido formal por aqui."
 MSG_ENVIO = "Registrando sua solicitação..."
 PROXIMOS_PASSOS = (
     "1. A equipe analisa seu pedido.\n"
@@ -104,6 +113,7 @@ def _corpo(servico: Servico) -> dict[str, Any]:
         _campos_digitados(servico),
         [a["id"] for a in anexos_enviados(PREFIXO)],
         st.session_state.get(ORIGEM),
+        st.session_state.get(CONVERSA),  # só quando veio do atalho do chat (#66)
     )
 
 
@@ -269,17 +279,35 @@ def _protocolo_criado(criada: SolicitacaoDetalhe) -> None:
                 st.rerun()
 
 
+def _canais(servicos: list[Servico]) -> list[str]:
+    """Canais oficiais com link `https` seguro, em itens de lista Markdown (nome escapado)."""
+    return [
+        f"- [{escapar_markdown(c.get('nome', ''))} (abre em outra aba)]({c['url']})"
+        for s in servicos
+        for c in s.get("canais_oficiais") or []
+        if url_publicavel(c.get("url"))
+    ]
+
+
 def _sem_servico_formal(catalogo: list[Servico]) -> None:
     with painel("nova"):
         st.info(MSG_SEM_SERVICO, icon=":material/info:")
-        canais = [c for s in catalogo for c in s.get("canais_oficiais") or [] if url_publicavel(c.get("url"))]
+        canais = _canais(catalogo)
         if canais:
-            st.markdown(
-                "\n".join(
-                    f"- [{escapar_markdown(c.get('nome', ''))} (abre em outra aba)]({c['url']})"
-                    for c in canais
-                )
-            )
+            st.markdown("\n".join(canais))
+
+
+def _vindo_do_chat(catalogo: list[Servico], formais: list[Servico]) -> None:
+    """Aviso da S13 aberta pelo chat (wireframe S13) e, se o assunto não tem pedido formal, os canais."""
+    st.info(MSG_VINDO_DO_CHAT, icon=":material/chat:")
+    codigo = st.session_state.get(SERVICO_CHAT)
+    if not codigo or any(s["codigo"] == codigo for s in formais):
+        return
+    canais = _canais([s for s in catalogo if s["codigo"] == codigo])
+    texto = MSG_ASSUNTO_SEM_PEDIDO + (" Use um dos canais oficiais:" if canais else "")
+    st.warning(texto, icon=":material/info:")
+    if canais:
+        st.markdown("\n".join(canais))
 
 
 # ------------------------------------------------------------------ página
@@ -307,6 +335,8 @@ else:
                 "encerrado por falta de complementação.",
                 icon=":material/history:",
             )
+        if st.session_state.get(CONVERSA) and formais:
+            _vindo_do_chat(catalogo, formais)
         if not formais:
             _sem_servico_formal(catalogo)
         elif st.session_state.get(ETAPA) == "revisao":

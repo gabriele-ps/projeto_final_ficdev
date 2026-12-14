@@ -34,6 +34,8 @@ NOVA_CRIADA = "nova_criada"
 NOVA_SERVICO = "nova_servico"
 NOVA_DESCRICAO = "nova_descricao"
 NOVA_PREFIXO_CAMPO = "nova_campo_"
+NOVA_CONVERSA = "nova_conversa_id"  # S13 aberta pelo chat (#66): conversa de origem
+NOVA_SERVICO_CHAT = "nova_servico_chat"  # serviço da conversa (pode não aceitar pedido formal)
 
 
 def texto_do_erro(erro: ErroApi) -> str:
@@ -70,8 +72,24 @@ def reiniciar_nova_solicitacao(excluir_documentos: bool = True) -> None:
         NOVA_CORPO_TENTADO,
         NOVA_ORIGEM,
         NOVA_CRIADA,
+        NOVA_CONVERSA,
+        NOVA_SERVICO_CHAT,
     ):
         st.session_state.pop(chave, None)
+
+
+def preencher_nova_pelo_chat(servico: str | None, descricao: str, conversa_id: str) -> None:
+    """S13 vinda do chat (#66, L06): começa do zero com o serviço da conversa e a última pergunta.
+
+    O serviço e a descrição entram como rascunho (a pessoa confere e edita antes de enviar); o
+    `conversa_id` vai no corpo do pedido. Serviço sem pedido formal fica guardado para a S13 avisar.
+    """
+    reiniciar_nova_solicitacao()
+    st.session_state[NOVA_CONVERSA] = conversa_id
+    if servico:
+        st.session_state[NOVA_SERVICO_CHAT] = servico
+        sessao.guardar_rascunho(NOVA_SERVICO, servico)
+    sessao.guardar_rascunho(NOVA_DESCRICAO, descricao)
 
 
 def catalogo_ou_vazio() -> dict[str, Servico]:
