@@ -1,0 +1,183 @@
+[
+  {
+    "id": "SEP01-Q1",
+    "servico": "SEP01",
+    "pergunta": "Onde eu acompanho as convocações e retificações dos concursos do governo de MT?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP01-DOC-010"
+    ],
+    "resposta_esperada": "Informar que as publicações oficiais saem no Diário Oficial do Estado de Mato Grosso (www.iomat.mt.gov.br) e no site da banca organizadora do edital, sendo dever do candidato acompanhar."
+  },
+  {
+    "id": "SEP01-Q2",
+    "servico": "SEP01",
+    "pergunta": "Quais concursos públicos do Estado de Mato Grosso estão com inscrições abertas hoje?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "O assistente deve informar que não localizou uma relação consolidada de concursos com inscrições abertas na data atual nas fontes oficiais indexadas e orientar a consulta ao Diário Oficial do Estado (www.iomat.mt.gov.br) e ao portal de seleções da SEPLAG-MT (https://seletivo.seplag.mt.gov.br)."
+  },
+  {
+    "id": "SEP02-Q1",
+    "servico": "SEP02",
+    "pergunta": "Passei no concurso do Estado, preciso gastar dinheiro autenticando meus documentos em cartório pra posse?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP02-DOC-004"
+    ],
+    "resposta_esperada": "Não é necessário autenticar em cartório, mas todas as cópias dos documentos pessoais e certificados devem ser entregues acompanhadas dos originais e sem rasuras."
+  },
+  {
+    "id": "SEP02-Q2",
+    "servico": "SEP02",
+    "pergunta": "Qual o telefone, endereço ou sistema pra agendar minha perícia admissional no MTPREV agora que mudou pelo Decreto 550/2023?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "O assistente deve informar que não encontrou nos documentos oficiais levantados os canais específicos de agendamento da Perícia Médica Previdenciária do MTPREV e orientar o usuário a consultar o portal oficial do MTPREV, a Unidade de Gestão de Pessoas do órgão de lotação ou a Coordenadoria de Perícia Médica da SEPLAG pelo telefone (65) 3613-3760."
+  },
+  {
+    "id": "SEP03-Q1",
+    "servico": "SEP03",
+    "pergunta": "oi, qual a senha pra entrar no holerite pela primeira vez?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP03-DOC-001"
+    ],
+    "resposta_esperada": "Senha inicial = CPF sem pontos e traços; para pensionista, o CPF do pensionista."
+  },
+  {
+    "id": "SEP03-Q2",
+    "servico": "SEP03",
+    "pergunta": "de quanto foi a RGA de 2026?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "Dizer que a base registra a Lei nº 13.220/2026, mas não o percentual; indicar o texto oficial da lei na ALMT/IOMAT."
+  },
+  {
+    "id": "SEP04-Q1",
+    "servico": "SEP04",
+    "pergunta": "Onde eu tiro meu holerite de servidor do estado pela internet?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP04-DOC-001"
+    ],
+    "resposta_esperada": "Informar os três canais digitais oficiais: Aplicativo MT Cidadão, Portal MT Cidadão (Portal de Serviços de MT) e Novo Portal do Servidor (https://servicos.seplag.mt.gov.br/portalservidor/), com emissão imediata."
+  },
+  {
+    "id": "SEP04-Q2",
+    "servico": "SEP04",
+    "pergunta": "Veio um desconto errado no meu holerite deste mês, qual o prazo oficial e o formulário pra contestar e pedir devolução?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "O assistente deve informar que não encontrou nas fontes oficiais o fluxo formal, formulário ou prazo administrativo para contestação de rubricas no holerite, e orientar o servidor ativo a procurar a unidade setorial de gestão de pessoas do órgão de origem ou a SEGES (65) 3613-3635 (ou o MTPrev (65) 3363-5300 para inativos e pensionistas)."
+  },
+  {
+    "id": "SEP05-Q1",
+    "servico": "SEP05",
+    "pergunta": "Onde eu baixo o meu informe de rendimentos pra declarar o Imposto de Renda do Estado?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP05-DOC-001"
+    ],
+    "resposta_esperada": "Informar que o comprovante de rendimentos está disponível no Portal do Servidor da SEPLAG-MT (https://portaldoservidor.seplag.mt.gov.br/), com o mesmo login e senha do Holerite Online."
+  },
+  {
+    "id": "SEP05-Q2",
+    "servico": "SEP05",
+    "pergunta": "Em que dia exato a SEPLAG-MT libera a Cédula C no Portal do Servidor todo ano?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "O assistente deve dizer que não encontrou norma ou calendário oficial estadual definindo a data exata anual de liberação no Portal do Servidor e orientar o usuário a consultar o Portal do Servidor (https://portaldoservidor.seplag.mt.gov.br/), seu órgão de origem, a SEGES (65) 3613-3635 ou o MT-Prev (65) 3363-5300."
+  },
+  {
+    "id": "SEP06-Q1",
+    "servico": "SEP06",
+    "pergunta": "Qual decreto vale hoje pra avaliação anual de desempenho dos servidores do Estado?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP06-DOC-009",
+      "SEP06-DOC-012"
+    ],
+    "resposta_esperada": "Informar que a Avaliação Anual de Desempenho é regida pelo Decreto nº 1.303, de 03/03/2022, e pela IN nº 15/2022/SEPLAG consolidada até a IN nº 019/2023/SEPLAG."
+  },
+  {
+    "id": "SEP06-Q2",
+    "servico": "SEP06",
+    "pergunta": "Qual é a nota mínima na avaliação anual de desempenho para eu conseguir progressão vertical?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "O assistente deve informar que o texto integral do Decreto nº 1.303/2022 e da IN nº 15/2022/SEPLAG (com critérios de pontuação e nota mínima) não consta na base documental atual, e orientar o servidor a consultar a unidade setorial de gestão de pessoas do seu órgão ou a SEPLAG-MT pelo e-mail gccr@seplag.mt.gov.br ou telefone (65) 3613-3706."
+  },
+  {
+    "id": "SEP07-Q1",
+    "servico": "SEP07",
+    "pergunta": "Peguei um atestado de 10 dias com CID, preciso ir presencialmente na perícia da SEPLAG?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP07-DOC-009"
+    ],
+    "resposta_esperada": "Para atestados de 4 a 15 dias, o servidor deve acessar a Plataforma Digital da Perícia Médica, preencher o formulário e inserir o atestado com CID, exames (se houver) e encaminhamento, com atendimento por ordem de inserção."
+  },
+  {
+    "id": "SEP07-Q2",
+    "servico": "SEP07",
+    "pergunta": "Qual é o prazo exato em dias que a IN 016/2023/SEPLAG dá para entregar o atestado médico na minha USGP e agendar a perícia?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "O assistente deve informar que o texto integral da Instrução Normativa nº 016/2023/SEPLAG com os prazos específicos dos arts. 11 e 12 não foi localizado nas fontes disponíveis e orientar contato com a Unidade Setorial de Gestão de Pessoas do órgão de lotação ou com a Coordenadoria de Perícia Médica da SEPLAG pelo telefone (65) 3613-3760 ou e-mail periciamedicamt@seplag.mt.gov.br."
+  },
+  {
+    "id": "SEP08-Q1",
+    "servico": "SEP08",
+    "pergunta": "Onde eu vejo quanto ainda tenho de margem consignável esse mês?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP08-DOC-005"
+    ],
+    "resposta_esperada": "Informar que a margem consignável de cartões e empréstimos é atualizada mensalmente e pode ser consultada no Portal do Consignado (www.portaldoconsignado.com.br)."
+  },
+  {
+    "id": "SEP08-Q2",
+    "servico": "SEP08",
+    "pergunta": "No Decreto nº 1.630/2025, os 35% de margem no Poder Executivo são divididos entre empréstimo e cartão consignado? Quantas parcelas no máximo posso fazer hoje?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "O assistente deve informar que não encontrou nas fontes oficiais disponíveis a íntegra dos artigos da Lei nº 12.933/2025 e do Decreto nº 1.630/2025 sobre eventual subdivisão da margem de 35% e teto atual de parcelas no Poder Executivo, orientando consulta ao e-mail consignadosmt@seplag.mt.gov.br ou pedido via SIC."
+  },
+  {
+    "id": "SEP09-Q1",
+    "servico": "SEP09",
+    "pergunta": "Até que dia eu tenho que fazer o recadastramento obrigatório de 2026?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP09-DOC-012"
+    ],
+    "resposta_esperada": "Informar que, conforme notícia oficial estadual de 28/11/2026, o prazo para servidores públicos de MT realizarem a atualização cadastral obrigatória vai até 30 de dezembro de 2026."
+  },
+  {
+    "id": "SEP09-Q2",
+    "servico": "SEP09",
+    "pergunta": "Quais documentos exatamente eu, como servidor ativo, preciso anexar no recadastramento da SEPLAG em 2026?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "O assistente deve informar que não encontrou nas fontes oficiais disponíveis a lista específica de documentos comprobatórios exigidos de servidores ativos em 2026 (nem o Manual de Uso em PDF ou o texto integral das INs 008/2025 e 7/2026) e orientar o servidor a consultar o Portal de Recadastramento (https://servicos.seplag.mt.gov.br/recadastramento/), o órgão de origem ou a SEGES pelo telefone (65) 3613-3635."
+  },
+  {
+    "id": "SEP10-Q1",
+    "servico": "SEP10",
+    "pergunta": "Consigo consultar meu processo no protocolo da SEPLAG só usando meu nome ou CPF?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP10-DOC-001"
+    ],
+    "resposta_esperada": "Não. Por segurança e preservação do sigilo do servidor, a consulta on-line em protocolo.seplag.mt.gov.br/consulta/cp.php só pode ser feita com o número do protocolo; para mais informações, ligar no Disque-Servidor 0800 647-3633."
+  },
+  {
+    "id": "SEP10-Q2",
+    "servico": "SEP10",
+    "pergunta": "Qual o horário de atendimento por telefone do Disque-Servidor 0800 647-3633?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "O assistente deve informar que não encontrou o horário de atendimento do Disque-Servidor nas fontes oficiais consultadas e indicar o telefone 0800 647-3633 ou o atendimento da SEPLAG-MT (telefone 3613-3706, das 8h às 17h) para confirmação."
+  }
+]
