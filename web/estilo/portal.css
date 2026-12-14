@@ -609,15 +609,56 @@
   justify-content: flex-start;
   text-align: left;
 }
-/* Conversa aberta: fundo claro e negrito, com as opções dela logo abaixo. */
+/* Lista de conversas: linhas compactas sem caixa, texto escuro numa linha só (com reticências), para
+   não se confundir com os cartões de exemplo do chat. */
+.st-key-sx_lista_conversas {
+  gap: 0.125rem;
+}
+.st-key-sx_lista_conversas [data-testid="stBaseButton-secondary"] {
+  min-height: var(--sx-alvo-minimo);
+  padding: 0.375rem 0.625rem !important;
+  border: 0 !important;
+  border-left: 3px solid transparent !important;
+  border-radius: 0 var(--sx-raio) var(--sx-raio) 0 !important;
+  background: transparent !important;
+}
+.st-key-sx_lista_conversas [data-testid="stBaseButton-secondary"]:hover {
+  background: var(--sx-fundo-neutro) !important;
+}
+.st-key-sx_lista_conversas [data-testid="stBaseButton-secondary"] > div {
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+.stApp .st-key-sx_lista_conversas [data-testid="stBaseButton-secondary"] [data-testid="stIconMaterial"] {
+  color: var(--sx-texto-suave) !important;
+  font-size: 1.125rem;
+}
+.stApp .st-key-sx_lista_conversas [data-testid="stBaseButton-secondary"] :is(p, span):not([data-testid="stIconMaterial"]) {
+  color: var(--sx-texto) !important;
+  font-weight: 400;
+  font-size: var(--sx-tipo-pequeno, 0.9375rem);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.st-key-sx_lista_conversas [data-testid="stBaseButton-secondary"] [data-testid="stMarkdownContainer"] {
+  min-width: 0;
+  overflow: hidden;
+}
+/* Conversa aberta: faixa azul à esquerda, fundo claro e negrito, com as opções dela logo abaixo. */
 .st-key-sx_conversa_atual {
   gap: 0.25rem;
-  padding: 0.25rem;
-  border-radius: var(--sx-raio);
-  background: var(--sx-fundo-info);
 }
-.stApp .st-key-sx_conversa_atual [data-testid="stBaseButton-secondary"] :is(p, span) {
+.st-key-sx_lista_conversas .st-key-sx_conversa_atual [data-testid="stBaseButton-secondary"],
+.st-key-sx_lista_conversas .st-key-sx_conversa_atual [data-testid="stBaseButton-secondary"]:hover {
+  border-left-color: var(--sx-primaria) !important;
+  background: var(--sx-fundo-info) !important;
+}
+.stApp .st-key-sx_conversa_atual [data-testid="stBaseButton-secondary"] :is(p, span):not([data-testid="stIconMaterial"]) {
   font-weight: 700;
+}
+.stApp .st-key-sx_conversa_atual [data-testid="stBaseButton-secondary"] [data-testid="stIconMaterial"] {
+  color: var(--sx-primaria) !important;
 }
 /* Título do chat (h1 único) no tamanho do h2 do protótipo; margem própria, sem encostar em nada. */
 .st-key-sx_painel_assistente h1 {
@@ -652,6 +693,13 @@
 }
 .st-key-sx_grade_perguntas [data-testid="stBaseButton-secondary"] {
   min-height: 4.5rem;
+}
+/* Exemplos são sugestões: fundo azul-claro e lâmpada, diferentes da lista de conversas. */
+.st-key-sx_grade_perguntas [class*="st-key-sx_tile_"] {
+  background: var(--sx-fundo-info);
+}
+.st-key-sx_grade_perguntas [class*="st-key-sx_tile_"]:hover {
+  background: var(--sx-fundo-secundario);
 }
 /* Balões (protótipo: .bubble): padding 14px, raio 8px, até 90% da largura. */
 [class*="st-key-sx_msg_"] [data-testid="stChatMessage"] {

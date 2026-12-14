@@ -230,7 +230,7 @@ def _ver_mais() -> None:
 
 def _botoes_conversas(conversas: list[Conversa], rotulos: dict[str, str], aberta: Conversa | None) -> None:
     for conversa in conversas:
-        icone = ":material/push_pin:" if conversa["fixada"] else ":material/chat_bubble:"
+        icone = ":material/push_pin:" if conversa["fixada"] else ":material/history:"
         argumentos: dict[str, Any] = {
             "key": f"chat_abrir_{conversa['id']}",
             "icon": icone,
@@ -282,12 +282,13 @@ def _conversas(aberta: Conversa | None) -> None:
     if not ativas["itens"]:
         st.markdown(HISTORICO_VAZIO)
     fixadas, recentes = ordenar_conversas(ativas["itens"])
-    if fixadas:
-        st.markdown("**Fixadas**")
-        _botoes_conversas(fixadas, rotulos, aberta)
-    if fixadas and recentes:
-        st.markdown("**Recentes**")
-    _botoes_conversas(recentes, rotulos, aberta)
+    with st.container(key="sx_lista_conversas"):  # lista compacta, diferente dos cartões de exemplo
+        if fixadas:
+            st.markdown("**Fixadas**")
+            _botoes_conversas(fixadas, rotulos, aberta)
+        if fixadas and recentes:
+            st.markdown("**Recentes**")
+        _botoes_conversas(recentes, rotulos, aberta)
     if ativas["total"] > len(ativas["itens"]):
         st.button("Ver mais conversas", key="chat_ver_mais", on_click=_ver_mais)
     if aberta and aberta["id"] not in {c["id"] for c in ativas["itens"]}:  # arquivada ou fora da página
@@ -491,7 +492,7 @@ def _vazio(catalogo: list[Servico]) -> None:
                 st.button(
                     escapar_markdown(pergunta),
                     key=f"chat_exemplo_{indice}",
-                    icon=":material/chat:",
+                    icon=":material/lightbulb:",
                     width="stretch",
                     on_click=_perguntar,
                     args=(pergunta,),

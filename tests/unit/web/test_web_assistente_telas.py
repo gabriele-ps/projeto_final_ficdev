@@ -650,3 +650,15 @@ def test_entrar_limpa_a_s13_deixada_por_outra_conta(monkeypatch):
     assert not at.exception
     for chave in ("nova_conversa_id", "nova_servico_chat", "rascunho_nova_descricao", "chat_conversa"):
         assert chave not in at.session_state, chave
+
+
+def test_conversas_e_exemplos_tem_aparencias_diferentes():
+    """Pedido da Maria Luiza: a lista de conversas não pode parecer os cartões de exemplo."""
+    at = abrir()
+    icones_exemplo = {b.proto.icon for b in at.main.button if (b.key or "").startswith("chat_exemplo_")}
+    icones_conversa = {b.proto.icon for b in at.main.button if (b.key or "").startswith("chat_abrir_")}
+    assert icones_exemplo == {":material/lightbulb:"}
+    assert icones_conversa <= {":material/history:", ":material/push_pin:"}
+    css = (Path(__file__).parents[3] / "web" / "estilo" / "portal.css").read_text(encoding="utf-8")
+    assert ".st-key-sx_lista_conversas" in css  # lista compacta, sem caixa
+    assert '.st-key-sx_grade_perguntas [class*="st-key-sx_tile_"]' in css  # cartões em fundo_info
