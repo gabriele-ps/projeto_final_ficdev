@@ -91,9 +91,9 @@ CHAVE_CAMPOS_A_LIMPAR = "campos_a_limpar"
 CHAVE_TERMOS = "termos_vigentes"
 CHAVE_TRAVA_REFRESH = "sessao_trava_refresh"
 CHAVE_CATALOGO = "catalogo_servicos"
-PREFIXO_CHAT = "chat_"
+PREFIXO_CHAT = "chat_"  # tudo do Assistente (S08–S12): sai junto com a conta
 CHAVE_PAGINA_ATUAL = "pagina_atual"
-CHAVE_PAGINA_ANTERIOR = "pagina_anterior"  # tudo do Assistente (S08–S12): sai junto com a conta
+CHAVE_PAGINA_ANTERIOR = "pagina_anterior"
 PREFIXO_RASCUNHO = "rascunho_"
 
 # Protege só a CRIAÇÃO da trava de cada sessão (setdefault do session_state não é atômico).
