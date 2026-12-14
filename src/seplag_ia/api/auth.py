@@ -28,8 +28,10 @@ from fastapi import APIRouter, Depends, Request, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from seplag_ia.core.banco import banco_da_configuracao
 from seplag_ia.core.config import AMBIENTES_PUBLICADOS, Configuracao
 from seplag_ia.core.erros import ErroValidacaoPublica, NaoAutenticado, ServicoIndisponivel
+from seplag_ia.core.seguranca.cifragem import CifradorDeTeste
 from seplag_ia.core.seguranca.cpf import cpf_valido
 from seplag_ia.core.seguranca.tokens import (
     EmissorTokens,
@@ -44,6 +46,7 @@ from seplag_ia.dominio.autenticacao import (
     ServicoAutenticacao,
     TokensEmitidos,
 )
+from seplag_ia.dominio.autenticacao_postgres import RepositorioAutenticacaoPostgres
 
 log = logging.getLogger("seplag_ia.api.auth")
 
@@ -56,7 +59,14 @@ _EMAIL = re.compile(r"^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-
 
 
 def _inseguro_em_ambiente_publicado(servico: ServicoAutenticacao) -> bool:
-    return isinstance(servico.repo, RepositorioMemoria) or isinstance(servico.notificador, NotificadorConsole)
+    """Memória, console ou dado pessoal com cifrador sem ``seguro_para_producao`` verdadeiro."""
+    cifrador = getattr(servico.repo, "cifrador", None)
+    cifrador_inseguro = cifrador is not None and getattr(cifrador, "seguro_para_producao", False) is not True
+    return (
+        isinstance(servico.repo, RepositorioMemoria)
+        or isinstance(servico.notificador, NotificadorConsole)
+        or cifrador_inseguro
+    )
 
 
 def preparar_autenticacao(
@@ -91,8 +101,10 @@ def preparar_autenticacao(
 
 
 def criar_servico_padrao(config: Configuracao) -> ServicoAutenticacao:
-    """Serviço com repositório em memória e notificador de console (até a #11 e o RF21).
+    """Serviço com notificador de console (até o RF21) e repositório escolhido pela configuração.
 
+    Com ``DATABASE_URL``, :class:`RepositorioAutenticacaoPostgres` (cifrador de teste até a #37;
+    HMAC de busca derivado da chave mestra). Sem ela, :class:`RepositorioMemoria`.
     Só para ``desenvolvimento`` e ``teste`` (ver :func:`preparar_autenticacao`).
 
     Raises:
@@ -100,13 +112,31 @@ def criar_servico_padrao(config: Configuracao) -> ServicoAutenticacao:
     """
     segredo = config.jwt_segredo.get_secret_value() if config.jwt_segredo else None
     mestra = resolver_chave_jwt(config.ambiente, segredo)
-    if config.ambiente != "teste":
-        log.warning(
-            "autenticacao_em_memoria",
-            extra={"dados": {"aviso": "contas e sessões não persistem (repositório em memória)"}},
+    banco = banco_da_configuracao(
+        config.database_url.get_secret_value() if config.database_url else None, config.database_papel
+    )
+    repositorio: RepositorioMemoria | RepositorioAutenticacaoPostgres
+    if banco is not None:
+        if segredo is None:
+            log.warning(
+                "autenticacao_postgres_chave_efemera",
+                extra={
+                    "dados": {"aviso": "sem JWT_SEGREDO, CPF/e-mail gravados não são achados após reinício"}
+                },
+            )
+        # TODO(#37): chave própria do HMAC e cifrador real (pgcrypto) para preview/produção.
+        repositorio = RepositorioAutenticacaoPostgres(
+            banco, CifradorDeTeste(), derivar_chave(mestra, "hmac-dados-pessoais")
         )
+    else:
+        repositorio = RepositorioMemoria()
+        if config.ambiente != "teste":
+            log.warning(
+                "autenticacao_em_memoria",
+                extra={"dados": {"aviso": "contas e sessões não persistem (repositório em memória)"}},
+            )
     return ServicoAutenticacao(
-        repositorio=RepositorioMemoria(),
+        repositorio=repositorio,
         notificador=NotificadorConsole(),
         emissor=EmissorTokens(derivar_chave(mestra, "jwt-acesso")),
         chave_codigos=derivar_chave(mestra, "codigo-email"),
