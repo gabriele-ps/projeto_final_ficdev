@@ -636,7 +636,7 @@
 .stApp .st-key-sx_lista_conversas [data-testid="stBaseButton-secondary"] :is(p, span):not([data-testid="stIconMaterial"]) {
   color: var(--sx-texto) !important;
   font-weight: 400;
-  font-size: var(--sx-tipo-pequeno, 0.9375rem);
+  font-size: var(--sx-tipo-pequeno);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

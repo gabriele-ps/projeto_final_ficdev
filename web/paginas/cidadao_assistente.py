@@ -234,6 +234,7 @@ def _botoes_conversas(conversas: list[Conversa], rotulos: dict[str, str], aberta
         argumentos: dict[str, Any] = {
             "key": f"chat_abrir_{conversa['id']}",
             "icon": icone,
+            "help": rotulos[conversa["id"]],  # título inteiro: na lista ele pode aparecer cortado
             "width": "stretch",
             "on_click": _abrir_conversa,
             "args": (conversa,),
