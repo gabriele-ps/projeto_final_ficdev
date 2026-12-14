@@ -67,12 +67,12 @@ Pontos de atenção:
 - **Citação (regra 4 do `CLAUDE.md`):** use `titulo`, `numero_ato`, `pagina`, `url` e `data_acesso`. A página é a de `documento_pagina.numero`; formatos sem página usam 1 e planilhas, uma página por aba.
 - **Texto:** vem com as quebras de linha preservadas, para o chunker reconhecer artigos, parágrafos e incisos. Não normalize antes de guardar o chunk.
 - **Revogado (RN07):** a consulta devolve documento `revogado` de propósito, com `exige_aviso_revogado = true`. Quem monta a resposta deve exibir "norma revogada — contexto histórico" e nunca usá-lo para fundamentar procedimento atual. Se preferir não indexar, filtre `d.situacao <> 'revogado'`.
-- **Vigência:** `vigencia_inicio` e `vigencia_fim` podem ser nulos; trate nulo como desconhecido, não como vigente. Guarde `situacao` e as datas no `rag.chunk` para o filtro de vigência.
+- **Vigência:** `vigencia_inicio` e `vigencia_fim` podem ser nulos; trate nulo como desconhecido, não como vigente.
 - **Sem texto:** versões com `status_extracao <> 'extraido'` não entram (ver Limitações).
 
 ### Como detectar versão nova para reindexar?
 
-Muda o conteúdo do arquivo, muda a versão (página HTML só ganha versão se o texto extraído mudar, porque portais trocam o código a cada acesso): a versão anterior fica com `ativa = false` e só uma é ativa por documento. Guarde no `rag.chunk` o `versao_id` (ou `arquivo_sha256`) usado no chunking e compare com a consulta abaixo. Diferença significa reindexar; o chunk da versão anterior fica inativo (docs/02 §13).
+Muda o conteúdo do arquivo, muda a versão (página HTML só ganha versão se o texto extraído mudar, porque portais trocam o código a cada acesso): a versão anterior fica com `ativa = false` e só uma é ativa por documento. Guarde no `rag.chunk` o `versao_id` usado no chunking e compare com a consulta abaixo. Diferença significa reindexar; o chunk da versão anterior fica inativo (docs/02 §13).
 
 ```sql
 SELECT d.id AS documento_id, v.id AS versao_id, v.versao, a.sha256 AS arquivo_sha256
@@ -83,9 +83,48 @@ WHERE d.autorizado AND d.versao_autorizada_id = v.id
 ORDER BY d.id;
 ```
 
-Mudança de `autorizado` também pede ação: se passou a `false`, retire os chunks da busca.
+Mudança de `autorizado`, de vigência ou de título não pede reindexação: a view `rag.chunk_ativo` lê esses dados do documento na hora.
 
 Consultas testadas em banco descartável, com as migrações aplicadas e dados fictícios. A consulta de leitura devolveu as páginas dos dois documentos fictícios autorizados (um deles revogado) e zero linhas antes da autorização.
+
+## Como gravar e buscar no índice (`rag`)?
+
+`rag.chunk` guarda o trecho, o vetor e o índice de texto. Título, URL, serviços, vigência e autorização ficam em `silver.documento`, e a view **`rag.chunk_ativo`** junta tudo. Busque sempre por ela.
+
+**Gravar** (uma transação por documento; o papel `seplag_app` não altera o texto nem apaga):
+
+```sql
+UPDATE rag.chunk SET ativo = false WHERE documento_id = :documento_id AND ativo;
+INSERT INTO rag.chunk (chunk_id, documento_id, versao_id, ordem, secao, pagina, texto, tokens_estimados, sha256,
+    sha256_documento, versao_chunker, modelo_embedding, embedding)
+VALUES (:chunk_id, :documento_id, :versao_id, :ordem, :secao, :pagina, :texto, :tokens_estimados, :sha256,
+    :sha256_documento, :versao_chunker, :modelo, :vetor);
+```
+
+- A chave da versão indexada é `(versao_id, sha256_documento, versao_chunker, modelo_embedding)` de qualquer trecho ativo do documento. Não deixe o `versao_id` de fora: um PDF republicado com o mesmo texto ganha versão nova, e os trechos presos à antiga somem da busca sem erro. Nesse caso os vetores vêm do cache, sem custo.
+- `chunk_id` se repete entre a versão antiga e a nova. A chave da tabela é `id`.
+- `versao_id` é obrigatório: é a versão do arquivo de onde saiu o texto. Trecho de versão antiga ou não autorizada fica fora da busca sozinho.
+- **Não indexe direto os trechos de `data/acervo/gemini`:** parte deles não foi encontrada no documento oficial. Use o texto de `silver.documento_pagina` (consulta acima) ou, se preferir os trechos curtos, só os de `silver.fato` com `verificado`, com o `versao_id` do próprio fato.
+- `rag.embedding_cache` guarda os vetores por texto e modelo: use `ON CONFLICT DO NOTHING`. Nunca grave ali a pergunta do usuário.
+
+**Buscar** (as duas listas da busca híbrida):
+
+```sql
+-- Na mesma transação da busca por vetor:
+SET LOCAL hnsw.iterative_scan = strict_order;
+SELECT chunk_id, 1 - (embedding <=> :vetor) AS similaridade FROM rag.chunk_ativo
+WHERE autorizado AND NOT revogado AND modelo_embedding = :modelo AND servicos @> ARRAY['SEP07']
+ORDER BY embedding <=> :vetor LIMIT 20;
+
+SELECT chunk_id, ts_rank_cd(tsv, q) AS pontos
+FROM rag.chunk_ativo, websearch_to_tsquery('portuguese', public.unaccent(:pergunta)) q
+WHERE tsv @@ q AND autorizado AND NOT revogado AND modelo_embedding = :modelo AND servicos @> ARRAY['SEP07']
+ORDER BY pontos DESC LIMIT 20;
+```
+
+- **O filtro `autorizado` é obrigatório:** a view também mostra o que o curador ainda não liberou.
+- **Sem `hnsw.iterative_scan`, a busca por vetor pode voltar vazia com resposta existente:** o índice olha só os 40 vizinhos mais próximos e filtra depois.
+- `websearch_to_tsquery` exige **todas** as palavras da pergunta. Para aceitar parte delas, junte os termos com `or`.
 
 ## Como o pipeline confere os trechos do Gemini?
 
