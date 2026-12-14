@@ -91,6 +91,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · Versiona
   - **`chamadas_llm.prompt_versao` com `pattern`** `^[a-z][a-z0-9_]*@[0-9]+\.[0-9]+\.[0-9]+$`, o mesmo CHECK de `audit.chamada_llm`. **Por que é compatível:** restringe só o produtor de uma resposta de rota ainda não implementada (a API), e qualquer valor que o banco aceita continua válido; nenhum cliente envia esse campo.
   - **Limites de `SolicitacaoEntrada.campos`:** até 50 campos (`maxProperties`), nome de 1 a 64 caracteres (`propertyNames`) e valor texto até 1000 caracteres (`maxLength`). **Por que é compatível:** é uma restrição nova na entrada, mas `SolicitacaoEntrada` só é usada em `solicitacoes_criar`, e a API já recusa com 422 exatamente esses limites desde a #28 (constantes `MAX_CAMPOS`, `MAX_CHAVE_CAMPO` e `MAX_TEXTO_CAMPO`). O contrato passa a dizer o que já acontecia; nenhum pedido que a API aceitava passa a ser recusado. Um teste compara as constantes com o contrato e roda os mesmos casos (como JSON) no contrato e na API.
 
+### Removido
+- Web sem as telas Notificações, Meus dados e Ajuda (#201), que eram só avisos de "em construção": não são requisito dos PDFs do professor (RF21, RF22 e RF25 são da equipe). Sem login, a barra de abas fica só com "Início"; com login, o menu perde a seção Conta e o link de Ajuda. O código para suporte dos erros agora pede "Informe este código à equipe do projeto.", e a Nova solicitação diz que o aviso de complementação aparece em "Minhas solicitações". As rotas da API continuam no contrato.
+
 ### Corrigido
 - Schemas de `contracts/schemas/` sempre em LF (`.gitattributes`): o teste do gerador e o `gerar_schemas.py --verificar` passam também no Windows com `core.autocrlf=true` (#166).
 - Testes passam no Windows sem WSL: leitura e escrita de texto sempre com `encoding="utf-8"`, garantido por `tests/unit/test_encoding_explicito.py` (#102, #116).

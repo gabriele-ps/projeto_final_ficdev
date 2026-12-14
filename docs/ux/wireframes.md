@@ -3,6 +3,8 @@
 > Issue #18 · Squad Experiência · versão 0.2 (F0) · 13/12/2026 (alinhada ao contrato 1.3.0)
 > Protótipo acadêmico — **não é canal oficial da SEPLAG-MT**.
 >
+> **Nota (#201):** as telas S18 Notificações, S19 Meus dados e S21 Ajuda saíram da interface por decisão da Maria Luiza (não são requisito dos PDFs do professor; RF21, RF22 e RF25 são da equipe). As seções abaixo ficam como registro; as rotas do contrato continuam.
+>
 > Este arquivo complementa [`fluxos.md`](fluxos.md). Os códigos de tela (`S01`–`S21`, `E01`–`E10`), as decisões `D1`–`D9`, os rótulos de situação (fluxos §6), as mensagens de erro (fluxos §7), os estados de cada tela (fluxos §8), as pendências `P1`–`P5` (fluxos §9) e as lacunas `L01`–`L22` (fluxos §10) são **os mesmos** nos dois arquivos. Se houver diferença, vale `fluxos.md` e este arquivo deve ser corrigido.
 >
 > Fontes: `docs/01-requisitos-e-regras.md` (RF, RN, §5, §6.3, §8, §10, §11), `docs/02-arquitetura-e-fluxogramas.md` (§3, §4, §10, §11), `contracts/openapi.yaml` **1.3.0**, decisões do Núcleo na issue #84, ADR-006 e ADR-007. Nomes de arquivo: os do esqueleto da issue #20 (`web/paginas/`, `web/componentes/`).

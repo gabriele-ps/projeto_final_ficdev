@@ -3,6 +3,8 @@
 > Issue #18 · Squad Experiência · versão 0.2 (F0) · 13/12/2026 (alinhada ao contrato 1.3.0)
 > Protótipo acadêmico — **não é canal oficial da SEPLAG-MT**.
 >
+> **Nota (#201):** as telas S18 Notificações, S19 Meus dados e S21 Ajuda saíram da interface por decisão da Maria Luiza (não são requisito dos PDFs do professor; RF21, RF22 e RF25 são da equipe). As seções abaixo ficam como registro; as rotas do contrato continuam.
+>
 > Fontes da verdade usadas aqui (não contrariar sem issue): `docs/01-requisitos-e-regras.md` (RF, RN, perfis §5, estados §10, §10.1 e §10.2, dicionário §11), `docs/02-arquitetura-e-fluxogramas.md` (§3, §4, §5, §6, §10, §11), `contracts/openapi.yaml` **1.3.0**, as decisões do Núcleo na issue #84 (tabela L01–L21), `docs/adr/ADR-006-situacao-publica.md`, `docs/adr/ADR-007-prazo-da-pendencia.md` e `docs/perguntas-professor.md`.
 > Nomes de arquivo das páginas: os do esqueleto da issue #20 (`web/paginas/`).
 > Wireframes de cada tela: [`wireframes.md`](wireframes.md). Os códigos de tela (`S01`, `E03` etc.) são os mesmos nos dois arquivos.
@@ -74,7 +76,7 @@ O painel de acessibilidade (S20) não é página: é o componente `web/component
 
 ### 3.2 Depois do login: página × permissão × perfil
 
-As seções do `st.navigation` são **Atendimento**, **Equipe SEPLAG**, **Gestão** e **Conta**. Uma seção sem páginas visíveis não aparece. A Ajuda (S21) não pertence a nenhuma seção: fica no item (5) da barra lateral, como no D5.
+As seções do `st.navigation` são **Atendimento**, **Equipe SEPLAG**, **Gestão** e **Conta**. Uma seção sem páginas visíveis não aparece. A Ajuda (S21) não pertence a nenhuma seção: fica no item (5) da barra lateral, como no D5. Desde a #201, a seção Conta (S18, S19) e a Ajuda (S21) não aparecem na interface.
 
 | Seção | Página (menu) | Arquivo (`web/paginas/`) | Telas | Permissão exigida | solicitante | atendente | revisor | gestor | curador_acervo | auditor | admin |
 |---|---|---|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
