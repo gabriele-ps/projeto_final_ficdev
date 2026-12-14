@@ -42,8 +42,8 @@ Chaves documentadas (todas definidas aqui; nenhuma outra parte da web inventa ch
 | `chat_conversa` | `Conversa` aberta no Assistente (o id também fica em `?conversa=`, sem dado pessoal). |
 | `chat_mensagens` | `{conversa_id, itens}`: mensagens da conversa aberta (relidas ao trocar de conversa). |
 | `chat_extras` | `{mensagem_id: {...}}`: oferta, serviço sugerido e guardrail do evento `fim`. |
-| `chat_lista`, `chat_lista_limite` | Conversas da barra lateral (ativas e arquivadas) e quantas mostrar. |
-| `chat_tags`, `chat_tags_aviso` | Pílulas de assunto (`st.pills`, até 3) e o aviso de limite. |
+| `chat_lista`, `chat_lista_limite` | Conversas do painel (ativas e arquivadas) e quantas mostrar. |
+| `chat_servico` | Serviço da conversa (cartão da S01 ou `tags` da conversa aberta), sem pílula na tela. |
 | `chat_entrada`, `chat_pendente` | Campo da pergunta e a pergunta a enviar agora (campo ou exemplo). |
 | `chat_falha` | Última pergunta que falhou: texto parcial, mensagem e código para suporte (S09). |
 | `chat_feedback_aberto`, `chat_motivo_*`, `chat_comentario_*` | "Não ajudou": resposta aberta e campos. |
@@ -349,7 +349,7 @@ def entrou_agora(arquivo: str) -> bool:
 
 
 def limpar_chat() -> None:
-    """Apaga o que o Assistente guardou na sessão (conversas, mensagens, pílulas, falhas)."""
+    """Apaga o que o Assistente guardou na sessão (conversas, mensagens, serviço, falhas)."""
     for chave in [c for c in st.session_state if str(c).startswith(PREFIXO_CHAT)]:
         del st.session_state[chave]
 

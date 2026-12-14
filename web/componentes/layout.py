@@ -4,8 +4,7 @@
   e "Acessar minha conta" (sem login) ou "Sair da conta" (com login).
 - Sem login: abas "Início" e "Ajuda" abaixo do cabeçalho e nenhum menu lateral.
 - Com login: menu lateral azul com o nome do produto, o perfil, as seções por permissão (D1/D5),
-  Notificações com o número de não lidas, Ajuda e, no fim, a conta conectada (desenhada depois da
-  página por `conta_na_barra_lateral`, para a página poder pôr uma seção própria antes dela).
+  Notificações com o número de não lidas, Ajuda e, no fim, a conta conectada.
   Com aceite de termos pendente (S07), o menu fica vazio: só "Acessibilidade" e "Sair da conta".
 O item da página atual vai dentro de um bloco com chave (`sx_menu_atual`/`sx_aba_atual`) para o
 CSS destacá-lo; o leitor de tela recebe o título da página (WCAG 2.4.2).
@@ -132,17 +131,6 @@ def barra_lateral(paginas: Paginas, usuario: UsuarioSessao, atual: DefinicaoPagi
                     paginas[definicao.arquivo], rotulo, definicao.icone, definicao is atual, "sx_menu_atual"
                 )
         _link(paginas[AJUDA.arquivo], AJUDA.titulo, AJUDA.icone, AJUDA is atual, "sx_menu_atual")
-
-
-def conta_na_barra_lateral(usuario: UsuarioSessao) -> None:
-    """Mostra "Conectado como…", último item do menu lateral.
-
-    O `Inicio.py` chama depois da página, para uma seção própria da página (ex.: as conversas do
-    Assistente, #66) ficar entre o menu e a conta. Com aceite pendente (S07) não aparece.
-    """
-    if sessao.aceites_pendentes():
-        return
-    with st.sidebar:
         st.caption(f"Conectado como {escapar_markdown(usuario['nome_exibicao'])}")
 
 

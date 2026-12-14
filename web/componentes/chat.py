@@ -18,8 +18,7 @@ from cliente_api import Citacao, Conversa, EventoChat, Mensagem, Servico
 from componentes.solicitacoes import data_br, url_publicavel
 from componentes.texto import escapar_markdown
 
-MAX_TAGS = 3  # `MensagemEntrada.tags` (maxItems 3); o `st.pills` não limita sozinho
-MAX_SUGESTOES = 3
+MAX_SUGESTOES = 6  # cartões de pergunta de exemplo na conversa vazia
 MAX_PERGUNTA = 4000  # `MensagemEntrada.texto`
 TITULO_BASE = "Assistente SEPLAG"
 # S11: texto da proposta da Experiência (fluxos §4.2), usado só se a API mandar a resposta vazia.
@@ -47,31 +46,21 @@ def texto_seguro(texto: str | None) -> str:
     return escapar_markdown(texto).replace("\r\n", "\n").replace("\n", "  \n")
 
 
-def limitar_tags(tags: Sequence[str] | None) -> tuple[list[str], bool]:
-    """As até 3 primeiras tags e se alguma passou do limite (a web avisa "Escolha até 3 assuntos.")."""
-    lista = list(tags or [])
-    return lista[:MAX_TAGS], len(lista) > MAX_TAGS
-
-
 def titulo_painel(nomes_tags: Sequence[str]) -> str:
-    """Título do painel: "Assistente SEPLAG", com " · ‹assunto›" quando há assunto escolhido."""
+    """Título do painel: "Assistente SEPLAG", com " · ‹serviço›" quando a conversa tem serviço."""
     return f"{TITULO_BASE} · {', '.join(nomes_tags)}" if nomes_tags else TITULO_BASE
 
 
-def sugestoes(catalogo: Iterable[Servico], tags: Sequence[str], limite: int = MAX_SUGESTOES) -> list[str]:
-    """Perguntas de exemplo do chat vazio (wireframe S08), só as de `Servico.perguntas_exemplo`.
-
-    Com assunto marcado, as dos serviços marcados; sem assunto, uma de cada serviço, até o limite
-    (serviços diferentes). Lista vazia ou ausente: nada. A web nunca escreve perguntas.
-    """
-    por_codigo = {s["codigo"]: s for s in catalogo}
-    escolhidos = [por_codigo[t] for t in tags if t in por_codigo] if tags else list(por_codigo.values())
-    listas = [
-        [p for p in s.get("perguntas_exemplo") or [] if isinstance(p, str) and p.strip()] for s in escolhidos
-    ]
-    # Com assunto: todas as do assunto. Sem assunto: a 1ª de cada serviço (serviços diferentes).
-    candidatas = [p for lista in listas for p in lista] if tags else [lista[0] for lista in listas if lista]
-    return list(dict.fromkeys(candidatas))[:limite]
+def sugestoes(catalogo: Iterable[Servico], limite: int = MAX_SUGESTOES) -> list[str]:
+    """Perguntas de exemplo da conversa vazia (S08): a 1ª de cada serviço, na ordem do catálogo,
+    até o limite (serviços diferentes). Só as de `Servico.perguntas_exemplo`: a web nunca escreve
+    perguntas, e lista vazia ou ausente não mostra nada. Sem repetição (nome acessível único)."""
+    primeiras = []
+    for servico in catalogo:
+        validas = [p for p in servico.get("perguntas_exemplo") or [] if isinstance(p, str) and p.strip()]
+        if validas:
+            primeiras.append(validas[0])
+    return list(dict.fromkeys(primeiras))[:limite]
 
 
 def rotulos_unicos(titulos: Sequence[str]) -> list[str]:

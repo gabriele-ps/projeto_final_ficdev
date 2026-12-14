@@ -1,14 +1,16 @@
 """S08–S12 Assistente (RF06, RF16, RF17, RF26; RN06, RN07). Permissão `chat:usar`. Issue #66.
 
-Visual do protótipo aprovado (#124): painel com o título "Assistente SEPLAG" (" · ‹assunto›" quando
-há assunto marcado) e o botão claro "Nova conversa"; conversa vazia com "Como posso ajudar?" e as
-perguntas de exemplo do catálogo (só aqui, decisão da Maria Luiza); balões (pessoa à direita,
-assistente no fundo `fundo_info`) e a caixa "Digite sua mensagem...". Estilos em `portal.css`
-(`st-key-sx_painel_assistente`, `sx_chat*`, `sx_msg_*`, `sx_historico`).
+Visual do protótipo aprovado (#124), com os ajustes da Maria Luiza: à esquerda (~1/4) o painel
+"Conversas" ("Nova conversa", a lista com as opções da conversa aberta e as arquivadas recolhidas);
+à direita o chat, com o título "Assistente SEPLAG" (" · ‹serviço›" quando a conversa veio de um
+cartão da S01), a conversa vazia com "Como posso ajudar?" e as perguntas de exemplo do catálogo em
+cartões (só aqui), os balões (pessoa à direita, assistente no fundo `fundo_info`) e a caixa "Digite
+sua mensagem...". No celular, o painel de conversas desce para baixo do chat. Estilos em
+`portal.css` (`sx_assistente`, `sx_painel_conversas`, `sx_painel_assistente`, `sx_chat*`, `sx_msg_*`).
 
-- S08: pílulas de assunto (até 3), conversa nova, histórico na barra lateral (seção "Suas conversas",
-  depois do menu) e a intenção da S01 (`{acao: perguntar, servico}`), que abre a conversa nova com o
-  assunto marcado.
+- S08: conversa nova, perguntas de exemplo, histórico e a intenção da S01 (`{acao: perguntar,
+  servico}`): o serviço vai nas `tags` da conversa e da mensagem, sem pílula na tela (a escolha de
+  assunto saiu da tela, decisão da Maria Luiza).
 - S09: resposta em streaming (`st.write_stream` com os `delta` do SSE; com "Esperar a resposta
   completa" na S20, de uma vez), fontes clicáveis, "Ver trecho", "Copiar", 👍/👎 com motivo e
   "Abrir solicitação formal" (S13 pré-preenchida).
@@ -37,7 +39,6 @@ from componentes.chat import (
     MOTIVOS,
     TEXTO_SEM_EVIDENCIA,
     ColetorResposta,
-    limitar_tags,
     linha_citacao,
     oferece_solicitacao,
     ordenar_conversas,
@@ -50,7 +51,7 @@ from componentes.chat import (
 )
 from componentes.layout import mostrar_erro
 from componentes.pedido import preencher_nova_pelo_chat
-from componentes.portal import painel
+from componentes.portal import cartao, grade, painel
 from componentes.texto import escapar_markdown
 from estilo.preferencias import PreferenciasAcessibilidade
 
@@ -64,8 +65,7 @@ MENSAGENS = "chat_mensagens"
 EXTRAS = "chat_extras"
 LISTA = "chat_lista"
 LISTA_LIMITE = "chat_lista_limite"
-TAGS = "chat_tags"
-TAGS_AVISO = "chat_tags_aviso"
+SERVICO = "chat_servico"  # serviço da conversa (cartão da S01 ou `tags` da conversa aberta); sem pílula
 ENTRADA = "chat_entrada"
 PENDENTE = "chat_pendente"
 FALHA = "chat_falha"
@@ -75,9 +75,6 @@ EXCLUIR = "chat_excluir"
 POR_PAGINA_LISTA = 10
 POR_PAGINA_ARQUIVADAS = 20
 
-ROTULO_TAGS = "Assunto (opcional, até 3)"
-AJUDA_TAGS = "Sem assunto marcado, o assistente identifica sozinho."
-MSG_LIMITE_TAGS = "Escolha até 3 assuntos."
 TITULO_VAZIO = "Como posso ajudar?"
 SUBTITULO_VAZIO = "Faça uma pergunta sobre os serviços da SEPLAG."
 AVISO_FIXO = "O assistente pode errar. Confira as fontes citadas."
@@ -104,7 +101,9 @@ def _prefs() -> PreferenciasAcessibilidade:
 
 
 def _tags() -> list[str]:
-    return limitar_tags(st.session_state.get(TAGS))[0]
+    """`tags` da conversa nova e da mensagem: o serviço da conversa, se houver (até 3 no contrato)."""
+    servico = st.session_state.get(SERVICO)
+    return [servico] if servico else []
 
 
 def _esquecer_conversa() -> None:
@@ -113,19 +112,23 @@ def _esquecer_conversa() -> None:
 
 
 def _nova_conversa() -> None:
-    """ "Nova conversa": fecha a conversa aberta e limpa os assuntos (callback)."""
+    """ "Nova conversa": fecha a conversa aberta e esquece o serviço (callback)."""
     _esquecer_conversa()
-    st.session_state[TAGS] = []
-    st.session_state.pop(TAGS_AVISO, None)
+    st.session_state.pop(SERVICO, None)
     st.query_params.pop(PARAMETRO_CONVERSA, None)
 
 
 def _abrir_conversa(conversa: Conversa) -> None:
-    """Abre uma conversa do histórico (callback): assuntos dela nas pílulas e o id na URL."""
+    """Abre uma conversa do histórico (callback): o serviço dela e o id na URL."""
     _esquecer_conversa()
     st.session_state[CONVERSA] = conversa
-    st.session_state[TAGS] = limitar_tags(conversa.get("tags"))[0]
+    _servico_de(conversa)
     st.query_params[PARAMETRO_CONVERSA] = conversa["id"]
+
+
+def _servico_de(conversa: Conversa) -> None:
+    tags = conversa.get("tags") or []
+    st.session_state[SERVICO] = tags[0] if tags else None
 
 
 def _invalidar_lista() -> None:
@@ -144,28 +147,15 @@ def _ao_enviar() -> None:
         _perguntar(texto)
 
 
-def _ao_mudar_tags() -> None:
-    """Limita a 3 assuntos e, com conversa aberta, grava os assuntos nela (`PATCH tags`)."""
-    tags, passou = limitar_tags(st.session_state.get(TAGS))
-    st.session_state[TAGS] = tags
-    st.session_state[TAGS_AVISO] = passou
-    conversa = st.session_state.get(CONVERSA)
-    if conversa and not passou:
-        try:
-            st.session_state[CONVERSA] = sessao.cliente().conversas_atualizar(conversa["id"], {"tags": tags})
-        except ErroApi:
-            sessao.definir_mensagem("erro", MSG_FALHA_ACAO)
-
-
 def _consumir_intencao(codigos: set[str]) -> None:
-    """Intenção da S01 (`{acao: perguntar, servico}`): conversa nova com o assunto marcado."""
+    """Intenção da S01 (`{acao: perguntar, servico}`): conversa nova com o serviço (sem pílula)."""
     intencao = st.session_state.get(sessao.CHAVE_INTENCAO)
     if not intencao or intencao.get("acao") != "perguntar":
         return
     st.session_state.pop(sessao.CHAVE_INTENCAO)
     _nova_conversa()
     if intencao.get("servico") in codigos:
-        st.session_state[TAGS] = [intencao["servico"]]
+        st.session_state[SERVICO] = intencao["servico"]
 
 
 # ------------------------------------------------------------------ dados
@@ -173,7 +163,7 @@ def _catalogo() -> list[Servico]:
     try:
         return sessao.catalogo_servicos()
     except ErroApi as erro:
-        if mostrar_erro("Não conseguimos carregar os assuntos.", erro, chave="chat_catalogo_tentar"):
+        if mostrar_erro("Não conseguimos carregar os serviços.", erro, chave="chat_catalogo_tentar"):
             st.rerun()
         return []
 
@@ -205,7 +195,7 @@ def _conversa_da_url() -> Conversa | str | None:
         raise
     _esquecer_conversa()
     st.session_state[CONVERSA] = conversa
-    st.session_state[TAGS] = limitar_tags(conversa.get("tags"))[0]
+    _servico_de(conversa)
     return conversa
 
 
@@ -223,7 +213,7 @@ def _extras(mensagem_id: str) -> dict[str, Any] | None:
     return st.session_state.get(EXTRAS, {}).get(mensagem_id)
 
 
-# ------------------------------------------------------------------ barra lateral (S08, S12)
+# ------------------------------------------------------------------ painel Conversas (S08, S12)
 def _lista(arquivadas: bool) -> dict[str, Any]:
     guardada = st.session_state.setdefault(LISTA, {})
     chave = "arquivadas" if arquivadas else "ativas"
@@ -238,7 +228,7 @@ def _ver_mais() -> None:
     _invalidar_lista()
 
 
-def _botoes_conversas(conversas: list[Conversa], rotulos: dict[str, str], aberta: str | None) -> None:
+def _botoes_conversas(conversas: list[Conversa], rotulos: dict[str, str], aberta: Conversa | None) -> None:
     for conversa in conversas:
         icone = ":material/push_pin:" if conversa["fixada"] else ":material/chat_bubble:"
         argumentos: dict[str, Any] = {
@@ -248,9 +238,10 @@ def _botoes_conversas(conversas: list[Conversa], rotulos: dict[str, str], aberta
             "on_click": _abrir_conversa,
             "args": (conversa,),
         }
-        if conversa["id"] == aberta:  # a aberta vai destacada (CSS) e não reabre
+        if aberta and conversa["id"] == aberta["id"]:  # a aberta vai destacada, com as opções dela
             with st.container(key="sx_conversa_atual"):
                 st.button(rotulos[conversa["id"]], **argumentos)
+                _opcoes(aberta)
         else:
             st.button(rotulos[conversa["id"]], **argumentos)
 
@@ -265,51 +256,54 @@ def _desarquivar(conversa: Conversa) -> None:
     sessao.definir_mensagem("sucesso", "Conversa desarquivada.")
 
 
-def _historico(aberta: str | None) -> None:
-    """Seção "Suas conversas" do menu lateral, entre o menu e a conta (S08, S12)."""
-    with st.sidebar, st.container(key="sx_historico"):
-        st.markdown("**Suas conversas**")
-        try:
-            ativas = _lista(False)
-            arquivadas = _lista(True)
-        except ErroApi:
-            st.markdown("Não conseguimos carregar suas conversas.")
-            if st.button("Tentar de novo", key="chat_lista_tentar", icon=":material/refresh:"):
-                _invalidar_lista()
-                st.rerun()
-            return
-        todas = [*ativas["itens"], *arquivadas["itens"]]
-        rotulos = dict(
-            zip(
-                [c["id"] for c in todas],
-                rotulos_unicos([escapar_markdown(c["titulo"]) for c in todas]),
-                strict=True,
-            )
+def _conversas(aberta: Conversa | None) -> None:
+    """Painel "Conversas" (S08, S12): nova conversa, lista (fixadas primeiro) e arquivadas recolhidas."""
+    st.header("Conversas", divider=False)
+    st.button(
+        "Nova conversa", key="chat_nova", icon=":material/add:", width="stretch", on_click=_nova_conversa
+    )
+    try:
+        ativas = _lista(False)
+        arquivadas = _lista(True)
+    except ErroApi:
+        st.markdown("Não conseguimos carregar suas conversas.")
+        if st.button("Tentar de novo", key="chat_lista_tentar", icon=":material/refresh:"):
+            _invalidar_lista()
+            st.rerun()
+        return
+    todas = [*ativas["itens"], *arquivadas["itens"]]
+    rotulos = dict(
+        zip(
+            [c["id"] for c in todas],
+            rotulos_unicos([escapar_markdown(c["titulo"]) for c in todas]),
+            strict=True,
         )
-        with st.expander("Conversas recentes", expanded=True):
-            if not ativas["itens"]:
-                st.markdown(HISTORICO_VAZIO)
-            fixadas, recentes = ordenar_conversas(ativas["itens"])
-            if fixadas:
-                st.markdown("Fixadas")
-                _botoes_conversas(fixadas, rotulos, aberta)
-            if fixadas and recentes:
-                st.markdown("Recentes")
-            _botoes_conversas(recentes, rotulos, aberta)
-            if ativas["total"] > len(ativas["itens"]):
-                st.button("Ver mais conversas", key="chat_ver_mais", on_click=_ver_mais)
-        with st.expander(f"Conversas arquivadas ({arquivadas['total']})"):
-            if not arquivadas["itens"]:
-                st.markdown(ARQUIVADAS_VAZIO)
-            for conversa in arquivadas["itens"]:
-                st.button(
-                    f"Desarquivar {rotulos[conversa['id']]}",
-                    key=f"chat_desarquivar_{conversa['id']}",
-                    icon=":material/unarchive:",
-                    width="stretch",
-                    on_click=_desarquivar,
-                    args=(conversa,),
-                )
+    )
+    if not ativas["itens"]:
+        st.markdown(HISTORICO_VAZIO)
+    fixadas, recentes = ordenar_conversas(ativas["itens"])
+    if fixadas:
+        st.markdown("**Fixadas**")
+        _botoes_conversas(fixadas, rotulos, aberta)
+    if fixadas and recentes:
+        st.markdown("**Recentes**")
+    _botoes_conversas(recentes, rotulos, aberta)
+    if ativas["total"] > len(ativas["itens"]):
+        st.button("Ver mais conversas", key="chat_ver_mais", on_click=_ver_mais)
+    if aberta and aberta["id"] not in {c["id"] for c in ativas["itens"]}:  # arquivada ou fora da página
+        _opcoes(aberta)
+    with st.expander(f"Conversas arquivadas ({arquivadas['total']})"):
+        if not arquivadas["itens"]:
+            st.markdown(ARQUIVADAS_VAZIO)
+        for conversa in arquivadas["itens"]:
+            st.button(
+                f"Desarquivar {rotulos[conversa['id']]}",
+                key=f"chat_desarquivar_{conversa['id']}",
+                icon=":material/unarchive:",
+                width="stretch",
+                on_click=_desarquivar,
+                args=(conversa,),
+            )
 
 
 # ------------------------------------------------------------------ opções da conversa (S12)
@@ -483,17 +477,25 @@ def _conversa(conversa: Conversa, mensagens: list[Mensagem], tem_falha: bool) ->
 
 
 def _vazio(catalogo: list[Servico]) -> None:
-    """Conversa vazia do protótipo: "Como posso ajudar?" e as perguntas de exemplo do catálogo."""
+    """Conversa vazia: "Como posso ajudar?" e as perguntas de exemplo do catálogo em cartões
+    clicáveis (um por serviço, como os cartões da S01). Clicar envia a pergunta."""
     with st.container(key="sx_chat_vazio"):
         st.header(TITULO_VAZIO, divider=False)
         st.write(SUBTITULO_VAZIO)
-        for indice, pergunta in enumerate(sugestoes(catalogo, _tags())):
-            st.button(
-                escapar_markdown(pergunta),
-                key=f"chat_exemplo_{indice}",
-                on_click=_perguntar,
-                args=(pergunta,),
-            )
+    perguntas = sugestoes(catalogo)
+    if not perguntas:
+        return
+    with grade("perguntas"):
+        for indice, pergunta in enumerate(perguntas):
+            with cartao(f"pergunta_{indice}"):
+                st.button(
+                    escapar_markdown(pergunta),
+                    key=f"chat_exemplo_{indice}",
+                    icon=":material/chat:",
+                    width="stretch",
+                    on_click=_perguntar,
+                    args=(pergunta,),
+                )
 
 
 # ------------------------------------------------------------------ envio (S09)
@@ -613,59 +615,45 @@ if conversa_aberta:
     # Genérico: o título da conversa pode ter dado pessoal e iria para o histórico do navegador.
     st.set_page_config(page_title=f"Conversa — Assistente virtual — {NOME_SITE}")
 
-_historico(conversa_aberta["id"] if conversa_aberta else None)
-
 nomes = {s["codigo"]: s["tag"] for s in catalogo}
-with painel("assistente"):
-    st.title(titulo_painel([escapar_markdown(nomes.get(t, t)) for t in _tags()]))
-    if conversa_aberta:
-        st.caption(f"Conversa: {escapar_markdown(conversa_aberta['titulo'])}")
-    with st.container(horizontal=True, key="sx_chat_acoes"):
-        st.button("Nova conversa", key="chat_nova", icon=":material/add:", on_click=_nova_conversa)
+with st.container(key="sx_assistente"):
+    coluna_conversas, coluna_chat = st.columns([1, 3], gap="medium")
+    with coluna_conversas, painel("conversas"):
+        _conversas(conversa_aberta)
+    with coluna_chat, painel("assistente"):
+        st.title(titulo_painel([escapar_markdown(nomes.get(t, t)) for t in _tags()]))
         if conversa_aberta:
-            _opcoes(conversa_aberta)
-    if nao_encontrada:
-        st.error(MSG_NAO_ENCONTRADA, icon=":material/error:")
-    if st.session_state.get(TAGS_AVISO):
-        st.warning(MSG_LIMITE_TAGS, icon=":material/warning:")
-    if catalogo:
-        st.pills(
-            ROTULO_TAGS,
-            [s["codigo"] for s in catalogo],
-            selection_mode="multi",
-            format_func=lambda c: escapar_markdown(nomes.get(c, c)),
-            key=TAGS,
-            on_change=_ao_mudar_tags,
-        )
-        st.caption(AJUDA_TAGS)
+            st.caption(f"Conversa: {escapar_markdown(conversa_aberta['titulo'])}")
+        if nao_encontrada:
+            st.error(MSG_NAO_ENCONTRADA, icon=":material/error:")
 
-    with st.container(key="sx_chat"):
-        historico: list[Mensagem] = []
-        carregou = True
-        if conversa_aberta:
-            try:
-                historico = _mensagens(conversa_aberta)
-            except ErroApi as erro_mensagens:
-                carregou = False
-                if mostrar_erro(
-                    "Não conseguimos carregar esta conversa.", erro_mensagens, chave="chat_msgs_tentar"
-                ):
-                    st.session_state.pop(MENSAGENS, None)
-                    st.rerun()
-        pendente = st.session_state.pop(PENDENTE, None)
-        if carregou:
-            _conversa(conversa_aberta, historico, bool(st.session_state.get(FALHA)) or bool(pendente))  # type: ignore[arg-type]
-        if pendente and carregou:
-            _responder(pendente[:MAX_PERGUNTA], conversa_aberta, len(historico))
-        elif st.session_state.get(FALHA):
-            _falha(conversa_aberta, historico, len(historico))
-        elif carregou and not historico:
-            _vazio(catalogo)
+        with st.container(key="sx_chat"):
+            historico: list[Mensagem] = []
+            carregou = True
+            if conversa_aberta:
+                try:
+                    historico = _mensagens(conversa_aberta)
+                except ErroApi as erro_mensagens:
+                    carregou = False
+                    if mostrar_erro(
+                        "Não conseguimos carregar esta conversa.", erro_mensagens, chave="chat_msgs_tentar"
+                    ):
+                        st.session_state.pop(MENSAGENS, None)
+                        st.rerun()
+            pendente = st.session_state.pop(PENDENTE, None)
+            if carregou:
+                _conversa(conversa_aberta, historico, bool(st.session_state.get(FALHA)) or bool(pendente))  # type: ignore[arg-type]
+            if pendente and carregou:
+                _responder(pendente[:MAX_PERGUNTA], conversa_aberta, len(historico))
+            elif st.session_state.get(FALHA):
+                _falha(conversa_aberta, historico, len(historico))
+            elif carregou and not historico:
+                _vazio(catalogo)
 
-    st.caption(AVISO_FIXO)
-    # S10 (#72): áudio e anexos entram neste campo (`accept_file`, `accept_audio`); ainda não há botão.
-    with st.container(key="sx_chat_compor"):
-        st.chat_input(CAMPO, key=ENTRADA, max_chars=MAX_PERGUNTA, on_submit=_ao_enviar)
+        st.caption(AVISO_FIXO)
+        # S10 (#72): áudio e anexos entram neste campo (`accept_file`, `accept_audio`); ainda não há botão.
+        with st.container(key="sx_chat_compor"):
+            st.chat_input(CAMPO, key=ENTRADA, max_chars=MAX_PERGUNTA, on_submit=_ao_enviar)
 
 if st.session_state.pop(EXCLUIR, None) and conversa_aberta:
     _dialogo_excluir(conversa_aberta)

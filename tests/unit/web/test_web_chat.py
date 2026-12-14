@@ -4,9 +4,9 @@ import re
 
 import pytest
 from componentes.chat import (
+    MAX_SUGESTOES,
     TEXTO_SEM_EVIDENCIA,
     ColetorResposta,
-    limitar_tags,
     linha_citacao,
     oferece_solicitacao,
     ordenar_conversas,
@@ -56,12 +56,6 @@ def test_texto_seguro_mantem_quebras_de_linha_e_funciona_em_pedacos():
     assert texto_seguro(None) == ""
 
 
-def test_limitar_tags_a_tres():
-    assert limitar_tags(["A", "B"]) == (["A", "B"], False)
-    assert limitar_tags(["A", "B", "C", "D"]) == (["A", "B", "C"], True)
-    assert limitar_tags(None) == ([], False)
-
-
 def test_titulo_do_painel_do_prototipo():
     assert titulo_painel([]) == "Assistente SEPLAG"
     assert titulo_painel(["Posse"]) == "Assistente SEPLAG · Posse"
@@ -72,26 +66,28 @@ CATALOGO = [
     {"codigo": "SEP01", "perguntas_exemplo": ["Pergunta A1 de exemplo?", "Pergunta A2 de exemplo?"]},
     {"codigo": "SEP02", "perguntas_exemplo": []},
     {"codigo": "SEP03"},
-    {"codigo": "SEP04", "perguntas_exemplo": ["Pergunta D1 de exemplo?", "  "]},
+    {"codigo": "SEP04", "perguntas_exemplo": ["  ", "Pergunta D1 de exemplo?"]},
     {"codigo": "SEP05", "perguntas_exemplo": ["Pergunta E1 de exemplo?"]},
     {"codigo": "SEP06", "perguntas_exemplo": ["Pergunta F1 de exemplo?"]},
 ]
 
 
-def test_sugestoes_sem_assunto_uma_por_servico_ate_tres():
-    assert sugestoes(CATALOGO, []) == [
+def test_sugestoes_uma_por_servico_na_ordem_do_catalogo_e_nunca_inventadas():
+    assert sugestoes(CATALOGO) == [
         "Pergunta A1 de exemplo?",
-        "Pergunta D1 de exemplo?",
+        "Pergunta D1 de exemplo?",  # em branco sai; lista vazia ou ausente não mostra nada
         "Pergunta E1 de exemplo?",
+        "Pergunta F1 de exemplo?",
     ]
+    assert sugestoes([]) == []
 
 
-def test_sugestoes_com_assunto_so_do_servico_marcado_e_nunca_inventadas():
-    assert sugestoes(CATALOGO, ["SEP01"]) == ["Pergunta A1 de exemplo?", "Pergunta A2 de exemplo?"]
-    assert sugestoes(CATALOGO, ["SEP02"]) == []  # lista vazia: nada
-    assert sugestoes(CATALOGO, ["SEP03"]) == []  # ausente: nada
-    assert sugestoes(CATALOGO, ["SEP04"]) == ["Pergunta D1 de exemplo?"]  # em branco sai
-    assert sugestoes([], []) == []
+def test_sugestoes_respeitam_o_limite_e_nao_repetem():
+    assert sugestoes(CATALOGO, limite=2) == ["Pergunta A1 de exemplo?", "Pergunta D1 de exemplo?"]
+    repetido = [{"codigo": c, "perguntas_exemplo": ["Mesma pergunta?"]} for c in ("X1", "X2")]
+    assert sugestoes(repetido) == ["Mesma pergunta?"]
+    muitos = [{"codigo": f"S{i}", "perguntas_exemplo": [f"Pergunta {i}?"]} for i in range(10)]
+    assert len(sugestoes(muitos)) == MAX_SUGESTOES == 6
 
 
 def test_rotulos_unicos_para_titulos_repetidos():

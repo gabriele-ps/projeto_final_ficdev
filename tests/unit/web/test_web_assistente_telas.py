@@ -73,11 +73,11 @@ def clicar(at: AppTest, rotulo: str) -> AppTest:
 
 
 def catalogo_com_perguntas() -> list[dict]:
-    """Catálogo FICTÍCIO do MOCK com perguntas de exemplo (o do MOCK não tem: a web não inventa)."""
+    """Catálogo do MOCK com só duas perguntas FICTÍCIAS (uma com Markdown malicioso)."""
     catalogo = copy.deepcopy(ClienteMock().listar_servicos())
     perguntas = {
         "SEP02": ["Exemplo fictício: o que levar no dia da posse?"],
-        "SEP07": ["Exemplo fictício: como pedir licença?", "Exemplo fictício: [x](javascript:alert(1))"],
+        "SEP07": ["Exemplo fictício: [x](javascript:alert(1))", "Exemplo fictício: como pedir licença?"],
     }
     for servico in catalogo:
         servico["perguntas_exemplo"] = perguntas.get(servico["codigo"], [])
@@ -88,72 +88,95 @@ def conversas_mock(at: AppTest) -> list[dict]:
     return at.session_state["mock_estado"]["conversas"]["solicitante"]
 
 
+def exemplos(at: AppTest) -> list[str]:
+    return [b.label for b in at.main.button if (b.key or "").startswith("chat_exemplo_")]
+
+
+def lista(at: AppTest) -> list[str]:
+    """Títulos do painel "Conversas" (coluna da esquerda, na área principal)."""
+    return [b.label for b in at.main.button if (b.key or "").startswith("chat_abrir_")]
+
+
+def trechos(at: AppTest) -> list[str]:
+    return [e.label for e in at.main.expander if e.label.startswith("Ver trecho")]
+
+
 # ------------------------------------------------------------------ S08 conversa nova
-def test_conversa_vazia_do_prototipo_sem_perguntas_no_catalogo():
+def test_conversa_vazia_do_prototipo_com_cartoes_de_exemplo_do_catalogo():
     at = abrir()
     assert [t.value for t in at.title] == ["Assistente SEPLAG"]
-    assert [h.value for h in at.main.header] == ["Como posso ajudar?"]
+    assert [h.value for h in at.main.header] == ["Conversas", "Como posso ajudar?"]
     assert "Faça uma pergunta sobre os serviços da SEPLAG." in textos(at)
-    assert not [
-        b for b in at.main.button if (b.key or "").startswith("chat_exemplo_")
-    ]  # catálogo sem perguntas
-    assert at.main.pills[0].label == "Assunto (opcional, até 3)"
-    assert "Sem assunto marcado, o assistente identifica sozinho." in textos(at)
+    catalogo = ClienteMock().listar_servicos()
+    primeiras = [escapar_markdown(s["perguntas_exemplo"][0]) for s in catalogo][:6]
+    assert exemplos(at) == primeiras  # uma por serviço, até 6, todas do catálogo (acervo)
+    assert len(set(exemplos(at))) == len(exemplos(at))  # nomes acessíveis únicos
+    assert not at.main.pills  # sem pílulas de assunto
+    assert "Sem assunto marcado, o assistente identifica sozinho." not in textos(at)
     assert "O assistente pode errar. Confira as fontes citadas." in textos(at)
     assert at.chat_input(key="chat_entrada").placeholder == "Digite sua mensagem..."
-    assert "Nova conversa" in [b.label for b in at.main.button]
+    assert at.button(key="chat_nova").label == "Nova conversa"
     assert not any(b.label == "Opções desta conversa" for b in at.main.button)  # só com conversa aberta
     assert "conversa" not in at.query_params
 
 
+def test_sem_perguntas_no_catalogo_nao_mostra_cartoes():
+    catalogo = copy.deepcopy(ClienteMock().listar_servicos())
+    for servico in catalogo:
+        servico["perguntas_exemplo"] = []
+    at = abrir(catalogo=catalogo)
+    assert [h.value for h in at.main.header] == ["Conversas", "Como posso ajudar?"]
+    assert not exemplos(at)  # a web nunca inventa pergunta
+
+
 def test_perguntas_de_exemplo_do_catalogo_escapadas_e_clicaveis():
     at = abrir(catalogo=catalogo_com_perguntas())
-    exemplos = [b.label for b in at.main.button if (b.key or "").startswith("chat_exemplo_")]
-    assert exemplos == [  # sem assunto: uma de cada serviço
+    assert exemplos(at) == [  # a 1ª de cada serviço
         escapar_markdown("Exemplo fictício: o que levar no dia da posse?"),
-        escapar_markdown("Exemplo fictício: como pedir licença?"),
+        "Exemplo fictício\\: \\[x\\]\\(javascript\\:alert\\(1\\)\\)",
     ]
-    at.main.pills[0].set_value(["SEP07"]).run()
-    exemplos = [b.label for b in at.main.button if (b.key or "").startswith("chat_exemplo_")]
-    assert exemplos[1] == "Exemplo fictício\\: \\[x\\]\\(javascript\\:alert\\(1\\)\\)"
     at.button(key="chat_exemplo_0").click().run()
     assert not at.exception
-    assert "Exemplo fictício\\: como pedir licença?" in textos(at)  # virou a pergunta enviada
-    assert not at.main.header  # a conversa não está mais vazia
+    assert escapar_markdown("Exemplo fictício: o que levar no dia da posse?") in textos(at)  # foi enviada
+    assert [h.value for h in at.main.header] == ["Conversas"]  # a conversa não está mais vazia
+    assert not exemplos(at)
 
 
-def test_historico_na_barra_lateral_com_arquivadas():
+def test_painel_de_conversas_na_pagina_com_arquivadas_recolhidas():
     at = abrir()
-    conversas = [b.label for b in at.sidebar.button if (b.key or "").startswith("chat_abrir_")]
-    assert conversas == ["Exemplo fictício\\: dúvida sobre posse"]
-    expansores = [e.label for e in at.sidebar.expander]
-    assert expansores == ["Conversas recentes", "Conversas arquivadas (1)"]
-    assert "Desarquivar Exemplo fictício\\: consignação" in [b.label for b in at.sidebar.button]
-    # "Conectado como…" continua o último item do menu, depois da seção de conversas.
+    assert lista(at) == ["Exemplo fictício\\: dúvida sobre posse"]
+    assert [e.label for e in at.main.expander] == ["Conversas arquivadas (1)"]
+    assert not at.main.expander[0].proto.expanded  # recolhidas
+    assert "Desarquivar Exemplo fictício\\: consignação" in [b.label for b in at.main.button]
+    # O menu azul volta a ter só as páginas: nada de conversa lá, "Conectado como…" por último.
+    assert not [b for b in at.sidebar.button if (b.key or "").startswith("chat_")]
+    assert not at.sidebar.expander
     assert at.sidebar.caption[-1].value.startswith("Conectado como ")
 
 
 def test_historico_vazio_e_erro_ao_carregar(monkeypatch):
     at = abrir("gestor")
-    assert "Suas conversas vão aparecer aqui." in [m.value for m in at.sidebar.markdown]
-    assert "Nenhuma conversa arquivada." in [m.value for m in at.sidebar.markdown]
+    assert "Suas conversas vão aparecer aqui." in [m.value for m in at.main.markdown]
+    assert "Nenhuma conversa arquivada." in [m.value for m in at.main.markdown]
 
     def falha(self, **_):
         raise ErroApi(503, title="Indisponível", correlation_id=CORRELACAO)
 
     monkeypatch.setattr(ClienteMock, "conversas_listar", falha)
     at = abrir()
-    assert "Não conseguimos carregar suas conversas." in [m.value for m in at.sidebar.markdown]
-    assert at.sidebar.button(key="chat_lista_tentar").label == "Tentar de novo"
+    assert "Não conseguimos carregar suas conversas." in [m.value for m in at.main.markdown]
+    assert at.main.button(key="chat_lista_tentar").label == "Tentar de novo"
+    assert at.button(key="chat_nova").label == "Nova conversa"  # continua no painel
     assert at.chat_input(key="chat_entrada")  # o chat novo continua usável
     perguntar(at, PERGUNTA_POSSE)
     assert "**Fontes**" in textos(at)
 
 
-def test_intencao_pos_login_abre_com_o_assunto_marcado():
+def test_intencao_pos_login_leva_o_servico_sem_pilula():
     at = abrir(intencao_pos_login={"acao": "perguntar", "servico": "SEP07"})
-    assert at.main.pills[0].value == ["SEP07"]
+    assert at.session_state["chat_servico"] == "SEP07"
     assert [t.value for t in at.title] == ["Assistente SEPLAG · Licenças"]
+    assert not at.main.pills
     assert "intencao_pos_login" not in at.session_state  # usada uma vez
     perguntar(at, PERGUNTA_FORA)
     assert conversas_mock(at)[-1]["tags"] == ["SEP07"]
@@ -161,16 +184,9 @@ def test_intencao_pos_login_abre_com_o_assunto_marcado():
 
 def test_intencao_de_pedido_formal_nao_e_do_assistente():
     at = abrir(intencao_pos_login={"acao": "pedido_formal", "servico": "SEP07"})
-    assert at.main.pills[0].value == []
+    assert [t.value for t in at.title] == ["Assistente SEPLAG"]
+    assert "chat_servico" not in at.session_state
     assert at.session_state["intencao_pos_login"]["acao"] == "pedido_formal"
-
-
-def test_mais_de_tres_assuntos_avisa_e_fica_com_tres():
-    at = abrir()
-    at.main.pills[0].set_value(["SEP01", "SEP02", "SEP03", "SEP04"]).run()
-    assert not at.exception
-    assert at.main.pills[0].value == ["SEP01", "SEP02", "SEP03"]
-    assert "Escolha até 3 assuntos." in [w.value for w in at.main.warning]
 
 
 # ------------------------------------------------------------------ S09 resposta
@@ -186,19 +202,19 @@ def test_envio_e_resposta_com_citacao_clicavel_e_trecho():
         "\\[1\\] [Documento fictício de exemplo sobre posse (abre em outra aba)]"
         "(https://example.org/acervo-ficticio/posse) · página 2 · acesso em 12/12/2026"
     )
-    assert [e.label for e in at.main.expander] == ["Ver trecho da fonte 1"]
+    assert trechos(at) == ["Ver trecho da fonte 1"]
     assert any("Trecho FICTÍCIO" in t.value for t in at.main.text)
     assert "Abrir solicitação formal" not in rotulos(at)  # teve evidência e não oferece
     conversa_id = at.query_params["conversa"]
     assert conversa_id == conversas_mock(at)[-1]["id"]
-    assert escapar_markdown(PERGUNTA_POSSE) in [b.label for b in at.sidebar.button]  # título da 1ª pergunta
+    assert escapar_markdown(PERGUNTA_POSSE) in lista(at)  # título da 1ª pergunta
     assert any(c.value == f"Conversa: {escapar_markdown(PERGUNTA_POSSE)}" for c in at.main.caption)
 
 
 def test_norma_revogada_aparece_com_o_aviso():
     at = perguntar(abrir(), "Como pedir licença para capacitação?")
     assert any("Norma revogada — contexto histórico" in m.value for m in at.main.markdown)
-    assert [e.label for e in at.main.expander] == ["Ver trecho da fonte 1", "Ver trecho da fonte 2"]
+    assert trechos(at) == ["Ver trecho da fonte 1", "Ver trecho da fonte 2"]
 
 
 def test_resposta_completa_da_s20_mostra_tudo_de_uma_vez():
@@ -299,7 +315,7 @@ def test_nao_encontrei_com_etiqueta_e_oferta_de_solicitacao():
     markdown = [m.value for m in at.main.markdown]
     assert any(v.startswith(escapar_markdown(NAO_ENCONTREI)) for v in markdown)
     etiqueta = next(i for i, v in enumerate(markdown) if "Sem fonte encontrada" in v)
-    assert "**Fontes**" not in markdown and not at.main.expander
+    assert "**Fontes**" not in markdown and not trechos(at)
     assert markdown.index("Esta resposta ajudou?") > etiqueta
     acoes = [
         b.label
@@ -383,22 +399,22 @@ def test_avaliacao_positiva_e_negativa_com_motivo():
 
 # ------------------------------------------------------------------ S08/S12 gerenciar conversa
 def test_nova_conversa_fecha_a_aberta():
-    at = perguntar(abrir(), PERGUNTA_POSSE)
-    at.main.pills[0].set_value(["SEP02"]).run()
+    at = perguntar(abrir(intencao_pos_login={"acao": "perguntar", "servico": "SEP07"}), PERGUNTA_POSSE)
     at.button(key="chat_nova").click().run()
     assert not at.exception
     assert "conversa" not in at.query_params
-    assert [h.value for h in at.main.header] == ["Como posso ajudar?"]
-    assert at.main.pills[0].value == []
+    assert [h.value for h in at.main.header] == ["Conversas", "Como posso ajudar?"]
+    assert [t.value for t in at.title] == ["Assistente SEPLAG"]  # o serviço não passa para a nova
+    assert "chat_servico" not in at.session_state
     assert "**Você disse:**" not in textos(at)
 
 
 def test_abrir_conversa_do_historico_mostra_as_mensagens_e_os_assuntos():
     at = abrir()
-    at.sidebar.button(key=f"chat_abrir_{SEMENTE}").click().run()
+    at.main.button(key=f"chat_abrir_{SEMENTE}").click().run()
     assert not at.exception
     assert at.query_params["conversa"] == SEMENTE
-    assert at.main.pills[0].value == ["SEP02"]
+    assert [t.value for t in at.title] == ["Assistente SEPLAG · Posse"]  # serviço da conversa (tags)
     assert escapar_markdown("Exemplo fictício: quais documentos levo para a posse?") in textos(at)
     # Ações só na última resposta: uma avaliação, uma "Copiar", trecho da última.
     assert rotulos(at).count("Sim, ajudou") == 1
@@ -406,33 +422,31 @@ def test_abrir_conversa_do_historico_mostra_as_mensagens_e_os_assuntos():
 
 def test_renomear_fixar_e_arquivar():
     at = abrir()
-    at.sidebar.button(key=f"chat_abrir_{SEMENTE}").click().run()
+    at.main.button(key=f"chat_abrir_{SEMENTE}").click().run()
     at.text_input(key=f"chat_nome_{SEMENTE}").set_value("Meu nome fictício").run()
     at.button(key="chat_salvar_nome").click().run()
     assert not at.exception
     assert "Conversa renomeada." in [s.value for s in at.main.success]
-    assert "Meu nome fictício" in [b.label for b in at.sidebar.button]
+    assert "Meu nome fictício" in lista(at)
 
     at.button(key="chat_fixar").click().run()
     assert "Conversa fixada no topo." in [s.value for s in at.main.success]
     assert at.button(key="chat_fixar").label == "Desafixar"
-    assert "Fixadas" in [m.value for m in at.sidebar.markdown]
+    assert "**Fixadas**" in [m.value for m in at.main.markdown]
 
     at.button(key="chat_arquivar").click().run()
     assert not at.exception
     assert "Conversa arquivada. Ela está em 'Conversas arquivadas'." in [s.value for s in at.main.success]
     assert "conversa" not in at.query_params  # volta para a conversa nova
-    assert "Desarquivar Meu nome fictício" in [b.label for b in at.sidebar.button]
-    at.sidebar.button(key=f"chat_desarquivar_{SEMENTE}").click().run()
+    assert "Desarquivar Meu nome fictício" in [b.label for b in at.main.button]
+    at.main.button(key=f"chat_desarquivar_{SEMENTE}").click().run()
     assert "Conversa desarquivada." in [s.value for s in at.main.success]
-    assert "Meu nome fictício" in [
-        b.label for b in at.sidebar.button if (b.key or "").startswith("chat_abrir_")
-    ]
+    assert "Meu nome fictício" in lista(at)
 
 
 def test_excluir_pede_confirmacao_com_cancelar_antes():
     at = abrir()
-    at.sidebar.button(key=f"chat_abrir_{SEMENTE}").click().run()
+    at.main.button(key=f"chat_abrir_{SEMENTE}").click().run()
     at.button(key="chat_excluir_abrir").click().run()
     assert not at.exception
     dialogo = rotulos(at)
@@ -449,7 +463,7 @@ def test_excluir_pede_confirmacao_com_cancelar_antes():
 
 def test_falha_ao_renomear_mantem_o_estado(monkeypatch):
     at = abrir()
-    at.sidebar.button(key=f"chat_abrir_{SEMENTE}").click().run()
+    at.main.button(key=f"chat_abrir_{SEMENTE}").click().run()
 
     def falha(self, conversa_id, mudancas):
         raise ErroApi(503, title="Indisponível", correlation_id=CORRELACAO)
@@ -484,7 +498,7 @@ def test_titulos_repetidos_no_historico_ganham_numero():
         conversa.conversas_criar(titulo="Mesmo título")
     at.session_state["chat_lista"] = {}
     at.run()
-    titulos = [b.label for b in at.sidebar.button if (b.key or "").startswith("chat_abrir_")]
+    titulos = lista(at)
     assert "Mesmo título" in titulos and "Mesmo título (2)" in titulos
 
 
@@ -498,7 +512,7 @@ def test_sair_apaga_as_conversas_da_sessao():
 
 def test_conversa_aberta_mostra_o_titulo_escapado():
     at = abrir()
-    at.sidebar.button(key=f"chat_abrir_{SEMENTE}").click().run()
+    at.main.button(key=f"chat_abrir_{SEMENTE}").click().run()
     assert "Conversa: Exemplo fictício\\: dúvida sobre posse" in [c.value for c in at.main.caption]
 
 
@@ -510,10 +524,15 @@ def test_estilos_do_chat_ficam_no_portal_css():
         ".st-key-sx_chat_vazio",
         '[class*="st-key-sx_msg_assistente_"] [data-testid="stChatMessage"]',
         '[class*="st-key-sx_msg_usuario_"] [data-testid="stChatMessage"]',
-        ".st-key-sx_historico",
+        ".st-key-sx_assistente",
+        ".st-key-sx_painel_conversas",
         ".st-key-sx_conversa_atual",
+        ".st-key-sx_grade_perguntas",
     ):
         assert seletor in css, seletor
+    for antigo in (".st-key-sx_historico", ".st-key-sx_chat_acoes"):  # menu lateral e pílulas saíram
+        assert antigo not in css, antigo
+    assert "flex-direction: column-reverse" in css  # celular: conversas abaixo do chat
     assert "max-width: 90%" in css and "background: var(--sx-fundo-info)" in css  # protótipo: .bubble
 
 
