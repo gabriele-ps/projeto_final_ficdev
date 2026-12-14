@@ -1,14 +1,17 @@
 """Regras puras do dashboard (#70): formatação, CSV seguro, espec e gráficos Altair."""
 
+import ast
 import csv
 import io
 import json
 from datetime import UTC, datetime
+from pathlib import Path
 
 import cliente_api
+import painel_mock
 import pytest
-from cliente_api import CODIGOS_GRAFICOS, ClienteMock
-from componentes.graficos_painel import CORES_SITUACAO, PALETA, montar_grafico
+from cliente_api import CODIGOS_GRAFICOS, SITUACOES_SOLICITACAO, ClienteMock
+from componentes.graficos_painel import CORES_SITUACAO, ORDEM_PILHA, PALETA, montar_grafico
 from componentes.painel import (
     ESPEC_GRAFICOS,
     SEM_BASE,
@@ -251,3 +254,30 @@ def test_rotulo_vindo_da_api_nunca_entra_em_expressao_vega():
     vis["colunas"][1]["rotulo"] = "x' + alert(1) + '"
     texto = json.dumps(montar_grafico(vis, ESPEC_GRAFICOS["G4"]).to_dict(), ensure_ascii=False)
     assert "calculate" not in texto
+
+
+def test_coluna_com_nome_estranho_nao_quebra_o_grafico():
+    vis = vis_mock("G4")
+    vis["colunas"].append({"nome": "obs:extra.campo", "rotulo": "Observação", "tipo": "texto"})
+    for linha in vis["linhas"]:
+        linha.append("x")
+    espec = montar_grafico(vis, ESPEC_GRAFICOS["G4"]).to_dict()
+    campos = [d["field"] for c in espec["layer"] for d in c["encoding"]["tooltip"]]
+    assert "obs:extra.campo__txt" not in campos and not any("." in f or ":" in f for f in campos)
+    assert "concluidas__txt" in campos  # colunas normais continuam na dica
+
+
+def test_pilha_do_g3_cobre_a_lista_de_situacoes_do_cliente_na_ordem_visual():
+    assert set(ORDEM_PILHA) == set(SITUACOES_SOLICITACAO)
+    assert ORDEM_PILHA[:3] == ("respondida", "aprovada", "aguardando_revisao")
+    assert len(CORES_SITUACAO) == len(SITUACOES_SOLICITACAO)
+    assert painel_mock.ORDEM_SITUACOES is SITUACOES_SOLICITACAO
+
+
+def test_cliente_so_carrega_o_gerador_ficticio_dentro_do_mock():
+    arvore = ast.parse((Path(cliente_api.__file__)).read_text(encoding="utf-8"))
+    no_topo = [
+        alias.name for no in arvore.body if isinstance(no, ast.Import | ast.ImportFrom) for alias in no.names
+    ]
+    modulos = [getattr(no, "module", None) for no in arvore.body if isinstance(no, ast.ImportFrom)]
+    assert "painel_mock" not in no_topo and "painel_mock" not in modulos

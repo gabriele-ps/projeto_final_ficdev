@@ -11,11 +11,13 @@ Regras (wireframes E05 e skill de dataviz):
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import Any
 
 import altair as alt
 import pandas as pd
+from cliente_api import SITUACOES_SOLICITACAO
 from estilo.tokens import FONTE, NORMAL
 
 from componentes.painel import EspecGrafico, formatar_celula, registros
@@ -27,8 +29,8 @@ COR_UNICA = NORMAL["primaria"]
 # rótulos, tabela equivalente e resumo em texto (regra de alívio).
 PALETA = ("#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647")
 CINZAS = ("#4a5563", "#8a929e", "#c3c8d0")  # situações encerradas/raras: neutros, não matizes novos
-# Ordem fixa das situações na pilha do G3 (de baixo para cima) e a cor de cada uma.
-ORDEM_PILHA: tuple[str, ...] = (
+# Ordem visual da pilha do G3 (de baixo para cima): as mais comuns embaixo, encerradas em cima.
+_PRIORIDADE_PILHA: tuple[str, ...] = (
     "respondida",
     "aprovada",
     "aguardando_revisao",
@@ -41,9 +43,18 @@ ORDEM_PILHA: tuple[str, ...] = (
     "cancelada",
     "cancelada_por_decurso",
 )
-CORES_SITUACAO: dict[str, str] = dict(
-    zip((rotulo_situacao(s, "equipe").texto for s in ORDEM_PILHA), PALETA + CINZAS, strict=True)
+# A lista de situações é a do cliente (enum do contrato); situação que não estiver na prioridade vai
+# para o topo, em cinza escuro, sem repintar as outras.
+ORDEM_PILHA: tuple[str, ...] = tuple(s for s in _PRIORIDADE_PILHA if s in SITUACOES_SOLICITACAO) + tuple(
+    s for s in SITUACOES_SOLICITACAO if s not in _PRIORIDADE_PILHA
 )
+_CORES_PILHA = PALETA + CINZAS
+CORES_SITUACAO: dict[str, str] = {
+    rotulo_situacao(s, "equipe").texto: _CORES_PILHA[i] if i < len(_CORES_PILHA) else CINZAS[0]
+    for i, s in enumerate(ORDEM_PILHA)
+}
+# Nome de coluna que pode ir para o Vega-Lite sem ser lido como tipo (`:`) ou campo aninhado (`.`).
+_NOME_SEGURO = re.compile(r"^[a-z_][a-z0-9_]*$")
 TRACOS = ([1, 0], [6, 3], [2, 2], [8, 2, 2, 2])  # contínuo, tracejado, pontilhado, traço-ponto
 FORMAS = ("circle", "square", "diamond", "triangle-up")
 ALTURA = 300
@@ -78,6 +89,17 @@ def _eixo_x(visualizacao: Mapping[str, Any], nome: str) -> alt.X:
     return alt.X(f"{nome}:N", title=titulo, sort=None, axis=alt.Axis(labelAngle=0, labelLimit=140))
 
 
+def _dicas(visualizacao: Mapping[str, Any], primeira: str) -> list[alt.Tooltip]:
+    """Dica com a coluna `primeira` e as demais, formatadas. Colunas com nome fora de
+    `_NOME_SEGURO` ficam só na tabela equivalente (o gráfico não quebra por um nome estranho)."""
+    nomes = [primeira] + [c["nome"] for c in visualizacao["colunas"] if c["nome"] != primeira]
+    return [
+        alt.Tooltip(f"{nome}__txt:N", title=_rotulo(visualizacao, nome))
+        for nome in nomes
+        if _NOME_SEGURO.match(nome)
+    ]
+
+
 def _configurar(grafico: alt.Chart | alt.LayerChart) -> alt.Chart | alt.LayerChart:
     return (
         grafico.properties(height=ALTURA)
@@ -102,11 +124,7 @@ def _barras_uma_serie(
 ) -> alt.LayerChart:
     quadro = _quadro(visualizacao)
     valor, categoria = espec.series[0], espec.x
-    dica = [alt.Tooltip(f"{categoria}__txt:N", title=_rotulo(visualizacao, categoria))] + [
-        alt.Tooltip(f"{c['nome']}__txt:N", title=_rotulo(visualizacao, c["nome"]))
-        for c in visualizacao["colunas"]
-        if c["nome"] != categoria
-    ]
+    dica = _dicas(visualizacao, categoria)
     eixo_valor = alt.Axis(title=_rotulo(visualizacao, valor), tickMinStep=1)
     if horizontal:
         enc_cat = alt.Y(f"{categoria}:N", title=None, sort=None, axis=alt.Axis(labelLimit=220))
@@ -209,11 +227,7 @@ def _barra_e_marcador(visualizacao: Mapping[str, Any], espec: EspecGrafico) -> a
     quadro = _quadro(visualizacao)
     barra, marcador = espec.series[0], espec.series[1]
     nomes = [_rotulo(visualizacao, barra), _rotulo(visualizacao, marcador)]
-    dica = [alt.Tooltip(f"{espec.x}__txt:N", title=_rotulo(visualizacao, espec.x))] + [
-        alt.Tooltip(f"{c['nome']}__txt:N", title=_rotulo(visualizacao, c["nome"]))
-        for c in visualizacao["colunas"]
-        if c["nome"] != espec.x
-    ]
+    dica = _dicas(visualizacao, espec.x)
     # Nome da série como coluna (nunca dentro de expressão Vega: o rótulo vem da API).
     quadro["serie_barra"], quadro["serie_ponto"] = nomes[0], nomes[1]
     cor = alt.Scale(domain=nomes, range=[PALETA[0], PALETA[1]])

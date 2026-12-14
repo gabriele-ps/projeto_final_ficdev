@@ -25,6 +25,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from cliente_api import SITUACOES_SOLICITACAO
 from componentes.situacao import rotulo_situacao
 
 ARQUIVO = Path(__file__).resolve().parent / "mock" / "painel.json"
@@ -36,20 +37,8 @@ EM_ANALISE = frozenset(
     {"em_processamento", "aguardando_revisao", "aprovada", "reprovada", "em_correcao", "erro_processamento"}
 )
 NA_REVISAO = frozenset({"aguardando_revisao", "em_correcao"})
-# Ordem fixa das situações (enum `SituacaoSolicitacao`): ordena as linhas de G3 e T1.
-ORDEM_SITUACOES: tuple[str, ...] = (
-    "recebida",
-    "em_processamento",
-    "aguardando_revisao",
-    "aprovada",
-    "respondida",
-    "aguardando_complementacao",
-    "erro_processamento",
-    "reprovada",
-    "em_correcao",
-    "cancelada_por_decurso",
-    "cancelada",
-)
+# Ordem fixa das situações (enum `SituacaoSolicitacao`, a mesma lista do cliente): ordena G3 e T1.
+ORDEM_SITUACOES: tuple[str, ...] = SITUACOES_SOLICITACAO
 
 
 @lru_cache(maxsize=1)
