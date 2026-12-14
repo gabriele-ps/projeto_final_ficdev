@@ -184,6 +184,16 @@ def test_arquivo_novo_com_o_mesmo_texto_pede_reindexacao(conn: psycopg.Connectio
     assert _autorizados(conn) == [f"{DOC}-c0001"]
 
 
+def test_todas_as_colunas_tem_descricao(conn: psycopg.Connection) -> None:
+    """O dicionário de dados (#48) é gerado dos comentários do banco, também os das views."""
+    consulta = (
+        "SELECT attrelid::regclass::text, attname FROM pg_attribute JOIN pg_class ON pg_class.oid = attrelid"
+        " WHERE relnamespace = 'rag'::regnamespace AND relkind IN ('r', 'v') AND attnum > 0"
+        " AND NOT attisdropped AND col_description(attrelid, attnum) IS NULL"
+    )
+    assert conn.execute(consulta).fetchall() == []
+
+
 def test_trecho_sem_versao_conferida_e_recusado(conn: psycopg.Connection) -> None:
     """Trecho da pesquisa que ninguém achou no arquivo não pode ser citado como texto oficial."""
     _chunk(conn)

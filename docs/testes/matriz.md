@@ -104,6 +104,7 @@ Testes em `tests/integration/test_rag_indice.py`, com o papel `seplag_app`.
 |---|---|---|---|
 | Reindexar não duplica e guarda o histórico | `test_reindexar_desativa_e_nao_duplica` | Passou | 2026-12-14 |
 | Arquivo novo com o mesmo texto pede reindexação | `test_arquivo_novo_com_o_mesmo_texto_pede_reindexacao` | Passou | 2026-12-14 |
+| Todas as colunas com descrição, para o dicionário de dados | `test_todas_as_colunas_tem_descricao` | Passou | 2026-12-14 |
 | Só entra na busca o que o curador autorizou, na versão que ele leu; revogado vem marcado | `test_so_entra_na_busca_o_que_o_curador_autorizou`, `test_trecho_sem_versao_conferida_e_recusado`, `test_revogado_aparece_marcado` | Passou | 2026-12-14 |
 | Busca por texto sem acento e com flexão; busca por vetor usa o HNSW e não perde resultado com filtro | `test_busca_por_texto_ignora_acento_e_flexao`, `test_busca_por_vetor_usa_o_indice_e_nao_perde_resultado_com_filtro` | Passou | 2026-12-14 |
 | Trecho inválido é recusado; a aplicação só desativa | `test_trecho_invalido_e_recusado`, `test_versao_precisa_ser_do_mesmo_documento`, `test_aplicacao_so_desativa_o_trecho` | Passou | 2026-12-14 |
