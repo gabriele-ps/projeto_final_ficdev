@@ -146,7 +146,7 @@ Códigos, situações, hashes técnicos e textos do próprio sistema. Duas ressa
 
 O teste não confere identificadores, números, datas e vetores. Os do processamento automático e do índice da busca:
 
-- **`app.processamento_etapa`:** `solicitacao_id` leva ao titular enquanto a conta existir. `rodada`, `execucao_id` e `concluida_em` são técnicos. A linha inteira sai na exclusão da conta.
+- **`app.processamento_etapa`:** `solicitacao_id` leva ao titular enquanto a conta existir. `rodada`, `execucao_id` e `concluida_em` são técnicos. A linha inteira sai na exclusão da conta, mas uma execução atrasada ainda pode gravar uma linha, sem a saída.
 - **`app.solicitacao`:** `processando_ate` e `processando_execucao_id` são a trava do processamento. Não têm dado pessoal e ficam.
 - **`rag.chunk`:** `embedding` e `tsv` são derivados de `texto` e podem ter os mesmos nomes de autoridades. `id`, `versao_id`, `ordem`, `pagina`, `tokens_estimados`, `ativo` e `criado_em` são técnicos.
 - **`rag.embedding_cache`:** `embedding` é derivado de um trecho do acervo, nunca da pergunta de um usuário. `criado_em` é técnico.
