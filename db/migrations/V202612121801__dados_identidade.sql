@@ -117,7 +117,8 @@ CREATE INDEX ix_refresh_token_sessao ON app.refresh_token (sessao_id);
 
 CREATE TABLE app.otp (
     id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    usuario_id  uuid NOT NULL REFERENCES app.usuario ON DELETE CASCADE,
+    usuario_id  uuid REFERENCES app.usuario ON DELETE CASCADE,
+    ficticio    boolean NOT NULL DEFAULT false,
     finalidade  text NOT NULL CHECK (finalidade IN ('confirmar_email', '2fa', 'recuperacao_senha', 'troca_email')),
     codigo_hmac text NOT NULL,
     tentativas  integer NOT NULL DEFAULT 0 CHECK (tentativas >= 0),
@@ -126,13 +127,16 @@ CREATE TABLE app.otp (
     enviado_em  timestamptz,
     expira_em   timestamptz NOT NULL,
     usado_em    timestamptz,
-    CHECK (expira_em > criado_em)
+    CHECK (expira_em > criado_em),
+    CONSTRAINT ck_otp_ficticio CHECK (ficticio = (usuario_id IS NULL))
 );
 COMMENT ON TABLE app.otp IS 'Desafios de código de 6 dígitos por e-mail (RF14, RF15, RNF-SEG-03)';
 COMMENT ON COLUMN app.otp.id IS 'desafio_id da API';
-COMMENT ON COLUMN app.otp.usuario_id IS 'Destinatário';
+COMMENT ON COLUMN app.otp.usuario_id IS 'Destinatário; NULL = desafio fictício, sem destinatário (#115)';
+COMMENT ON COLUMN app.otp.ficticio IS
+    'Desafio que nunca confere, para a resposta da API não revelar se a conta existe (#143)';
 COMMENT ON COLUMN app.otp.finalidade IS 'Para que serve o código';
-COMMENT ON COLUMN app.otp.codigo_hmac IS 'HMAC do código. O código nunca é gravado';
+COMMENT ON COLUMN app.otp.codigo_hmac IS 'HMAC do código. O código nunca é gravado. No desafio fictício, hexadecimal aleatório de 64 caracteres';
 COMMENT ON COLUMN app.otp.tentativas IS 'Tentativas erradas do código atual. O limite de 5 é do domínio';
 COMMENT ON COLUMN app.otp.reenvios IS 'Reenvios do desafio. O limite de 5 é do domínio';
 COMMENT ON COLUMN app.otp.criado_em IS 'Criação do desafio';

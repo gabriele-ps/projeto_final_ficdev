@@ -86,19 +86,21 @@ def test_aplica_migracoes_do_repositorio_duas_vezes(url_banco, capsys):
 
 
 def test_checksum_alterado_e_erro(url_banco, tmp_path):
-    (tmp_path / "V202601010001__nucleo_t.sql").write_text("CREATE TABLE t1 (id int);")
+    (tmp_path / "V202601010001__nucleo_t.sql").write_text("CREATE TABLE t1 (id int);", encoding="utf-8")
     assert _rodar(url_banco, tmp_path) == 0
-    (tmp_path / "V202601010001__nucleo_t.sql").write_text("CREATE TABLE t1 (id int, x int);")
+    (tmp_path / "V202601010001__nucleo_t.sql").write_text(
+        "CREATE TABLE t1 (id int, x int);", encoding="utf-8"
+    )
     with pytest.raises(migrate.ErroMigracao, match="checksum alterado"):
         _rodar(url_banco, tmp_path)
 
 
 def test_falha_para_e_faz_rollback(url_banco, tmp_path):
-    (tmp_path / "V202601010001__nucleo_a.sql").write_text("CREATE TABLE ok_a (id int);")
+    (tmp_path / "V202601010001__nucleo_a.sql").write_text("CREATE TABLE ok_a (id int);", encoding="utf-8")
     (tmp_path / "V202601010002__nucleo_b.sql").write_text(
-        "CREATE TABLE ok_b (id int); SELECT erro_proposital();"
+        "CREATE TABLE ok_b (id int); SELECT erro_proposital();", encoding="utf-8"
     )
-    (tmp_path / "V202601010003__nucleo_c.sql").write_text("CREATE TABLE ok_c (id int);")
+    (tmp_path / "V202601010003__nucleo_c.sql").write_text("CREATE TABLE ok_c (id int);", encoding="utf-8")
     with pytest.raises(migrate.ErroMigracao, match="nucleo_b"):
         _rodar(url_banco, tmp_path)
     tabelas = {
@@ -112,7 +114,7 @@ def test_falha_para_e_faz_rollback(url_banco, tmp_path):
 
 
 def test_dry_run_e_status_nao_aplicam(url_banco, tmp_path):
-    (tmp_path / "V202601010001__nucleo_a.sql").write_text("CREATE TABLE dry_a (id int);")
+    (tmp_path / "V202601010001__nucleo_a.sql").write_text("CREATE TABLE dry_a (id int);", encoding="utf-8")
     assert _rodar(url_banco, tmp_path, dry_run=True) == 0
     assert _rodar(url_banco, tmp_path, somente_status=True) == 0
     tabelas = {
@@ -127,9 +129,11 @@ def _tabelas_publicas(url: str) -> set[str]:
 
 
 def test_falha_no_meio_nao_executa_seguinte_e_main_sai_com_1(url_banco, tmp_path, monkeypatch, capsys):
-    (tmp_path / "V202601010001__nucleo_a.sql").write_text("CREATE TABLE ok_a (id int);")
-    (tmp_path / "V202601010002__nucleo_b.sql").write_text("CREATE TABLE ok_b (id int); SELECT boom();")
-    (tmp_path / "V202601010003__nucleo_c.sql").write_text("CREATE TABLE ok_c (id int);")
+    (tmp_path / "V202601010001__nucleo_a.sql").write_text("CREATE TABLE ok_a (id int);", encoding="utf-8")
+    (tmp_path / "V202601010002__nucleo_b.sql").write_text(
+        "CREATE TABLE ok_b (id int); SELECT boom();", encoding="utf-8"
+    )
+    (tmp_path / "V202601010003__nucleo_c.sql").write_text("CREATE TABLE ok_c (id int);", encoding="utf-8")
     monkeypatch.setattr(migrate, "carregar_ambiente", lambda: None)
     monkeypatch.setenv("DATABASE_URL", url_banco)
     assert migrate.main(["--pasta", str(tmp_path)]) == 1
@@ -158,7 +162,7 @@ def test_falha_no_meio_nao_executa_seguinte_e_main_sai_com_1(url_banco, tmp_path
 )
 def test_pasta_invalida_nao_aplica_nada(url_banco, tmp_path, monkeypatch, capsys, arquivos, trecho):
     for nome, conteudo in arquivos.items():
-        (tmp_path / nome).write_text(conteudo)
+        (tmp_path / nome).write_text(conteudo, encoding="utf-8")
     monkeypatch.setattr(migrate, "carregar_ambiente", lambda: None)
     monkeypatch.setenv("DATABASE_URL", url_banco)
     assert migrate.main(["--pasta", str(tmp_path)]) == 1
@@ -178,7 +182,7 @@ def test_duas_execucoes_simultaneas_aplicam_uma_vez(url_banco, tmp_path):
     from concurrent.futures import ThreadPoolExecutor
 
     (tmp_path / "V202601010001__nucleo_lenta.sql").write_text(
-        "CREATE TABLE lenta (id int); SELECT pg_sleep(1.5);"
+        "CREATE TABLE lenta (id int); SELECT pg_sleep(1.5);", encoding="utf-8"
     )
     with ThreadPoolExecutor(max_workers=2) as pool:
         resultados = list(pool.map(lambda _: _rodar(url_banco, tmp_path), range(2)))
@@ -187,7 +191,7 @@ def test_duas_execucoes_simultaneas_aplicam_uma_vez(url_banco, tmp_path):
 
 
 def test_dry_run_via_main_nao_altera_tabela_de_controle(url_banco, tmp_path, monkeypatch, capsys):
-    (tmp_path / "V202601010001__nucleo_a.sql").write_text("CREATE TABLE dry_b (id int);")
+    (tmp_path / "V202601010001__nucleo_a.sql").write_text("CREATE TABLE dry_b (id int);", encoding="utf-8")
     monkeypatch.setattr(migrate, "carregar_ambiente", lambda: None)
     monkeypatch.setenv("DATABASE_URL", url_banco)
     assert migrate.main(["--pasta", str(tmp_path), "--dry-run"]) == 0
@@ -198,10 +202,10 @@ def test_dry_run_via_main_nao_altera_tabela_de_controle(url_banco, tmp_path, mon
 
 
 def test_aplicada_sem_arquivo_local_e_fora_de_ordem_so_avisam(url_banco, tmp_path, capsys):
-    (tmp_path / "V202601010005__nucleo_e.sql").write_text("CREATE TABLE e5 (id int);")
+    (tmp_path / "V202601010005__nucleo_e.sql").write_text("CREATE TABLE e5 (id int);", encoding="utf-8")
     assert _rodar(url_banco, tmp_path) == 0
     (tmp_path / "V202601010005__nucleo_e.sql").unlink()
-    (tmp_path / "V202601010002__nucleo_b.sql").write_text("CREATE TABLE b2 (id int);")
+    (tmp_path / "V202601010002__nucleo_b.sql").write_text("CREATE TABLE b2 (id int);", encoding="utf-8")
     capsys.readouterr()
     assert _rodar(url_banco, tmp_path) == 0
     saida = capsys.readouterr().out
@@ -211,7 +215,7 @@ def test_aplicada_sem_arquivo_local_e_fora_de_ordem_so_avisam(url_banco, tmp_pat
 
 
 def test_status_em_banco_vazio_nao_cria_tabela_e_lista_pendentes(url_banco, tmp_path, monkeypatch, capsys):
-    (tmp_path / "V202601010001__nucleo_a.sql").write_text("SELECT 1;")
+    (tmp_path / "V202601010001__nucleo_a.sql").write_text("SELECT 1;", encoding="utf-8")
     monkeypatch.setattr(migrate, "carregar_ambiente", lambda: None)
     monkeypatch.setenv("DATABASE_URL", url_banco)
     assert migrate.main(["--pasta", str(tmp_path), "--status"]) == 0
@@ -223,7 +227,7 @@ def test_tabela_de_controle_incompativel_sai_com_1_com_log_json(url_banco, tmp_p
     _consulta_ddl = "CREATE TABLE public.schema_migracoes (outra_coluna int)"
     with psycopg.connect(url_banco, autocommit=True) as conn:
         conn.execute(_consulta_ddl)
-    (tmp_path / "V202601010001__nucleo_a.sql").write_text("SELECT 1;")
+    (tmp_path / "V202601010001__nucleo_a.sql").write_text("SELECT 1;", encoding="utf-8")
     monkeypatch.setattr(migrate, "carregar_ambiente", lambda: None)
     monkeypatch.setenv("DATABASE_URL", url_banco)
     assert migrate.main(["--pasta", str(tmp_path)]) == 1
@@ -235,7 +239,7 @@ def test_tabela_de_controle_incompativel_sai_com_1_com_log_json(url_banco, tmp_p
 
 
 def test_lock_ocupado_por_outra_sessao_estoura_timeout(url_banco, tmp_path):
-    (tmp_path / "V202601010001__nucleo_a.sql").write_text("SELECT 1;")
+    (tmp_path / "V202601010001__nucleo_a.sql").write_text("SELECT 1;", encoding="utf-8")
     with psycopg.connect(url_banco, autocommit=True) as outra:
         outra.execute("SELECT pg_advisory_lock(%s)", (migrate.CHAVE_LOCK,))
         with (
@@ -247,7 +251,9 @@ def test_lock_ocupado_por_outra_sessao_estoura_timeout(url_banco, tmp_path):
 
 
 def test_migracao_com_commit_e_rejeitada_antes_de_tocar_no_banco(url_banco, tmp_path, monkeypatch, capsys):
-    (tmp_path / "V202601010001__nucleo_a.sql").write_text("CREATE TABLE x (id int); COMMIT;")
+    (tmp_path / "V202601010001__nucleo_a.sql").write_text(
+        "CREATE TABLE x (id int); COMMIT;", encoding="utf-8"
+    )
     monkeypatch.setattr(migrate, "carregar_ambiente", lambda: None)
     monkeypatch.setenv("DATABASE_URL", url_banco)
     assert migrate.main(["--pasta", str(tmp_path)]) == 1

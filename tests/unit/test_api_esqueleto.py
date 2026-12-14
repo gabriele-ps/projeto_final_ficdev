@@ -274,7 +274,7 @@ def test_entrada_vercel_exporta_app():
 def test_vercel_json_reescreve_para_api_index():
     from pathlib import Path
 
-    config = json.loads((Path(__file__).resolve().parents[2] / "vercel.json").read_text())
+    config = json.loads((Path(__file__).resolve().parents[2] / "vercel.json").read_text(encoding="utf-8"))
     assert {"source": "/(.*)", "destination": "/api/index"} in config["rewrites"]
 
 

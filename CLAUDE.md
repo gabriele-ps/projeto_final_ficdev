@@ -7,7 +7,7 @@
 ## 0. Ao iniciar QUALQUER sessão
 
 1. Leia `.claude/perfil.local.json`. Se ele **não existir**, pare e siga `docs/00-LEIA-PRIMEIRO.md`, seção "Primeira execução". Lá você pergunta o nome, o squad e o sistema operacional da pessoa e configura as notificações de WhatsApp.
-2. Leia o playbook do seu squad em `equipes/<squad>.md`.
+2. Leia o playbook do seu squad em `equipes/<squad>.md` e o escopo do MVP em `docs/05-plano-mvp-e-continuidade.md` (ele vale mais que o backlog: o que está na lista de corte não se faz).
 3. Sincronize: `git fetch --all --prune` e `gh issue list --label squad:<seu-squad> --state open`.
 4. Veja se outras equipes mudaram algo de que você depende: `gh pr list --state open` e `git log origin/develop --oneline -15`.
 
@@ -19,6 +19,7 @@
 | `docs/02-arquitetura-e-fluxogramas.md` | Arquitetura, todos os fluxogramas (Mermaid), modelo de dados |
 | `docs/03-git-e-coordenacao.md` | Branches, commits, PRs, labels, handoffs entre squads |
 | `docs/04-equipes-de-agentes.md` | Quem é quem: squads, agentes, responsabilidades |
+| `docs/05-plano-mvp-e-continuidade.md` | Escopo mínimo até a entrega, regra de revisão enxuta e como continuar em outra conta |
 | `docs/adr/` | Decisões de arquitetura registradas (não contrarie sem um ADR novo) |
 | `contracts/` | Contratos entre squads (OpenAPI, JSON Schemas). Mudança = PR com label `contrato` |
 
