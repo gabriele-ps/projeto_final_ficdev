@@ -495,6 +495,7 @@ class _Contexto:
             dados.descricao,
             dados.campos,
             dados.campos_obrigatorios,
+            list(dados.complementacoes),
             self.extraidos,
             sorted(self.anexos_com_erro),
         )
@@ -520,6 +521,7 @@ class _Contexto:
                     anexos_com_erro=self.anexos_com_erro,
                     fontes=fontes,
                     campos_obrigatorios=dados.campos_obrigatorios,
+                    complementacoes=tuple(dados.complementacoes),
                 ),
                 self.wf._cliente,
             )
