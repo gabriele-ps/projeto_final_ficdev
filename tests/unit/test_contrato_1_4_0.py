@@ -76,8 +76,9 @@ def _txt(texto: str) -> str:
 
 
 def test_versao_1_4_0(doc: dict[str, Any]) -> None:
-    assert doc["info"]["version"] == "1.4.0"
-    assert "# Versão do contrato: 1.4.0 " in CONTRATO.read_text(encoding="utf-8")
+    versao = tuple(int(x) for x in doc["info"]["version"].split("."))
+    assert versao >= (1, 4, 0)
+    assert f"# Versão do contrato: {doc['info']['version']} " in CONTRATO.read_text(encoding="utf-8")
     assert "Valor desconhecido é `null`, não zero (1.4.0, #110" in _txt(doc["info"]["description"])
 
 

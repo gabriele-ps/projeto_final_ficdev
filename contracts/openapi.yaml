@@ -1,7 +1,7 @@
 # =====================================================================================
 # Contrato da API REST — Assistente Inteligente SEPLAG-MT (protótipo acadêmico)
 #
-# Versão do contrato: 1.4.0 (caminhos com prefixo /v1; ver info.version). Dono: Squad Núcleo.
+# Versão do contrato: 1.4.1 (caminhos com prefixo /v1; ver info.version). Dono: Squad Núcleo.
 # Consumidores: Squad Experiência (web/cliente_api.py) e Squad IA (serviço de chat).
 #
 # Regra de mudança (docs/03-git-e-coordenacao.md §5):
@@ -15,6 +15,8 @@
 #     de rota ainda não implementada na API é compatível (nenhum cliente recebeu o tipo antigo);
 #     o mesmo vale para restringir o formato (ex.: `pattern`) que só o produtor dessa resposta
 #     precisa cumprir. Cada caso fica registrado no CHANGELOG.
+#   - Correção só de texto (descrição, tabela de perfis) sem mudar schema nem rota sobe o PATCH
+#     (1.4.1, #132): quem consome valida pelo schema, que não muda.
 #
 # Convenções:
 #   - Identificadores em português sem acento (domínio: solicitacao, minuta, protocolo...).
@@ -31,7 +33,7 @@
 openapi: 3.1.0
 info:
   title: API Assistente Inteligente SEPLAG-MT
-  version: 1.4.0
+  version: 1.4.1
   summary: Contrato v1 entre a API (Squad Núcleo), a web (Squad Experiência) e a IA (Squad IA).
   description: |
     Protótipo acadêmico (projeto final FIC Dev IA). **Não é canal oficial da SEPLAG-MT.**
@@ -52,7 +54,7 @@ info:
     | `minuta:editar` | atendente, revisor | "Editar minuta individual / pedir complementação" (pedir complementação: pendente de confirmação com o professor — ver docs/perguntas-professor.md, item 1) |
     | `minuta:aprovar` | revisor, gestor | "Aprovar ou reprovar resposta individual"; "pedir correção" foi tratado como decisão de revisão (pendente de confirmação com o professor — ver docs/perguntas-professor.md, item 1) |
     | `cpf:ver_completo` | revisor | "Ver CPF completo de solicitante" (gera audit.evento) |
-    | `dashboard:ver` | atendente, revisor, gestor, auditor, admin | "Ver dashboard operacional" |
+    | `dashboard:ver` | gestor, auditor, admin | "Ver dashboard operacional" (só na gestão desde a 1.4.1, #132: o PDF põe o RF07 na etapa "Gestão") |
     | `relatorio:gerar` | gestor | "Gerar minuta de relatório gerencial" |
     | `relatorio:aprovar` | gestor | "Aprovar relatório gerencial" |
     | `acervo:gerenciar` | curador_acervo, admin | "Gerenciar acervo / autorizar fontes / reindexar" — `GET /v1/acervo/perguntas-sem-evidencia` desde a 1.3.0 (#84); as demais rotas da tag `acervo` entram na issue #78, em mudança compatível da v1 |
@@ -3574,7 +3576,8 @@ components:
           type: array
           maxItems: 5
           description: |
-            Perguntas de exemplo da boas-vindas e do chat vazio (RF29; 1.3.0, #84 L15). Só perguntas
+            Perguntas de exemplo do chat vazio do assistente (S08; 1.3.0, #84 L15; desde a 1.4.1 não aparecem
+            mais na boas-vindas, RF29 revisto na #133). Só perguntas
             que o acervo curado responde, vindas do catálogo (Squad Dados). Ausente ou vazia → a web
             não mostra sugestões para o serviço; ela nunca inventa perguntas.
           items: {type: string, minLength: 10, maxLength: 200}
