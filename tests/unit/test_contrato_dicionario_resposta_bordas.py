@@ -253,7 +253,7 @@ def test_verificar_falha_quando_schema_editado_a_mao(
     arquivo = destino / "dicionario_resposta.v1.json"
     assert gerador.main(["--verificar"]) == 0
     arquivo.write_text(
-        arquivo.read_text("utf-8").replace('"protocolo"', '"protocolo_x"', 1), encoding="utf-8"
+        arquivo.read_text(encoding="utf-8").replace('"protocolo"', '"protocolo_x"', 1), encoding="utf-8"
     )
     capsys.readouterr()
     assert gerador.main(["--verificar"]) == 1

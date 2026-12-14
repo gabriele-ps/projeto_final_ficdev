@@ -35,11 +35,12 @@ SCHEMA_VERSION: Final = "1.0"
 PADRAO_PROTOCOLO: Final = r"^SEPLAG-\d{4}-\d{6}$"
 PADRAO_IDENTIFICADOR: Final = r"^[a-z][a-z0-9_]*$"
 """Chaves de ``dados_extraidos`` e códigos de ``alertas`` (snake_case, sem acento)."""
-PADRAO_CODIGO_PENDENCIA: Final = r"^[A-Z][A-Z0-9_]*$"
 PADRAO_PROMPT_VERSAO: Final = r"^[a-z][a-z0-9_]*@\d+\.\d+\.\d+$"
 PADRAO_URL: Final = r"^https?://[^\s/]+"
 """Exige esquema http(s) e host não vazio (rejeita ``http://``)."""
 _DATA_ISO: Final = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+_REFERENCIA_FONTE: Final = re.compile(r"\[(\d+)\]")
+"""Marcador ``[n]`` de citação na minuta."""
 
 
 class CodigoServico(StrEnum):
@@ -72,6 +73,29 @@ class SituacaoSolicitacao(StrEnum):
     EM_CORRECAO = "em_correcao"
     CANCELADA_POR_DECURSO = "cancelada_por_decurso"
     CANCELADA = "cancelada"
+
+
+class CodigoPendencia(StrEnum):
+    """Códigos de pendência; igual a ``CodigoPendencia`` do OpenAPI (1.3.0, ADR-007).
+
+    ``FUNDAMENTACAO_INSUFICIENTE`` é interna da minuta (sem evidência no acervo, RN06) e nunca vai
+    ao solicitante: veja :data:`CODIGOS_PENDENCIA_PUBLICOS`.
+    """
+
+    DOC_AUSENTE = "DOC_AUSENTE"
+    CAMPO_AUSENTE = "CAMPO_AUSENTE"
+    DOC_ILEGIVEL = "DOC_ILEGIVEL"
+    DOC_INVALIDO = "DOC_INVALIDO"
+    INFORMACAO_DIVERGENTE = "INFORMACAO_DIVERGENTE"
+    DESCRICAO_INSUFICIENTE = "DESCRICAO_INSUFICIENTE"
+    FUNDAMENTACAO_INSUFICIENTE = "FUNDAMENTACAO_INSUFICIENTE"
+    OUTRO = "OUTRO"
+
+
+CODIGOS_PENDENCIA_PUBLICOS: Final[frozenset[CodigoPendencia]] = frozenset(CodigoPendencia) - {
+    CodigoPendencia.FUNDAMENTACAO_INSUFICIENTE
+}
+"""Lista de permissão das pendências que podem ir ao solicitante (RF19, ``PendenciaPublica``)."""
 
 
 class CampoPublico(StrEnum):
@@ -200,12 +224,78 @@ class Citacao(_Fechado):
     revogado: bool = Field(default=False, description="RN07: norma revogada, contexto histórico.")
 
 
-class Pendencia(_Fechado):
-    """Algo que ainda falta para concluir o atendimento (pode ser publicado)."""
+class FontePrazo(_Fechado):
+    """Fonte de um prazo (mesmo formato de ``FonteDocumento``/``FontePrazo`` do OpenAPI)."""
 
-    codigo: Annotated[str, StringConstraints(pattern=PADRAO_CODIGO_PENDENCIA)]
+    documento_id: TextoNaoVazio
+    trecho: TextoNaoVazio
+    url: (
+        Annotated[str, StringConstraints(pattern=PADRAO_URL), Field(json_schema_extra={"format": "uri"})]
+        | None
+    ) = None
+
+
+class Pendencia(_Fechado):
+    """Algo que ainda falta para concluir o atendimento.
+
+    ``prazo``, ``fonte_prazo`` e ``prazo_interno_simulacao`` são preenchidos **só pelo domínio**
+    (ADR-007); a IA emite a pendência sem prazo. Com ``prazo``, é obrigatório **exatamente um**:
+    ``fonte_prazo`` ou ``prazo_interno_simulacao = true`` (RN02: nenhum prazo sem fonte ou aviso).
+    ``FUNDAMENTACAO_INSUFICIENTE`` nunca é publicada (:func:`projetar_publico`).
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+        hide_input_in_errors=True,
+        json_schema_extra={
+            "allOf": [
+                {
+                    "if": {"required": ["prazo"], "properties": {"prazo": {"type": "string"}}},
+                    "then": {
+                        "anyOf": [
+                            {"required": ["fonte_prazo"], "properties": {"fonte_prazo": {"type": "object"}}},
+                            {
+                                "required": ["prazo_interno_simulacao"],
+                                "properties": {"prazo_interno_simulacao": {"const": True}},
+                            },
+                        ]
+                    },
+                },
+                {
+                    "not": {
+                        "required": ["fonte_prazo", "prazo_interno_simulacao"],
+                        "properties": {
+                            "fonte_prazo": {"type": "object"},
+                            "prazo_interno_simulacao": {"const": True},
+                        },
+                    }
+                },
+            ]
+        },
+    )
+
+    codigo: CodigoPendencia
     descricao: TextoNaoVazio
-    prazo: DataIso | None = Field(default=None, description="Data limite em America/Cuiaba.")
+    prazo: DataIso | None = Field(
+        default=None, description="Data limite em America/Cuiaba; preenchida só pelo domínio (ADR-007)."
+    )
+    fonte_prazo: FontePrazo | None = Field(
+        default=None, description="Fonte do prazo (RN02); preenchida só pelo domínio. A IA emite sem prazo."
+    )
+    prazo_interno_simulacao: bool | None = Field(
+        default=None,
+        description='true = prazo sem fonte legal ("prazo interno da simulação"); só o domínio preenche.',
+    )
+
+    @model_validator(mode="after")
+    def _prazo_com_fonte(self) -> Pendencia:
+        tem_fonte = self.fonte_prazo is not None
+        simulacao = self.prazo_interno_simulacao is True
+        if tem_fonte and simulacao:
+            raise ValueError("pendência não pode ter fonte_prazo e prazo_interno_simulacao ao mesmo tempo")
+        if self.prazo is not None and not (tem_fonte or simulacao):
+            raise ValueError("prazo exige fonte_prazo ou prazo_interno_simulacao = true (RN02)")
+        return self
 
 
 class Revisao(_Fechado):
@@ -276,6 +366,30 @@ class DicionarioResposta(_Fechado):
     solicitante, e só depois da aprovação humana: use :func:`projetar_publico`.
     """
 
+    model_config = ConfigDict(
+        extra="forbid",
+        hide_input_in_errors=True,
+        json_schema_extra={
+            "allOf": [
+                {
+                    "if": {"properties": {"resultado_proposto": {"const": "orientacao_fornecida"}}},
+                    "then": {
+                        "properties": {
+                            "fontes": {
+                                "contains": {
+                                    "not": {
+                                        "required": ["revogado"],
+                                        "properties": {"revogado": {"const": True}},
+                                    }
+                                }
+                            }
+                        }
+                    },
+                }
+            ]
+        },
+    )
+
     schema_version: Literal["1.0"]
     protocolo: Annotated[str, StringConstraints(pattern=PADRAO_PROTOCOLO)]
     categoria: CodigoServico
@@ -307,6 +421,26 @@ class DicionarioResposta(_Fechado):
     revisao: Revisao | None = None
     execucao: Execucao | None = None
 
+    @model_validator(mode="after")
+    def _citacoes_coerentes(self) -> DicionarioResposta:
+        """Regra 4 / RN06 (estrutural; só o Pydantic impõe as duas primeiras).
+
+        * ``fontes[].indice`` é único;
+        * todo ``[n]`` da ``minuta_resposta`` existe em ``fontes``;
+        * ``orientacao_fornecida`` exige ao menos uma fonte não revogada (também no JSON Schema).
+        """
+        indices = [f.indice for f in self.fontes]
+        if len(set(indices)) != len(indices):
+            raise ValueError("fontes[].indice não pode se repetir")
+        sem_fonte = sorted({int(n) for n in _REFERENCIA_FONTE.findall(self.minuta_resposta)} - set(indices))
+        if sem_fonte:
+            raise ValueError(f"minuta_resposta cita fontes inexistentes: {sem_fonte}")
+        if self.resultado_proposto is ResultadoProposto.ORIENTACAO_FORNECIDA and not any(
+            not f.revogado for f in self.fontes
+        ):
+            raise ValueError("orientacao_fornecida exige ao menos uma fonte não revogada")
+        return self
+
     @field_validator("campos_publicos")
     @classmethod
     def _campos_publicos_validos(cls, valor: list[CampoPublico]) -> list[CampoPublico]:
@@ -323,7 +457,8 @@ def projetar_publico(dicionario: DicionarioResposta | Mapping[str, Any]) -> dict
 
     Entrada: um :class:`DicionarioResposta` ou um ``dict`` (validado contra o contrato antes).
     Saída: ``dict`` JSON-serializável só com os campos de :data:`CAMPOS_PUBLICOS_PERMITIDOS` que
-    estiverem em ``campos_publicos``, na ordem da lista de permissão.
+    estiverem em ``campos_publicos``, na ordem da lista de permissão. ``pendencias`` traz só os
+    códigos de :data:`CODIGOS_PENDENCIA_PUBLICOS` (``FUNDAMENTACAO_INSUFICIENTE`` é interna, RF19).
     Erros: ``pydantic.ValidationError`` se a entrada não seguir o contrato. Instâncias também são
     revalidadas, para que um modelo criado com ``model_construct`` ou mutado depois falhe aqui em vez
     de gerar saída incompleta.
@@ -336,4 +471,9 @@ def projetar_publico(dicionario: DicionarioResposta | Mapping[str, Any]) -> dict
     pedidos = {str(c) for c in modelo.campos_publicos}
     campos = [c for c in CAMPOS_PUBLICOS_PERMITIDOS if c in pedidos]
     dados = modelo.model_dump(mode="json", include=set(campos))
+    if CampoPublico.PENDENCIAS.value in dados:
+        publicos = {c.value for c in CODIGOS_PENDENCIA_PUBLICOS}
+        dados[CampoPublico.PENDENCIAS.value] = [
+            p for p in dados[CampoPublico.PENDENCIAS.value] if p["codigo"] in publicos
+        ]
     return {c: dados[c] for c in campos}

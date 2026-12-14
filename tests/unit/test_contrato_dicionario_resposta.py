@@ -66,7 +66,7 @@ def openapi() -> dict[str, Any]:
 @pytest.fixture
 def exemplo() -> dict[str, Any]:
     return json.loads(
-        (RAIZ / "contracts" / "exemplos" / "dicionario_resposta.v1.exemplo.json").read_text("utf-8")
+        (RAIZ / "contracts" / "exemplos" / "dicionario_resposta.v1.exemplo.json").read_text(encoding="utf-8")
     )
 
 
@@ -107,7 +107,7 @@ def test_anotacoes_da_lista_de_permissao(schema: dict[str, Any]) -> None:
 
 
 def test_ha_exemplo_com_e_sem_pendencias_publicadas() -> None:
-    listas = [json.loads(p.read_text("utf-8"))["campos_publicos"] for p in EXEMPLOS]
+    listas = [json.loads(p.read_text(encoding="utf-8"))["campos_publicos"] for p in EXEMPLOS]
     assert any("pendencias" in c for c in listas)
     assert any("pendencias" not in c for c in listas)
 
@@ -333,7 +333,7 @@ def test_projetar_publico_rejeita_dict_invalido(exemplo: dict[str, Any]) -> None
 # ---------------------------------------------------------------- compatibilidade com o OpenAPI
 
 
-@pytest.mark.parametrize("nome", ["CampoPublico", "CodigoServico", "SituacaoSolicitacao"])
+@pytest.mark.parametrize("nome", ["CampoPublico", "CodigoPendencia", "CodigoServico", "SituacaoSolicitacao"])
 def test_enums_iguais_ao_openapi(nome: str, schema: dict[str, Any], openapi: dict[str, Any]) -> None:
     assert schema["$defs"][nome]["enum"] == openapi[nome]["enum"]
     assert [m.value for m in getattr(contratos, nome)] == openapi[nome]["enum"]
@@ -377,8 +377,9 @@ def test_data_aceita_date_e_recusa_datetime_em_python() -> None:
 
     from seplag_ia.dominio.contratos import Pendencia
 
-    assert Pendencia(codigo="DOC_AUSENTE", descricao="x", prazo=date(2026, 12, 20)).prazo == date(
-        2026, 12, 20
-    )
+    simulacao = {"prazo_interno_simulacao": True}
+    assert Pendencia(
+        codigo="DOC_AUSENTE", descricao="x", prazo=date(2026, 12, 20), **simulacao
+    ).prazo == date(2026, 12, 20)
     with pytest.raises(ValidationError):
-        Pendencia(codigo="DOC_AUSENTE", descricao="x", prazo=datetime(2026, 12, 20, 10, 0))
+        Pendencia(codigo="DOC_AUSENTE", descricao="x", prazo=datetime(2026, 12, 20, 10, 0), **simulacao)

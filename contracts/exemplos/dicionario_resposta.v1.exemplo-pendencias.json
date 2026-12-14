@@ -28,7 +28,7 @@
     }
   ],
   "pendencias": [
-    {"codigo": "DOC_AUSENTE", "descricao": "Envie um comprovante de endereço (exemplo fictício).", "prazo": "2026-12-20"}
+    {"codigo": "DOC_AUSENTE", "descricao": "Envie um comprovante de endereço (exemplo fictício).", "prazo": "2026-12-20", "fonte_prazo": null, "prazo_interno_simulacao": true}
   ],
   "alertas": [],
   "resultado_proposto": "complementacao_necessaria",

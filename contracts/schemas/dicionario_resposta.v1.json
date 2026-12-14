@@ -103,6 +103,21 @@
       "title": "Citacao",
       "type": "object"
     },
+    "CodigoPendencia": {
+      "description": "Códigos de pendência; igual a ``CodigoPendencia`` do OpenAPI (1.3.0, ADR-007).\n\n``FUNDAMENTACAO_INSUFICIENTE`` é interna da minuta (sem evidência no acervo, RN06) e nunca vai\nao solicitante: veja :data:`CODIGOS_PENDENCIA_PUBLICOS`.",
+      "enum": [
+        "DOC_AUSENTE",
+        "CAMPO_AUSENTE",
+        "DOC_ILEGIVEL",
+        "DOC_INVALIDO",
+        "INFORMACAO_DIVERGENTE",
+        "DESCRICAO_INSUFICIENTE",
+        "FUNDAMENTACAO_INSUFICIENTE",
+        "OUTRO"
+      ],
+      "title": "CodigoPendencia",
+      "type": "string"
+    },
     "CodigoServico": {
       "description": "Serviços do catálogo (docs/01 §2); igual a ``CodigoServico`` do OpenAPI.",
       "enum": [
@@ -212,6 +227,42 @@
       "title": "Execucao",
       "type": "object"
     },
+    "FontePrazo": {
+      "additionalProperties": false,
+      "description": "Fonte de um prazo (mesmo formato de ``FonteDocumento``/``FontePrazo`` do OpenAPI).",
+      "properties": {
+        "documento_id": {
+          "minLength": 1,
+          "title": "Documento Id",
+          "type": "string"
+        },
+        "trecho": {
+          "minLength": 1,
+          "title": "Trecho",
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "pattern": "^https?://[^\\s/]+",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        }
+      },
+      "required": [
+        "documento_id",
+        "trecho"
+      ],
+      "title": "FontePrazo",
+      "type": "object"
+    },
     "Origem": {
       "additionalProperties": false,
       "description": "De onde veio um valor extraído (RF02/RF03).\n\n``arquivo_id`` nulo indica valor informado no formulário ou na descrição da solicitação.",
@@ -288,12 +339,64 @@
     },
     "Pendencia": {
       "additionalProperties": false,
-      "description": "Algo que ainda falta para concluir o atendimento (pode ser publicado).",
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "prazo": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "prazo"
+            ]
+          },
+          "then": {
+            "anyOf": [
+              {
+                "properties": {
+                  "fonte_prazo": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "fonte_prazo"
+                ]
+              },
+              {
+                "properties": {
+                  "prazo_interno_simulacao": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "prazo_interno_simulacao"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "not": {
+            "properties": {
+              "fonte_prazo": {
+                "type": "object"
+              },
+              "prazo_interno_simulacao": {
+                "const": true
+              }
+            },
+            "required": [
+              "fonte_prazo",
+              "prazo_interno_simulacao"
+            ]
+          }
+        }
+      ],
+      "description": "Algo que ainda falta para concluir o atendimento.\n\n``prazo``, ``fonte_prazo`` e ``prazo_interno_simulacao`` são preenchidos **só pelo domínio**\n(ADR-007); a IA emite a pendência sem prazo. Com ``prazo``, é obrigatório **exatamente um**:\n``fonte_prazo`` ou ``prazo_interno_simulacao = true`` (RN02: nenhum prazo sem fonte ou aviso).\n``FUNDAMENTACAO_INSUFICIENTE`` nunca é publicada (:func:`projetar_publico`).",
       "properties": {
         "codigo": {
-          "pattern": "^[A-Z][A-Z0-9_]*$",
-          "title": "Codigo",
-          "type": "string"
+          "$ref": "#/$defs/CodigoPendencia"
         },
         "descricao": {
           "minLength": 1,
@@ -311,8 +414,33 @@
             }
           ],
           "default": null,
-          "description": "Data limite em America/Cuiaba.",
+          "description": "Data limite em America/Cuiaba; preenchida só pelo domínio (ADR-007).",
           "title": "Prazo"
+        },
+        "fonte_prazo": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FontePrazo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Fonte do prazo (RN02); preenchida só pelo domínio. A IA emite sem prazo."
+        },
+        "prazo_interno_simulacao": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "true = prazo sem fonte legal (\"prazo interno da simulação\"); só o domínio preenche.",
+          "title": "Prazo Interno Simulacao"
         }
       },
       "required": [
@@ -540,6 +668,35 @@
     }
   },
   "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "resultado_proposto": {
+            "const": "orientacao_fornecida"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "fontes": {
+            "contains": {
+              "not": {
+                "properties": {
+                  "revogado": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "revogado"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
   "properties": {
     "schema_version": {
       "const": "1.0",

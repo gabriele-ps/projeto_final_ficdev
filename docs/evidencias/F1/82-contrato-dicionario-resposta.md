@@ -29,6 +29,8 @@ $ verificar_segredos.py --todos -> ok: 134 arquivo(s) sem segredos
 
 - Ressalvas da revisão (I1–I3, M1–M3, S1): `test_erro_de_validacao_nao_expoe_valor`, `test_concordancia_schema_pydantic_em_formatos`, `test_justificativa_so_com_espacos_rejeitada_pelo_pydantic`, `test_valor_extraido_aceita_lista_de_escalares`, `test_data_aceita_date_e_recusa_datetime_em_python`.
 
+- Revisão do PR #94 (alinhamento com a 1.3.0 e citações): `tests/unit/test_contrato_dicionario_resposta_1_3.py`. Os casos de prazo, código e `orientacao_fornecida` conferem que schema e Pydantic dão o mesmo veredito. `FUNDAMENTACAO_INSUFICIENTE` nunca sai na projeção (8 códigos testados contra a lista de permissão), e há índice repetido e `[n]` sem fonte. `test_enums_iguais_ao_openapi` passa a incluir `CodigoPendencia`.
+
 ## Observações
 - `model_construct` com dicts aninhados gera avisos de serialização do Pydantic (ignorados no teste com `filterwarnings`); `projetar_publico` revalida a instância e rejeita o que não segue o contrato.
 - Integração com banco não se aplica a esta issue.

@@ -41,7 +41,11 @@ O solicitante só recebe campos que estejam **ao mesmo tempo** em:
 1. `CAMPOS_PUBLICOS_PERMITIDOS`: `protocolo`, `categoria`, `minuta_resposta`, `fontes`, `pendencias`;
 2. `campos_publicos` da versão aprovada do dicionário.
 
-`CAMPOS_PUBLICOS_OBRIGATORIOS` (`protocolo`, `categoria`, `minuta_resposta`, `fontes`) sempre precisam estar em `campos_publicos`. É lista de permissão: nada fora dela sai, mesmo que alguém o inclua em `campos_publicos`. Dados extraídos, verificações, alertas, revisão e execução nunca vão ao solicitante.
+`CAMPOS_PUBLICOS_OBRIGATORIOS` (`protocolo`, `categoria`, `minuta_resposta`, `fontes`) sempre precisam estar em `campos_publicos`. É lista de permissão: nada fora dela sai, mesmo que alguém o inclua em `campos_publicos`. Dados extraídos, verificações, alertas, revisão, execução e `situacao` (estado interno) nunca vão ao solicitante.
+
+**Pendências:** dentro de `pendencias`, só saem os códigos de `CODIGOS_PENDENCIA_PUBLICOS` (todos menos `FUNDAMENTACAO_INSUFICIENTE`, que é interna da minuta, RN06 e RF19; igual a `PendenciaPublica` do OpenAPI 1.3.0). Também é lista de permissão.
+
+**Exibição:** os textos públicos (`minuta_resposta`, `descricao`, `trecho`) são exibidos como texto escapado (regra 6), e o guardrail #55 confere PII de terceiros antes de publicar.
 
 ## Como o Núcleo usa?
 
@@ -65,7 +69,9 @@ publico = projetar_publico(dicionario_aprovado)
 | `fontes[].chunk_id` | Obrigatório |
 | `revisao.decisao` | `aprovada\|reprovada\|correcao` (registro). `DecisaoEntrada` da API usa `aprovar\|reprovar\|corrigir` (comando) |
 | `Origem` | Aceita `linha` e `celula`; `arquivo_id` pode ser `null` |
-| `Pendencia.codigo` | `MAIUSCULAS_COM_UNDERSCORE` |
+| `Pendencia.codigo` | Enum `CodigoPendencia`, igual ao do OpenAPI 1.3.0 (teste de igualdade) |
+| `Pendencia.prazo`, `fonte_prazo`, `prazo_interno_simulacao` | Preenchidos **só pelo domínio** (ADR-007); a IA emite a pendência sem prazo. Com `prazo`, exige exatamente um: `fonte_prazo` ou `prazo_interno_simulacao = true` (RN02). Schema e Pydantic impõem |
+| Citações (regra 4, RN06) | `fontes[].indice` único e todo `[n]` da `minuta_resposta` existente em `fontes` (só o Pydantic impõe); `resultado_proposto = orientacao_fornecida` exige ao menos uma fonte com `revogado = false` (schema e Pydantic) |
 | `Execucao.prompt_versao` | Formato `nome@semver`; `tokens_entrada`, `tokens_saida`, `custo_usd` e `latencia_ms` opcionais |
 | `dados_extraidos`, `alertas` | Opcionais, default vazio |
 | Campos extras | Proibidos (`additionalProperties: false`) |
