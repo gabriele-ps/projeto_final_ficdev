@@ -108,16 +108,15 @@ Escopo reduzido do MVP (docs/05 §3), em `docs/ia/avaliacao.md`:
 - **Gabarito:** `tests/eval/gabarito_reduzido.json`, com 20 perguntas, 2 por serviço SEP01–SEP10. Uma tem resposta no acervo e a outra não. Ele é gerado das `perguntas_exemplo` do Gemini, e um teste garante que continua igual ao acervo.
 - **Métricas** (numerador/denominador; nulo quando o denominador é zero):
 
-| Métrica | Meta | Resultado real (14/12/2026) | Atingiu |
-|---|---|---|---|
-| hit@5 | ≥ 0,85 | 0,90 (9/10) | sim |
-| Fidelidade de citação | ≥ 0,90 | 1,00 (6/6) | sim |
-| Recusa correta | ≥ 0,90 | 1,00 (10/10) | sim |
-| Recusa indevida (informativa) | — | 0,40 (4/10) | — |
-| Erros técnicos (contam como falha) | — | 0 (0/20) | — |
+| Métrica | Meta | Resultado real, prompt 0.2.0 | Atingiu | Antes, prompt 0.1.0 |
+|---|---|---|---|---|
+| hit@5 | ≥ 0,85 | 0,90 (9/10) | sim | 0,90 (9/10) |
+| Fidelidade de citação | ≥ 0,90 | 1,00 (8/8) | sim | 1,00 (6/6) |
+| Recusa correta | ≥ 0,90 | 1,00 (10/10) | sim | 1,00 (10/10) |
+| Recusa indevida (informativa) | — | 0,20 (2/10) | — | 0,40 (4/10) |
+| Erros técnicos (contam como falha) | — | 0 (0/20) | — | 0 (0/20) |
 
-- **Leitura dos números:** a rodada real (`gpt-5.6-luna` e `text-embedding-3-small`) bate as três metas, sem erro técnico. O ponto fraco é a recusa indevida: 4 das 10 perguntas com resposta no acervo (SEP01, SEP06, SEP07 e SEP09) receberam "não encontrei", embora o documento esperado estivesse entre os 5 recuperados. O sistema erra para o lado seguro (recusa em vez de inventar), e esses 4 casos estão em análise para calibração. Evidência: `docs/evidencias/avaliacao/2026-12-14-real.md` e `.json`.
-
+- **Leitura dos números:** as duas rodadas reais de 14/12/2026 (`gpt-5.6-luna` e `text-embedding-3-small`, mesmo gabarito e mesmo limiar) batem as três metas, sem erro técnico. A primeira, com `rag_resposta@0.1.0`, recusou 4 das 10 perguntas que têm resposta no acervo, embora o documento esperado estivesse entre os recuperados. O prompt foi calibrado para `rag_resposta@0.2.0`, que responde de forma direta ou parcial, sempre citando e dizendo o que a fonte não cobre. A recusa indevida caiu para 2/10, sem perder recusa correta nem fidelidade. As 2 que restam (SEP01-Q1 e SEP06-Q1) vêm de fontes específicas demais para a pergunta, e o sistema continua errando para o lado seguro. Evidências: `docs/evidencias/avaliacao/2026-12-14-real-v0.2.0.md` (atual) e `2026-12-14-real.md` (0.1.0), com os `.json`.
 - **Execução:** `python scripts/avaliar.py --real`, que grava `docs/evidencias/avaliacao/<data>-real.md`. O modo falso (sem rede) só prova o encanamento e roda no CI.
 - **Testes:** cada módulo de IA tem testes unitários sem rede (`ClienteFalso`), com cobertura ≥ 80% em `ia/` (a maioria acima de 95%).
 
