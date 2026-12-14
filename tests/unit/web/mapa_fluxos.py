@@ -54,6 +54,7 @@ TELAS_PRONTAS: dict[str, str] = {
     "paginas/publico_cadastro.py": "Criar conta",
     "paginas/cidadao_solicitacoes.py": "Minhas solicitações",
     "paginas/cidadao_nova_solicitacao.py": "Nova solicitação",
+    "paginas/equipe_painel.py": "Dashboard",
 }
 
 
