@@ -41,6 +41,7 @@ Implementado na #179.
 
 - **`PortaSolicitacao`**: `dominio/processamento.py` (`PortaSolicitacaoDominio`), sobre o `ServicoRevisao` e a `MaquinaEstados`:
   - `carregar`: descrição e campos **decifrados**, anexos vinculados e a situação no enum do contrato. Solicitação inexistente → `LookupError`.
+  - `complementacoes` (#188): texto das respostas aos pedidos de complementação, **decifrado**, do pedido mais antigo para o mais novo (só os respondidos). O preenchimento a partir de `app.pedido_complementacao.resposta_cifrado` é do Núcleo; enquanto não for feito, o campo fica vazio e nada muda.
   - `conteudo_anexo`: no Postgres, o filtro de dono está no próprio `SELECT` (`a.id = %s AND a.solicitacao_id = %s`). Anexo de outra solicitação, ou ainda não vinculado, → `None`.
   - `marcar_extracao`: `concluida` é gravada como `extraido` (valor do banco e do contrato) e `erro` como `erro`.
   - `salvar_dicionario`: `ServicoRevisao.registrar_minuta_ia`, que grava a versão da IA e leva `em_processamento → aguardando_revisao` **na mesma transação**. É idempotente: se a solicitação já está em `aguardando_revisao` com uma versão da IA de mesmo conteúdo, nada é gravado.
@@ -50,5 +51,6 @@ Implementado na #179.
 - **Checkpoint**: `CheckpointPostgres(banco, cifrador)` com o cifrador das solicitações (em `preview`/`producao`, o de teste já deixa as rotas em 503). Sem banco, `CheckpointMemoria`.
 - **Disparo**: `api/processamento.py` (`DisparoProcessamento`), montado em `criar_app` sobre a mesma persistência. O `POST /v1/solicitacoes` agenda `motivo="criacao"` com `BackgroundTasks` do FastAPI: a resposta sai antes e o Workflow roda depois, na mesma instância, levando o `correlation_id`. A repetição com a mesma `Idempotency-Key` também agenda: se o primeiro disparo se perdeu, este retoma; se não, o Workflow ignora ou encontra a trava. Falha inesperada vira log `processamento_falhou` só com o tipo do erro.
 - **Workflow**: montado no primeiro disparo. Com `OPENAI_API_KEY`, OCR, transcrição e LLM da OpenAI; sem ela, só as regras determinísticas (sem OCR nem transcrição). A busca de fontes (T1) ainda é `sem_fontes` (#152).
-- **Outros motivos**: `complementacao` (#114), `reprocessamento` e `retentativa` (mesa de revisão completa) e `retomada` (job diário) usam o mesmo `DisparoProcessamento.agendar` quando essas rotas existirem. Hoje a API não tem nenhuma transição de volta para `em_processamento`.
+- **Complementação** (#114): o `POST /v1/solicitacoes/{protocolo}/complementacao` leva a solicitação de `aguardando_complementacao` de volta para `em_processamento` (ator solicitante) e agenda `motivo="complementacao"` pelo mesmo `DisparoProcessamento.agendar`. O Workflow abre uma rodada nova: os anexos já extraídos são reaproveitados, e o dicionário é refeito com os campos e anexos novos e com o texto da resposta (`DadosSolicitacao.complementacoes`, #188).
+- **Outros motivos**: `reprocessamento` e `retentativa` (mesa de revisão completa) e `retomada` (job diário) usam o mesmo `DisparoProcessamento.agendar` quando essas rotas existirem.
 
