@@ -115,7 +115,7 @@ A lista final de serviços com solicitação formal depende do que o acervo sust
 | RF26 | Feedback | 👍/👎 com motivo em cada resposta do chat. Alimenta o indicador de qualidade. | Experiência + Dados | S |
 | RF27 | Acessibilidade | Seletor de tamanho de fonte, alto contraste, linguagem simples, TTS, navegação por teclado, textos alternativos. Ver §6.3. | Experiência | M |
 | RF28 | Exportação | Relatório gerencial aprovado em Markdown/PDF e resposta individual aprovada em PDF. | Núcleo | C |
-| RF29 | Página de boas-vindas | Saudação, o que o assistente faz e não faz, cartões de serviços (SEP01–10), perguntas de exemplo, aviso "protótipo acadêmico" e links de privacidade. | Experiência | M |
+| RF29 | Página de boas-vindas | Saudação, o que o assistente faz e não faz, cartões de serviços (SEP01–10), aviso "protótipo acadêmico" e links de privacidade. As perguntas de exemplo ficam no assistente (S08, #66), como no protótipo aprovado (#133). | Experiência | M |
 
 ## 5. Perfis de usuário e permissões (RBAC)
 
@@ -132,7 +132,7 @@ Um servidor estadual que pergunta do próprio holerite é **solicitante**.
 | Ver conteúdo da solicitação em claro (dados extraídos e anexos originais; CPF, e-mail e telefone seguem mascarados) | | ✅ | ✅ | ✅ | | | |
 | Editar minuta individual / pedir complementação | | ✅ | ✅ | | | | |
 | **Aprovar ou reprovar resposta individual** | | | ✅ | ✅ | | | |
-| Ver dashboard operacional | | ✅ | ✅ | ✅ | | ✅ | ✅ |
+| Ver dashboard operacional | | | | ✅ | | ✅ | ✅ |
 | Gerar minuta de relatório gerencial | | | | ✅ | | | |
 | **Aprovar relatório gerencial** | | | | ✅ | | | |
 | Gerenciar acervo / autorizar fontes / reindexar | | | | | ✅ | | ✅ |
@@ -145,6 +145,7 @@ Regras:
 - **Ver conteúdo em claro** corresponde à permissão `solicitacao:ver_conteudo` do contrato (`contracts/openapi.yaml`). Mesmo com ela, CPF, e-mail e telefone em `dados_extraidos` vêm mascarados; o CPF completo só com a permissão "Ver CPF completo". Anexos originais podem conter dados pessoais em claro (risco aceito, mitigado pela auditoria de cada download).
 - **"Pedir correção"** (citado no RF20) não aparece na matriz: o contrato o trata como decisão de revisão (revisor e gestor, junto com aprovar e reprovar), **pendente de confirmação com o professor** (`docs/perguntas-professor.md`, item 1).
 - Um usuário pode ter vários papéis. As permissões ficam em `app.papel_permissao`, não no código. A checagem é feita na API por dependência `exige("minuta:aprovar")`.
+- **Dashboard só na gestão (#132):** o PDF põe o dashboard (RF07) na etapa "Gestão", e o protótipo aprovado não o mostra ao analista. Por isso atendente e revisor não têm `dashboard:ver`; o auditor mantém a leitura para fins de auditoria.
 - Toda visualização de CPF completo gera evento em `audit.evento` (LGPD: princípio da responsabilização).
 
 ## 6. Requisitos não funcionais

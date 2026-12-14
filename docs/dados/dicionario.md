@@ -215,9 +215,10 @@ Desafios de código de 6 dígitos por e-mail (RF14, RF15, RNF-SEG-03)
 | Coluna | Tipo | Pode faltar | Chave | Descrição |
 |---|---|---|---|---|
 | `id` | `uuid` |  | PK | desafio_id da API |
-| `usuario_id` | `uuid` |  | FK → app.usuario | Destinatário |
+| `usuario_id` | `uuid` | sim | FK → app.usuario | Destinatário; NULL = desafio fictício, sem destinatário (#115) |
+| `ficticio` | `boolean` |  |  | Desafio que nunca confere, para a resposta da API não revelar se a conta existe (#143) |
 | `finalidade` | `text` |  |  | Para que serve o código. Valores: `confirmar_email`, `2fa`, `recuperacao_senha`, `troca_email` |
-| `codigo_hmac` | `text` |  |  | HMAC do código. O código nunca é gravado |
+| `codigo_hmac` | `text` |  |  | HMAC do código. O código nunca é gravado. No desafio fictício, hexadecimal aleatório de 64 caracteres |
 | `tentativas` | `integer` |  |  | Tentativas erradas do código atual. O limite de 5 é do domínio |
 | `reenvios` | `integer` |  |  | Reenvios do desafio. O limite de 5 é do domínio |
 | `criado_em` | `timestamp with time zone` |  |  | Criação do desafio |
