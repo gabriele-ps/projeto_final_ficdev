@@ -212,3 +212,33 @@ def test_acervo_real_indexa_de_ponta_a_ponta_com_cliente_falso():
     assert resumo.documentos_indexados == len(docs)
     assert {c.chunk.documento_id for c in repo.ativos()} == {d.documento_id for d in docs}
     assert Indexador(ClienteFalso(), repo).indexar(docs).documentos_sem_mudanca == len(docs)
+
+
+# ------------------------------------------------------------------ curadoria na reindexação (#153)
+
+
+def test_revogar_com_mesmo_texto_atualiza_chunks_sem_novo_embedding():
+    indexador, falso, repo = _indexador()
+    indexador.indexar([_doc(autorizado=True)])
+    chamadas = len(falso.chamadas)
+    total = len(repo.todos)
+
+    resumo = indexador.indexar([_doc(autorizado=True, revogado=True, vigente=False)])
+
+    assert resumo.documentos_situacao_atualizada == 1 and resumo.documentos_indexados == 0
+    assert resumo.chunks_novos == 0 and resumo.embeddings_calculados == 0
+    assert len(falso.chamadas) == chamadas  # sem chunking nem embedding
+    assert len(repo.todos) == total  # atualiza no lugar, sem duplicar
+    assert all(c.revogado and not c.vigente and c.autorizado for c in repo.ativos())
+    repetido = indexador.indexar([_doc(autorizado=True, revogado=True, vigente=False)])
+    assert repetido.documentos_sem_mudanca == 1
+
+
+def test_desautorizar_e_reautorizar_so_muda_a_situacao():
+    indexador, falso, repo = _indexador()
+    indexador.indexar([_doc(autorizado=True)])
+    chamadas = len(falso.chamadas)
+    assert indexador.indexar([_doc(autorizado=False)]).documentos_situacao_atualizada == 1
+    assert all(not c.autorizado for c in repo.ativos())
+    assert indexador.indexar([_doc(autorizado=True)]).documentos_situacao_atualizada == 1
+    assert all(c.autorizado for c in repo.ativos()) and len(falso.chamadas) == chamadas
