@@ -38,13 +38,15 @@ from collections.abc import Callable, Mapping, MutableMapping, Sequence
 from datetime import UTC, date, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, ClassVar, Literal, NotRequired, Protocol, TypedDict, get_args
+from typing import TYPE_CHECKING, Any, ClassVar, Literal, NotRequired, Protocol, TypedDict, get_args
 from urllib.parse import urlsplit
 
 import httpx
-import painel_mock
 from componentes.codigo import FUSO_CUIABA
 from componentes.cpf import cpf_valido, normalizar_cpf
+
+if TYPE_CHECKING:
+    from painel_mock import Filtros as FiltrosPainel
 
 logger = logging.getLogger(__name__)
 # O httpx registra a URL completa em INFO; fica em WARNING para o log da web seguir o nosso formato.
@@ -1772,8 +1774,10 @@ class ClienteMock:
         fim: date | None,
         servicos: Sequence[str],
         situacoes: Sequence[str],
-    ) -> tuple[painel_mock.Filtros, date]:
+    ) -> tuple[FiltrosPainel, date]:
         """Confere `dashboard:ver` (403) e os filtros (422) como a API; devolve o período efetivo."""
+        import painel_mock  # aqui dentro: só o MOCK carrega o gerador fictício
+
         perfil = self._perfil()
         if "dashboard:ver" not in _mock("usuarios.json")[perfil]["permissoes"]:
             raise self._erro(403, "sem-permissao", "Sem permissão", "Você não pode ver o dashboard.")
@@ -1798,6 +1802,8 @@ class ClienteMock:
         situacoes: Sequence[str] = (),
     ) -> ResumoDashboard:
         """Indicadores FICTÍCIOS coerentes com G1–G6 e T1–T6 dos mesmos filtros."""
+        import painel_mock  # aqui dentro: só o MOCK carrega o gerador fictício
+
         filtros, hoje = self._filtros_dashboard(inicio, fim, servicos, situacoes)
         return {
             "filtros": filtros.como_contrato(),  # type: ignore[typeddict-item]
@@ -1815,6 +1821,8 @@ class ClienteMock:
         situacoes: Sequence[str] = (),
     ) -> Visualizacao:
         """Uma visualização FICTÍCIA. Código fora de G1–G6/T1–T6 → 404."""
+        import painel_mock  # aqui dentro: só o MOCK carrega o gerador fictício
+
         filtros, hoje = self._filtros_dashboard(inicio, fim, servicos, situacoes)
         if codigo not in CODIGOS_GRAFICOS + CODIGOS_TABELAS:
             raise self._erro(404, "nao-encontrado", "Não encontrado", "Visualização não encontrada.")
