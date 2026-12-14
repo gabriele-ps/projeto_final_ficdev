@@ -15,10 +15,10 @@ O Workflow em si (extrator, LLM) é montado na primeira execução (:func:`monta
 com ``OPENAI_API_KEY``, OCR, transcrição e LLM da OpenAI; sem ela, só as regras determinísticas
 (classificação por palavras, sem OCR nem transcrição).
 
-``motivo`` (tabela de ``docs/ia/workflow.md``): ``criacao`` no ``POST /v1/solicitacoes``. Os outros
-motivos (``complementacao``, ``reprocessamento``, ``retentativa``) usam o mesmo
-:meth:`DisparoProcessamento.agendar` quando as rotas dessas transições existirem (#114 e mesa de
-revisão completa); o job diário usará ``retomada``.
+``motivo`` (tabela de ``docs/ia/workflow.md``): ``criacao`` no ``POST /v1/solicitacoes`` e
+``complementacao`` no ``POST /v1/solicitacoes/{protocolo}/complementacao`` (#114). Os outros
+(``reprocessamento``, ``retentativa``) usam o mesmo :meth:`DisparoProcessamento.agendar` quando as
+rotas dessas transições existirem (mesa de revisão completa); o job diário usará ``retomada``.
 
 Log: só ids, motivo, status e o **tipo** do erro. Nunca descrição, campos ou conteúdo de anexo.
 """
