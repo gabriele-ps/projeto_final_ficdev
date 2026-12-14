@@ -376,3 +376,15 @@ Testes em `tests/unit/test_dominio_conversas.py`, `tests/unit/test_api_conversas
 | Sem LLM configurado → 503; montagem preguiçosa uma vez só | `test_sem_llm_configurado_envio_503_e_resto_funciona`, `test_assistente_montado_uma_vez_na_primeira_mensagem` | Passou | 2026-12-14 |
 | 401 sem token e 403 com aceite pendente | `test_sem_token_401_e_aceite_pendente_403`; RBAC em `test_api_conformidade_rbac.py` | Passou | 2026-12-14 |
 | Texto cifrado no banco | `test_ciclo_completo_e_isolamento[postgres]` (Postgres 16 local em contêiner descartável) | Passou | 2026-12-14 |
+
+## Issue #100: `RegistradorPostgres` em `audit.chamada_llm` (Fase F1)
+
+Testes em `tests/unit/test_ia_registro_postgres.py` (banco falso) e `tests/integration/test_ia_registro_postgres_banco.py` (Postgres com o papel `seplag_app`).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Implementa `RegistradorExecucao` e grava coluna a coluna | `test_grava_so_metadados_coluna_a_coluna`, `test_todas_as_operacoes_do_cliente_sao_aceitas` (6 operações) | Passou | 2026-12-14 |
+| Só metadados; `erro` só com o nome da classe | `test_cliente_falso_registra_no_banco_sem_conteudo`, `test_status_e_erro_no_formato_do_banco` | Passou | 2026-12-14 |
+| Custo desconhecido `NULL`; versão da tabela de preços | `test_custo_desconhecido_vai_nulo_nunca_zero`, `test_grava_so_metadados_coluna_a_coluna` | Passou | 2026-12-14 |
+| Id da chamada separado do `execucao_id` | `test_erro_timeout_e_vinculo_com_a_execucao`, `test_execucao_ainda_sem_linha_grava_sem_vinculo` | Passou | 2026-12-14 |
+| Falha do banco não derruba a chamada (reserva no log) | `test_banco_fora_do_ar_entrega_a_reserva_e_nao_levanta`, `test_banco_fora_do_ar_usa_a_reserva`, `test_nem_a_reserva_quebrada_derruba` | Passou | 2026-12-14 |
