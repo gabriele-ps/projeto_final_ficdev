@@ -247,6 +247,13 @@ class PersistenciaSolicitacoesEmMemoria:
             anexos = [a for a in self._anexos.values() if a.solicitacao_id == solicitacao_id]
         return sorted(anexos, key=lambda a: (a.criado_em, str(a.id)))
 
+    def marcar_extracao(self, anexo_id: UUID, situacao: str) -> None:
+        """Grava a ``situacao_extracao`` do anexo (o Workflow, #179). Anexo inexistente: nada muda."""
+        with self._trava:
+            anexo = self._anexos.get(anexo_id)
+            if anexo is not None:
+                self._anexos[anexo_id] = replace(anexo, situacao_extracao=situacao)
+
     def excluir_nao_vinculado(self, anexo_id: UUID, usuario_id: UUID) -> None:
         with self._trava:
             anexo = self._anexos.get(anexo_id)
