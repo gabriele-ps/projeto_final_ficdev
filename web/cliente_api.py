@@ -33,8 +33,10 @@ import logging
 import os
 import re
 import threading
+import time
+import unicodedata
 import uuid
-from collections.abc import Callable, Mapping, MutableMapping
+from collections.abc import Callable, Iterable, Iterator, Mapping, MutableMapping
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
@@ -55,6 +57,8 @@ AMBIENTES_SEM_MOCK = frozenset({"producao"})
 HOSTS_LOCAIS = frozenset({"localhost", "127.0.0.1"})
 URL_PADRAO = "http://localhost:8000"
 TIMEOUT_PADRAO = httpx.Timeout(10.0, connect=5.0)
+# Resposta do chat em streaming: o 1º pedaço pode demorar (busca + LLM); entre pedaços, até 60 s.
+TIMEOUT_CHAT = httpx.Timeout(60.0, connect=5.0)
 PASTA_MOCK = Path(__file__).resolve().parent / "mock"
 
 Perfil = Literal["solicitante", "atendente", "revisor", "gestor", "curador_acervo", "auditor", "admin"]
@@ -344,6 +348,84 @@ class PaginaSolicitacoes(TypedDict):
     por_pagina: int
 
 
+# -- conversas e mensagens do chat (RF06, RF16, RF17, RF26; S08–S12, #66)
+class Conversa(TypedDict):
+    """Schema `Conversa` (item da barra lateral do Assistente)."""
+
+    id: str
+    titulo: str
+    fixada: bool
+    arquivada: bool
+    criada_em: str
+    atualizada_em: str
+    tags: NotRequired[list[str]]
+
+
+AvaliacaoFeedback = Literal["positivo", "negativo"]
+# Schema `Feedback.motivo` (sem o `null`), na ordem do wireframe S09.
+MOTIVOS_FEEDBACK: tuple[str, ...] = (
+    "incorreta",
+    "incompleta",
+    "sem_fonte",
+    "dificil_de_entender",
+    "fora_do_tema",
+    "outro",
+)
+
+
+class Feedback(TypedDict):
+    """Schema `Feedback` (corpo de `PUT .../feedback`): 👍/👎 com motivo opcional (RF26)."""
+
+    avaliacao: AvaliacaoFeedback
+    motivo: NotRequired[str | None]
+    comentario: NotRequired[str | None]
+
+
+class Mensagem(TypedDict):
+    """Schema `Mensagem` (histórico da conversa, ordem cronológica)."""
+
+    id: str
+    papel: Literal["usuario", "assistente"]
+    conteudo: str
+    criada_em: str
+    tags: NotRequired[list[str]]
+    citacoes: NotRequired[list[Citacao]]
+    teve_evidencia: NotRequired[bool | None]
+    feedback: NotRequired[Feedback | None]
+    anexos: NotRequired[list[Anexo]]
+
+
+class MensagemEntrada(TypedDict):
+    """Schema `MensagemEntrada` (corpo de `POST .../mensagens`): texto de 1 a 4000, até 3 tags."""
+
+    texto: str
+    tags: NotRequired[list[str]]
+    anexo_ids: NotRequired[list[str]]
+
+
+class PaginaConversas(TypedDict):
+    """Resposta 200 de `GET /v1/conversas` (`Paginacao` de `Conversa`)."""
+
+    itens: list[Conversa]
+    total: int
+    pagina: int
+    por_pagina: int
+
+
+class PaginaMensagens(TypedDict):
+    """Resposta 200 de `GET /v1/conversas/{id}/mensagens` (`Paginacao` de `Mensagem`)."""
+
+    itens: list[Mensagem]
+    total: int
+    pagina: int
+    por_pagina: int
+
+
+# Payload JSON de cada evento SSE (schema `EventoChat`): a variante vem no campo `tipo`.
+EventoChat = dict[str, Any]
+TIPOS_EVENTO_CHAT: tuple[str, ...] = ("inicio", "delta", "citacoes", "fim", "erro")
+
+
 # ------------------------------------------------------------------ erro RFC 7807
 _MENSAGENS_POR_TIPO = {
     "sem-permissao": "Você não tem acesso a esta área. Se precisar, fale com o administrador.",
@@ -599,6 +681,42 @@ class ClienteApi(Protocol):
         """`GET /v1/anexos/{anexo_id}/conteudo`: o arquivo original."""
         ...
 
+    # -- conversas e mensagens (`chat:usar`, S08–S12). Conversa de outra pessoa → 404.
+    def conversas_listar(
+        self, arquivadas: bool = False, pagina: int = 1, por_pagina: int = 20
+    ) -> PaginaConversas:
+        """`GET /v1/conversas`: fixadas primeiro, depois `atualizada_em` desc."""
+        ...
+
+    def conversas_criar(self, tags: list[str] | None = None, titulo: str | None = None) -> Conversa:
+        """`POST /v1/conversas` (201). Sem `titulo`, a API gera um a partir da 1ª mensagem."""
+        ...
+
+    def conversas_obter(self, conversa_id: str) -> Conversa:
+        """`GET /v1/conversas/{conversa_id}`."""
+        ...
+
+    def conversas_atualizar(self, conversa_id: str, mudancas: Mapping[str, Any]) -> Conversa:
+        """`PATCH /v1/conversas/{conversa_id}`: `titulo`, `fixada`, `arquivada` e/ou `tags`."""
+        ...
+
+    def conversas_excluir(self, conversa_id: str) -> None:
+        """`DELETE /v1/conversas/{conversa_id}` (204): apaga a conversa e as mensagens."""
+        ...
+
+    def mensagens_listar(self, conversa_id: str, pagina: int = 1, por_pagina: int = 100) -> PaginaMensagens:
+        """`GET /v1/conversas/{conversa_id}/mensagens` em ordem cronológica."""
+        ...
+
+    def mensagens_enviar(self, conversa_id: str, entrada: MensagemEntrada) -> Iterator[EventoChat]:
+        """`POST .../mensagens` com `Accept: text/event-stream`: eventos `inicio`, `delta`…,
+        `citacoes`, `fim` (ou `erro` no meio). Erro HTTP sobe como `ErroApi` ao ler o 1º evento."""
+        ...
+
+    def mensagens_registrar_feedback(self, conversa_id: str, mensagem_id: str, feedback: Feedback) -> None:
+        """`PUT .../mensagens/{mensagem_id}/feedback` (204, idempotente: substitui o anterior)."""
+        ...
+
 
 ObterTokens = Callable[[], Tokens | None]
 GuardarTokens = Callable[[Tokens | None], None]
@@ -637,6 +755,45 @@ def _protocolo(protocolo: str) -> str:
 def _uuid(valor: str) -> str:
     """Id de anexo que vai no caminho da URL: só UUID."""
     return str(uuid.UUID(valor))
+
+
+def _uuid_caminho(valor: str) -> str:
+    """Id de conversa ou mensagem que vai no caminho da URL: só UUID (nada de `../` vindo da URL)."""
+    return _uuid(valor)
+
+
+def ler_eventos_sse(linhas: Iterable[str]) -> Iterator[EventoChat]:
+    """Eventos `EventoChat` de um fluxo SSE (`text/event-stream`), na ordem em que chegam.
+
+    Cada evento termina numa linha vazia; as linhas `data:` dele são juntadas e lidas como JSON. O
+    tipo vem do campo `tipo` do JSON, que o contrato garante igual ao `event:` (a linha `event:` e os
+    comentários `:` são ignorados). JSON inválido ou sem `tipo` conhecido é descartado com aviso no
+    log (sem o conteúdo, que pode ter texto da pessoa).
+    """
+    dados: list[str] = []
+
+    def evento() -> Iterator[EventoChat]:
+        if not dados:
+            return
+        bruto = "\n".join(dados)
+        dados.clear()
+        try:
+            lido = json.loads(bruto)
+        except ValueError:
+            logger.warning("chat_evento_invalido", extra={"motivo": "json"})
+            return
+        if isinstance(lido, dict) and lido.get("tipo") in TIPOS_EVENTO_CHAT:
+            yield lido
+        else:
+            logger.warning("chat_evento_invalido", extra={"motivo": "tipo"})
+
+    for linha in linhas:
+        linha = linha.rstrip("\r")
+        if not linha:
+            yield from evento()
+        elif linha.startswith("data:"):
+            dados.append(linha[5:].removeprefix(" "))
+    yield from evento()
 
 
 # ------------------------------------------------------------------ cliente HTTP real
@@ -923,6 +1080,106 @@ class ClienteHttp:
     def anexos_baixar(self, anexo_id: str) -> bytes:
         """`GET /v1/anexos/{anexo_id}/conteudo` (bytes do arquivo original)."""
         return self._requisitar("GET", f"/v1/anexos/{_uuid(anexo_id)}/conteudo", bruto=True)
+
+    # -- conversas e mensagens (S08–S12, #66)
+    def conversas_listar(
+        self, arquivadas: bool = False, pagina: int = 1, por_pagina: int = 20
+    ) -> PaginaConversas:
+        """`GET /v1/conversas`."""
+        params = {"arquivadas": str(arquivadas).lower(), "pagina": pagina, "por_pagina": por_pagina}
+        return self._requisitar("GET", "/v1/conversas", params=params)
+
+    def conversas_criar(self, tags: list[str] | None = None, titulo: str | None = None) -> Conversa:
+        """`POST /v1/conversas`."""
+        corpo: dict[str, Any] = {"tags": list(tags or [])}
+        if titulo:
+            corpo["titulo"] = titulo
+        return self._requisitar("POST", "/v1/conversas", corpo=corpo)
+
+    def conversas_obter(self, conversa_id: str) -> Conversa:
+        """`GET /v1/conversas/{conversa_id}`."""
+        return self._requisitar("GET", f"/v1/conversas/{_uuid_caminho(conversa_id)}")
+
+    def conversas_atualizar(self, conversa_id: str, mudancas: Mapping[str, Any]) -> Conversa:
+        """`PATCH /v1/conversas/{conversa_id}`."""
+        return self._requisitar("PATCH", f"/v1/conversas/{_uuid_caminho(conversa_id)}", corpo=dict(mudancas))
+
+    def conversas_excluir(self, conversa_id: str) -> None:
+        """`DELETE /v1/conversas/{conversa_id}`."""
+        self._requisitar("DELETE", f"/v1/conversas/{_uuid_caminho(conversa_id)}")
+
+    def mensagens_listar(self, conversa_id: str, pagina: int = 1, por_pagina: int = 100) -> PaginaMensagens:
+        """`GET /v1/conversas/{conversa_id}/mensagens`."""
+        params = {"pagina": pagina, "por_pagina": por_pagina}
+        return self._requisitar("GET", f"/v1/conversas/{_uuid_caminho(conversa_id)}/mensagens", params=params)
+
+    def mensagens_enviar(self, conversa_id: str, entrada: MensagemEntrada) -> Iterator[EventoChat]:
+        """`POST .../mensagens` com `Accept: text/event-stream` (SSE do contrato).
+
+        Gerador: a chamada acontece no 1º `next()`. Erro HTTP (antes do fluxo) vira `ErroApi`, com a
+        mesma renovação de token do `_requisitar` (uma vez, no 401). Queda da conexão no meio do
+        fluxo também vira `ErroApi` (status 0); o texto que já chegou fica com quem leu os eventos.
+        """
+        caminho = f"/v1/conversas/{_uuid_caminho(conversa_id)}/mensagens"
+        return self._fluxo_sse(caminho, dict(entrada))
+
+    def _fluxo_sse(self, caminho: str, corpo: Mapping[str, Any]) -> Iterator[EventoChat]:
+        tokens = self._obter_tokens()
+        renovou = False
+        while True:
+            correlation_id = str(uuid.uuid4())
+            cabecalhos = {"X-Correlation-ID": correlation_id, "Accept": "text/event-stream"}
+            if tokens:
+                cabecalhos["Authorization"] = f"Bearer {tokens['access_token']}"
+            erro_401: ErroApi | None = None
+            try:
+                with (
+                    httpx.Client(
+                        base_url=self._url_base, timeout=TIMEOUT_CHAT, transport=self._transporte
+                    ) as http,
+                    http.stream("POST", caminho, json=dict(corpo), headers=cabecalhos) as resposta,
+                ):
+                    recebido = resposta.headers.get("X-Correlation-ID") or correlation_id
+                    self._registrar(recebido)
+                    logger.info(
+                        "api_chamada",
+                        extra={
+                            "metodo": "POST",
+                            "caminho": caminho,
+                            "status": resposta.status_code,
+                            "correlation_id": recebido,
+                        },
+                    )
+                    if resposta.status_code >= 400:
+                        resposta.read()
+                        erro = ErroApi.de_resposta(resposta, correlation_id)
+                        if resposta.status_code != 401 or not tokens or renovou:
+                            raise erro
+                        erro_401 = erro
+                    else:
+                        yield from ler_eventos_sse(resposta.iter_lines())
+                        return
+            except httpx.HTTPError as falha:
+                logger.warning(
+                    "api_sem_resposta",
+                    extra={"metodo": "POST", "caminho": caminho, "correlation_id": correlation_id},
+                )
+                self._registrar(correlation_id)
+                raise ErroApi(
+                    0, title="Sem conexão com o servidor", correlation_id=correlation_id, caminho=caminho
+                ) from falha
+            assert erro_401 is not None  # só chega aqui no 401 que ainda pode renovar
+            if not tokens or not self._renovar(tokens):
+                raise erro_401
+            renovou = True
+            tokens = self._obter_tokens()
+
+    def mensagens_registrar_feedback(self, conversa_id: str, mensagem_id: str, feedback: Feedback) -> None:
+        """`PUT .../mensagens/{mensagem_id}/feedback`."""
+        caminho = (
+            f"/v1/conversas/{_uuid_caminho(conversa_id)}/mensagens/{_uuid_caminho(mensagem_id)}/feedback"
+        )
+        self._requisitar("PUT", caminho, corpo=dict(feedback))
 
 
 # ------------------------------------------------------------------ cliente MOCK
@@ -1602,6 +1859,197 @@ class ClienteMock:
     def anexos_baixar(self, anexo_id: str) -> bytes:
         """Bytes guardados do anexo (os da semente são um texto FICTÍCIO)."""
         return self._anexo_proprio(anexo_id)["conteudo"]
+
+    # -- conversas e mensagens (estado em `estado["conversas"][perfil]` e `["mensagens"][conversa_id]`)
+    TITULO_PROVISORIO = "Nova conversa"
+    TAMANHO_TITULO = 60  # título gerado da 1ª pergunta (a API usa o LLM; o MOCK corta o texto)
+    PALAVRAS_POR_PEDACO = 3  # tamanho de cada `delta` no streaming simulado
+    PAUSA_STREAMING_S = 0.04  # pausa entre pedaços, para o streaming aparecer na tela (os testes zeram)
+
+    @staticmethod
+    def _normalizar(texto: str) -> str:
+        sem_acento = unicodedata.normalize("NFKD", texto.lower())
+        return "".join(c for c in sem_acento if not unicodedata.combining(c))
+
+    def _conversas(self, perfil: str) -> list[dict[str, Any]]:
+        """Conversas do perfil (o solicitante começa com as de `web/mock/assistente.json`)."""
+        todas = self._secao("conversas")
+        if perfil not in todas:
+            sementes = _mock("assistente.json")["conversas"].get(perfil, [])
+            mensagens = self._secao("mensagens")
+            for conversa in sementes:
+                mensagens[conversa["id"]] = conversa.pop("mensagens")
+            todas[perfil] = sementes
+        return todas[perfil]
+
+    def _achar_conversa(self, perfil: str, conversa_id: str) -> dict[str, Any]:
+        achada = next((c for c in self._conversas(perfil) if c["id"] == conversa_id), None)
+        if achada is None:  # de outra pessoa ou inexistente: mesmo 404
+            raise self._erro(404, "nao-encontrado", "Não encontrado", "Conversa não encontrada.")
+        return achada
+
+    @staticmethod
+    def _pagina(itens: list[Any], pagina: int, por_pagina: int) -> dict[str, Any]:
+        inicio = (pagina - 1) * por_pagina
+        return {
+            "itens": copy.deepcopy(itens[inicio : inicio + por_pagina]),
+            "total": len(itens),
+            "pagina": pagina,
+            "por_pagina": por_pagina,
+        }
+
+    def conversas_listar(
+        self, arquivadas: bool = False, pagina: int = 1, por_pagina: int = 20
+    ) -> PaginaConversas:
+        """Só as do perfil do token: fixadas primeiro, depois `atualizada_em` desc."""
+        perfil = self._perfil()
+        escolhidas = [c for c in self._conversas(perfil) if c["arquivada"] == arquivadas]
+        escolhidas.sort(key=lambda c: c["atualizada_em"], reverse=True)
+        escolhidas.sort(key=lambda c: not c["fixada"])  # estável: mantém a ordem por data
+        return self._pagina(escolhidas, pagina, por_pagina)  # type: ignore[return-value]
+
+    def conversas_criar(self, tags: list[str] | None = None, titulo: str | None = None) -> Conversa:
+        """Conversa vazia; sem `titulo`, fica "Nova conversa" até a 1ª pergunta."""
+        perfil = self._perfil()
+        if titulo is not None and not 1 <= len(titulo) <= 120:
+            self._recusar_422([{"campo": "titulo", "mensagem": "Use um nome de 1 a 120 caracteres."}])
+        agora = _iso(_agora())
+        conversa: dict[str, Any] = {
+            "id": str(uuid.uuid4()),
+            "titulo": titulo or self.TITULO_PROVISORIO,
+            "tags": list(tags or []),
+            "fixada": False,
+            "arquivada": False,
+            "criada_em": agora,
+            "atualizada_em": agora,
+        }
+        self._conversas(perfil).append(conversa)
+        self._secao("mensagens")[conversa["id"]] = []
+        return copy.deepcopy(conversa)  # type: ignore[return-value]
+
+    def conversas_obter(self, conversa_id: str) -> Conversa:
+        """Conversa do próprio perfil; de outro → 404."""
+        return copy.deepcopy(self._achar_conversa(self._perfil(), conversa_id))  # type: ignore[return-value]
+
+    def conversas_atualizar(self, conversa_id: str, mudancas: Mapping[str, Any]) -> Conversa:
+        """Renomeia, fixa, arquiva ou troca as tags. Corpo vazio ou título fora de 1–120 → 422."""
+        conversa = self._achar_conversa(self._perfil(), conversa_id)
+        permitidas = {"titulo", "fixada", "arquivada", "tags"}
+        if not mudancas or not set(mudancas) <= permitidas:
+            self._recusar_422([{"campo": "corpo", "mensagem": "Nada para mudar."}])
+        titulo = mudancas.get("titulo")
+        if "titulo" in mudancas and not (isinstance(titulo, str) and 1 <= len(titulo) <= 120):
+            self._recusar_422([{"campo": "titulo", "mensagem": "Use um nome de 1 a 120 caracteres."}])
+        conversa.update(copy.deepcopy(dict(mudancas)))
+        conversa["atualizada_em"] = _iso(_agora())
+        return copy.deepcopy(conversa)  # type: ignore[return-value]
+
+    def conversas_excluir(self, conversa_id: str) -> None:
+        """Apaga a conversa e as mensagens dela."""
+        perfil = self._perfil()
+        conversa = self._achar_conversa(perfil, conversa_id)
+        self._conversas(perfil).remove(conversa)
+        self._secao("mensagens").pop(conversa_id, None)
+
+    def mensagens_listar(self, conversa_id: str, pagina: int = 1, por_pagina: int = 100) -> PaginaMensagens:
+        """Mensagens da conversa do próprio perfil, em ordem cronológica."""
+        self._achar_conversa(self._perfil(), conversa_id)
+        return self._pagina(self._secao("mensagens").get(conversa_id, []), pagina, por_pagina)  # type: ignore[return-value]
+
+    def _resposta_ficticia(self, texto: str, tags: list[str]) -> dict[str, Any]:
+        """Resposta do acervo FICTÍCIO (`assistente.json`) pela palavra da pergunta; sem palavra
+        conhecida, o "não encontrei" da S11 (sem citação e com oferta de solicitação, RN06)."""
+        dados = _mock("assistente.json")
+        palavras = set(re.findall(r"\w+", self._normalizar(texto)))
+        for resposta in dados["respostas"]:
+            if palavras & set(resposta["palavras"]):
+                return {
+                    "texto": resposta["texto"],
+                    "citacoes": resposta["citacoes"],
+                    "teve_evidencia": True,
+                    "oferta_solicitacao": False,
+                    "servico_sugerido": resposta["servico"],
+                }
+        return {
+            "texto": dados["nao_encontrei"],
+            "citacoes": [],
+            "teve_evidencia": False,
+            "oferta_solicitacao": True,
+            "servico_sugerido": tags[0] if tags else None,
+        }
+
+    def _pedacos(self, texto: str) -> Iterator[str]:
+        """O texto em pedaços de poucas palavras (os espaços e as quebras de linha vão junto)."""
+        partes = re.findall(r"\S+\s*", texto)
+        for inicio in range(0, len(partes), self.PALAVRAS_POR_PEDACO):
+            yield "".join(partes[inicio : inicio + self.PALAVRAS_POR_PEDACO])
+
+    def mensagens_enviar(self, conversa_id: str, entrada: MensagemEntrada) -> Iterator[EventoChat]:
+        """Gerador de eventos no formato do SSE do contrato: `inicio`, `delta`…, `citacoes`, `fim`.
+
+        Valida como a API (texto de 1 a 4000, até 3 tags) ao ler o 1º evento. Guarda a pergunta e a
+        resposta na conversa e, na 1ª pergunta, troca o título provisório pelo começo do texto.
+        """
+        perfil = self._perfil()
+        conversa = self._achar_conversa(perfil, conversa_id)
+        texto = entrada.get("texto") or ""
+        tags = list(entrada.get("tags") or [])
+        if not 1 <= len(texto.strip()) <= 4000:
+            self._recusar_422([{"campo": "texto", "mensagem": "Escreva sua pergunta."}])
+        if len(tags) > 3:
+            self._recusar_422([{"campo": "tags", "mensagem": "Escolha até 3 assuntos."}])
+        resposta = self._resposta_ficticia(texto, tags)
+        agora = _iso(_agora())
+        mensagem_id = str(uuid.uuid4())
+        mensagens = self._secao("mensagens").setdefault(conversa_id, [])
+        mensagens.append(
+            {"id": str(uuid.uuid4()), "papel": "usuario", "conteudo": texto, "tags": tags, "criada_em": agora}
+        )
+        mensagens.append(
+            {
+                "id": mensagem_id,
+                "papel": "assistente",
+                "conteudo": resposta["texto"],
+                "citacoes": copy.deepcopy(resposta["citacoes"]),
+                "teve_evidencia": resposta["teve_evidencia"],
+                "feedback": None,
+                "criada_em": agora,
+            }
+        )
+        if conversa["titulo"] == self.TITULO_PROVISORIO:
+            conversa["titulo"] = " ".join(texto.split())[: self.TAMANHO_TITULO]
+        conversa["atualizada_em"] = agora
+        yield {"tipo": "inicio", "mensagem_id": mensagem_id}
+        for pedaco in self._pedacos(resposta["texto"]):
+            if self.PAUSA_STREAMING_S:
+                time.sleep(self.PAUSA_STREAMING_S)
+            yield {"tipo": "delta", "texto": pedaco}
+        yield {"tipo": "citacoes", "citacoes": copy.deepcopy(resposta["citacoes"])}
+        yield {
+            "tipo": "fim",
+            "mensagem_id": mensagem_id,
+            "teve_evidencia": resposta["teve_evidencia"],
+            "oferta_solicitacao": resposta["oferta_solicitacao"],
+            "servico_sugerido": resposta["servico_sugerido"],
+            "bloqueada_por_guardrail": False,
+        }
+
+    def mensagens_registrar_feedback(self, conversa_id: str, mensagem_id: str, feedback: Feedback) -> None:
+        """Guarda a avaliação na resposta (substitui a anterior). Só em resposta do assistente."""
+        self._achar_conversa(self._perfil(), conversa_id)
+        mensagens = self._secao("mensagens").get(conversa_id, [])
+        mensagem = next((m for m in mensagens if m["id"] == mensagem_id and m["papel"] == "assistente"), None)
+        if mensagem is None:
+            raise self._erro(404, "nao-encontrado", "Não encontrado", "Mensagem não encontrada.")
+        motivo = feedback.get("motivo")
+        comentario = feedback.get("comentario")
+        if (
+            feedback.get("avaliacao") not in ("positivo", "negativo")
+            or (motivo is not None and motivo not in MOTIVOS_FEEDBACK)
+            or (comentario is not None and len(comentario) > 500)
+        ):
+            self._recusar_422([{"campo": "feedback", "mensagem": "Avaliação inválida."}])
+        mensagem["feedback"] = dict(feedback)
 
 
 # ------------------------------------------------------------------ fábrica
