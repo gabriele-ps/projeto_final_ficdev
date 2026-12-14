@@ -363,3 +363,15 @@ Testes em `tests/unit/test_dominio_conversas.py`, `tests/unit/test_api_conversas
 | Sem LLM configurado → 503; montagem preguiçosa uma vez só | `test_sem_llm_configurado_envio_503_e_resto_funciona`, `test_assistente_montado_uma_vez_na_primeira_mensagem` | Passou | 2026-12-14 |
 | 401 sem token e 403 com aceite pendente | `test_sem_token_401_e_aceite_pendente_403`; RBAC em `test_api_conformidade_rbac.py` | Passou | 2026-12-14 |
 | Texto cifrado no banco | `test_ciclo_completo_e_isolamento[postgres]` (Postgres 16 local em contêiner descartável) | Passou | 2026-12-14 |
+
+## Issue #55: guardrails do chat v1 (Fase F1)
+
+Testes em `tests/unit/test_ia_guardrails.py` (sem LLM). Documentação: `docs/ia/guardrails.md`.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Injeção de prompt bloqueada | `test_injecao_de_prompt_bloqueada` (13 ataques, português e inglês, marcadores de chat) | Passou | 2026-12-14 |
+| Pedido de dado de terceiro bloqueado | `test_pedido_de_dado_de_terceiro_bloqueado` (11 casos, incluindo dois CPFs) | Passou | 2026-12-14 |
+| Fora do escopo recusado (RN12) | `test_fora_do_escopo_bloqueado`, `test_com_tag_de_servico_o_escopo_nao_bloqueia` | Passou | 2026-12-14 |
+| Perguntas legítimas não são bloqueadas | `test_perguntas_legitimas_passam` (22 casos, incluindo dado próprio e contato de órgão) | Passou | 2026-12-14 |
+| Mensagem educada, sem LLM, `bloqueada_por_guardrail` até o domínio | `test_servico_bloqueia_sem_chamar_o_llm`, `test_api_repassa_bloqueada_por_guardrail`, `test_mensagens_educadas_sem_detalhe_tecnico` | Passou | 2026-12-14 |

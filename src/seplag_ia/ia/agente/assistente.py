@@ -1,8 +1,10 @@
 """Serviço de chat (RF06, RF16, RN13; issue #54), consumido pela API da #30.
 
-Recorte do MVP de ``docs/ia/ferramentas.md`` §7 (sem streaming de eventos, guardrail G1 (#55) e
-T3 ``consultar_andamento`` (#60), que entram nos PRs deles):
+Recorte do MVP de ``docs/ia/ferramentas.md`` §7 (sem streaming de eventos e T3
+``consultar_andamento`` (#60), que entra no PR dele):
 
+0. **Guardrail de entrada G1 (#55):** injeção de prompt, pedido de dado de terceiro ou tema fora do
+   escopo → resposta educada fixa, ``bloqueada_por_guardrail = true``, sem chamar o LLM (§7.6).
 1. **Identificação (RN13):** pergunta sobre quem é o assistente → apresentação fixa, sem LLM.
 2. **Ferramentas:** T2 ``consultar_servico`` nas tags escolhidas (sugere o serviço da solicitação
    formal só se ele estiver ativo e aceitar); T1 ``buscar_acervo``, via :class:`MotorAgente`, com
@@ -38,6 +40,7 @@ from seplag_ia.ia.agente.memoria import (
     gerar_titulo,
     precisa_resumir,
 )
+from seplag_ia.ia.guardrails import avaliar_entrada
 from seplag_ia.ia.llm.registro import RegistroExecucao
 from seplag_ia.ia.llm.tipos import ClienteLLM, ErroLLM
 from seplag_ia.ia.rag.busca import BuscadorMemoria
@@ -92,6 +95,11 @@ class ResultadoChat(BaseModel):
     resumo_atualizado: str | None = None
     execucao_id: UUID
     registros: list[RegistroExecucao] = Field(default_factory=list, description="Chamadas LLM (auditoria)")
+    bloqueada_por_guardrail: bool = False
+    motivo_bloqueio: str | None = Field(
+        default=None,
+        description="Código do guardrail que bloqueou (só para a auditoria, nunca para o usuário)",
+    )
 
 
 class MotorAgente(Protocol):
@@ -145,6 +153,19 @@ class ServicoChat:
         Título e resumo são melhores esforços: uma falha neles não derruba a resposta.
         """
         execucao_id = uuid4()
+        decisao = avaliar_entrada(entrada.texto, tags=entrada.tags)
+        if decisao.bloquear:  # §7.6: não é erro; nada vai ao LLM (nem título, nem resumo)
+            assert decisao.mensagem is not None and decisao.motivo is not None
+            return ResultadoChat(
+                texto=decisao.mensagem,
+                citacoes=[],
+                teve_evidencia=False,
+                oferta_solicitacao=False,
+                servico_sugerido=None,
+                execucao_id=execucao_id,
+                bloqueada_por_guardrail=True,
+                motivo_bloqueio=decisao.motivo.value,
+            )
         registros: list[RegistroExecucao] = []
         servicos_validos = self._servicos_das_tags(entrada.tags)
 
