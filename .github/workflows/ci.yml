@@ -42,6 +42,8 @@ jobs:
         run: |
           ruff check .
           ruff format --check .
+      - name: Validar acervo (lotes do Gemini)
+        run: python scripts/validar_acervo.py
       - name: Validar contratos (JSON Schemas e OpenAPI 3.1)
         run: python scripts/validar_contratos.py
       - name: Migrações (se existirem)
