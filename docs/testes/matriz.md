@@ -96,6 +96,21 @@ Todos os testes estão em `tests/integration/test_migracoes_base.py` e rodam num
 | Desafio de código fictício, sem destinatário e sempre declarado (#143) | `test_desafio_ficticio_nao_tem_destinatario` | Passou | 2026-12-13 |
 | Seeds idempotentes e `migrate.py` limpo duas vezes (#81) | `test_seeds_sao_idempotentes`; `test_aplica_migracoes_do_repositorio_duas_vezes` (`test_migrate_banco.py`) | Passou | 2026-12-12 |
 
+## Issue #152: índice da busca do acervo (Fase F1)
+
+Testes em `tests/integration/test_rag_indice.py`, com o papel `seplag_app`.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Reindexar não duplica e guarda o histórico | `test_reindexar_desativa_e_nao_duplica` | Passou | 2026-12-14 |
+| Arquivo novo com o mesmo texto pede reindexação | `test_arquivo_novo_com_o_mesmo_texto_pede_reindexacao` | Passou | 2026-12-14 |
+| Todas as colunas com descrição, para o dicionário de dados | `test_todas_as_colunas_tem_descricao` | Passou | 2026-12-14 |
+| Só entra na busca o que o curador autorizou, na versão que ele leu; revogado vem marcado | `test_so_entra_na_busca_o_que_o_curador_autorizou`, `test_trecho_sem_versao_conferida_e_recusado`, `test_revogado_aparece_marcado` | Passou | 2026-12-14 |
+| Busca por texto sem acento e com flexão; busca por vetor usa o HNSW e não perde resultado com filtro | `test_busca_por_texto_ignora_acento_e_flexao`, `test_busca_por_vetor_usa_o_indice_e_nao_perde_resultado_com_filtro` | Passou | 2026-12-14 |
+| Trecho inválido é recusado; a aplicação só desativa | `test_trecho_invalido_e_recusado`, `test_versao_precisa_ser_do_mesmo_documento`, `test_aplicacao_so_desativa_o_trecho` | Passou | 2026-12-14 |
+| Cache de embeddings; comandos da documentação | `test_cache_de_embeddings_aceita_repeticao`, `test_consultas_da_documentacao` | Passou | 2026-12-14 |
+
+
 ## Issue #42: pipeline do acervo (Fase F1)
 
 Testes em `tests/unit/test_acervo_download.py`, `tests/unit/test_acervo_extracao.py` e `tests/integration/test_acervo_carga.py` (banco descartável). Cobertura do pacote `pipelines/acervo`: 99% (carga 99%, download 99%, extração 98%).
@@ -397,3 +412,12 @@ Testes em `tests/unit/test_ia_registro_postgres.py` (banco falso) e `tests/integ
 | `gerar_dicionario` usa o texto (campos, pendências, descrição insuficiente) | `test_complementacao_preenche_campo_e_tira_a_pendencia`, `test_complementacao_mais_nova_vence_a_antiga_e_a_descricao`, `test_complementacao_conta_como_texto_do_solicitante` | Passou | 2026-12-14 |
 | Classificação considera o texto | `test_complementacao_entra_na_classificacao_por_palavras` | Passou | 2026-12-14 |
 | Delimitado como não confiável e mascarado (regra 6) | `test_complementacao_vai_ao_llm_delimitada_e_mascarada` (fechamento falso neutralizado, CPF fora do envio) | Passou | 2026-12-14 |
+
+## Issue #61: calibração da recusa indevida (rag_resposta@0.2.0)
+
+| Critério | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Motivo de cada recusa no relatório (MD e JSON) | `test_motivo_de_cada_recusa_no_relatorio`, `test_script_ponta_a_ponta_com_cliente_falso` | Passou | 2026-12-14 |
+| Prompt 0.2.0 é a versão atual, com resposta direta/parcial e recusa sem o dado central | `tests/unit/test_ia_prompts_rag_resposta.py` | Passou | 2026-12-14 |
+| Resposta parcial citada passa na verificação; sem citação continua "não encontrei" | `test_resposta_parcial_citada_e_aceita`, `test_resposta_sem_citacao_valida_vira_nao_encontrei` | Passou | 2026-12-14 |
+| Recusa correta e fidelidade não pioram; recusa indevida cai | Rodada `--real` com o prompt 0.2.0 (`docs/evidencias/avaliacao/2026-12-14-real-v0.2.0.md`): recusa correta 1,00 (10/10), fidelidade 1,00 (8/8), recusa indevida 0,40 → 0,20 | Passou | 2026-12-14 |

@@ -94,7 +94,7 @@ Ficam em `src/seplag_ia/ia/prompts/<nome>@<versão>.md`, com cabeçalho YAML res
 | Prompt | Uso | Modelo |
 |---|---|---|
 | `persona_assistente@0.1.0` | identidade e regras do assistente | luna |
-| `rag_resposta@0.1.0` | redação com citação `[n]` ou `NAO_ENCONTREI` | luna |
+| `rag_resposta@0.2.0` | redação direta ou parcial com citação `[n]` e o que a fonte não cobre, ou `NAO_ENCONTREI` | luna |
 | `titulo_conversa@0.1.0` | título da conversa (até 60 caracteres) | luna |
 | `resumo_conversa@0.1.0` | resumo da memória (mascarado) | luna |
 | `ocr_documento@0.1.0` | OCR por visão de página ou imagem | luna |

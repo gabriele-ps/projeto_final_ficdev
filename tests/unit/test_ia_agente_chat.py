@@ -62,7 +62,7 @@ def test_resposta_com_acervo_citacao_e_titulo(buscador):
     assert r.titulo_sugerido == "Licença para capacitação"
     assert r.servico_sugerido is None and not r.oferta_solicitacao
     assert {reg.prompt_nome for reg in r.registros} == {"rag_resposta", "titulo_conversa"}
-    assert chat.chamadas[0].prompt_versao == "rag_resposta@0.1.0"
+    assert chat.chamadas[0].prompt_versao == "rag_resposta@0.2.0"
 
 
 def test_tags_filtram_a_busca(buscador):
