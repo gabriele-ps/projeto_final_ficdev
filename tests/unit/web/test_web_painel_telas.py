@@ -150,8 +150,8 @@ def test_cada_visualizacao_tem_rodape_com_definicao_e_periodo():
 
 def test_cada_grafico_tem_resumo_em_texto_e_tabela_equivalente_com_csv():
     at = abrir()
-    expanders = [e for e in at.expander if e.label == "Dados do gráfico (tabela)"]
-    assert len(expanders) == 6
+    expanders = [e for e in at.expander if e.label.startswith("Dados do gráfico ")]
+    assert [e.label for e in expanders] == [f"Dados do gráfico {c} (tabela)" for c in CODIGOS_GRAFICOS]
     for expander in expanders:
         assert len(expander.table) == 1
         assert len(expander.get("download_button")) == 1
@@ -179,11 +179,7 @@ def test_filtros_globais_vao_para_todas_as_chamadas(chamadas):
     esperado = {"inicio": None, "fim": None, "servicos": ["SEP07"], "situacoes": ["respondida"]}
     assert sorted(nome for nome, _ in chamadas) == sorted(["resumo", *CODIGOS])
     assert all(argumentos == esperado for _, argumentos in chamadas)
-    g2 = next(
-        e
-        for e in at.expander
-        if e.label == "Dados do gráfico (tabela)" and "Licenças" in str(e.table[0].value)
-    )
+    g2 = next(e for e in at.expander if e.label == "Dados do gráfico G2 (tabela)")
     assert list(g2.table[0].value["Serviço"]) == ["Licenças"]
 
 
@@ -286,7 +282,21 @@ def test_tabela_grande_e_paginada_em_50(monkeypatch):
     at = abrir()
     pagina = at.selectbox(key="painel_pagina_T1")
     assert pagina.options == ["Página 1 de 3", "Página 2 de 3", "Página 3 de 3"]
+    assert pagina.label == "Página da tabela T1"
     assert len(at.table[6].value) == 50
     pagina.set_value(3).run()
     assert len(at.table[6].value) == 20
     assert "Linhas 101 a 120 de 120. O CSV traz todas." in legendas(at)
+
+
+@pytest.mark.parametrize("status", [401, 403])
+def test_sessao_ou_permissao_perdida_mostra_uma_mensagem_e_para(monkeypatch, chamadas, status):
+    def recusar(self, **argumentos):
+        raise ErroApi(status)
+
+    monkeypatch.setattr(ClienteMock, "dashboard_resumo", recusar)
+    at = abrir()
+    assert [e.value for e in at.error] == [ErroApi(status).mensagem_amigavel]
+    assert not any(b.label == "Tentar de novo" for b in at.button)
+    assert not at.tabs and not graficos(at) and not at.table
+    assert [nome for nome, _ in chamadas if nome != "resumo"] == []  # nenhuma visualização pedida

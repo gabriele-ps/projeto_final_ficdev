@@ -10,7 +10,7 @@ relatório com estes filtros" (só com `relatorio:gerar`) → abas Resumo | Grá
 - A web NÃO calcula indicador: valor, numerador, denominador e definição vêm da API.
 - Cada visualização é um `@st.fragment` com spinner e erro próprios ("Tentar de novo" recarrega só
   aquele bloco). Gráfico: resumo em texto sempre visível, gráfico Altair, "Dados do gráfico
-  (tabela)" com `st.table` e CSV, e o rodapé "Como é calculado". Tabela: `st.table` (paginada acima
+  G1 (tabela)" com `st.table` e CSV, e o rodapé "Como é calculado". Tabela: `st.table` (paginada acima
   de 50 linhas), "Baixar CSV" e o rodapé.
 - Todo texto da API passa por `escapar_markdown` (inclusive células do `st.table`, que interpreta
   Markdown). O dashboard é agregado: nenhum dado pessoal direto (RNF-LGPD-08).
@@ -175,7 +175,7 @@ def _tabela(visualizacao: Visualizacao, chave: str) -> None:
     inicio = 0
     if total > 1:
         pagina = st.selectbox(
-            "Página da tabela",
+            f"Página da tabela {chave}",
             range(1, total + 1),
             key=f"painel_pagina_{chave}",
             format_func=lambda p: f"Página {p} de {total}",
@@ -238,7 +238,7 @@ def _bloco_grafico(codigo: str, filtros: dict[str, Any]) -> None:
             resumo = resumo_grafico(visualizacao, espec)
             st.markdown(escapar_markdown(resumo))
             st.altair_chart(montar_grafico(visualizacao, espec), width="stretch", theme=None, alt=resumo)
-            with st.expander("Dados do gráfico (tabela)"):
+            with st.expander(f"Dados do gráfico {escapar_markdown(codigo)} (tabela)"):
                 _tabela(visualizacao, codigo)
                 _baixar_csv(visualizacao, codigo)
         _rodape(visualizacao)
@@ -261,7 +261,11 @@ def _bloco_tabela(codigo: str, filtros: dict[str, Any]) -> None:
 
 # ------------------------------------------------------------------ página
 def _carregar_resumo(filtros: dict[str, Any]) -> tuple[ResumoDashboard | None, bool]:
-    """(resumo, continuar). 422 = filtro recusado: mensagem junto do filtro e o painel para."""
+    """(resumo, continuar). O painel para (sem os 12 blocos) quando nada adiantaria repetir:
+
+    - 422: filtro recusado, mensagem junto do filtro;
+    - 401/403: sessão encerrada ou sem permissão, a mensagem amigável uma vez, sem "Tentar de novo".
+    """
     try:
         with st.spinner("Carregando os indicadores..."):
             return sessao.cliente().dashboard_resumo(**_argumentos(filtros)), True
@@ -269,6 +273,9 @@ def _carregar_resumo(filtros: dict[str, Any]) -> tuple[ResumoDashboard | None, b
         if erro.status == 422:
             for mensagem in [e.get("mensagem", "") for e in erro.erros] or [erro.mensagem_amigavel]:
                 st.error(escapar_markdown(mensagem), icon=":material/error:")
+            return None, False
+        if erro.status in (401, 403):
+            st.error(erro.mensagem_amigavel, icon=":material/error:")
             return None, False
         if mostrar_erro(MSG_ERRO_RESUMO, erro, chave="painel_tentar_resumo"):
             st.rerun()
