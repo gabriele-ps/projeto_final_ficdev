@@ -51,11 +51,11 @@ Assinatura padrão **[proposta v1]**:
 
 ```python
 def nome_da_ferramenta(
-    entrada: EntradaX,               # só o que o LLM (ou a etapa do Workflow) informa
+    entrada: EntradaX,  # só o que o LLM (ou a etapa do Workflow) informa
     *,
-    contexto: ContextoExecucao,      # montado pela IA, nunca visível ao LLM
-    deps: Dependencias,              # repositórios, ClienteLLM, relógio (injetáveis nos testes)
-) -> SaidaX: ...                     # ou levanta ErroFerramenta
+    contexto: ContextoExecucao,  # montado pela IA, nunca visível ao LLM
+    deps: Dependencias,  # repositórios, ClienteLLM, relógio (injetáveis nos testes)
+) -> SaidaX: ...  # ou levanta ErroFerramenta
 ```
 
 ### 2.2 Contexto (injetado, nunca vindo do LLM) **[proposta v1]**
@@ -63,19 +63,20 @@ def nome_da_ferramenta(
 São dois objetos. A API ou o job passam o `ContextoRequisicao`. A IA monta o `ContextoExecucao` a partir dele, acrescentando o que só ela conhece.
 
 ```python
-class ContextoRequisicao(BaseModel):            # frozen; montado pela API ou pelo job
-    correlation_id: UUID | None                 # X-Correlation-ID (RNF-QUA-05)
-    usuario_id: UUID | None                     # "sub" do token; None no job (ator sistema)
-    permissoes: frozenset[Permissao]            # efetivas do usuário (dominio.permissoes); vazio no job
-    prazo_final: datetime                       # instante-limite (UTC), ver §2.4
+class ContextoRequisicao(BaseModel):  # frozen; montado pela API ou pelo job
+    correlation_id: UUID | None  # X-Correlation-ID (RNF-QUA-05)
+    usuario_id: UUID | None  # "sub" do token; None no job (ator sistema)
+    permissoes: frozenset[Permissao]  # efetivas do usuário (dominio.permissoes); vazio no job
+    prazo_final: datetime  # instante-limite (UTC), ver §2.4
 
-class ContextoExecucao(BaseModel):              # frozen; montado pela IA
+
+class ContextoExecucao(BaseModel):  # frozen; montado pela IA
     requisicao: ContextoRequisicao
-    execucao_id: UUID                           # gerado pela IA; = audit.execucao_agente.id
+    execucao_id: UUID  # gerado pela IA; = audit.execucao_agente.id
     origem: Literal["chat", "workflow", "relatorio"]
-    conversa_id: UUID | None = None             # só no chat
-    solicitacao_id: UUID | None = None          # só no workflow
-    rodada: int | None = None                   # só no workflow (§8.4)
+    conversa_id: UUID | None = None  # só no chat
+    solicitacao_id: UUID | None = None  # só no workflow
+    rodada: int | None = None  # só no workflow (§8.4)
 ```
 
 Regras:
@@ -488,32 +489,36 @@ def finalizar_dicionario(rascunho: RascunhoDicionario, minuta: MinutaIndividual,
 # seplag_ia.ia.agente.assistente
 class EntradaChat(BaseModel):
     conversa_id: UUID
-    mensagem_usuario_id: UUID           # mensagem do usuário já gravada pela API
-    mensagem_assistente_id: UUID        # gerado pela API; vai nos eventos "inicio" e "fim"
-    texto: str                          # 1–4000 (MensagemEntrada.texto), ORIGINAL, sem mascarar
-    tags: list[CodigoServico]           # 0–3 (MensagemEntrada.tags)
-    anexo_ids: list[UUID]               # 0–5 (MensagemEntrada.anexo_ids), ver 7.8
-    gerar_titulo: bool                  # true na 1ª mensagem de conversa sem título informado
+    mensagem_usuario_id: UUID  # mensagem do usuário já gravada pela API
+    mensagem_assistente_id: UUID  # gerado pela API; vai nos eventos "inicio" e "fim"
+    texto: str  # 1–4000 (MensagemEntrada.texto), ORIGINAL, sem mascarar
+    tags: list[CodigoServico]  # 0–3 (MensagemEntrada.tags)
+    anexo_ids: list[UUID]  # 0–5 (MensagemEntrada.anexo_ids), ver 7.8
+    gerar_titulo: bool  # true na 1ª mensagem de conversa sem título informado
+
 
 class ServicoChat:
     def responder(self, entrada: EntradaChat, requisicao: ContextoRequisicao) -> FluxoChat: ...
 
-class FluxoChat:                        # iterável de eventos, uma única vez
+
+class FluxoChat:  # iterável de eventos, uma única vez
     def __iter__(self) -> Iterator[EventoChat]: ...
-    resultado: ResultadoChat | None     # preenchido ao terminar a iteração (como FluxoTexto do PR #103)
+
+    resultado: ResultadoChat | None  # preenchido ao terminar a iteração (como FluxoTexto do PR #103)
+
 
 class ResultadoChat(BaseModel):
     mensagem_assistente_id: UUID
-    texto: str                          # texto final, igual à concatenação dos "delta"
+    texto: str  # texto final, igual à concatenação dos "delta"
     citacoes: list[Citacao]
     teve_evidencia: bool
     oferta_solicitacao: bool
     servico_sugerido: CodigoServico | None
     bloqueada_por_guardrail: bool
-    titulo_sugerido: str | None         # 1–60 caracteres, só se gerar_titulo
-    resumo_atualizado: str | None       # novo resumo, JÁ MASCARADO, quando recalculado (7.4)
+    titulo_sugerido: str | None  # 1–60 caracteres, só se gerar_titulo
+    resumo_atualizado: str | None  # novo resumo, JÁ MASCARADO, quando recalculado (7.4)
     execucao_id: UUID
-    erro: ErroChat | None               # preenchido quando o fluxo terminou com "erro"
+    erro: ErroChat | None  # preenchido quando o fluxo terminou com "erro"
 ```
 
 A API passa o `ContextoRequisicao` com `usuario_id` do token, `correlation_id` e `prazo_final = agora + 30 s`. A IA monta o `ContextoExecucao` (`origem="chat"`, `conversa_id`, `execucao_id`) e reduz as permissões a `{chat:usar, solicitacao:propria}` (§2.2).
