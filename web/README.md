@@ -58,7 +58,7 @@ com protocolo próprio (abrir o de outro perfil dá 404). Protocolos criados com
 `SEPLAG-AAAA-000500`. Documentos enviados ficam só na memória da sessão (`mock_estado`); a mesma
 `Idempotency-Key` com o mesmo corpo devolve a solicitação já criada, como na API.
 
-Para ver a fila da equipe (E02) e a mesa em modo leitura (E03, `?protocolo=`; #68):
+Para ver a fila da equipe (E02) e a mesa de revisão (E03, `?protocolo=`; #68 e #69):
 
 ```bash
 MOCK=1 MOCK_ENTRAR_COMO=analista streamlit run web/Inicio.py   # ou MOCK_ENTRAR_COMO=auditor (modo leitura)
@@ -67,6 +67,14 @@ MOCK=1 MOCK_ENTRAR_COMO=analista streamlit run web/Inicio.py   # ou MOCK_ENTRAR_
 A fila FICTÍCIA (`web/mock/revisao.json`) tem 8 itens com as três faixas de SLA, alertas de
 duplicidade e de conteúdo suspeito, itens com e sem responsável e várias situações e serviços. É uma
 fila só para toda a equipe; "Atribuir a mim" (só com `minuta:editar`) muda o responsável na sessão.
+
+A mesa completa (E03/E04, #69) também roda no MOCK, com estado na sessão e as regras do domínio:
+salvar uma versão nova faz de você o último editor (e o "Aprovar" fica desabilitado, RN10); a versão
+desatualizada dá 409; reprovar e pedir correção sem justificativa dão 422; aprovar publica. Os itens
+`SEPLAG-2026-000203` e `000205` têm duas versões para ver o diff. Com a API real, o `ClienteHttp`
+declara o que o backend ainda não tem e a tela esconde o controle: `diff_disponivel` (sem ele, a web
+calcula o diff com `difflib` a partir das duas versões), `reprocessamento_disponivel` ("Regerar com
+IA..." e "Tentar processar de novo...") e `cpf_completo_disponivel` ("Ver CPF completo...").
 
 Variáveis de ambiente lidas pela web (nenhum segredo):
 
@@ -96,6 +104,8 @@ Testes: `pytest tests/unit/web -q` (AppTest, sem navegador e sem rede).
 | `componentes/visual.py`, `situacao.py`, `formulario.py`, `graficos.py` | Componentes base do design system (#19). |
 | `componentes/solicitacoes.py` | Regras puras de S13–S17 (#67): filtros, paginação, datas em Cuiabá, rótulo da pendência, corpo do pedido e da complementação. |
 | `componentes/fila.py` | Regras puras de E02/E03 (#68): modo leitura, filtro de prazo, rótulos de alerta, resultado proposto, verificações e tabela de dados extraídos (tudo escapado). |
+| `componentes/revisao.py` | Regras puras da mesa (#69): ações por situação e permissão, limites dos formulários, corpos da API, diff com `difflib`, tabela de versões (tudo escapado). |
+| `componentes/mesa.py` | Mesa E03/E04 (#69): colunas, abas (Minuta, Fontes, Dicionário, Versões e diferenças, Histórico), editor, barra de decisão e diálogos. |
 | `componentes/pedido.py`, `documentos.py` | Peças de tela de S13–S17: nome do serviço, situação, campo dinâmico do serviço; envio e lista de documentos. |
 | `estilo/` | Tokens, preferências e CSS do design system. |
 
