@@ -4,6 +4,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · Versiona
 
 ## [Não lançado]
 ### Adicionado
+- Revisão humana da minuta individual (#31; RF09, RF10, RN08, RN10): rotas `/v1/revisao` do contrato (fila ordenada pelo prazo de SLA e filtrada pelo papel, mesa com dicionário, fontes, anexos, linha do tempo e versões, edição que cria versão nova, decisões aprovar/reprovar/pedir correção e pedido de complementação). Toda decisão registra revisor, data, justificativa e versão e muda a situação pela máquina de estados, com pessoa e nunca pelo LLM. Aprovar publica ao cidadão só os `campos_publicos` da versão aprovada, na mesma transação, e grava o aviso na outbox. Funciona em memória ou no Postgres, conforme a `DATABASE_URL`.
 - Extratores multiformato da IA (RF02, RF03): texto, áudio (transcrição com `gpt-4o-mini-transcribe` e reserva `whisper-1`), PDF textual, PDF digitalizado e imagem (OCR por visão do `gpt-5.6-luna`), DOCX, JSON, XLSX e CSV, com origem por página, linha ou célula, idempotência por `sha256` e erro tipado que não derruba o serviço (#56).
 - Acervo de pesquisa do Gemini: 11 lotes (`GERAL` e `SEP01`–`SEP10`) em `data/acervo/gemini/`, validados no schema `acervo_gemini.v1` (#14).
 - ADR-008: uso da marca do Governo de MT e da logo SEPLAG no protótipo, só com foco na SEPLAG-MT e sempre com a faixa de protótipo (#122).
