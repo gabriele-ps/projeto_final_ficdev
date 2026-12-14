@@ -60,6 +60,16 @@ Todos os testes estão em `tests/integration/test_migracoes_base.py` e rodam num
 | Desafio de código fictício, sem destinatário e sempre declarado (#143) | `test_desafio_ficticio_nao_tem_destinatario` | Passou | 2026-12-13 |
 | Seeds idempotentes e `migrate.py` limpo duas vezes (#81) | `test_seeds_sao_idempotentes`; `test_aplica_migracoes_do_repositorio_duas_vezes` (`test_migrate_banco.py`) | Passou | 2026-12-12 |
 
+## Issue #148: controle do processamento automático (Fase F2)
+
+Testes em `tests/integration/test_migracoes_base.py`, com o papel `seplag_app`.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Duas execuções não pegam a mesma solicitação; só quem pegou libera; trava vencida volta a ficar livre | `test_so_uma_execucao_pega_a_solicitacao` | Passou | 2026-12-14 |
+| Um resultado por etapa e item; erro só com código | `test_etapa_guarda_um_resultado_por_item` | Passou | 2026-12-14 |
+| Saída apagada nas situações finais do domínio, também com o workflow ainda rodando | `test_saidas_somem_quando_a_solicitacao_termina`, `test_saida_espera_o_encerramento_em_andamento` | Passou | 2026-12-14 |
+
 ## Issue #12: catálogo de serviços v1 (Fase F0)
 
 Todos os testes estão em `tests/unit/test_catalogo_servicos.py`.
