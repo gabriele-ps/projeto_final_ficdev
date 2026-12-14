@@ -24,7 +24,7 @@ from psycopg import errors, sql
 from psycopg.types.json import Jsonb
 
 from seplag_ia.dominio.autenticacao import Finalidade
-from seplag_ia.dominio.estados import TRANSICOES_RELATORIO
+from seplag_ia.dominio.estados import SITUACOES_FINAIS_SOLICITACAO, TRANSICOES_RELATORIO
 from seplag_ia.dominio.permissoes import PERMISSOES_FORA_DE_PAPEL
 
 pytestmark = pytest.mark.integration
@@ -716,6 +716,89 @@ def test_desafio_ficticio_nao_tem_destinatario(conn: psycopg.Connection) -> None
             conn.execute(inserir, valores)
 
 
+# ---------------------------------------------------------------- processamento automático (#148)
+
+PEGAR = (
+    "UPDATE app.solicitacao SET processando_ate = now() + interval '5 minutes', processando_execucao_id = %s"
+    " WHERE id = %s AND (processando_ate IS NULL OR processando_ate < now())"
+)
+ETAPA = (
+    "INSERT INTO app.processamento_etapa"
+    " (solicitacao_id, rodada, etapa, item, chave_entrada, status, saida_cifrado, erro_codigo, execucao_id)"
+    " VALUES (%s, 1, %s, %s, repeat('a', 64), %s, %s, %s, gen_random_uuid())"
+)
+SAIDAS = "SELECT count(*), count(saida_cifrado) FROM app.processamento_etapa WHERE solicitacao_id = %s"
+
+
+def test_so_uma_execucao_pega_a_solicitacao(conn: psycopg.Connection) -> None:
+    conn.execute("SET LOCAL ROLE seplag_app")
+    id_, _ = _solicitacao(conn)
+    primeira, segunda = uuid.uuid4(), uuid.uuid4()
+    soltar = (
+        "UPDATE app.solicitacao SET processando_ate = NULL WHERE id = %s AND processando_execucao_id = %s"
+    )
+    assert conn.execute(PEGAR, (primeira, id_)).rowcount == 1
+    assert conn.execute(PEGAR, (segunda, id_)).rowcount == 0
+    assert conn.execute(soltar, (id_, segunda)).rowcount == 0  # só quem pegou libera
+    assert conn.execute(soltar, (id_, primeira)).rowcount == 1
+    assert conn.execute(PEGAR, (segunda, id_)).rowcount == 1
+    conn.execute(
+        "UPDATE app.solicitacao SET processando_ate = now() - interval '1 second' WHERE id = %s", (id_,)
+    )
+    assert conn.execute(PEGAR, (primeira, id_)).rowcount == 1  # prazo vencido: a execução anterior morreu
+
+
+def test_etapa_guarda_um_resultado_por_item(conn: psycopg.Connection) -> None:
+    conn.execute("SET LOCAL ROLE seplag_app")
+    id_, _ = _solicitacao(conn)
+    anexos = [str(uuid.uuid4()) for _ in range(2)]
+    for anexo in anexos:
+        conn.execute(ETAPA, (id_, "extrair", anexo, "concluida", CIFRADO, None))
+    conn.execute(ETAPA, (id_, "minuta", "-", "erro", None, "TEMPO_ESGOTADO"))
+    assert conn.execute(SAIDAS, (id_,)).fetchone() == (3, 2)
+    with pytest.raises(errors.UniqueViolation), conn.transaction():
+        conn.execute(ETAPA, (id_, "extrair", anexos[0], "concluida", CIFRADO, None))
+    for item, status, saida, erro in (
+        ("-", "erro", None, "falhou para o CPF 000"),  # mensagem no lugar do código
+        ("-", "erro", None, None),
+        ("-", "erro", CIFRADO, "FALHA_EXTERNA"),
+        ("-", "concluida", None, "FALHA_EXTERNA"),
+        ("laudo do joao.pdf", "concluida", None, None),
+    ):
+        with pytest.raises(errors.CheckViolation), conn.transaction():
+            conn.execute(ETAPA, (id_, "montar", item, status, saida, erro))
+
+
+def test_saidas_somem_quando_a_solicitacao_termina(conn: psycopg.Connection) -> None:
+    conn.execute("SET LOCAL ROLE seplag_app")
+    id_, _ = _solicitacao(conn)
+    conn.execute(ETAPA, (id_, "extrair", "-", "concluida", CIFRADO, None))
+    conn.execute("UPDATE app.solicitacao SET situacao = 'em_processamento' WHERE id = %s", (id_,))
+    assert conn.execute(SAIDAS, (id_,)).fetchone() == (1, 1)
+    conn.execute("RESET ROLE")
+    # Vai direto à situação final, sem passar pelo caminho inteiro.
+    conn.execute("ALTER TABLE app.solicitacao DISABLE TRIGGER tg_validar_alteracao")
+    conn.execute("SET LOCAL ROLE seplag_app")
+    for n, final in enumerate(sorted(SITUACOES_FINAIS_SOLICITACAO)):
+        conn.execute("UPDATE app.solicitacao SET situacao = 'em_processamento' WHERE id = %s", (id_,))
+        conn.execute(ETAPA, (id_, f"etapa_{'abc'[n]}", "-", "concluida", CIFRADO, None))
+        conn.execute("UPDATE app.solicitacao SET situacao = %s WHERE id = %s", (final.value, id_))
+        assert conn.execute(SAIDAS, (id_,)).fetchone() == (n + 2, 0)
+    conn.execute(ETAPA, (id_, "atrasada", "-", "concluida", CIFRADO, None))
+    assert conn.execute(SAIDAS, (id_,)).fetchone()[1] == 0
+
+
+def test_saida_espera_o_encerramento_em_andamento(url_banco: str) -> None:
+    """Sem a espera, a saída entraria logo depois da limpeza e ficaria guardada."""
+    with psycopg.connect(url_banco) as preparo:
+        id_, _ = _solicitacao(preparo)
+    with psycopg.connect(url_banco) as encerra, psycopg.connect(url_banco) as workflow:
+        encerra.execute("UPDATE app.solicitacao SET situacao = 'cancelada' WHERE id = %s", (id_,))
+        workflow.execute("SET LOCAL lock_timeout = '200ms'")
+        with pytest.raises(errors.LockNotAvailable):
+            workflow.execute(ETAPA, (id_, "extrair", "-", "concluida", CIFRADO, None))
+
+
 # ---------------------------------------------------------------- auditoria
 
 
@@ -844,7 +927,8 @@ def test_colunas_que_a_aplicacao_pode_alterar(conn: psycopg.Connection) -> None:
         "app.relatorio_gerencial": "filtros periodo_fim periodo_inicio situacao versao versao_atual",
         "app.revisao": "justificativa",
         "app.solicitacao": "campos campos_cifrado conversa_id descricao_cifrado pendencias prazo prazo_sla"
-        " responsavel_id situacao versao",
+        " processando_ate processando_execucao_id responsavel_id situacao versao",
+        "app.processamento_etapa": "chave_entrada concluida_em erro_codigo execucao_id saida_cifrado status",
         "audit.execucao_agente": "concluido_em custo_usd erro passos status",
         "rag.chunk": "ativo",
         "silver.documento": "autorizado autorizado_em autorizado_por versao_autorizada_id",
