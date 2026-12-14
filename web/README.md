@@ -58,6 +58,13 @@ com protocolo próprio (abrir o de outro perfil dá 404). Protocolos criados com
 `SEPLAG-AAAA-000500`. Documentos enviados ficam só na memória da sessão (`mock_estado`); a mesma
 `Idempotency-Key` com o mesmo corpo devolve a solicitação já criada, como na API.
 
+O Assistente (S08–S12, #66) funciona no MOCK com um acervo FICTÍCIO (`web/mock/assistente.json`): pergunta
+com "posse" ou "licença" recebe uma resposta fictícia com fonte (a de licença traz uma norma revogada); qualquer
+outra pergunta recebe o "não encontrei" da S11, com a oferta de pedido formal. A resposta chega em pedaços, como o
+SSE da API (`ClienteMock.PAUSA_STREAMING_S`). O cidadão começa com uma conversa de exemplo e uma arquivada. O
+catálogo do MOCK não tem perguntas de exemplo (`perguntas_exemplo` vazias até o Squad Dados publicar, #105), então
+a conversa vazia não mostra botões de sugestão.
+
 Variáveis de ambiente lidas pela web (nenhum segredo):
 
 | Variável | Uso |
@@ -86,12 +93,26 @@ Testes: `pytest tests/unit/web -q` (AppTest, sem navegador e sem rede).
 | `componentes/visual.py`, `situacao.py`, `formulario.py`, `graficos.py` | Componentes base do design system (#19). |
 | `componentes/solicitacoes.py` | Regras puras de S13–S17 (#67): filtros, paginação, datas em Cuiabá, rótulo da pendência, corpo do pedido e da complementação. |
 | `componentes/pedido.py`, `documentos.py` | Peças de tela de S13–S17: nome do serviço, situação, campo dinâmico do serviço; envio e lista de documentos. |
+| `componentes/chat.py` | Regras puras do Assistente (#66): escape do texto do LLM, pílulas (até 3), perguntas de exemplo, linha da fonte, leitura dos eventos do streaming e dados da S13 vinda do chat. |
 | `estilo/` | Tokens, preferências e CSS do design system. |
 
 Regras: a web não importa `seplag_ia` nem fala com o banco ou com a OpenAI; tokens ficam só em
 `st.session_state` (nunca na URL nem em log); conteúdo de usuário ou de documento é mostrado com
-`st.text`, nunca com `st.markdown`. Exceção: `TermoVigente.texto_markdown`, que a API publica para
-ser mostrado formatado (vai para `st.markdown`, sem HTML).
+`st.text`, nunca com `st.markdown`. Exceções: `TermoVigente.texto_markdown`, que a API publica para
+ser mostrado formatado (vai para `st.markdown`, sem HTML), e os balões do chat, que vão para
+`st.markdown` depois de `componentes.chat.texto_seguro` (todo o Markdown escapado; só as quebras de
+linha ficam). Os únicos links de uma resposta são os das fontes, montados pela web com URL `https` segura.
+
+## Assistente (S08–S12, #66)
+
+- Streaming: `ClienteHttp.mensagens_enviar` pede `Accept: text/event-stream` e lê os eventos `EventoChat` do
+  contrato (`inicio`, `delta`…, `citacoes`, `fim`, ou `erro`); a página mostra "Pensando…" até o 1º pedaço e
+  usa `st.write_stream`. Com "Esperar a resposta completa para exibir" (S20), a resposta aparece inteira.
+- A conversa aberta fica em `?conversa=<id>` (só o id). As mensagens são relidas da API depois de cada
+  resposta; o que o evento `fim` traz e a `Mensagem` não guarda (oferta, serviço sugerido) fica em `chat_extras`.
+- "Abrir solicitação formal" chama `pedido.preencher_nova_pelo_chat`: a S13 abre do zero com o serviço
+  sugerido (ou o 1º assunto marcado) e a última pergunta como descrição, e manda `conversa_id` no pedido.
+- Sair da conta apaga tudo o que começa com `chat_` na sessão (`sessao.limpar_chat`).
 
 ## Como funciona a navegação
 
