@@ -27,6 +27,7 @@ dado fictício em `web/mock/` e acrescente a validação contra o schema em
 from __future__ import annotations
 
 import copy
+import difflib
 import hashlib
 import json
 import logging
@@ -411,6 +412,53 @@ class ItemRevisao(TypedDict):
     motivo_nao_pode_aprovar: NotRequired[str | None]
 
 
+Decisao = Literal["aprovar", "reprovar", "corrigir"]
+
+
+class EdicaoMinuta(TypedDict):
+    """Schema `EdicaoMinuta` (corpo de `POST .../versoes`; cria a versão N+1)."""
+
+    versao_base: int
+    minuta_resposta: str
+    campos_publicos: NotRequired[list[str]]
+    comentario: NotRequired[str]
+
+
+class PendenciaPedida(TypedDict):
+    """`PendenciaPublica` no corpo de `POST .../complementacao` (o prazo é do domínio, ADR-007)."""
+
+    codigo: str
+    descricao: str
+
+
+class DecisaoResultado(TypedDict):
+    """Schema `DecisaoResultado` (decisão, complementação e reprocessamento)."""
+
+    protocolo: str
+    situacao: str
+    versao: int
+    registrada_em: str
+    publicada: NotRequired[bool]
+
+
+class AlteracaoDiff(TypedDict):
+    """Item de `Diff.alteracoes`."""
+
+    campo: str
+    tipo: Literal["adicionado", "removido", "alterado"]
+    antes: NotRequired[Any]
+    depois: NotRequired[Any]
+
+
+class Diff(TypedDict):
+    """Schema `Diff` (`GET .../diff?de=&para=`)."""
+
+    de: int
+    para: int
+    alteracoes: list[AlteracaoDiff]
+    diff_unificado: NotRequired[str]
+
+
 # ------------------------------------------------------------------ erro RFC 7807
 _MENSAGENS_POR_TIPO = {
     "sem-permissao": "Você não tem acesso a esta área. Se precisar, fale com o administrador.",
@@ -567,6 +615,12 @@ class ClienteApi(Protocol):
     #: A API responde `PUT /v1/revisao/{protocolo}/atribuicao`? Sem isso, a fila esconde
     #: "Atribuir a mim" e "Só as minhas" (#68).
     atribuicao_disponivel: bool
+    #: Capacidades da mesa (#69) que a API real ainda não tem (fora do MVP, docstring de
+    #: `src/seplag_ia/api/revisao.py`). Sem `diff_disponivel` a web calcula o diff a partir das
+    #: duas versões (apresentação); sem as outras, o controle some.
+    diff_disponivel: bool
+    reprocessamento_disponivel: bool
+    cpf_completo_disponivel: bool
 
     def auth_eu(self) -> UsuarioSessao:
         """`GET /v1/auth/eu` (`conta:propria`): dados, papéis e permissões da sessão."""
@@ -691,6 +745,38 @@ class ClienteApi(Protocol):
         """`GET /v1/revisao/{protocolo}` (`fila:ver`): mesa de revisão; 404 se não existe."""
         ...
 
+    def revisao_obter_versao(self, protocolo: str, versao: int) -> dict[str, Any]:
+        """`GET .../versoes/{versao}` (`fila:ver`): DicionarioResposta da versão; 404 se não existe."""
+        ...
+
+    def revisao_criar_versao(self, protocolo: str, edicao: EdicaoMinuta) -> ItemRevisao:
+        """`POST .../versoes` (`minuta:editar`): 201 com a mesa; 409 versão desatualizada ou situação."""
+        ...
+
+    def revisao_diff(self, protocolo: str, de: int, para: int) -> Diff:
+        """`GET .../diff?de=&para=` (`fila:ver`). Só com `diff_disponivel`."""
+        ...
+
+    def revisao_decidir(
+        self, protocolo: str, decisao: Decisao, versao: int, justificativa: str | None = None
+    ) -> DecisaoResultado:
+        """`POST .../decisao` (`minuta:aprovar`): 403 segregação, 409 versão/transição, 422 justificativa."""
+        ...
+
+    def revisao_pedir_complementacao(
+        self, protocolo: str, versao: int, pendencias: list[PendenciaPedida], mensagem: str | None = None
+    ) -> DecisaoResultado:
+        """`POST .../complementacao` (`minuta:editar`): só em `aguardando_revisao`; senão 409."""
+        ...
+
+    def revisao_reprocessar(self, protocolo: str, orientacao: str | None = None) -> DecisaoResultado:
+        """`POST .../reprocessamento` (`minuta:editar`), 202. Só com `reprocessamento_disponivel`."""
+        ...
+
+    def revisao_ver_cpf(self, protocolo: str, motivo: str) -> str:
+        """`POST .../solicitante/cpf` (`cpf:ver_completo`): o CPF completo (nunca guardado na sessão)."""
+        ...
+
 
 ObterTokens = Callable[[], Tokens | None]
 GuardarTokens = Callable[[Tokens | None], None]
@@ -726,6 +812,13 @@ def _protocolo(protocolo: str) -> str:
     return protocolo
 
 
+def _versao(valor: int) -> int:
+    """Número de versão que vai no caminho ou na query: inteiro ≥ 1 (schema `Versao`)."""
+    if isinstance(valor, bool) or not isinstance(valor, int) or valor < 1:
+        raise ValueError("Versão inválida.")
+    return valor
+
+
 def _uuid(valor: str) -> str:
     """Id de anexo que vai no caminho da URL: só UUID."""
     return str(uuid.UUID(valor))
@@ -757,6 +850,10 @@ class ClienteHttp:
     # A API real ainda não implementa a atribuição: ficou fora do MVP (docstring de
     # `src/seplag_ia/api/revisao.py`). Decisão da Maria Luiza na #68: esconder o botão.
     atribuicao_disponivel = False
+    # Idem na #69 (mesma decisão): diff (a web calcula), reprocessamento e CPF completo.
+    diff_disponivel = False
+    reprocessamento_disponivel = False
+    cpf_completo_disponivel = False
 
     def __init__(
         self,
@@ -1050,6 +1147,47 @@ class ClienteHttp:
         """`GET /v1/revisao/{protocolo}`."""
         return self._requisitar("GET", f"/v1/revisao/{_protocolo(protocolo)}")
 
+    def revisao_obter_versao(self, protocolo: str, versao: int) -> dict[str, Any]:
+        """`GET /v1/revisao/{protocolo}/versoes/{versao}`."""
+        return self._requisitar("GET", f"/v1/revisao/{_protocolo(protocolo)}/versoes/{_versao(versao)}")
+
+    def revisao_criar_versao(self, protocolo: str, edicao: EdicaoMinuta) -> ItemRevisao:
+        """`POST /v1/revisao/{protocolo}/versoes`."""
+        return self._requisitar("POST", f"/v1/revisao/{_protocolo(protocolo)}/versoes", corpo=dict(edicao))
+
+    def revisao_diff(self, protocolo: str, de: int, para: int) -> Diff:
+        """`GET /v1/revisao/{protocolo}/diff?de=&para=`."""
+        params = {"de": _versao(de), "para": _versao(para)}
+        return self._requisitar("GET", f"/v1/revisao/{_protocolo(protocolo)}/diff", params=params)
+
+    def revisao_decidir(
+        self, protocolo: str, decisao: Decisao, versao: int, justificativa: str | None = None
+    ) -> DecisaoResultado:
+        """`POST /v1/revisao/{protocolo}/decisao` (`DecisaoEntrada`)."""
+        corpo: dict[str, Any] = {"decisao": decisao, "versao": versao}
+        if justificativa:
+            corpo["justificativa"] = justificativa
+        return self._requisitar("POST", f"/v1/revisao/{_protocolo(protocolo)}/decisao", corpo=corpo)
+
+    def revisao_pedir_complementacao(
+        self, protocolo: str, versao: int, pendencias: list[PendenciaPedida], mensagem: str | None = None
+    ) -> DecisaoResultado:
+        """`POST /v1/revisao/{protocolo}/complementacao` (`PedidoComplementacao`)."""
+        corpo: dict[str, Any] = {"versao": versao, "pendencias": [dict(p) for p in pendencias]}
+        if mensagem:
+            corpo["mensagem_ao_solicitante"] = mensagem
+        return self._requisitar("POST", f"/v1/revisao/{_protocolo(protocolo)}/complementacao", corpo=corpo)
+
+    def revisao_reprocessar(self, protocolo: str, orientacao: str | None = None) -> DecisaoResultado:
+        """`POST /v1/revisao/{protocolo}/reprocessamento` (corpo opcional com `orientacao`)."""
+        corpo = {"orientacao": orientacao} if orientacao else {}
+        return self._requisitar("POST", f"/v1/revisao/{_protocolo(protocolo)}/reprocessamento", corpo=corpo)
+
+    def revisao_ver_cpf(self, protocolo: str, motivo: str) -> str:
+        """`POST /v1/revisao/{protocolo}/solicitante/cpf`. O CPF volta só para quem chamou."""
+        caminho = f"/v1/revisao/{_protocolo(protocolo)}/solicitante/cpf"
+        return str(self._requisitar("POST", caminho, corpo={"motivo": motivo})["cpf"])
+
 
 # ------------------------------------------------------------------ cliente MOCK
 @lru_cache(maxsize=8)
@@ -1093,6 +1231,16 @@ def _mascarar_email(email: str) -> str:
     return f"{usuario[:1]}***@{dominio}"
 
 
+def _cpf_ficticio(nove_digitos: str) -> str:
+    """CPF FICTÍCIO com dígitos verificadores válidos a partir de 9 dígitos (só no MOCK)."""
+    digitos = [int(d) for d in nove_digitos]
+    for tamanho in (9, 10):
+        soma = sum(d * (tamanho + 1 - i) for i, d in enumerate(digitos[:tamanho]))
+        digitos.append(0 if soma % 11 < 2 else 11 - soma % 11)
+    texto = "".join(map(str, digitos))
+    return f"{texto[:3]}.{texto[3:6]}.{texto[6:9]}-{texto[9:]}"
+
+
 class ClienteMock:
     """Cliente com dados FICTÍCIOS (`MOCK=1`), no formato dos schemas do contrato.
 
@@ -1119,6 +1267,9 @@ class ClienteMock:
     """
 
     atribuicao_disponivel = True  # a atribuição FICTÍCIA funciona (demonstração)
+    diff_disponivel = True
+    reprocessamento_disponivel = True
+    cpf_completo_disponivel = True
 
     CODIGO_FICTICIO = "123456"
     SENHA_FICTICIA = "Ficticia#Teste2026"  # FICTÍCIA: senha das contas do MOCK
@@ -1812,51 +1963,295 @@ class ClienteMock:
             origem["trecho"] = cls._MASCARA_CONTEUDO
         return {**dado, "valor": cls._MASCARA_CONTEUDO, "origem": origem}
 
-    def revisao_detalhe(self, protocolo: str) -> ItemRevisao:
-        """Mesa FICTÍCIA. Sem `solicitacao:ver_conteudo` (como o domínio): sem `descricao`, valores e
-        trechos dos `dados_extraidos` como `***` e `pode_aprovar = false`; quem editou a última
-        versão também não aprova (RN10)."""
-        usuario = self._usuario_mock("fila:ver")
-        item = copy.deepcopy(self._item_fila(protocolo))
-        mesa = item.pop("mesa")
-        permissoes = set(usuario["permissoes"])
-        dicionario = {
+    # Textos do domínio (`seplag_ia.dominio.revisao`), repetidos aqui para o MOCK responder igual.
+    _MSG_SEM_APROVAR = "Seu perfil não aprova minutas."
+    _MSG_FORA_DA_REVISAO = "A solicitação não está aguardando revisão."
+    _MSG_ULTIMO_EDITOR = "Você editou a última versão. Peça a outro revisor ou ao gestor para aprovar."
+    _MSG_VERSAO_DESATUALIZADA = "Outra pessoa salvou uma versão nova. Veja as diferenças antes de continuar."
+    _EDITAVEIS = frozenset({"aguardando_revisao", "em_correcao", "aprovada"})
+    _REPROCESSAVEIS = frozenset({"em_correcao", "erro_processamento"})
+    _CAMPOS_OBRIGATORIOS = ("protocolo", "categoria", "minuta_resposta", "fontes")
+    _CODIGOS_PEDIDOS = frozenset(
+        {
+            "DOC_AUSENTE",
+            "CAMPO_AUSENTE",
+            "DOC_ILEGIVEL",
+            "DOC_INVALIDO",
+            "INFORMACAO_DIVERGENTE",
+            "DESCRICAO_INSUFICIENTE",
+            "OUTRO",
+        }
+    )
+    _CHAVES_FORA_DO_DIFF = frozenset({"versao", "situacao", "revisao", "execucao"})
+
+    def _base_dicionario(self, item: Mapping[str, Any]) -> dict[str, Any]:
+        mesa = item["mesa"]
+        return {
             "schema_version": "1.0",
-            "protocolo": protocolo,
+            "protocolo": item["protocolo"],
             "categoria": item["servico"],
             "situacao": item["situacao"],
             "verificacoes": [],
             "fontes": [],
             "pendencias": [],
             "alertas": list(item.get("alertas") or []),
-            "campos_publicos": ["protocolo", "categoria", "minuta_resposta", "fontes"],
-            "versao": max((v["versao"] for v in mesa["versoes"]), default=1),
-            **mesa["dicionario"],
+            "campos_publicos": list(self._CAMPOS_OBRIGATORIOS),
+            "versao": 1,
+            **copy.deepcopy(mesa["dicionario"]),
         }
-        em_claro = "solicitacao:ver_conteudo" in permissoes
-        if not em_claro:  # como `mascarar_dados_extraidos` do domínio: valor E trecho viram ***
-            dicionario["dados_extraidos"] = {
-                campo: self._mascarar_dado(valor)
-                for campo, valor in (dicionario.get("dados_extraidos") or {}).items()
+
+    def _por_versao(self, item: dict[str, Any]) -> dict[int, dict[str, Any]]:
+        """Dicionário completo de cada versão (montado na 1ª vez; versões novas entram aqui)."""
+        mesa = item["mesa"]
+        if "por_versao" not in mesa:
+            base = self._base_dicionario(item)
+            anteriores = mesa.get("minutas_anteriores") or {}
+            mesa["por_versao"] = {
+                v["versao"]: {
+                    **copy.deepcopy(base),
+                    "versao": v["versao"],
+                    "situacao": v["situacao"],
+                    "minuta_resposta": anteriores.get(str(v["versao"]), base["minuta_resposta"]),
+                }
+                for v in mesa["versoes"]
             }
+        return mesa["por_versao"]
+
+    def _versao_atual(self, item: dict[str, Any]) -> int | None:
+        return max(self._por_versao(item), default=None)
+
+    def _visivel(self, dicionario: Mapping[str, Any], em_claro: bool) -> dict[str, Any]:
+        saida = copy.deepcopy(dict(dicionario))
+        if not em_claro:  # como `mascarar_dados_extraidos` do domínio: valor E trecho viram ***
+            saida["dados_extraidos"] = {
+                campo: self._mascarar_dado(valor)
+                for campo, valor in (saida.get("dados_extraidos") or {}).items()
+            }
+        return saida
+
+    def _novo_evento(self, item: dict[str, Any], para: str) -> None:
+        item["mesa"]["linha_do_tempo"].append(
+            {"situacao": para, "quando": _iso(_agora()), "situacao_anterior": item["situacao"]}
+        )
+        item["situacao"] = para
+
+    def _erro_409(self, tipo: str, detail: str, **extras: Any) -> ErroApi:
+        erro = self._erro(409, tipo, "Conflito", detail)
+        erro.extras.update(extras)
+        return erro
+
+    def _conferir_versao(self, item: dict[str, Any], versao: int) -> int:
+        atual = self._versao_atual(item)
+        if atual is None:
+            raise self._erro_409(
+                "transicao-invalida",
+                "Ainda não há minuta para revisar nesta solicitação.",
+                situacao_atual=item["situacao"],
+            )
+        if versao != atual:
+            raise self._erro_409("versao-desatualizada", self._MSG_VERSAO_DESATUALIZADA, versao_atual=atual)
+        return atual
+
+    def _resultado(self, item: Mapping[str, Any], versao: int, publicada: bool = False) -> DecisaoResultado:
+        return {
+            "protocolo": item["protocolo"],
+            "situacao": item["situacao"],
+            "versao": versao,
+            "registrada_em": _iso(_agora()),
+            "publicada": publicada,
+        }
+
+    def revisao_detalhe(self, protocolo: str) -> ItemRevisao:
+        """Mesa FICTÍCIA. Sem `solicitacao:ver_conteudo` (como o domínio): sem `descricao`, valores e
+        trechos dos `dados_extraidos` como `***` e `pode_aprovar = false`; quem editou a última
+        versão também não aprova (RN10)."""
+        usuario = self._usuario_mock("fila:ver")
+        original = self._item_fila(protocolo)
+        atual = self._versao_atual(original)
+        dicionario = self._por_versao(original)[atual] if atual else self._base_dicionario(original)
+        item = copy.deepcopy(original)
+        mesa = item.pop("mesa")
+        permissoes = set(usuario["permissoes"])
+        em_claro = "solicitacao:ver_conteudo" in permissoes
         ultimo_editor = mesa["versoes"][-1].get("editado_por") if mesa["versoes"] else None
         motivo = None
         if "minuta:aprovar" not in permissoes:
-            motivo = "Seu perfil não aprova minutas."
+            motivo = self._MSG_SEM_APROVAR
         elif item["situacao"] != "aguardando_revisao":
-            motivo = "Nada a decidir nesta situação."
+            motivo = self._MSG_FORA_DA_REVISAO
         elif ultimo_editor == usuario["nome_exibicao"]:
-            motivo = _MENSAGEM_SEGREGACAO
+            motivo = self._MSG_ULTIMO_EDITOR
         solicitacao = {**item, "anexos": mesa["anexos"], "linha_do_tempo": mesa["linha_do_tempo"]}
         if em_claro:  # sem `solicitacao:ver_conteudo` a API omite a descrição (não manda nula)
             solicitacao["descricao"] = mesa["descricao"]
         return {
             "solicitacao": solicitacao,  # type: ignore[typeddict-item]
-            "dicionario": dicionario,
+            "dicionario": self._visivel(dicionario, em_claro),
             "versoes": mesa["versoes"],
             "pode_aprovar": motivo is None,
             "motivo_nao_pode_aprovar": motivo,
         }
+
+    def revisao_obter_versao(self, protocolo: str, versao: int) -> dict[str, Any]:
+        """Dicionário da versão (mascarado como na mesa); versão inexistente → 404."""
+        usuario = self._usuario_mock("fila:ver")
+        dicionario = self._por_versao(self._item_fila(protocolo)).get(versao)
+        if dicionario is None:
+            raise self._erro(404, "nao-encontrado", "Não encontrado", "Versão não encontrada.")
+        return self._visivel(dicionario, "solicitacao:ver_conteudo" in usuario["permissoes"])
+
+    def revisao_criar_versao(self, protocolo: str, edicao: EdicaoMinuta) -> ItemRevisao:
+        """Versão N+1 (`edicao_humana`, quem chama vira o último editor). Ordem do domínio: permissão,
+        texto (422), versão (409 `versao-desatualizada`), situação editável (409); `em_correcao` →
+        `aguardando_revisao`."""
+        usuario = self._usuario_mock("minuta:editar")
+        item = self._item_fila(protocolo)
+        texto = edicao.get("minuta_resposta") or ""
+        if not 1 <= len(texto) <= 20000 or not texto.strip():
+            self._recusar_422([{"campo": "minuta_resposta", "mensagem": "Escreva o texto da resposta."}])
+        atual = self._conferir_versao(item, edicao["versao_base"])
+        if item["situacao"] not in self._EDITAVEIS:
+            raise self._erro_409(
+                "transicao-invalida",
+                f'A solicitação está em "{item["situacao"]}" e a minuta não pode ser editada.',
+                situacao_atual=item["situacao"],
+            )
+        campos = set(edicao.get("campos_publicos") or self._por_versao(item)[atual]["campos_publicos"])
+        nova = atual + 1
+        self._por_versao(item)[nova] = {
+            **copy.deepcopy(self._por_versao(item)[atual]),
+            "versao": nova,
+            "situacao": "aguardando_revisao",
+            "minuta_resposta": texto,
+            "campos_publicos": [
+                c
+                for c in (*self._CAMPOS_OBRIGATORIOS, "pendencias")
+                if c in campos or c in self._CAMPOS_OBRIGATORIOS
+            ],
+        }
+        item["mesa"]["versoes"].append(
+            {
+                "versao": nova,
+                "criada_em": _iso(_agora()),
+                "origem": "edicao_humana",
+                "editado_por": usuario["nome_exibicao"],
+                "situacao": "aguardando_revisao",
+            }
+        )
+        if item["situacao"] != "aguardando_revisao":
+            self._novo_evento(item, "aguardando_revisao")
+        return self.revisao_detalhe(protocolo)
+
+    def revisao_diff(self, protocolo: str, de: int, para: int) -> Diff:
+        """Campos alterados e diff de texto da minuta entre duas versões (404 se faltar uma)."""
+        antes = self.revisao_obter_versao(protocolo, de)
+        depois = self.revisao_obter_versao(protocolo, para)
+        alteracoes: list[AlteracaoDiff] = []
+        for campo in sorted((set(antes) | set(depois)) - self._CHAVES_FORA_DO_DIFF):
+            if campo not in antes:
+                alteracoes.append({"campo": campo, "tipo": "adicionado", "depois": depois[campo]})
+            elif campo not in depois:
+                alteracoes.append({"campo": campo, "tipo": "removido", "antes": antes[campo]})
+            elif antes[campo] != depois[campo]:
+                alteracoes.append(
+                    {"campo": campo, "tipo": "alterado", "antes": antes[campo], "depois": depois[campo]}
+                )
+        unificado = "\n".join(
+            difflib.unified_diff(
+                str(antes.get("minuta_resposta") or "").splitlines(),
+                str(depois.get("minuta_resposta") or "").splitlines(),
+                fromfile=f"versão {de}",
+                tofile=f"versão {para}",
+                lineterm="",
+            )
+        )
+        return {"de": de, "para": para, "alteracoes": alteracoes, "diff_unificado": unificado}
+
+    def revisao_decidir(
+        self, protocolo: str, decisao: Decisao, versao: int, justificativa: str | None = None
+    ) -> DecisaoResultado:
+        """Ordem do domínio: permissão → justificativa (422) → versão (409) → segregação só para
+        aprovar (403) → transição a partir de `aguardando_revisao` (409). Aprovar publica."""
+        usuario = self._usuario_mock("minuta:aprovar")
+        item = self._item_fila(protocolo)
+        texto = (justificativa or "").strip()
+        if decisao != "aprovar" and len(texto) < 5:
+            self._recusar_422([{"campo": "justificativa", "mensagem": "Escreva pelo menos 5 caracteres."}])
+        atual = self._conferir_versao(item, versao)
+        resumo = next(v for v in item["mesa"]["versoes"] if v["versao"] == atual)
+        if decisao == "aprovar" and resumo.get("editado_por") == usuario["nome_exibicao"]:
+            raise self._erro(403, "segregacao-de-funcoes", "Segregação de funções", _MENSAGEM_SEGREGACAO)
+        if item["situacao"] != "aguardando_revisao":
+            raise self._erro_409(
+                "transicao-invalida", "Este pedido mudou de situação.", situacao_atual=item["situacao"]
+            )
+        if decisao == "aprovar":
+            self._novo_evento(item, "aprovada")
+            self._novo_evento(item, "respondida")
+            resumo["situacao"] = self._por_versao(item)[atual]["situacao"] = "aprovada"
+        else:
+            if decisao == "reprovar":
+                self._novo_evento(item, "reprovada")
+                resumo["situacao"] = self._por_versao(item)[atual]["situacao"] = "reprovada"
+            self._novo_evento(item, "em_correcao")
+        return self._resultado(item, atual, publicada=decisao == "aprovar")
+
+    def revisao_pedir_complementacao(
+        self, protocolo: str, versao: int, pendencias: list[PendenciaPedida], mensagem: str | None = None
+    ) -> DecisaoResultado:
+        """`aguardando_revisao` → `aguardando_complementacao`. Pendência interna ou vazia → 422."""
+        self._usuario_mock("minuta:editar")
+        item = self._item_fila(protocolo)
+        erros = []
+        if not pendencias:
+            erros.append({"campo": "pendencias", "mensagem": "Informe pelo menos uma pendência."})
+        for posicao, pendencia in enumerate(pendencias):
+            if pendencia.get("codigo") not in self._CODIGOS_PEDIDOS:
+                erros.append(
+                    {"campo": f"pendencias.{posicao}.codigo", "mensagem": "Tipo de pendência inválido."}
+                )
+            if not 1 <= len((pendencia.get("descricao") or "").strip()) <= 2000:
+                erros.append(
+                    {
+                        "campo": f"pendencias.{posicao}.descricao",
+                        "mensagem": "Descreva o que o solicitante precisa enviar.",
+                    }
+                )
+        if mensagem is not None and len(mensagem) > 2000:
+            erros.append({"campo": "mensagem_ao_solicitante", "mensagem": "Use até 2000 caracteres."})
+        if erros:
+            self._recusar_422(erros)
+        atual = self._conferir_versao(item, versao)
+        if item["situacao"] != "aguardando_revisao":
+            raise self._erro_409(
+                "transicao-invalida", "Este pedido mudou de situação.", situacao_atual=item["situacao"]
+            )
+        self._novo_evento(item, "aguardando_complementacao")
+        return self._resultado(item, atual)
+
+    def revisao_reprocessar(self, protocolo: str, orientacao: str | None = None) -> DecisaoResultado:
+        """`em_correcao` ou `erro_processamento` → `em_processamento` (202); outras → 409."""
+        self._usuario_mock("minuta:editar")
+        item = self._item_fila(protocolo)
+        if orientacao is not None and len(orientacao) > 2000:
+            self._recusar_422([{"campo": "orientacao", "mensagem": "Use até 2000 caracteres."}])
+        if item["situacao"] not in self._REPROCESSAVEIS:
+            raise self._erro_409(
+                "transicao-invalida", "Este pedido mudou de situação.", situacao_atual=item["situacao"]
+            )
+        self._novo_evento(item, "em_processamento")
+        return self._resultado(item, self._versao_atual(item) or 1)
+
+    def revisao_ver_cpf(self, protocolo: str, motivo: str) -> str:
+        """CPF FICTÍCIO (dígitos do meio da máscara, prefixo 111 e verificadores calculados)."""
+        self._usuario_mock("cpf:ver_completo")
+        item = self._item_fila(protocolo)
+        if not 10 <= len((motivo or "").strip()) <= 500:
+            self._recusar_422(
+                [{"campo": "motivo", "mensagem": "Explique o motivo com pelo menos 10 caracteres."}]
+            )
+        meio = re.search(r"\*\*\*\.(\d{3})\.(\d{3})-", item["solicitante_mascarado"])
+        return _cpf_ficticio("111" + ("".join(meio.groups()) if meio else "000000"))
 
 
 # ------------------------------------------------------------------ fábrica
