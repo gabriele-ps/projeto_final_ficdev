@@ -7,8 +7,8 @@ Fluxo de cada execução (moldura do protótipo aprovado, #124):
 1. preferências de acessibilidade (sessão ou URL) e CSS do design system;
 2. `st.navigation` com TODAS as páginas (escondido, `position="hidden"`), para que uma página sem
    permissão aberta por link mostre o estado "sem permissão" em vez de sumir;
-3. cabeçalho azul (logo, Acessibilidade, conta); sem login, abas Início e Ajuda; com login, menu
-   lateral montado pelas permissões de `GET /v1/auth/eu` (D1);
+3. cabeçalho azul (logo, Acessibilidade, conta); sem login, aba Início; com login, menu lateral
+   montado pelas permissões de `GET /v1/auth/eu` (D1). Notificações, Meus dados e Ajuda saíram (#201);
 4. a página escolhida, ou o estado de bloqueio (sem permissão, precisa entrar, já conectado);
    com aceite de termos pendente, a única página é Entrar, que mostra a S07 (fluxos §3.2);
 5. rodapé com o aviso de protótipo, último bloco da área principal (AC-08).

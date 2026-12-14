@@ -31,8 +31,8 @@ def test_menu_por_permissoes_bate_com_fluxos(perfil):
 
 def test_menu_da_equipe_poe_o_trabalho_primeiro_e_renomeia_o_atendimento():
     secoes = list(menu(permissoes_do_mock("gestor")))
-    assert secoes == ["Equipe SEPLAG", ROTULO_ATENDIMENTO_EQUIPE, "Conta"]
-    assert list(menu(permissoes_do_mock("solicitante"))) == ["Atendimento", "Conta"]
+    assert secoes == ["Equipe SEPLAG", ROTULO_ATENDIMENTO_EQUIPE]
+    assert list(menu(permissoes_do_mock("solicitante"))) == ["Atendimento"]
 
 
 def test_menu_antes_do_login_e_so_o_publico():
@@ -55,15 +55,13 @@ def test_pagina_inicial_sem_login_e_boas_vindas():
 
 
 def test_acesso_estados():
-    fila, entrar, ajuda = POR_URL["fila"], POR_URL["entrar"], POR_URL["ajuda"]
+    fila, entrar = POR_URL["fila"], POR_URL["entrar"]
     solicitante = permissoes_do_mock("solicitante")
     assert acesso(fila, None) == "precisa_entrar"
     assert acesso(fila, solicitante) == "sem_permissao"
     assert acesso(fila, permissoes_do_mock("auditor")) == "permitido"
     assert acesso(entrar, None) == "permitido"
     assert acesso(entrar, solicitante) == "ja_conectado"
-    assert acesso(ajuda, None) == "permitido"
-    assert acesso(ajuda, solicitante) == "permitido"
 
 
 def test_todo_arquivo_registrado_existe_e_toda_pagina_esta_registrada():
@@ -75,7 +73,7 @@ def test_todo_arquivo_registrado_existe_e_toda_pagina_esta_registrada():
 def test_titulos_e_urls_unicos():
     assert len({p.titulo for p in PAGINAS}) == len(PAGINAS)
     assert len({p.url_path for p in PAGINAS}) == len(PAGINAS)
-    assert POR_URL["ajuda"].titulo_aba == "Ajuda — Assistente SEPLAG-MT"
+    assert POR_URL["fila"].titulo_aba == "Fila de atendimento — Assistente SEPLAG-MT"
 
 
 def test_dashboard_so_na_gestao():

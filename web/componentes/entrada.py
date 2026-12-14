@@ -83,7 +83,9 @@ def mostrar_aviso(valor: Aviso | None) -> None:
     }[tipo]
     componente(texto, icon=icone)
     if codigo:
-        st.caption(f"Código para suporte: {escapar_markdown(codigo)}. Informe este código em Ajuda.")
+        st.caption(
+            f"Código para suporte: {escapar_markdown(codigo)}. Informe este código à equipe do projeto."
+        )
 
 
 def resumo(erros: Mapping[str, str], rotulos: Mapping[str, str], ordem: Sequence[str]) -> None:

@@ -14,11 +14,11 @@ from dataclasses import dataclass
 from typing import Literal
 
 PUBLICO = "publico"
-SECOES: tuple[str, ...] = ("Atendimento", "Equipe SEPLAG", "Gestão", "Conta")
+SECOES: tuple[str, ...] = ("Atendimento", "Equipe SEPLAG", "Gestão")
 # Para quem é da equipe, o trabalho vem primeiro e o uso pessoal desce com outro nome (#124). O uso
 # pessoal continua para todos os perfis (docs/01 §5: chat e próprias solicitações para todos).
 SECOES_EQUIPE: tuple[str, ...] = ("Equipe SEPLAG", "Gestão")
-ORDEM_EQUIPE: tuple[str, ...] = ("Equipe SEPLAG", "Gestão", "Atendimento", "Conta")
+ORDEM_EQUIPE: tuple[str, ...] = ("Equipe SEPLAG", "Gestão", "Atendimento")
 ROTULO_ATENDIMENTO_EQUIPE = "Meus atendimentos"
 NOME_PRODUTO = "Assistente SEPLAG-MT"
 
@@ -167,31 +167,11 @@ PAGINAS: tuple[DefinicaoPagina, ...] = (
         "administracao",
         secao="Gestão",
     ),
-    DefinicaoPagina(
-        "paginas/conta_notificacoes.py",
-        "Notificações",
-        _icone("notifications"),
-        "conta:propria",
-        "notificacoes",
-        secao="Conta",
-    ),
-    DefinicaoPagina(
-        "paginas/conta_meus_dados.py",
-        "Meus dados",
-        _icone("badge"),
-        "conta:propria",
-        "meus-dados",
-        secao="Conta",
-    ),
-    # Fora das seções: item (5) da barra lateral, para todos, antes e depois do login (D5, S21)
-    DefinicaoPagina("paginas/ajuda.py", "Ajuda", _icone("help"), PUBLICO, "ajuda"),
 )
 
 POR_ARQUIVO: dict[str, DefinicaoPagina] = {p.arquivo: p for p in PAGINAS}
 POR_URL: dict[str, DefinicaoPagina] = {p.url_path: p for p in PAGINAS}
-AJUDA = POR_URL["ajuda"]
 ENTRAR = POR_URL["entrar"]
-NOTIFICACOES = POR_URL["notificacoes"]
 
 
 def pode_ver(pagina: DefinicaoPagina, permissoes: Collection[str]) -> bool:
@@ -217,10 +197,9 @@ def acesso(pagina: DefinicaoPagina, permissoes: Collection[str] | None) -> Acess
 def menu(permissoes: Collection[str] | None) -> dict[str, list[DefinicaoPagina]]:
     """Seções e páginas do menu. Sem login: uma seção "" com o menu público.
 
-    Cidadão: Atendimento e Conta (D5). Equipe: Equipe SEPLAG e Gestão primeiro, depois
-    "Meus atendimentos" (o Atendimento de uso pessoal) e Conta (decisão da Maria Luiza, #124).
-
-    A Ajuda não entra aqui: ela é o item (5) da barra lateral, junto da acessibilidade.
+    Cidadão: Atendimento (D5). Equipe: Equipe SEPLAG e Gestão primeiro, depois "Meus atendimentos"
+    (o Atendimento de uso pessoal; decisão da Maria Luiza, #124). A seção Conta (Notificações e
+    Meus dados) e a Ajuda saíram da interface (#201).
     """
     if permissoes is None:
         return {"": [p for p in PAGINAS if p.menu_publico]}

@@ -74,7 +74,7 @@ MSG_SEM_SERVICO = "No momento, nenhum serviço aceita pedido formal por aqui."
 MSG_ENVIO = "Registrando sua solicitação..."
 PROXIMOS_PASSOS = (
     "1. A equipe analisa seu pedido.\n"
-    '2. Se faltar alguma informação, avisamos por e-mail e em "Notificações".\n'
+    '2. Se faltar alguma informação, avisamos em "Minhas solicitações".\n'
     '3. A resposta aparece em "Minhas solicitações" depois de aprovada por uma pessoa da equipe.'
 )
 

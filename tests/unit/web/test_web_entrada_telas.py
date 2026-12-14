@@ -386,7 +386,7 @@ def test_s02_erro_tecnico_mostra_codigo_para_suporte(monkeypatch):
     at = preencher_cadastro(abrir(CADASTRO))
     at.button(key="cadastro_enviar").click().run()
     assert at.main.error[0].value.startswith("Não conseguimos falar com o servidor agora.")
-    assert "Código para suporte: 0b8f3c2e. Informe este código em Ajuda." in [
+    assert "Código para suporte: 0b8f3c2e. Informe este código à equipe do projeto." in [
         c.value for c in at.main.caption
     ]
 
@@ -531,7 +531,7 @@ def test_s04_erro_tecnico_com_codigo_para_suporte(monkeypatch):
     monkeypatch.setattr(ClienteMock, "auth_login", fora)
     at = entrar(abrir(ENTRAR), EMAIL_MARIA, SENHA)
     assert at.main.error[0].value.startswith("Não conseguimos falar com o servidor agora.")
-    assert "Código para suporte: 0b8f3c2e. Informe este código em Ajuda." in [
+    assert "Código para suporte: 0b8f3c2e. Informe este código à equipe do projeto." in [
         c.value for c in at.main.caption
     ]
 
@@ -587,9 +587,9 @@ def entrar_com_aceite_pendente() -> AppTest:
 def test_s07_aceite_pendente_e_o_unico_destino():
     at = entrar_com_aceite_pendente()
     assert titulo(at) == "Termos atualizados"
-    assert [p.value for p in at.sidebar.page_link] == []  # sem menu e sem Ajuda
+    assert [p.value for p in at.sidebar.page_link] == []  # sem menu
     assert at.main.button(key="botao_sair").label == "Sair da conta"  # no cabeçalho (#124)
-    for pagina in ("paginas/cidadao_assistente.py", "paginas/ajuda.py", "paginas/conta_meus_dados.py"):
+    for pagina in ("paginas/cidadao_assistente.py", "paginas/cidadao_solicitacoes.py"):
         at.switch_page(pagina).run()
         assert not at.exception
         assert titulo(at) == "Termos atualizados", pagina
@@ -750,7 +750,7 @@ def test_503_servico_indisponivel_mostra_login_indisponivel(
         at.button(key=clicar).click().run()
     assert not at.exception
     assert at.main.error[0].value == MSG_503, tela
-    assert "Código para suporte: 0b8f3c2e. Informe este código em Ajuda." in [
+    assert "Código para suporte: 0b8f3c2e. Informe este código à equipe do projeto." in [
         c.value for c in at.main.caption
     ]
 
@@ -769,7 +769,7 @@ def test_s07_aceite_registrado_mas_sessao_nao_rele_explica_sem_repetir_o_erro(mo
     assert not at.exception
     assert titulo(at) == "Termos atualizados"
     assert at.main.error[0].value == "Não conseguimos falar com o servidor agora. Tente de novo em instantes."
-    assert "Código para suporte: 0b8f3c2e. Informe este código em Ajuda." in [
+    assert "Código para suporte: 0b8f3c2e. Informe este código à equipe do projeto." in [
         c.value for c in at.main.caption
     ]
 
