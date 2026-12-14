@@ -58,4 +58,5 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · Versiona
   - **Limites de `SolicitacaoEntrada.campos`:** até 50 campos (`maxProperties`), nome de 1 a 64 caracteres (`propertyNames`) e valor texto até 1000 caracteres (`maxLength`). **Por que é compatível:** é uma restrição nova na entrada, mas `SolicitacaoEntrada` só é usada em `solicitacoes_criar`, e a API já recusa com 422 exatamente esses limites desde a #28 (constantes `MAX_CAMPOS`, `MAX_CHAVE_CAMPO` e `MAX_TEXTO_CAMPO`). O contrato passa a dizer o que já acontecia; nenhum pedido que a API aceitava passa a ser recusado. Um teste compara as constantes com o contrato e roda os mesmos casos (como JSON) no contrato e na API.
 
 ### Corrigido
+- Schemas de `contracts/schemas/` sempre em LF (`.gitattributes`): o teste do gerador e o `gerar_schemas.py --verificar` passam também no Windows com `core.autocrlf=true` (#166).
 - Testes passam no Windows sem WSL: leitura e escrita de texto sempre com `encoding="utf-8"`, garantido por `tests/unit/test_encoding_explicito.py` (#102, #116).
