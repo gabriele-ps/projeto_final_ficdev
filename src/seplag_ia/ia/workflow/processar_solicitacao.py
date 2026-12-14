@@ -1,4 +1,4 @@
-"""Workflow ``ProcessarSolicitacao`` no Agno (RF11, RF12; ADR-003).
+"""Workflow ``ProcessarSolicitacao`` no Agno (RF11, RF12; ADR-003; docs/ia/ferramentas.md §8).
 
 Etapas determinísticas (o LLM só classifica, extrai e redige, dentro das ferramentas):
 
@@ -6,34 +6,48 @@ Etapas determinísticas (o LLM só classifica, extrai e redige, dentro das ferra
 2. ``gerar_dicionario``: T1 (fontes) + classificação, campos, pendências e minuta (#58).
 3. ``encaminhar``: pede ao domínio ``em_processamento → aguardando_revisao``.
 
-**Checkpoint e retomada:** cada etapa grava o resultado no ``session_state`` do Agno Workflow,
-persistido no ``db`` (``PostgresDb`` em produção, ``InMemoryDb`` nos testes), com
-``session_id = processar-<solicitacao_id>``. Uma nova execução (job diário ou reprocessamento)
-pula o que já foi feito: etapas e anexos não são refeitos (idempotência, RN05).
+**Uma execução por solicitação:** antes de tudo, a execução pega a trava (``processando_ate``,
+#148). Se outra execução está com ela, devolve ``em_andamento_por_outro`` sem fazer nada. A
+trava é liberada no fim, aconteça o que acontecer, e vence sozinha se a execução morrer.
+
+**Checkpoint, rodadas e retomada:** o resultado de cada etapa vai cifrado para
+``app.processamento_etapa`` pela :class:`PortaCheckpoint` (nunca para o ``session_state`` do
+Agno, que aqui é só da execução). Cada volta a ``em_processamento`` abre uma **rodada** nova:
+
+* ``complementacao``, ``reprocessamento`` e ``retentativa`` abrem rodada nova, e tudo é refeito
+  com os dados atuais, menos a extração de anexos já lidos (mesmo sha256: sem novo OCR);
+* ``criacao`` e ``retomada`` continuam a última rodada: etapa ``concluida`` com a mesma chave de
+  entrada é reaproveitada; etapa com ``erro`` **sempre** é refeita;
+* se a última rodada já encaminhou e a solicitação voltou a ``em_processamento``, abre-se rodada
+  nova mesmo com ``retomada``: o Workflow nunca fica parado num checkpoint antigo.
+
+Além disso, a chave de entrada (sha256 da entrada da etapa) muda quando os dados mudam, e a etapa
+é refeita mesmo dentro da rodada.
 
 **Falhas:** o Agno engole a exceção de uma etapa e segue. Por isso as etapas daqui não levantam:
-registram ``erro`` no estado, e as seguintes param. Erro transitório (``FALHA_EXTERNA``,
-``TEMPO_ESGOTADO``, ``ErroLLM``) tem novas tentativas com backoff exponencial. No fim, com erro,
-o Workflow pede ``em_processamento → erro_processamento``. A transição é sempre do domínio.
+registram ``erro`` no estado da execução, e as seguintes param. Erro transitório
+(``FALHA_EXTERNA``, ``TEMPO_ESGOTADO``, ``ErroLLM``) tem novas tentativas com backoff. No fim,
+com erro, o Workflow pede ``em_processamento → erro_processamento``. A transição é do domínio.
 
 **Limites:** prazo total da execução (padrão 240 s; a função da Vercel morre aos 300 s) e
-número máximo de chamadas de ferramenta. Estourou → para com o erro ``limite`` e retoma depois.
+número máximo de chamadas de ferramenta. Estourou → para sem erro (``interrompida``) e retoma.
 
-**Auditoria:** uma linha de ``audit.execucao_agente`` por execução, com etapas, tentativas,
-latência e custo, sem conteúdo (RF12).
+**Auditoria:** uma linha de ``audit.execucao_agente`` por execução (:class:`ExecucaoAgente`,
+coluna a coluna). Os detalhes por etapa vão para o log estruturado, sem conteúdo (RF12).
 """
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Any
+from datetime import UTC, datetime
+from typing import Any, Literal
 from uuid import UUID
 
-from agno.db.base import BaseDb
 from agno.db.in_memory import InMemoryDb
 from agno.workflow import Step, StepInput, StepOutput, Workflow
 
@@ -43,13 +57,26 @@ from seplag_ia.ia.extracao.modelos import TipoArquivo
 from seplag_ia.ia.llm.registro import RegistroExecucao
 from seplag_ia.ia.llm.tipos import ClienteLLM, ErroLLM
 from seplag_ia.ia.solicitacao import EntradaDicionario, gerar_dicionario
-from seplag_ia.ia.workflow.portas import BuscarFontes, DadosSolicitacao, PortaSolicitacao, sem_fontes
+from seplag_ia.ia.workflow.checkpoint import SEM_ITEM, EtapaGravada, PortaCheckpoint, chave_entrada
+from seplag_ia.ia.workflow.portas import (
+    AnexoParaProcessar,
+    BuscarFontes,
+    DadosSolicitacao,
+    ExecucaoAgente,
+    PortaSolicitacao,
+    codigo_erro_execucao,
+    sem_fontes,
+)
 
 LOGGER = logging.getLogger("seplag_ia.ia.workflow")
 
 NOME = "processar_solicitacao"
 ETAPAS = ("extrair", "gerar_dicionario", "encaminhar")
 TRANSITORIOS = frozenset({CodigoErroExtracao.FALHA_EXTERNA, CodigoErroExtracao.TEMPO_ESGOTADO})
+Motivo = Literal["criacao", "complementacao", "reprocessamento", "retentativa", "retomada"]
+MOTIVOS_NOVA_RODADA = frozenset({"complementacao", "reprocessamento", "retentativa"})
+MARGEM_TRAVA_S = 60.0
+ETAPAS_MANTIDAS_ENTRE_RODADAS = ("extrair",)
 
 
 class _Limite(Exception):
@@ -62,7 +89,11 @@ class _FalhaTransitoria(Exception):
 
 @dataclass(frozen=True)
 class ResultadoWorkflow:
-    """Resumo de uma execução. ``status``: ``concluida``, ``erro``, ``interrompida`` ou ``ignorada``."""
+    """Resumo de uma execução.
+
+    ``status``: ``concluida``, ``erro``, ``interrompida``, ``ignorada`` (situação fora do
+    processamento) ou ``em_andamento_por_outro`` (outra execução está com a trava).
+    """
 
     execucao_id: str
     status: str
@@ -70,22 +101,24 @@ class ResultadoWorkflow:
     etapas: tuple[dict[str, Any], ...]
     erro: str | None = None
     dicionario: DicionarioResposta | None = None
+    rodada: int = 0
 
 
 class ProcessarSolicitacao:
-    """Orquestra as etapas com checkpoint no Agno.
+    """Orquestra as etapas com trava e checkpoint.
 
     Args:
         porta: acesso ao Núcleo (dados, anexos, dicionário, transições, auditoria).
         extrator: T4/T5 (#56).
+        checkpoint: trava e checkpoint cifrado (``CheckpointPostgres`` em produção;
+            ``CheckpointMemoria`` nos testes e na demo local).
         cliente: LLM da classificação e da minuta (``None`` = só regras determinísticas).
         buscar_fontes: T1 do RAG (#53); padrão: sem fontes.
-        db: banco do Agno para o ``session_state`` (padrão ``InMemoryDb``; produção: ``PostgresDb``).
         tentativas_extras: novas tentativas em falha transitória (padrão 2, RF12).
         backoff_base_s: espera da 1ª nova tentativa; dobra a cada uma (0,5 s, 1 s...).
-        prazo_total_s: teto de tempo da execução (padrão 240 s).
+        prazo_total_s: teto de tempo da execução (padrão 240 s). A trava dura isso + 60 s.
         max_chamadas: teto de chamadas de ferramenta por execução (padrão 20).
-        dormir / relogio: injetáveis nos testes.
+        dormir / relogio / agora: injetáveis nos testes.
     """
 
     def __init__(
@@ -93,37 +126,60 @@ class ProcessarSolicitacao:
         porta: PortaSolicitacao,
         extrator: Extrator,
         *,
+        checkpoint: PortaCheckpoint,
         cliente: ClienteLLM | None = None,
         buscar_fontes: BuscarFontes = sem_fontes,
-        db: BaseDb | None = None,
         tentativas_extras: int = 2,
         backoff_base_s: float = 0.5,
         prazo_total_s: float = 240.0,
         max_chamadas: int = 20,
         dormir: Callable[[float], None] = time.sleep,
         relogio: Callable[[], float] = time.monotonic,
+        agora: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._porta = porta
         self._extrator = extrator
+        self._checkpoint = checkpoint
         self._cliente = cliente
         self._buscar_fontes = buscar_fontes
-        self._db = db if db is not None else InMemoryDb()
         self._tentativas_extras = tentativas_extras
         self._backoff = backoff_base_s
         self._prazo_total_s = prazo_total_s
         self._max_chamadas = max_chamadas
         self._dormir = dormir
         self._relogio = relogio
+        self._agora = agora
 
     # ------------------------------------------------------------------ entrada
 
-    def executar(self, solicitacao_id: UUID) -> ResultadoWorkflow:
-        """Processa (ou retoma) a solicitação. Nunca levanta por falha de etapa."""
-        execucao_id = str(uuid.uuid4())
+    def executar(self, solicitacao_id: UUID, *, motivo: Motivo = "retomada") -> ResultadoWorkflow:
+        """Processa (ou retoma) a solicitação. Nunca levanta por falha de etapa.
+
+        Args:
+            solicitacao_id: a solicitação.
+            motivo: por que o Workflow foi disparado (docs/ia/ferramentas.md §8.2). ``complementacao``,
+                ``reprocessamento`` e ``retentativa`` abrem rodada nova.
+        """
+        execucao_id = uuid.uuid4()
+        if not self._checkpoint.pegar_trava(
+            solicitacao_id, execucao_id, self._prazo_total_s + MARGEM_TRAVA_S
+        ):
+            situacao = self._porta.carregar(solicitacao_id).situacao
+            return ResultadoWorkflow(str(execucao_id), "em_andamento_por_outro", situacao, ())
+        try:
+            return self._executar(solicitacao_id, execucao_id, motivo)
+        finally:
+            try:
+                self._checkpoint.liberar_trava(solicitacao_id, execucao_id)
+            except Exception as falha:  # a trava vence sozinha; não esconder o resultado
+                LOGGER.warning("falha_liberar_trava", extra={"dados": {"erro_tipo": type(falha).__name__}})
+
+    def _executar(self, solicitacao_id: UUID, execucao_id: UUID, motivo: Motivo) -> ResultadoWorkflow:
         inicio = self._relogio()
+        iniciado_em = self._agora()
         dados = self._porta.carregar(solicitacao_id)
         if dados.situacao not in (SituacaoSolicitacao.RECEBIDA, SituacaoSolicitacao.EM_PROCESSAMENTO):
-            return ResultadoWorkflow(execucao_id, "ignorada", dados.situacao, ())
+            return ResultadoWorkflow(str(execucao_id), "ignorada", dados.situacao, ())
         if dados.situacao is SituacaoSolicitacao.RECEBIDA:
             self._porta.transicionar(
                 solicitacao_id,
@@ -131,12 +187,13 @@ class ProcessarSolicitacao:
                 SituacaoSolicitacao.EM_PROCESSAMENTO,
                 "início do processamento automático",
             )
+        rodada = self._rodada(solicitacao_id, motivo)
 
-        ctx = _Contexto(self, dados, execucao_id, inicio)
+        ctx = _Contexto(self, dados, execucao_id, inicio, rodada)
         workflow = Workflow(
             name=NOME,
-            db=self._db,
-            session_id=f"processar-{solicitacao_id}",
+            db=InMemoryDb(),  # só desta execução: o que persiste vai pela PortaCheckpoint, cifrado
+            session_id=f"processar-{solicitacao_id}-{execucao_id}",
             steps=[
                 Step(name="extrair", executor=ctx.etapa_extrair, max_retries=0),
                 Step(name="gerar_dicionario", executor=ctx.etapa_gerar, max_retries=0),
@@ -145,75 +202,128 @@ class ProcessarSolicitacao:
             telemetry=False,
         )
         workflow.run(input=str(solicitacao_id))
-        estado = workflow.get_session_state() or {}
-        erro = estado.get("erro")
+        erro = (workflow.get_session_state() or {}).get("erro")
         status, situacao = "concluida", SituacaoSolicitacao.AGUARDANDO_REVISAO
         if erro == "limite":
             status, situacao = "interrompida", SituacaoSolicitacao.EM_PROCESSAMENTO
-            self._limpar_erro(workflow)
         elif erro:
             status, situacao = "erro", SituacaoSolicitacao.ERRO_PROCESSAMENTO
-            self._porta.transicionar(
-                solicitacao_id,
-                SituacaoSolicitacao.EM_PROCESSAMENTO,
-                SituacaoSolicitacao.ERRO_PROCESSAMENTO,
-                f"falha no processamento automático: {erro}",
-            )
-        dicionario = (
-            DicionarioResposta.model_validate(estado["dicionario"]) if estado.get("dicionario") else None
+            try:
+                self._porta.transicionar(
+                    solicitacao_id,
+                    SituacaoSolicitacao.EM_PROCESSAMENTO,
+                    SituacaoSolicitacao.ERRO_PROCESSAMENTO,
+                    f"falha no processamento automático: {erro}",
+                )
+            except Exception as falha:  # o domínio recusou: a situação mudou por outro caminho
+                situacao = SituacaoSolicitacao.EM_PROCESSAMENTO
+                LOGGER.warning(
+                    "transicao_erro_recusada", extra={"dados": {"erro_tipo": type(falha).__name__}}
+                )
+        else:
+            self._apagar_saidas_da_rodada(solicitacao_id, rodada)
+        self._auditar(execucao_id, dados, status, erro, ctx, inicio, iniciado_em, motivo)
+        return ResultadoWorkflow(
+            str(execucao_id), status, situacao, tuple(ctx.etapas), erro, ctx.dicionario, rodada
         )
-        self._auditar(execucao_id, dados, status, erro, ctx, inicio)
-        return ResultadoWorkflow(execucao_id, status, situacao, tuple(ctx.etapas), erro, dicionario)
 
     # ------------------------------------------------------------------ apoio
 
-    @staticmethod
-    def _limpar_erro(workflow: Workflow) -> None:
-        """``limite`` não é falha definitiva: a próxima execução retoma do checkpoint."""
-        # update_session_state mescla as chaves: zerar o valor (pop não removeria).
-        workflow.update_session_state({"erro": None})
+    def _rodada(self, solicitacao_id: UUID, motivo: Motivo) -> int:
+        """Rodada desta execução (veja o docstring do módulo)."""
+        ultima = self._checkpoint.ultima_rodada(solicitacao_id)
+        if ultima == 0 or motivo in MOTIVOS_NOVA_RODADA:
+            return ultima + 1
+        encaminhada = self._checkpoint.ler(solicitacao_id, ultima, "encaminhar", SEM_ITEM)
+        if encaminhada is not None and encaminhada.status == "concluida":
+            return ultima + 1  # voltou a em_processamento depois de encaminhar: é outra volta
+        return ultima
+
+    def _apagar_saidas_da_rodada(self, solicitacao_id: UUID, rodada: int) -> None:
+        """Rodada encerrada: só a extração fica guardada, para a próxima rodada (RNF-LGPD-06)."""
+        try:
+            self._checkpoint.apagar_saidas(solicitacao_id, rodada, manter=ETAPAS_MANTIDAS_ENTRE_RODADAS)
+        except Exception as falha:  # o banco apaga tudo na situação final de qualquer forma
+            LOGGER.warning("falha_apagar_saidas", extra={"dados": {"erro_tipo": type(falha).__name__}})
 
     def _auditar(
         self,
-        execucao_id: str,
+        execucao_id: UUID,
         dados: DadosSolicitacao,
         status: str,
         erro: str | None,
         ctx: _Contexto,
         inicio: float,
+        iniciado_em: datetime,
+        motivo: Motivo,
     ) -> None:
         custos = [r.custo_usd for r in ctx.registros]
-        execucao = {
-            "id": execucao_id,
-            "alvo": "solicitacao",
-            "alvo_id": str(dados.solicitacao_id),
-            "status": status,
-            "passos": ctx.etapas,
-            "chamadas_ferramenta": ctx.chamadas,
-            "chamadas_llm": len(ctx.registros),
-            "custo_usd": None if any(c is None for c in custos) else round(sum(c or 0 for c in custos), 8),
-            "erro": erro,
-            "latencia_ms": int((self._relogio() - inicio) * 1000),
-        }
+        latencia_ms = int((self._relogio() - inicio) * 1000)
+        LOGGER.info(
+            "execucao_workflow",
+            extra={
+                "dados": {
+                    "execucao_id": str(execucao_id),
+                    "motivo": motivo,
+                    "rodada": ctx.rodada,
+                    "status": status,
+                    "etapas": ctx.etapas,
+                    "chamadas_ferramenta": ctx.chamadas,
+                    "chamadas_llm": len(ctx.registros),
+                    "latencia_ms": latencia_ms,
+                }
+            },
+        )
         try:
-            self._porta.registrar_execucao(execucao)
+            self._porta.registrar_execucao(
+                ExecucaoAgente(
+                    id=execucao_id,
+                    alvo=NOME,
+                    alvo_id=dados.solicitacao_id,
+                    status=status,
+                    passos=sum(1 for e in ctx.etapas if e["status"] not in ("reaproveitada", "pulada")),
+                    custo_usd=None
+                    if any(c is None for c in custos)
+                    else round(sum(c or 0 for c in custos), 8),
+                    erro=codigo_erro_execucao(erro) if erro else None,
+                    iniciado_em=iniciado_em,
+                    concluido_em=self._agora(),
+                )
+            )
         except Exception as falha:  # auditoria falhar não derruba o processamento
             LOGGER.warning("falha_auditoria_workflow", extra={"dados": {"erro_tipo": type(falha).__name__}})
 
 
+def _reaproveitavel(gravada: EtapaGravada | None, chave: str) -> bool:
+    return (
+        gravada is not None
+        and gravada.status == "concluida"
+        and gravada.chave_entrada == chave
+        and gravada.saida is not None
+    )
+
+
 class _Contexto:
-    """Estado de uma execução: etapas do Agno, contadores e tentativas."""
+    """Estado de uma execução: etapas do Agno, contadores, tentativas e checkpoint."""
 
     def __init__(
-        self, wf: ProcessarSolicitacao, dados: DadosSolicitacao, execucao_id: str, inicio: float
+        self, wf: ProcessarSolicitacao, dados: DadosSolicitacao, execucao_id: UUID, inicio: float, rodada: int
     ) -> None:
         self.wf = wf
         self.dados = dados
         self.execucao_id = execucao_id
         self.inicio = inicio
+        self.rodada = rodada
         self.chamadas = 0
         self.etapas: list[dict[str, Any]] = []
         self.registros: list[RegistroExecucao] = []
+        self.extraidos: dict[str, Any] = {}
+        self.anexos_com_erro: list[str] = []
+        self.dicionario: DicionarioResposta | None = None
+
+    @property
+    def _ck(self) -> PortaCheckpoint:
+        return self.wf._checkpoint
 
     # ---------------------------------------------------------------- utilidades
 
@@ -237,20 +347,41 @@ class _Contexto:
                     raise
                 self.wf._dormir(self.wf._backoff * 2 ** (tentativa - 1))
 
-    def _etapa(self, nome: str, run_context: Any, corpo: Callable[[dict[str, Any]], None]) -> StepOutput:
+    def _gravar(
+        self,
+        etapa: str,
+        item: str,
+        chave: str,
+        saida: Mapping[str, Any] | None,
+        erro_codigo: str | None = None,
+    ) -> None:
+        self._ck.gravar(
+            self.dados.solicitacao_id,
+            self.rodada,
+            etapa,
+            item,
+            chave,
+            "erro" if erro_codigo else "concluida",
+            saida,
+            erro_codigo,
+            self.execucao_id,
+        )
+
+    def _gravar_erro(self, etapa: str, item: str, chave: str, codigo: str) -> None:
+        try:
+            self._gravar(etapa, item, chave, None, codigo)
+        except Exception as falha:  # o erro já vai para a execução; o registro é complemento
+            LOGGER.warning("falha_gravar_checkpoint", extra={"dados": {"erro_tipo": type(falha).__name__}})
+
+    def _etapa(self, nome: str, run_context: Any, corpo: Callable[[], str]) -> StepOutput:
+        """Roda ``corpo`` (que devolve ``concluida`` ou ``reaproveitada``) sem nunca levantar."""
         estado: dict[str, Any] = run_context.session_state
-        feitas: dict[str, Any] = estado.setdefault("etapas_concluidas", {})
         if estado.get("erro"):
             self.etapas.append({"etapa": nome, "status": "pulada"})
             return StepOutput(content="pulada")
-        if nome in feitas:
-            self.etapas.append({"etapa": nome, "status": "checkpoint"})
-            return StepOutput(content="checkpoint")
         inicio = self.wf._relogio()
-        status = "concluida"
         try:
-            corpo(estado)
-            feitas[nome] = self.execucao_id
+            status = corpo()
         except _Limite:
             estado["erro"] = "limite"
             status = "interrompida"
@@ -265,6 +396,25 @@ class _Contexto:
         )
         return StepOutput(content=status)
 
+    def _unica(self, etapa: str, chave: str, calcular: Callable[[], Mapping[str, Any]]) -> tuple[Any, str]:
+        """Etapa sem item: reaproveita a saída da rodada com a mesma chave ou calcula e grava."""
+        gravada = self._ck.ler(self.dados.solicitacao_id, self.rodada, etapa, SEM_ITEM)
+        if _reaproveitavel(gravada, chave):
+            assert gravada is not None and gravada.saida is not None
+            return gravada.saida, "reaproveitada"
+        try:
+            saida = calcular()
+        except _Limite:
+            raise
+        except _FalhaTransitoria:
+            self._gravar_erro(etapa, SEM_ITEM, chave, "FALHA_EXTERNA")
+            raise
+        except Exception as erro:
+            self._gravar_erro(etapa, SEM_ITEM, chave, type(erro).__name__)
+            raise
+        self._gravar(etapa, SEM_ITEM, chave, saida)
+        return saida, "concluida"
+
     # ---------------------------------------------------------------- etapas
 
     def etapa_extrair(self, step_input: StepInput, run_context: Any) -> StepOutput:
@@ -276,30 +426,47 @@ class _Contexto:
     def etapa_encaminhar(self, step_input: StepInput, run_context: Any) -> StepOutput:
         return self._etapa("encaminhar", run_context, self._encaminhar)
 
-    def _extrair(self, estado: dict[str, Any]) -> None:
-        extraidos: dict[str, Any] = estado.setdefault("extraidos", {})
-        com_erro: list[str] = estado.setdefault("anexos_com_erro", [])
+    def _extrair(self) -> str:
+        """Por anexo: reaproveita da rodada, depois de rodadas anteriores (mesmo sha256), senão extrai."""
+        sid = self.dados.solicitacao_id
+        executados = 0  # anexos tentados nesta execução (com sucesso ou não)
         for anexo in self.dados.anexos:
-            chave = str(anexo.anexo_id)
-            if chave in extraidos or chave in com_erro:
-                continue  # checkpoint por anexo
-            conteudo = self.wf._porta.conteudo_anexo(self.dados.solicitacao_id, anexo.anexo_id)
+            item = str(anexo.anexo_id)
+            conteudo = self.wf._porta.conteudo_anexo(sid, anexo.anexo_id)
+            if conteudo is None:  # não pertence à solicitação (filtro no SQL) ou sumiu
+                executados += 1
+                self._falha_anexo(anexo, chave_entrada(item, "ausente"), "ARQUIVO_INVALIDO")
+                continue
+            chave = chave_entrada(anexo.tipo, hashlib.sha256(conteudo).hexdigest())
+            gravada = self._ck.ler(sid, self.rodada, "extrair", item)
+            if not _reaproveitavel(gravada, chave):
+                gravada = self._ck.procurar_concluida(sid, "extrair", item, chave)
+                if gravada is not None and gravada.saida is not None:
+                    self._gravar("extrair", item, chave, gravada.saida)  # copia para esta rodada
+            if gravada is not None and gravada.saida is not None and _reaproveitavel(gravada, chave):
+                self.extraidos[item] = dict(gravada.saida)
+                continue
+            executados += 1
             try:
-                if conteudo is None:
-                    raise ErroExtracao(CodigoErroExtracao.ARQUIVO_INVALIDO, "anexo não encontrado")
                 texto, _ = self._com_tentativas(
                     lambda a=anexo, c=conteudo: self._extrair_um(a.anexo_id, c, a)
                 )
-            except ErroExtracao:
-                com_erro.append(chave)
-                self.wf._porta.marcar_extracao(anexo.anexo_id, "erro")
+            except ErroExtracao as erro:
+                self._falha_anexo(anexo, chave, erro.codigo.value)
                 continue
             except _FalhaTransitoria:
-                com_erro.append(chave)
-                self.wf._porta.marcar_extracao(anexo.anexo_id, "erro")
+                self._falha_anexo(anexo, chave, "FALHA_EXTERNA")
                 continue
-            extraidos[chave] = texto.model_dump(mode="json")
+            saida = texto.model_dump(mode="json")
+            self._gravar("extrair", item, chave, saida)
+            self.extraidos[item] = saida
             self.wf._porta.marcar_extracao(anexo.anexo_id, "concluida")
+        return "concluida" if executados or not self.dados.anexos else "reaproveitada"
+
+    def _falha_anexo(self, anexo: AnexoParaProcessar, chave: str, codigo: str) -> None:
+        self.anexos_com_erro.append(str(anexo.anexo_id))
+        self.wf._porta.marcar_extracao(anexo.anexo_id, "erro")
+        self._gravar_erro("extrair", str(anexo.anexo_id), chave, codigo)
 
     def _extrair_um(self, anexo_id: UUID, conteudo: bytes, anexo: Any) -> TextoExtraido:
         try:
@@ -320,41 +487,63 @@ class _Contexto:
                 raise _FalhaTransitoria(erro.codigo.value) from None
             raise
 
-    def _gerar(self, estado: dict[str, Any]) -> None:
+    def _gerar(self) -> str:
         dados = self.dados
-        extraidos = [TextoExtraido.model_validate(v) for v in estado.get("extraidos", {}).values()]
-
-        def buscar() -> Any:
-            try:
-                return list(self.wf._buscar_fontes(dados.servico, dados.descricao))
-            except ErroLLM as erro:
-                raise _FalhaTransitoria(erro.tipo) from None
-
-        fontes, _ = self._com_tentativas(buscar)
-        self._verificar_limites()
-        self.chamadas += 1
-        resultado = gerar_dicionario(
-            EntradaDicionario(
-                protocolo=dados.protocolo,
-                servico=dados.servico,
-                descricao=dados.descricao,
-                execucao_id=self.execucao_id,
-                campos_formulario=dados.campos,
-                extraidos=extraidos,
-                anexos_com_erro=estado.get("anexos_com_erro", []),
-                fontes=fontes,
-                campos_obrigatorios=dados.campos_obrigatorios,
-            ),
-            self.wf._cliente,
+        chave = chave_entrada(
+            dados.protocolo,
+            dados.servico.value,
+            dados.descricao,
+            dados.campos,
+            dados.campos_obrigatorios,
+            self.extraidos,
+            sorted(self.anexos_com_erro),
         )
-        self.registros.extend(resultado.registros)
-        self.wf._porta.salvar_dicionario(dados.solicitacao_id, resultado.dicionario)
-        estado["dicionario"] = resultado.dicionario.model_dump(mode="json")
 
-    def _encaminhar(self, estado: dict[str, Any]) -> None:
-        self.wf._porta.transicionar(
-            self.dados.solicitacao_id,
-            SituacaoSolicitacao.EM_PROCESSAMENTO,
-            SituacaoSolicitacao.AGUARDANDO_REVISAO,
-            "dicionário e minuta gerados; aguardando revisão humana",
-        )
+        def calcular() -> Mapping[str, Any]:
+            def buscar() -> Any:
+                try:
+                    return list(self.wf._buscar_fontes(dados.servico, dados.descricao))
+                except ErroLLM as erro:
+                    raise _FalhaTransitoria(erro.tipo) from None
+
+            fontes, _ = self._com_tentativas(buscar)
+            self._verificar_limites()
+            self.chamadas += 1
+            resultado = gerar_dicionario(
+                EntradaDicionario(
+                    protocolo=dados.protocolo,
+                    servico=dados.servico,
+                    descricao=dados.descricao,
+                    execucao_id=str(self.execucao_id),
+                    campos_formulario=dados.campos,
+                    extraidos=[TextoExtraido.model_validate(v) for v in self.extraidos.values()],
+                    anexos_com_erro=self.anexos_com_erro,
+                    fontes=fontes,
+                    campos_obrigatorios=dados.campos_obrigatorios,
+                ),
+                self.wf._cliente,
+            )
+            self.registros.extend(resultado.registros)
+            self.wf._porta.salvar_dicionario(dados.solicitacao_id, resultado.dicionario)
+            return resultado.dicionario.model_dump(mode="json")
+
+        saida, status = self._unica("gerar_dicionario", chave, calcular)
+        self.dicionario = DicionarioResposta.model_validate(saida)
+        return status
+
+    def _encaminhar(self) -> str:
+        if self.dicionario is None:  # não acontece: gerar_dicionario com erro para o Workflow
+            raise RuntimeError("sem dicionário")
+        chave = chave_entrada(self.dicionario.model_dump(mode="json"))
+
+        def calcular() -> Mapping[str, Any]:
+            self.wf._porta.transicionar(
+                self.dados.solicitacao_id,
+                SituacaoSolicitacao.EM_PROCESSAMENTO,
+                SituacaoSolicitacao.AGUARDANDO_REVISAO,
+                "dicionário e minuta gerados; aguardando revisão humana",
+            )
+            return {"destino": SituacaoSolicitacao.AGUARDANDO_REVISAO.value}
+
+        _, status = self._unica("encaminhar", chave, calcular)
+        return status

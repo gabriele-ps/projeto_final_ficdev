@@ -7,9 +7,11 @@ transição passa por :meth:`PortaSolicitacao.transicionar`, que o Núcleo liga 
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Literal, Protocol
+from datetime import datetime
+from typing import Literal, Protocol
 from uuid import UUID
 
 from seplag_ia.dominio.contratos import Citacao, CodigoServico, DicionarioResposta, SituacaoSolicitacao
@@ -38,6 +40,50 @@ class DadosSolicitacao:
     campos_obrigatorios: Sequence[str] | None = None
 
 
+# Os mesmos CHECKs de audit.execucao_agente (V202612121804): o banco recusaria outra coisa.
+ALVOS_EXECUCAO = frozenset({"chat", "processar_solicitacao", "relatorio_gerencial"})
+STATUS_EXECUCAO = frozenset({"em_andamento", "concluida", "erro", "interrompida"})
+_ERRO_EXECUCAO = re.compile(r"^[a-z0-9_.]{1,60}$")
+
+
+def codigo_erro_execucao(texto: str) -> str:
+    """Converte ``extrair.RuntimeError`` em ``extrair.runtime_error`` (formato do CHECK, até 60)."""
+    snake = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", texto).lower()
+    return (re.sub(r"[^a-z0-9_.]", "_", snake) or "erro")[:60]
+
+
+@dataclass(frozen=True)
+class ExecucaoAgente:
+    """Uma linha de ``audit.execucao_agente``: só metadados, nunca conteúdo (RF12).
+
+    ``passos`` = etapas executadas nesta invocação (as reaproveitadas do checkpoint não contam).
+    Os detalhes por etapa vão para o log estruturado, não para a tabela.
+
+    Raises:
+        ValueError: valor que o banco recusaria (alvo, status, passos ou erro fora do CHECK).
+    """
+
+    id: UUID
+    alvo: str
+    alvo_id: UUID
+    status: str
+    passos: int
+    custo_usd: float | None
+    erro: str | None
+    iniciado_em: datetime
+    concluido_em: datetime
+
+    def __post_init__(self) -> None:
+        if self.alvo not in ALVOS_EXECUCAO:
+            raise ValueError(f"alvo inválido: {self.alvo}")
+        if self.status not in STATUS_EXECUCAO:
+            raise ValueError(f"status inválido: {self.status}")
+        if self.passos < 0 or (self.custo_usd is not None and self.custo_usd < 0):
+            raise ValueError("passos e custo não podem ser negativos")
+        if self.erro is not None and not _ERRO_EXECUCAO.fullmatch(self.erro):
+            raise ValueError("erro fora do formato do banco")
+
+
 class PortaSolicitacao(Protocol):
     """Implementada pelo Núcleo sobre os repositórios e a máquina de estados."""
 
@@ -63,8 +109,8 @@ class PortaSolicitacao(Protocol):
         """Pede a transição ao domínio (``Ator.sistema()``). O domínio valida e pode recusar."""
         ...
 
-    def registrar_execucao(self, execucao: Mapping[str, Any]) -> None:
-        """Grava a linha de ``audit.execucao_agente`` (sem conteúdo, só metadados)."""
+    def registrar_execucao(self, execucao: ExecucaoAgente) -> None:
+        """Grava a linha de ``audit.execucao_agente`` coluna a coluna (sem conteúdo)."""
         ...
 
 
