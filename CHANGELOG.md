@@ -4,6 +4,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · Versiona
 
 ## [Não lançado]
 ### Adicionado
+- Minuta do relatório gerencial (RF08): o LLM recebe só o snapshot das views gold, o validador bloqueia números fora do JSON (com tolerância de arredondamento) e regera uma vez, as seções são fixas e os metadados (hash dos dados, modelo, prompt) são escritos pelo código (#59).
 - Acervo de pesquisa do Gemini: 11 lotes (`GERAL` e `SEP01`–`SEP10`) em `data/acervo/gemini/`, validados no schema `acervo_gemini.v1` (#14).
 - ADR-008: uso da marca do Governo de MT e da logo SEPLAG no protótipo, só com foco na SEPLAG-MT e sempre com a faixa de protótipo (#122).
 - Piso de cobertura de 80% em `dominio/`, `core/` e `ia/` (exceto prompts): `fail_under = 80` no `pyproject.toml` e passo `coverage report --fail-under=80` no CI, fixado por teste (#22).
