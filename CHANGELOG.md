@@ -4,6 +4,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · Versiona
 
 ## [Não lançado]
 ### Adicionado
+- Ferramenta `consultar_andamento` do chat (SEP10, RN11): só os protocolos do usuário do token, pela mesma consulta do domínio. Mostra só a situação pública, sem minuta, descrição ou dados internos. Tem barreira contra protocolo "chutado" pelo modelo e limite de 3 consultas por mensagem (#60).
 - Acervo de pesquisa do Gemini: 11 lotes (`GERAL` e `SEP01`–`SEP10`) em `data/acervo/gemini/`, validados no schema `acervo_gemini.v1` (#14).
 - ADR-008: uso da marca do Governo de MT e da logo SEPLAG no protótipo, só com foco na SEPLAG-MT e sempre com a faixa de protótipo (#122).
 - Piso de cobertura de 80% em `dominio/`, `core/` e `ia/` (exceto prompts): `fail_under = 80` no `pyproject.toml` e passo `coverage report --fail-under=80` no CI, fixado por teste (#22).
