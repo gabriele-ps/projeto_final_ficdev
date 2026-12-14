@@ -15,6 +15,7 @@ from componentes.revisao import (
     REGERAR,
     REPROCESSAR,
     REPROVAR,
+    SEM_QUEBRA_FINAL,
     SUCESSO,
     acoes_disponiveis,
     campos_alterados,
@@ -129,7 +130,7 @@ def test_tipos_de_complementacao_sao_os_que_o_mock_e_o_contrato_aceitam():
 
 
 def test_diff_texto_e_contagem():
-    diff = diff_texto("a\nb\nc", "a\nB\nc\nd", 1, 2)
+    diff = diff_texto("a\nb\nc\n", "a\nB\nc\nd\n", 1, 2)
     assert diff.splitlines()[:2] == ["--- versão 1", "+++ versão 2"]
     assert contar_linhas(diff) == (2, 1)
     assert diff_texto("igual", "igual", 1, 2) == ""
@@ -204,3 +205,18 @@ def test_mensagens_422():
 
 def test_todas_as_acoes_tem_mensagem_de_sucesso():
     assert set(SUCESSO) == {APROVAR, REPROVAR, CORRIGIR, COMPLEMENTAR, REGERAR, REPROCESSAR}
+
+
+def test_contar_linhas_so_pula_o_cabecalho():
+    diff = diff_texto("a\n-- lista antiga\n", "a\n++ lista nova\n", 1, 2)
+    assert diff.splitlines()[-2:] == ["--- lista antiga", "+++ lista nova"]
+    assert contar_linhas(diff) == (1, 1)
+    assert contar_linhas("@@ -1 +1 @@\n-x\n+y") == (1, 1)  # sem cabeçalho, nada é pulado
+
+
+def test_diff_mostra_diferenca_so_de_quebra_de_linha_final():
+    diff = diff_texto("Texto FICTÍCIO", "Texto FICTÍCIO\n", 1, 2)
+    assert diff  # nunca "mesmo texto" quando o campo mudou
+    assert SEM_QUEBRA_FINAL in diff.splitlines()
+    assert contar_linhas(diff) == (1, 1)
+    assert diff_texto("x\n", "x\n", 1, 2) == ""

@@ -139,27 +139,41 @@ def montar_pendencias(linhas: Iterable[tuple[str, str]]) -> tuple[list[dict[str,
     return pendencias, None
 
 
+SEM_QUEBRA_FINAL = "\\ Sem quebra de linha no fim do texto"
+
+
 def diff_texto(antes: str, depois: str, de: int, para: int) -> str:
-    """Diff unificado do texto da minuta (o mesmo formato de `Diff.diff_unificado`)."""
-    return "\n".join(
-        difflib.unified_diff(
-            (antes or "").splitlines(),
-            (depois or "").splitlines(),
-            fromfile=f"versão {de}",
-            tofile=f"versão {para}",
-            lineterm="",
-        )
+    """Diff unificado do texto da minuta (o mesmo formato de `Diff.diff_unificado`).
+
+    Compara as linhas COM a quebra (`keepends`), para que só a quebra de linha final diferente
+    também apareça; a linha sem quebra no fim ganha o marcador `SEM_QUEBRA_FINAL` (como o `diff`).
+    """
+    saida = []
+    bruto = difflib.unified_diff(
+        (antes or "").splitlines(keepends=True),
+        (depois or "").splitlines(keepends=True),
+        fromfile=f"versão {de}",
+        tofile=f"versão {para}",
+        lineterm="",
     )
+    for posicao, linha in enumerate(bruto):
+        if posicao < 2 or linha.startswith("@@"):  # cabeçalhos: sem quebra (lineterm="")
+            saida.append(linha)
+        elif linha.endswith(("\n", "\r")):
+            saida.append(linha.rstrip("\r\n"))
+        else:
+            saida.extend([linha, SEM_QUEBRA_FINAL])
+    return "\n".join(saida)
 
 
 def contar_linhas(diff: str | None) -> tuple[int, int]:
-    """(adicionadas, removidas) de um diff unificado (sem contar os cabeçalhos `+++`/`---`)."""
-    adicionadas = removidas = 0
-    for linha in (diff or "").splitlines():
-        if linha.startswith("+") and not linha.startswith("+++"):
-            adicionadas += 1
-        elif linha.startswith("-") and not linha.startswith("---"):
-            removidas += 1
+    """(adicionadas, removidas) de um diff unificado. Só as duas linhas de cabeçalho (`---`/`+++`)
+    ficam de fora: uma linha de texto que começa com "--" ou "++" conta normalmente."""
+    linhas = (diff or "").splitlines()
+    if len(linhas) >= 2 and linhas[0].startswith("--- ") and linhas[1].startswith("+++ "):
+        linhas = linhas[2:]
+    adicionadas = sum(1 for linha in linhas if linha.startswith("+"))
+    removidas = sum(1 for linha in linhas if linha.startswith("-"))
     return adicionadas, removidas
 
 
