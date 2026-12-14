@@ -16,7 +16,7 @@ Evidências completas: [`docs/evidencias/F0/06-ci-e-qualidade.md`](../evidencias
 | Estrutura `src/seplag_ia` com os subpacotes da arquitetura | `tests/unit/test_estrutura_pacotes.py` | Passou | 2026-12-12 |
 | pre-commit com ruff e verificador de segredos | `pre-commit run --all-files` (3 hooks) | Passou | 2026-12-12 |
 | DoD: `pytest -q`, `ruff check` limpos, sem segredos | Ver evidências | Passou (32 testes) | 2026-12-12 |
-| Cobertura mínima de 80% em `dominio/`, `core/`, `ia/` | Cobertura configurada sem `fail_under`; piso fica para a issue #22 | Adiado (#22) | 2026-12-12 |
+| Cobertura mínima de 80% em `dominio/`, `core/`, `ia/` | `fail_under = 80` + passo `coverage report` no CI; 99.62% ([evidência](../evidencias/F1/22-cobertura.md)) | Passou | 2026-12-12 |
 
 ## Issue #9: esqueleto da API (Fase F0)
 
@@ -75,6 +75,29 @@ Testes em `tests/unit/test_seguranca_*.py`, `test_dominio_autenticacao.py` e `te
 | `refresh_token` ≤ 128 caracteres na API e no contrato 1.1.0 | `test_contrato_limita_refresh_token_a_128`, `test_refresh_acima_de_128_caracteres_422` | Passou | 2026-12-12 |
 | DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 555 testes; `core/seguranca` 100%, `dominio/autenticacao.py` 99% | Passou | 2026-12-12 |
 | Repositório Postgres, 2FA, SMTP, rate limit por tabela | Dependem da #11 / #36 / RF21 | Pendente | 2026-12-12 |
+## Issue #28: solicitações, protocolo, idempotência, anexos e consulta (Fase F1, parte sem banco)
+
+Evidências completas: [`docs/evidencias/F1/28-solicitacoes.md`](../evidencias/F1/28-solicitacoes.md).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| POST cria protocolo `SEPLAG-AAAA-NNNNNN` com `idempotency_key` | `test_dominio_solicitacoes.py` (formato, sequência, virada de ano em Cuiabá, 40 threads, repetição, corpo divergente, 30 threads com a mesma chave) e `test_api_solicitacoes.py` (201/200/409/400) | Passou (em memória) | 2026-12-13 |
+| Upload validado (≤ 4 MB, *magic bytes*) | `test_dominio_anexos.py` e `test_api_solicitacoes.py` (limite exato, +1 byte → 413, conteúdo falso → 422, nome malicioso) | Passou | 2026-12-13 |
+| Original em `bronze.arquivo` | Repositório Postgres (`TODO(#28)`) depende do PR #86 | Pendente | 2026-12-13 |
+| Multipart hostil (boundary ausente, duplicado ou enorme; parte sem `Content-Disposition`; dois arquivos; `filename` com traversal, NUL, CRLF, RLO e unicode; `Content-Length` mentiroso ou `²`; fluxo que passa do teto não é consumido) | `test_api_multipart_adversarial.py` (72 casos) | Passou (2 bugs corrigidos) | 2026-12-13 |
+| Anexos hostis (4 194 304 e +1 byte, zip bomb como DOCX sem descompactar, ZIP sem `[Content_Types].xml`, DOCX x XLSX trocados, poliglota PDF+ZIP, PDF `.png`, JSON aninhado, vazio, nomes só com pontos ou longos) | `test_dominio_anexos_adversarial.py` | Passou (1 bug corrigido) | 2026-12-13 |
+| Idempotência sob corrida (3 corpos, 30 threads), chave igual de donos diferentes, replay com anexo já vinculado, mesmo anexo em chaves diferentes, virada de ano 23:59:59 e 00:00:00 de Cuiabá | `test_api_solicitacoes_qa.py` (idempotência e `test_virada_do_ano_*`) | Passou | 2026-12-13 |
+| Posse sem oráculo: anexo, protocolo, `anexo_ids` e `protocolo_origem` alheios dão a mesma resposta que ids inexistentes (status, cabeçalhos e corpo) | `test_anexo_alheio_*`, `test_protocolo_alheio_*`, `test_anexo_alheio_em_anexo_ids_*`, `test_protocolo_origem_alheio_*` | Passou | 2026-12-13 |
+| JSON inteiro do solicitante sem valor de estado interno (11 estados, varredura de chaves e valores) e 409 convertido pela API | `test_json_inteiro_do_solicitante_*`, `test_409_do_solicitante_*`, `test_pendencias_so_aparecem_*`, `test_so_o_ultimo_pedido_humano_*`, `test_resposta_so_existe_em_respondida_*` | Passou | 2026-12-13 |
+| Toda resposta do cenário (2xx, 4xx e 5xx, corpo e cabeçalhos) validada contra o contrato 1.3.0 | `test_toda_resposta_do_cenario_completo_valida_no_contrato` (`ClienteValidado`) | Passou | 2026-12-13 |
+| Logs do fluxo inteiro sem descrição, campos, CPF, nome de arquivo nem chave de idempotência | `test_nenhum_log_do_fluxo_inteiro_*` | Passou | 2026-12-13 |
+| 401 (token lixo, vazio, esquema errado, expirado), todos os papéis só com o que é seu, 503 em `preview`/`producao` nas 7 rotas sem revelar o motivo | `test_401_com_*`, `test_todo_papel_*`, `test_503_em_ambiente_publicado_*` | Passou | 2026-12-13 |
+| GET minhas/detalhe só do dono | `test_detalhe_so_do_dono*`, `test_listar_minhas_so_do_dono*` (outro dono → 404) | Passou | 2026-12-13 |
+| Situação pública (ADR-006), 409 convertido, pendências públicas (ADR-007) | `test_dominio_situacao_publica.py`, `test_nenhuma_resposta_2xx_do_solicitante_contem_estado_interno` (11 estados), `test_pendencias_*` | Passou | 2026-12-13 |
+| 401/403/503 e logs sem CPF nem texto livre | `test_401_*`, `test_403_*`, `test_503_*`, `test_cpf_e_texto_livre_nunca_vao_ao_log` | Passou | 2026-12-13 |
+| Correções da revisão (revisor + segurança): multipart com no máximo 5 partes e limites de cabeçalho antes do parser (400 em < 0,5 s com 20 mil parâmetros ou mil partes), boundary como prefixo de linha não corta o arquivo, upload no threadpool, anexo vinculado não é reaproveitado, paginação no repositório sem N+1, ciclo de complementação com horários empatados e invertidos, `atualizada_em`, `correlation_id` na auditoria, limites de `campos`, descrição igual ao `minLength`, macro, ZIP com mais de 10 mil entradas, M4A só de áudio, CSV fora de UTF-8, `"a.PDF "`, Vercel sem `AMBIENTE`, `seguro_para_producao` | Testes de regressão em `test_api_multipart_adversarial.py`, `test_dominio_anexos_adversarial.py`, `test_dominio_solicitacoes.py`, `test_api_solicitacoes*.py` e `test_core_config_correlacao_erros.py`; testes de tempo e corrida rodados 5 vezes | Passou | 2026-12-13 |
+| DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 1649 testes; total 99%; `dominio/anexos.py`, `api/multipart.py` e `core/config.py` 100% | Passou | 2026-12-13 |
+
 ## Issue #29: máquina de estados no domínio (Fase F1, parte sem banco)
 
 Evidências completas: [`docs/evidencias/F1/29-maquina-estados.md`](../evidencias/F1/29-maquina-estados.md).
@@ -122,3 +145,17 @@ Testes em `tests/unit/test_ia_llm_openai.py`, `test_ia_llm_falso.py` e `test_ia_
 | Arquivo não UTF-8 ou diretório com nome de prompt viram `ErroPrompt` | `test_arquivo_binario_ou_latin1_*`, `test_diretorio_com_nome_de_prompt_*` | Passou (B2 e B3 corrigidos) | 2026-12-13 |
 | `ClienteFalso`: fila, função, streaming, estruturado inválido, embeddings | `tests/unit/test_ia_llm_falso.py` (inclui `test_streaming_*`, `test_estruturado_invalido_em_varias_formas_*`, `test_embeddings_aceitam_excecao_*`) | Passou | 2026-12-13 |
 | DoD: ruff, segredos, pytest, cobertura >= 80% | 793 passed, 16 skipped, 0 xfail; `seplag_ia.ia` 99% (`ia/prompts` já medido, sem `omit`) | Passou | 2026-12-13 |
+
+## Issue #110: contrato 1.4.0 (Fase F1)
+
+Evidências completas: [`docs/evidencias/F1/110-contrato-1-4-0.md`](../evidencias/F1/110-contrato-1-4-0.md).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Custo, tokens, latência e `prompt_versao` anuláveis, com "desconhecido" documentado; duas formas (com e sem valores); `latencia_ms` fora de `required` em `ExecucaoAgente`; `prompt_versao` com o padrão do banco | `test_contrato_1_4_0.py::test_execucao_aceita_*`, `::test_chamada_llm_aceita_*`, `::test_prompt_versao_com_o_mesmo_padrao_do_banco`, `::test_semantica_de_desconhecido_documentada` | Passou | 2026-12-13 |
+| Limites de `SolicitacaoEntrada.campos` iguais às constantes do domínio e à API (corpo em JSON) | `::test_limites_de_campos_iguais_as_constantes_do_dominio`, `::test_contrato_e_api_concordam_nos_limites_de_campos` (12 casos), `::test_restricao_de_campos_so_na_rota_ja_protegida` | Passou | 2026-12-13 |
+| Reuso do anexo só se não vinculado e sem alteração (#135 para o tipo); recusas de macro, CSV, M4A e multipart documentadas | `::test_anexos_enviar_documenta_reuso_so_se_nao_vinculado`, `::test_anexos_enviar_documenta_recusas_com_os_limites_do_codigo`, `::test_tipo_arquivo_documenta_extensoes_do_codigo` | Passou | 2026-12-13 |
+| A API devolve o que o contrato descreve: macro → `MSG_MACRO`, CSV Latin-1 → `MSG_CSV_UTF8`, sem a parte `arquivo` → 422 `validacao` | `::test_api_recusa_macro_*`, `::test_api_recusa_csv_latin1_*`, `::test_api_sem_a_parte_arquivo_e_422_validacao` (`TestClient`) | Passou | 2026-12-13 |
+| 503 em todas as operações `auth_*` (convite, 2FA, recuperação e redefinição de senha incluídos na 1.4.0) | `::test_todas_as_operacoes_auth_documentam_503` | Passou | 2026-12-13 |
+| Mudança compatível com a 1.3.0 | Comparação automática (nada removido, nenhum `required` novo, nenhum tipo estreitado) | Passou | 2026-12-13 |
+| DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 1677 testes; total 99,76% | Passou | 2026-12-13 |

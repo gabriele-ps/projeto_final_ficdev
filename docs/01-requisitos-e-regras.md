@@ -115,7 +115,7 @@ A lista final de serviços com solicitação formal depende do que o acervo sust
 | RF26 | Feedback | 👍/👎 com motivo em cada resposta do chat. Alimenta o indicador de qualidade. | Experiência + Dados | S |
 | RF27 | Acessibilidade | Seletor de tamanho de fonte, alto contraste, linguagem simples, TTS, navegação por teclado, textos alternativos. Ver §6.3. | Experiência | M |
 | RF28 | Exportação | Relatório gerencial aprovado em Markdown/PDF e resposta individual aprovada em PDF. | Núcleo | C |
-| RF29 | Página de boas-vindas | Saudação, o que o assistente faz e não faz, cartões de serviços (SEP01–10), perguntas de exemplo, aviso "protótipo acadêmico" e links de privacidade. | Experiência | M |
+| RF29 | Página de boas-vindas | Saudação, o que o assistente faz e não faz, cartões de serviços (SEP01–10), aviso "protótipo acadêmico" e links de privacidade. As perguntas de exemplo ficam no assistente (S08, #66), como no protótipo aprovado (#133). | Experiência | M |
 
 ## 5. Perfis de usuário e permissões (RBAC)
 
@@ -132,7 +132,7 @@ Um servidor estadual que pergunta do próprio holerite é **solicitante**.
 | Ver conteúdo da solicitação em claro (dados extraídos e anexos originais; CPF, e-mail e telefone seguem mascarados) | | ✅ | ✅ | ✅ | | | |
 | Editar minuta individual / pedir complementação | | ✅ | ✅ | | | | |
 | **Aprovar ou reprovar resposta individual** | | | ✅ | ✅ | | | |
-| Ver dashboard operacional | | ✅ | ✅ | ✅ | | ✅ | ✅ |
+| Ver dashboard operacional | | | | ✅ | | ✅ | ✅ |
 | Gerar minuta de relatório gerencial | | | | ✅ | | | |
 | **Aprovar relatório gerencial** | | | | ✅ | | | |
 | Gerenciar acervo / autorizar fontes / reindexar | | | | | ✅ | | ✅ |
@@ -145,6 +145,7 @@ Regras:
 - **Ver conteúdo em claro** corresponde à permissão `solicitacao:ver_conteudo` do contrato (`contracts/openapi.yaml`). Mesmo com ela, CPF, e-mail e telefone em `dados_extraidos` vêm mascarados; o CPF completo só com a permissão "Ver CPF completo". Anexos originais podem conter dados pessoais em claro (risco aceito, mitigado pela auditoria de cada download).
 - **"Pedir correção"** (citado no RF20) não aparece na matriz: o contrato o trata como decisão de revisão (revisor e gestor, junto com aprovar e reprovar), **pendente de confirmação com o professor** (`docs/perguntas-professor.md`, item 1).
 - Um usuário pode ter vários papéis. As permissões ficam em `app.papel_permissao`, não no código. A checagem é feita na API por dependência `exige("minuta:aprovar")`.
+- **Dashboard só na gestão (#132):** o PDF põe o dashboard (RF07) na etapa "Gestão", e o protótipo aprovado não o mostra ao analista. Por isso atendente e revisor não têm `dashboard:ver`; o auditor mantém a leitura para fins de auditoria.
 - Toda visualização de CPF completo gera evento em `audit.evento` (LGPD: princípio da responsabilização).
 
 ## 6. Requisitos não funcionais
@@ -219,6 +220,8 @@ Regras:
 | RN11 | SEP10 (andamento): o chat só informa a situação e a linha do tempo públicas dos protocolos **do próprio usuário autenticado**. |
 | RN12 | Perguntas fora do escopo da SEPLAG → recusa educada + canais oficiais de outros órgãos (quando houver fonte). |
 | RN13 | Ao ser perguntado, o assistente sempre se identifica como "assistente virtual" e nunca se passa por servidor humano. |
+
+**RN02 e RN03 no contrato (1.3.0, #84):** O prazo de cada pendência é **calculado pelo domínio** (data do pedido + prazo de complementação do serviço) e vai ao solicitante com a fonte ou com a marca "prazo interno da simulação"; o atendente não digita prazo. Cada prazo do serviço (complementação e SLA de revisão) pode ter fonte própria. A reabertura cria um protocolo novo com `protocolo_origem`. Decisão: `docs/adr/ADR-007-prazo-da-pendencia.md`.
 
 ## 8. Dashboard (RF07) e relatório (RF08)
 
@@ -301,6 +304,33 @@ aguardando_revisao → aguardando_revisao (edição pelo gestor; nova versão)
 ```
 
 `aprovado` é final. Aprovar o relatório não aprova solicitações individuais (RN09).
+
+### 10.2 Situação pública da solicitação (visão do solicitante)
+
+O solicitante nunca recebe o estado interno (RF06, RF19, RN11). O **domínio** converte cada estado do §10 na situação pública abaixo antes de qualquer resposta das rotas `solicitacoes_*`, da ferramenta de andamento do chat (SEP10) e dos 409 dessas rotas (`situacao_atual`). A web não faz esse mapeamento. Contrato: enum `SituacaoPublica` em `contracts/openapi.yaml` (1.3.0); decisão em `docs/adr/ADR-006-situacao-publica.md`.
+
+| Estado interno | Situação pública |
+|---|---|
+| `recebida` | `recebida` |
+| `em_processamento` | `em_processamento` |
+| `aguardando_revisao` | `em_processamento` |
+| `aprovada` | `em_processamento` |
+| `reprovada` | `em_processamento` |
+| `em_correcao` | `em_processamento` |
+| `erro_processamento` | `em_processamento` |
+| `aguardando_complementacao` | `aguardando_complementacao` |
+| `respondida` | `respondida` |
+| `cancelada` | `cancelada` |
+| `cancelada_por_decurso` | `cancelada_por_decurso` |
+
+Regras:
+- **Linha do tempo:** eventos seguidos com a mesma situação pública viram um só (vale o primeiro horário). Assim, `aguardando_revisao → reprovada → em_correcao → aguardando_revisao` aparece como um único "em análise", e a quantidade de eventos não revela uma reprovação.
+- **Textos:** `descricao_publica` vem de uma lista fixa do domínio; nunca da justificativa da revisão, da minuta ou do nome de servidor. A única exceção é a mensagem do pedido de complementação, escrita para o solicitante (`mensagem_complementacao`).
+- **`aprovada`** aparece como `em_processamento` porque aprovar e publicar são uma transação só; se a solicitação ficar parada em `aprovada`, a resposta ainda não foi publicada.
+- **`atualizada_em`** nas rotas do solicitante é o horário do último evento público (mudança de situação pública ou de dado visível a ele), para que o horário não revele movimento interno.
+- **Pendências:** o solicitante vê só as do último pedido de complementação feito pela equipe, e só em `aguardando_complementacao`; `FUNDAMENTACAO_INSUFICIENTE` (RN06) nunca vai a ele.
+- **409:** `situacao_atual` e `detail` usam só a situação pública.
+- As rotas da equipe (`revisao_*`, dashboard) continuam com o estado interno.
 
 ## 11. Contrato do dicionário de resposta (PDF §9 / RF10)
 

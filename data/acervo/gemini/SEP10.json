@@ -1,0 +1,1454 @@
+{
+  "schema_version": "1.0",
+  "lote": "SEP10",
+  "data_pesquisa": "2026-12-13",
+  "pesquisador": "gemini-4-neon",
+  "resumo_cobertura": "O levantamento documental do lote SEP10 reuniu 15 fontes primárias oficiais (*.mt.gov.br e planalto.gov.br) que delimitam o acompanhamento de processos no SIGADOC e no Sistema de Protocolo da SEPLAG-MT, a consulta ao Diário Oficial (IOMAT), os prazos da Lei de Acesso à Informação (LAI) via Fale Cidadão/e-SIC e as competências setoriais externas (MTPrev, SEFAZ-MT, JUCEMAT e SEMA-MT). Ficaram pendentes de extração integral os textos articulados completos dos Decretos Estaduais nº 511/2020, nº 512/2020 e nº 806/2021, das Instruções Normativas da SEPLAG/CGE sobre o SIGADOC, do Manual completo do SIGADOC, dos parágrafos do art. 11 e arts. 15 a 17 da Lei nº 12.527/2011 diretamente no Planalto e dos dispositivos sobre prazos da Lei Estadual nº 7.692/2002.",
+  "documentos": [
+    {
+      "id": "SEP10-DOC-001",
+      "titulo": "Sistema de Protocolo do Estado de Mato Grosso — Consultar processos on-line / Identificação do Usuário",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
+      "tipo": "pagina_web",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://protocolo.seplag.mt.gov.br/consulta/cp.php",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-12",
+      "versao": "Interface web ativa (módulo de consulta pública e módulo de logon)",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Ativo em ambiente de produção; módulo autenticado em https://protocolo.seplag.mt.gov.br/acessogeral/logon.php e raiz em https://protocolo.seplag.mt.gov.br/."
+      },
+      "servicos_relacionados": [
+        "SEP10"
+      ],
+      "finalidade": "Orientar cidadãos e servidores sobre como consultar andamento de processos on-line pelo número do protocolo e informar o telefone do Disque-Servidor.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Contém tela pública de consulta (cp.php) e tela de autenticação (acessogeral/logon.php)."
+    },
+    {
+      "id": "SEP10-DOC-002",
+      "titulo": "TUTORIAL SIGADOC — Sistema Integrado da Gestão Administrativa Documental (Curso SIGADOC)",
+      "orgao": "Departamento Estadual de Trânsito de Mato Grosso (DETRAN-MT), com capacitação promovida pela CGE-MT e base normativa da SEPLAG-MT",
+      "tipo": "manual",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "https://escola.detran.mt.gov.br/course/view.php?id=19",
+      "url_arquivo": "https://escola.detran.mt.gov.br/pluginfile.php/10778/mod_resource/content/3/CURSO%20SIGADOC.pdf",
+      "data_publicacao": null,
+      "data_acesso": "2026-12-12",
+      "versao": "Ambiente virtual de ensino ativo (referencia capacitação CGE/MT de 16 e 17/11/2021)",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Disponível para consulta e capacitação institucional; reúne links do ambiente de produção, Mesa Virtual mobile e ambiente de simulação."
+      },
+      "servicos_relacionados": [
+        "SEP10",
+        "GERAL"
+      ],
+      "finalidade": "Definir o SIGADOC e fornecer os endereços oficiais dos ambientes de produção, simulação e Mesa Virtual para smartphones.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Inclui recursos em view.php?id=814, view.php?id=815 e view.php?id=821."
+    },
+    {
+      "id": "SEP10-DOC-003",
+      "titulo": "Solicitar Aproveitamento de Tempo de Serviço Anterior no Estado de Mato Grosso",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT) via Portal do Governo de Mato Grosso",
+      "tipo": "carta_servicos",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://portal.mt.gov.br/catalog/solicitar-aproveitamento-de-tempo-de-servico-anterior-no-estado-de-mato-grosso",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-12",
+      "versao": "Ficha vigente no catálogo estadual de serviços",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Ficha ativa no Portal do Governo de Mato Grosso (indicada como atualizada há 1 ano em relação a dezembro de 2026)."
+      },
+      "servicos_relacionados": [
+        "SEP10",
+        "GERAL"
+      ],
+      "finalidade": "Exemplificar o fluxo oficial de acompanhamento de requerimento funcional na SEPLAG-MT via SIGADOC, Diário Oficial e ciência pelo órgão de origem, além de informar endereço, horário e contatos da SEPLAG-MT.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Estabelece prioridade de atendimento conforme Lei nº 10.048/2000 e ordem de chegada dos processos."
+    },
+    {
+      "id": "SEP10-DOC-004",
+      "titulo": "Consultar Diário Oficial",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT) via Portal do Governo de Mato Grosso",
+      "tipo": "carta_servicos",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://portal.mt.gov.br/catalog/consultar-diario-oficial",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-12",
+      "versao": "Ficha vigente no catálogo estadual de serviços",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Ficha ativa no Portal do Governo de Mato Grosso (indicada como atualizada há 8 meses em relação a dezembro de 2026)."
+      },
+      "servicos_relacionados": [
+        "SEP10",
+        "GERAL"
+      ],
+      "finalidade": "Orientar o passo a passo para consultar atos administrativos, decisões em requerimentos e legislação estadual no site do IOMAT.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista",
+        "candidato",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Disponibiliza busca gratuita por edição, data ou palavra a partir do ano de 1967."
+    },
+    {
+      "id": "SEP10-DOC-005",
+      "titulo": "Guia de Identificação de Serviços Públicos",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
+      "tipo": "manual",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "https://www.seplag.mt.gov.br/documents/d/asset-library-76706404/guia-identificacao-de-servicos-publicos-pdf",
+      "url_arquivo": "https://www.seplag.mt.gov.br/documents/d/asset-library-76706404/guia-identificacao-de-servicos-publicos-pdf",
+      "data_publicacao": null,
+      "data_acesso": "2026-12-12",
+      "versao": "Publicação institucional da biblioteca de ativos da SEPLAG-MT",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Disponível na biblioteca oficial de ativos da SEPLAG-MT."
+      },
+      "servicos_relacionados": [
+        "GERAL",
+        "SEP10"
+      ],
+      "finalidade": "Contextualizar a metodologia institucional da SEPLAG-MT para melhoria contínua da Carta de Serviços ao Cidadão.",
+      "publico_alvo": [
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP10-DOC-006",
+      "titulo": "Decreto nº 512, de 04 de junho de 2020 (institui os procedimentos para produção, gestão, tramitação, armazenamento, preservação, segurança e acesso a documentos e informações arquivísticas em ambiente digital, alinhado com o Programa Simplifica MT, no âmbito do Poder Executivo do Estado de Mato Grosso)",
+      "orgao": "Governo do Estado de Mato Grosso (Poder Executivo Estadual)",
+      "tipo": "decreto",
+      "numero_ato": "Decreto nº 512/2020",
+      "formato": "HTML",
+      "url": "https://normativa.mt.gov.br/decreto-512-2020-institui-os-procedimentos-para-producao-gestao-tramitacao-armazenamento-preservacao-seguranca-e-acesso-a-documentos-e-informacoes-arquivisticas-em-ambiente-digital-alinhado-com-o-programa-simplifica-mt-no-ambito-do-poder-executivo-do-estado-de-mato-v2",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-12",
+      "versao": "Ficha normativa v2 no Portal Normativa MT",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": "2020-06-04",
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Referenciado como norma instituidora vigente em atos estaduais até 2023-2025; texto integral e eventuais alterações não foram verificados diretamente."
+      },
+      "servicos_relacionados": [
+        "SEP10",
+        "GERAL"
+      ],
+      "finalidade": "Fornecer a base legal instituidora do SIGADOC no Poder Executivo de Mato Grosso e mapear as Instruções Normativas regulamentadoras.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Assinado em 04/06/2020; data de publicação no DOE não confirmada no texto extraído."
+    },
+    {
+      "id": "SEP10-DOC-007",
+      "titulo": "Decreto nº 511, de 04 de junho de 2020 (estabelece diretrizes e define procedimentos para a produção, gestão, preservação e acesso contínuo aos documentos arquivísticos digitais no âmbito do Poder Executivo do Estado de Mato Grosso)",
+      "orgao": "Governo do Estado de Mato Grosso (Poder Executivo Estadual)",
+      "tipo": "decreto",
+      "numero_ato": "Decreto nº 511/2020",
+      "formato": "HTML",
+      "url": "https://normativa.mt.gov.br/decreto-511-2020-estabelece-diretrizes-e-define-procedimentos-para-a-producao-gestao-preservacao-e-acesso-continuo-aos-documentos-arquivisticos-digitais-no-ambito-do-poder-executivo-do-estado-de-mato-grosso-e-da-outras-providencias-v2",
+      "url_arquivo": null,
+      "data_publicacao": "2020-06-05",
+      "data_acesso": "2026-12-12",
+      "versao": "Ficha normativa v2 no Portal Normativa MT",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": "2020-06-05",
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Referenciado como norma base de gestão de documentos arquivísticos digitais; texto integral não foi extraído."
+      },
+      "servicos_relacionados": [
+        "SEP10",
+        "GERAL"
+      ],
+      "finalidade": "Indicar a base normativa estadual de gestão e preservação de documentos arquivísticos digitais e suas instruções normativas correlatas.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Assinado em 04/06/2020 e publicado em 05/06/2020."
+    },
+    {
+      "id": "SEP10-DOC-008",
+      "titulo": "Lei nº 12.527, de 18 de novembro de 2011 — Regula o acesso a informações previsto no inciso XXXIII do art. 5º, no inciso II do § 3º do art. 37 e no § 2º do art. 216 da Constituição Federal",
+      "orgao": "Presidência da República / Congresso Nacional",
+      "tipo": "lei",
+      "numero_ato": "Lei nº 12.527/2011",
+      "formato": "HTML",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/lei/l12527.htm",
+      "url_arquivo": null,
+      "data_publicacao": "2011-11-18",
+      "data_acesso": "2026-12-12",
+      "versao": "Texto oficial compilado com alterações posteriores",
+      "vigencia": {
+        "situacao": "alterado",
+        "inicio": "2011-11-18",
+        "fim": null,
+        "alterado_por": [
+          "Lei nº 14.129/2021"
+        ],
+        "observacao": "Vigente com alterações pontuais promovidas pela Lei nº 14.129/2021."
+      },
+      "servicos_relacionados": [
+        "SEP10",
+        "GERAL"
+      ],
+      "finalidade": "Fundamentar os direitos de acesso à informação, o papel do SIC na tramitação de documentos, a gratuidade, a dispensa de motivação e o acesso imediato.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista",
+        "candidato",
+        "cidadao",
+        "estudante",
+        "responsavel_legal"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Lei de Acesso à Informação (LAI), aplicável a todos os entes federativos."
+    },
+    {
+      "id": "SEP10-DOC-009",
+      "titulo": "Ouvidoria e Serviço de Informação ao Cidadão (SIC) — MT Participações e Projetos S.A. (MTPar)",
+      "orgao": "MT Participações e Projetos S.A. (MTPar / Governo do Estado de Mato Grosso)",
+      "tipo": "pagina_web",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://www.mtpar.mt.gov.br/ouvidoria-2025",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-12",
+      "versao": "Publicação institucional ativa (2025)",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Informativo vigente que referencia o Decreto Estadual nº 806, de 22 de janeiro de 2021, como regulamento do SIC no Poder Executivo Estadual."
+      },
+      "servicos_relacionados": [
+        "SEP10",
+        "GERAL"
+      ],
+      "finalidade": "Informar a vinculação estadual do SIC, os requisitos do pedido de informação (CPF e clareza), os prazos de resposta (20 + 10 dias) e o prazo de recurso ao Secretário Controlador-Geral do Estado.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Texto integral do Decreto nº 806/2021 não foi recuperado diretamente (registrado em lacunas)."
+    },
+    {
+      "id": "SEP10-DOC-010",
+      "titulo": "Acesso à Informação — Resumo do Processo de Pedido de Informação na SEMA-MT e Recursos em Caso de Negativas",
+      "orgao": "Secretaria de Estado de Meio Ambiente de Mato Grosso (SEMA-MT)",
+      "tipo": "cartilha",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "https://www.sema.mt.gov.br/transparencia/index.php/documentos/163/E-sic/1167/Pedido-de-informacao---fluxo-e-prazos.pdf",
+      "url_arquivo": "https://www.sema.mt.gov.br/transparencia/index.php/documentos/163/E-sic/1167/Pedido-de-informacao---fluxo-e-prazos.pdf",
+      "data_publicacao": null,
+      "data_acesso": "2026-12-12",
+      "versao": "Documento informativo da transparência da SEMA-MT",
+      "vigencia": {
+        "situacao": "desconhecida",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Disponível no portal da SEMA-MT, mas referencia o Decreto Estadual nº 1.973/2013 (anterior ao Decreto nº 806/2021, citado por órgãos estaduais como regulamento atual da LAI)."
+      },
+      "servicos_relacionados": [
+        "SEP10",
+        "GERAL"
+      ],
+      "finalidade": "Detalhar os prazos de resposta e recurso à CGE-MT via e-SIC e apresentar as hipóteses de não atendimento de pedidos previstas no Decreto nº 1.973/2013 (com ressalva de atualização normativa).",
+      "publico_alvo": [
+        "cidadao",
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_secundaria",
+      "observacoes": "Cita Lei nº 12.527/2011, Decretos Estaduais nº 1.973/2013 e nº 2.486/2014 e IN CGE/SEPLAN/SEGES nº 001/2017."
+    },
+    {
+      "id": "SEP10-DOC-011",
+      "titulo": "Lei Estadual nº 7.692, de 1º de julho de 2002 — Regula o processo administrativo no âmbito da Administração Pública Estadual",
+      "orgao": "Assembleia Legislativa do Estado de Mato Grosso (ALMT) / Poder Executivo Estadual",
+      "tipo": "lei",
+      "numero_ato": "Lei nº 7.692/2002",
+      "formato": "PDF",
+      "url": "https://storage.al.mt.gov.br/api/v1/download/default/427222",
+      "url_arquivo": "https://storage.al.mt.gov.br/api/v1/download/default/427222",
+      "data_publicacao": "2002-07-01",
+      "data_acesso": "2026-12-12",
+      "versao": "Texto original digitalizado no repositório da ALMT (com ato alterador em default/465385)",
+      "vigencia": {
+        "situacao": "alterado",
+        "inicio": "2002-07-01",
+        "fim": null,
+        "alterado_por": [
+          "Ato alterador disponível em https://storage.al.mt.gov.br/api/v1/download/default/465385"
+        ],
+        "observacao": "Vigente e aplicada direta e subsidiariamente em processos administrativos estaduais até 2025; artigos internos não extraídos do PDF digitalizado."
+      },
+      "servicos_relacionados": [
+        "SEP10",
+        "GERAL"
+      ],
+      "finalidade": "Registrar a lei geral estadual que regula o processo administrativo no âmbito da Administração Pública de Mato Grosso.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Data do ato em 01/07/2002; data de publicação original no DOE não visível no excerto."
+    },
+    {
+      "id": "SEP10-DOC-012",
+      "titulo": "Relatório de Gestão Anual da Ouvidoria — 2023",
+      "orgao": "Junta Comercial do Estado de Mato Grosso (JUCEMAT)",
+      "tipo": "relatorio_gestao",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "https://www.jucemat.mt.gov.br/uploads/annual_ombudsman_report/document/7/Relat%C3%B3rio_de_Gest%C3%A3o_Anual_da_Ouvidoria_2023.pdf",
+      "url_arquivo": "https://www.jucemat.mt.gov.br/uploads/annual_ombudsman_report/document/7/Relat%C3%B3rio_de_Gest%C3%A3o_Anual_da_Ouvidoria_2023.pdf",
+      "data_publicacao": null,
+      "data_acesso": "2026-12-12",
+      "versao": "Relatório anual referente ao exercício de 2023",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Documento informativo oficial que confirma o endereço do sistema estadual Fale Cidadão."
+      },
+      "servicos_relacionados": [
+        "SEP10",
+        "GERAL"
+      ],
+      "finalidade": "Fornecer a URL oficial do sistema estadual de Ouvidoria e e-SIC (Fale Cidadão).",
+      "publico_alvo": [
+        "cidadao",
+        "servidor_ativo"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP10-DOC-013",
+      "titulo": "Consulta de Requerimentos — AgendamentoPrev / MTPrev",
+      "orgao": "Mato Grosso Previdência (MTPrev)",
+      "tipo": "pagina_web",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://segurado.mtprev.mt.gov.br/agendamento/servlet/br.com.agendamentoprev.consultarrequerimento",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-12",
+      "versao": "Sistema ativo do segurado",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Ativo em produção."
+      },
+      "servicos_relacionados": [
+        "SEP10"
+      ],
+      "finalidade": "Direcionar segurados e requerentes de benefícios previdenciários ao sistema próprio do MTPrev, delimitando competência externa à SEPLAG-MT.",
+      "publico_alvo": [
+        "servidor_ativo",
+        "aposentado",
+        "pensionista"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Consulta realizada por CPF e número de protocolo previdenciário."
+    },
+    {
+      "id": "SEP10-DOC-014",
+      "titulo": "SEFAZMT - e-Process - Sistema Integrado de Protocolização e Fluxo de Documentos Eletrônicos",
+      "orgao": "Secretaria de Estado de Fazenda de Mato Grosso (SEFAZ-MT)",
+      "tipo": "pagina_web",
+      "numero_ato": null,
+      "formato": "HTML",
+      "url": "https://www.sefaz.mt.gov.br/eprocess/util/ViewMenuEProcessModAberto.jsp",
+      "url_arquivo": null,
+      "data_publicacao": null,
+      "data_acesso": "2026-12-12",
+      "versao": "Módulo aberto em produção",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Ativo em produção."
+      },
+      "servicos_relacionados": [
+        "SEP10"
+      ],
+      "finalidade": "Direcionar interessados em processos fazendários e tributários ao sistema e-Process da SEFAZ-MT, delimitando competência externa à SEPLAG-MT.",
+      "publico_alvo": [
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    },
+    {
+      "id": "SEP10-DOC-015",
+      "titulo": "Carta de Serviços ao Usuário — JUCEMAT (versão 8)",
+      "orgao": "Junta Comercial do Estado de Mato Grosso (JUCEMAT)",
+      "tipo": "carta_servicos",
+      "numero_ato": null,
+      "formato": "PDF",
+      "url": "https://www.jucemat.mt.gov.br/carta-de-servicos-ao-usuario-v8.pdf",
+      "url_arquivo": "https://www.jucemat.mt.gov.br/carta-de-servicos-ao-usuario-v8.pdf",
+      "data_publicacao": null,
+      "data_acesso": "2026-12-12",
+      "versao": "v8",
+      "vigencia": {
+        "situacao": "vigente",
+        "inicio": null,
+        "fim": null,
+        "alterado_por": [],
+        "observacao": "Disponível no portal oficial da JUCEMAT."
+      },
+      "servicos_relacionados": [
+        "SEP10"
+      ],
+      "finalidade": "Indicar que o acompanhamento de protocolos de registro empresarial ocorre no Portal de Serviços da JUCEMAT, fora da competência da SEPLAG-MT.",
+      "publico_alvo": [
+        "cidadao"
+      ],
+      "confiabilidade": "oficial_primaria",
+      "observacoes": null
+    }
+  ],
+  "fatos": [
+    {
+      "id": "SEP10-FATO-001",
+      "servico": "SEP10",
+      "tipo_fato": "requisito",
+      "afirmacao": "A consulta pública de processos on-line no Sistema de Protocolo da SEPLAG-MT exige obrigatoriamente o número do protocolo, por razões de segurança e preservação do sigilo do servidor.",
+      "trecho_literal": "Por razões de segurança e preservação do sigilo do servidor, a presente consulta somente poderá ser realizada com o número do protocolo. Para maiores informações ligue Disque-Servidor 0800 647-3633.",
+      "documento_id": "SEP10-DOC-001",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Consultar processos on-line (cp.php)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP10-FATO-002",
+      "servico": "SEP10",
+      "tipo_fato": "contato",
+      "afirmacao": "Para obter mais informações sobre a consulta de processos no Sistema de Protocolo da SEPLAG-MT, o usuário pode ligar para o Disque-Servidor no telefone 0800 647-3633.",
+      "trecho_literal": "Por razões de segurança e preservação do sigilo do servidor, a presente consulta somente poderá ser realizada com o número do protocolo. Para maiores informações ligue Disque-Servidor 0800 647-3633.",
+      "documento_id": "SEP10-DOC-001",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Consultar processos on-line (cp.php)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP10-FATO-003",
+      "servico": "SEP10",
+      "tipo_fato": "definicao",
+      "afirmacao": "O Estado de Mato Grosso mantém o Sistema de Protocolo do Estado de Mato Grosso sob domínio da SEPLAG-MT, com módulo de consulta pública e tela de identificação do usuário.",
+      "trecho_literal": "Sistema de Protocolo do Estado de Mato Grosso.",
+      "documento_id": "SEP10-DOC-001",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Cabeçalho da tela de identificação (acessogeral/logon.php)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP10-FATO-004",
+      "servico": "SEP10",
+      "tipo_fato": "requisito",
+      "afirmacao": "No formulário de logon do Sistema de Protocolo do Estado de Mato Grosso, todos os campos sinalizados com asterisco (*) são de preenchimento obrigatório.",
+      "trecho_literal": "Os campos marcados com * são de preenchimento obrigatório.",
+      "documento_id": "SEP10-DOC-001",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Formulário de logon (acessogeral/logon.php)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP10-FATO-005",
+      "servico": "SEP10",
+      "tipo_fato": "definicao",
+      "afirmacao": "O SIGADOC é o Sistema Integrado da Gestão Administrativa Documental adotado pelo Poder Executivo de Mato Grosso para a produção e gestão de documentos nato-digitais, visando agilidade, transparência, economicidade, sustentabilidade ambiental, segurança, integridade e acesso à informação.",
+      "trecho_literal": "Sistema Integrado da Gestão Administrativa Documental, adotado pelo Poder Executivo de Mato Grosso para a produção e gestão de documentos nato-digitais, proporcionando maior agilidade, transparência, economicidade, sustentabilidade ambiental, primando pela segurança, integridade e acesso à informação.",
+      "documento_id": "SEP10-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Sobre o Sistema"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP10-FATO-006",
+      "servico": "SEP10",
+      "tipo_fato": "canal_atendimento",
+      "afirmacao": "O SIGADOC possui ambiente de produção em https://www.sigadoc.mt.gov.br/ e ambiente de simulação em https://www.treinamento.sigadoc.apmt.mt.gov.br/.",
+      "trecho_literal": "Ambiente de simulação: https://www.treinamento.sigadoc.apmt.mt.gov.br/. Ambiente de produção: https://www.sigadoc.mt.gov.br/",
+      "documento_id": "SEP10-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Apostila CURSO SIGADOC.pdf (endereços dos ambientes)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP10-FATO-007",
+      "servico": "SEP10",
+      "tipo_fato": "canal_atendimento",
+      "afirmacao": "O acesso ao sistema SIGADOC também é disponibilizado pelo endereço http://sigadoc.mt.gov.br.",
+      "trecho_literal": "Clique o link http://sigadoc.mt.gov.br para abrir o recurso.",
+      "documento_id": "SEP10-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Acesso ao Sistema Sigadoc (view.php?id=814)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP10-FATO-008",
+      "servico": "SEP10",
+      "tipo_fato": "canal_atendimento",
+      "afirmacao": "A Mesa Virtual do SIGADOC para acesso via smartphone está disponível no endereço https://www.sigadoc.mt.gov.br/siga-le/.",
+      "trecho_literal": "Clique o link https://www.sigadoc.mt.gov.br/siga-le/ para abrir o recurso.",
+      "documento_id": "SEP10-DOC-002",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Acesso a Mesa Virtual - Smartphone (view.php?id=815)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP10-FATO-009",
+      "servico": "SEP10",
+      "tipo_fato": "procedimento",
+      "afirmacao": "Em requerimentos funcionais de servidores analisados pelo órgão de origem e pela SEPLAG, o interessado deve acompanhar o andamento do processo pelo Sistema SIGADOC.",
+      "trecho_literal": "Passo 4 - Acompanhar o Processo pelo Sistema Sigadoc",
+      "documento_id": "SEP10-DOC-003",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Quais as etapas para realizar este serviço? - Passo 4"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP10-FATO-010",
+      "servico": "SEP10",
+      "tipo_fato": "procedimento",
+      "afirmacao": "Após a análise do requerimento funcional pelo órgão/entidade de origem e pela SEPLAG, o servidor deve aguardar a comunicação da decisão pela gestão de pessoas e acompanhar a publicação do ato administrativo no Diário Oficial do Estado.",
+      "trecho_literal": "Passo 2 - Aguardar a análise pelo órgão/entidade de origem e pela SEPLAG; Passo 3- Aguardar comunicação da decisão pela gestão de pessoas e acompanhar por meio do Diário Oficial do Estado a publicação do ato administrativo.",
+      "documento_id": "SEP10-DOC-003",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Quais as etapas para realizar este serviço? - Passos 2 e 3"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP10-FATO-011",
+      "servico": "SEP10",
+      "tipo_fato": "procedimento",
+      "afirmacao": "Além do acompanhamento da publicação do ato administrativo no Diário Oficial do Estado, o órgão de origem deve dar ciência ao servidor interessado por Comunicação Interna, e-mail ou telefone.",
+      "trecho_literal": "Passo 5 - Acompanhar por meio do Diário Oficial do Estado a publicação do ato administrativo e além disso, o órgão de origem deve dar ciência ao interessado por Comunicação Interna, por e-mail ou por telefone.",
+      "documento_id": "SEP10-DOC-003",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Quais as etapas para realizar este serviço? - Passo 5"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP10-FATO-012",
+      "servico": "SEP10",
+      "tipo_fato": "criterio",
+      "afirmacao": "A prioridade de atendimento nos processos analisados pela SEPLAG observa a Lei nº 10.048/2000 e a ordem de chegada dos processos no setor.",
+      "trecho_literal": "Lei nº 10.048/2000 (Lei de prioridade de atendimento) e ordem de chegada dos processos no setor.",
+      "documento_id": "SEP10-DOC-003",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Prioridade de Atendimento"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP10-FATO-013",
+      "servico": "GERAL",
+      "tipo_fato": "contato",
+      "afirmacao": "A SEPLAG-MT atende presencialmente na Rua C, Bloco III, Centro Político Administrativo, CEP 78049-005, Cuiabá - MT, das 8h às 17h, além do telefone 3613-3706, e-mail gccr@seplag.mt.gov.br e site http://www.seplag.mt.gov.br.",
+      "trecho_literal": "Secretaria de Estado de Planejamento e Gestão - SEPLAG. Rua C, Bloco III, Centro Político Administrativo. CEP: 78049-005. Cuiabá - MT. Horário de atendimento: das 8h às 17h. Telefones: 3613-3706. E-mail: gccr@seplag.mt.gov.br e site: http://www.seplag.mt.gov.br.",
+      "documento_id": "SEP10-DOC-003",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Canais de Comunicação"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP10-FATO-014",
+      "servico": "SEP10",
+      "tipo_fato": "procedimento",
+      "afirmacao": "Para consultar atos administrativos e decisões no Diário Oficial do Estado, o usuário deve acessar https://www.iomat.mt.gov.br e pesquisar por edição, data ou palavra (incluindo Suplementos e Edições Extra), com acervo disponível a partir de 1967, podendo também pesquisar legislação em https://www.iomat.mt.gov.br/legislacao/diario_oficial.",
+      "trecho_literal": "Passo 1 - Acesse o site https://www.iomat.mt.gov.br. Passo 2 - Realize a busca da edição do Diário Oficial ou Edição Extra se houver. A busca pode ser feita pela edição, pela data ou por palavra. No campo Últimas Edições é possível buscar os Suplementos e Edições Extra marcando a caixa. A ferramenta disponibiliza resultados a partir do ano de 1967. Também pode ser realizada pesquisa sobre a legislação na página https://www.iomat.mt.gov.br/legislacao/diario_oficial.",
+      "documento_id": "SEP10-DOC-004",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Quais as etapas para realizar este serviço? Atendimento On-line"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP10-FATO-015",
+      "servico": "SEP10",
+      "tipo_fato": "base_legal",
+      "afirmacao": "O Decreto Estadual nº 512, de 04 de junho de 2020, é a norma estadual que institui os procedimentos de gestão e tramitação de documentos em ambiente digital no Poder Executivo de Mato Grosso, remetendo às Instruções Normativas 016/2020/SEPLAG, 19/2020/SEPLAG, 001/2021/CGE e 001/2023/SEPLAG.",
+      "trecho_literal": "Vide Instruções Normativas 016/2020/SEPLAG, 19/2020/SEPLAG, 001/2021/CGE, 001/2023/SEPLAG.",
+      "documento_id": "SEP10-DOC-006",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Remissões normativas da ficha no Portal Normativa MT"
+      },
+      "confianca": "media",
+      "observacao": "Texto integral do Decreto nº 512/2020 e das INs não foi extraído neste lote."
+    },
+    {
+      "id": "SEP10-FATO-016",
+      "servico": "SEP10",
+      "tipo_fato": "base_legal",
+      "afirmacao": "O Decreto Estadual nº 511/2020, que trata de documentos arquivísticos digitais no Poder Executivo Estadual, remete às Instruções Normativas 016/2020/SEPLAG, 19/2020/SEPLAG e 001/2023/SEPLAG.",
+      "trecho_literal": "Vide Instrução Normativa 016/2020/SEPLAG, 19/2020/SEPLAG, 001/2023/SEPLAG.",
+      "documento_id": "SEP10-DOC-007",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Remissões normativas da ficha no Portal Normativa MT"
+      },
+      "confianca": "media",
+      "observacao": "Texto integral do Decreto nº 511/2020 não foi extraído neste lote."
+    },
+    {
+      "id": "SEP10-FATO-017",
+      "servico": "SEP10",
+      "tipo_fato": "base_legal",
+      "afirmacao": "Pela Lei Federal nº 12.527/2011 (LAI), cabe ao Serviço de Informações ao Cidadão (SIC) informar sobre a tramitação de documentos nas respectivas unidades e protocolizar documentos e requerimentos de acesso a informações.",
+      "trecho_literal": "b) informar sobre a tramitação de documentos nas suas respectivas unidades; c) protocolizar documentos e requerimentos de acesso a informações; e",
+      "documento_id": "SEP10-DOC-008",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 9º",
+        "paragrafo": null,
+        "inciso": "I, alíneas b e c",
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP10-FATO-018",
+      "servico": "SEP10",
+      "tipo_fato": "canal_atendimento",
+      "afirmacao": "Os órgãos e entidades do poder público devem disponibilizar alternativa para encaminhamento de pedidos de acesso à informação por meio de seus sites oficiais na internet.",
+      "trecho_literal": "§ 2º Os órgãos e entidades do poder público devem viabilizar alternativa de encaminhamento de pedidos de acesso por meio de seus sítios oficiais na internet.",
+      "documento_id": "SEP10-DOC-008",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 10",
+        "paragrafo": "§ 2º",
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP10-FATO-019",
+      "servico": "SEP10",
+      "tipo_fato": "requisito",
+      "afirmacao": "É proibido exigir que o solicitante informe os motivos pelos quais está pedindo informações de interesse público com base na LAI.",
+      "trecho_literal": "§ 3º São vedadas quaisquer exigências relativas aos motivos determinantes da solicitação de informações de interesse público.",
+      "documento_id": "SEP10-DOC-008",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 10",
+        "paragrafo": "§ 3º",
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP10-FATO-020",
+      "servico": "SEP10",
+      "tipo_fato": "prazo",
+      "afirmacao": "Quando a informação solicitada pela LAI já estiver disponível, o órgão ou entidade pública deverá autorizar ou conceder o acesso imediato.",
+      "trecho_literal": "Art. 11. O órgão ou entidade pública deverá autorizar ou conceder o acesso imediato à informação disponível.",
+      "documento_id": "SEP10-DOC-008",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 11",
+        "paragrafo": "caput",
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP10-FATO-021",
+      "servico": "SEP10",
+      "tipo_fato": "prazo",
+      "afirmacao": "No caso de extravio de informação solicitada sob a LAI, o responsável pela guarda tem prazo de 10 dias para justificar o fato e indicar testemunhas que comprovem sua alegação.",
+      "trecho_literal": "§ 6º Verificada a hipótese prevista no § 5º deste artigo, o responsável pela guarda da informação extraviada deverá, no prazo de 10 (dez) dias, justificar o fato e indicar testemunhas que comprovem sua alegação.",
+      "documento_id": "SEP10-DOC-008",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": "§ 6º",
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": "Dispositivo sobre guarda de informação extraviada conforme excerto disponível."
+    },
+    {
+      "id": "SEP10-FATO-022",
+      "servico": "SEP10",
+      "tipo_fato": "valor",
+      "afirmacao": "O serviço de busca e fornecimento de informação previsto na Lei de Acesso à Informação é gratuito.",
+      "trecho_literal": "Art. 12. O serviço de busca e de fornecimento de informação é gratuito.",
+      "documento_id": "SEP10-DOC-008",
+      "localizacao": {
+        "pagina": null,
+        "artigo": "Art. 12",
+        "paragrafo": "caput",
+        "inciso": null,
+        "secao": null
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP10-FATO-023",
+      "servico": "SEP10",
+      "tipo_fato": "base_legal",
+      "afirmacao": "No Governo do Estado de Mato Grosso, o Serviço de Informação ao Cidadão (SIC) é vinculado à Secretaria Adjunta de Ouvidoria-Geral e Transparência e regulamentado pelo Decreto Estadual nº 806, de 22 de janeiro de 2021.",
+      "trecho_literal": "No Governo do Estado de Mato Grosso, o Serviço de Informação ao Cidadão - SIC é vinculado à Secretaria Adjunta de Ouvidoria-Geral e Transparência e regulamentado pelo Decreto nº 806, de 22 de janeiro de 2021.",
+      "documento_id": "SEP10-DOC-009",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "SERVIÇO DE INFORMAÇÃO AO CIDADÃO"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP10-FATO-024",
+      "servico": "SEP10",
+      "tipo_fato": "requisito",
+      "afirmacao": "Para fazer um pedido de acesso à informação no Governo de Mato Grosso, é obrigatório informar o CPF (podendo optar por identificação normal ou sigilosa) e apresentar o pedido de forma clara, indicando o período, a secretaria e as informações desejadas.",
+      "trecho_literal": "O pedido de acesso à informação deverá ser identificado, com fornecimento obrigatório de CPF. O cidadão poderá optar por identificação normal ou sigilosa, e deverá apresentar o pedido de forma clara, delimitando o período, a secretaria e as informações que deseja obter.",
+      "documento_id": "SEP10-DOC-009",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "COMO FAZER O PEDIDO"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP10-FATO-025",
+      "servico": "SEP10",
+      "tipo_fato": "prazo",
+      "afirmacao": "O prazo legal de resposta ao pedido de acesso à informação pela LAI no Estado de Mato Grosso é de 20 dias, prorrogáveis por mais 10 dias mediante justificativa expressa.",
+      "trecho_literal": "Conforme a Lei de Acesso à Informação, o prazo de resposta ao cidadão é de 20 dias, prorrogáveis por mais dez dias, após justificativa expressa.",
+      "documento_id": "SEP10-DOC-009",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "PRAZOS"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP10-FATO-026",
+      "servico": "SEP10",
+      "tipo_fato": "prazo",
+      "afirmacao": "Caso o recurso à autoridade seja negado, o cidadão tem prazo de 10 dias para recorrer ao Secretário Controlador-Geral do Estado, que deverá se manifestar em 5 dias contados do recebimento do recurso.",
+      "trecho_literal": "Caso o recurso à autoridade seja negado, o cidadão pode recorrer, no prazo de 10 (dez) dias, ao Secretário Controlador-Geral do Estado, que deverá se manifestar no prazo de 5 (cinco) dias, contado do recebimento do recurso.",
+      "documento_id": "SEP10-DOC-009",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Seção de recursos"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP10-FATO-027",
+      "servico": "SEP10",
+      "tipo_fato": "prazo",
+      "afirmacao": "Se um pedido de acesso à informação for negado, o interessado pode protocolar recurso (inclusive via e-SIC) em até 10 dias à Controladoria-Geral do Estado (CGE).",
+      "trecho_literal": "A administração Pública terá o prazo de 20 dias, prorrogados por mais 10, desde que justificados, para disponibilizar a informação. Caso o pedido de informação seja negado, o interessado pode protocolar (pode ser via E-SIC), em até 10 dias, pedido de recurso à CGE- Controladoria Geral do Estado.",
+      "documento_id": "SEP10-DOC-010",
+      "localizacao": {
+        "pagina": 1,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "DOS PRAZOS"
+      },
+      "confianca": "media",
+      "observacao": "Documento da SEMA-MT que referencia o Decreto nº 1.973/2013; prazos de 20+10 dias e recurso em 10 dias coincidem com o informativo vigente da MTPar."
+    },
+    {
+      "id": "SEP10-FATO-028",
+      "servico": "SEP10",
+      "tipo_fato": "criterio",
+      "afirmacao": "Conforme cartilha da SEMA-MT baseada no art. 16 do Decreto nº 1.973/2013, não são atendidos pedidos de acesso à informação genéricos, desproporcionais para o tempo máximo ou cuja informação já esteja disponível na página de Acesso à Informação ou outras páginas institucionais.",
+      "trecho_literal": "Segundo o artigo 16 do Decreto 1973/2013, que regulamento a LAI no âmbito do Poder Executivo estadual, não serão atendidos pedidos de acesso à informação: I - genéricos; II - cuja informação esteja disponível na página de “Acesso à Informação” ou outras páginas institucionais; III - desproporcionais para o tempo máximo.",
+      "documento_id": "SEP10-DOC-010",
+      "localizacao": {
+        "pagina": 1,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "EXCEÇÕES"
+      },
+      "confianca": "media",
+      "observacao": "Ressalva de vigência: o documento cita o Decreto nº 1.973/2013, anterior ao Decreto nº 806/2021."
+    },
+    {
+      "id": "SEP10-FATO-029",
+      "servico": "SEP10",
+      "tipo_fato": "base_legal",
+      "afirmacao": "A Lei Estadual nº 7.692, de 1º de julho de 2002, regula o processo administrativo no âmbito da Administração Pública Estadual de Mato Grosso.",
+      "trecho_literal": "Acresce dispositivos à Lei nº 7.692, de 1º de julho de 2002, que regula o processo administrativo no âmbito da Administração Pública Estadual",
+      "documento_id": "SEP10-DOC-011",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Ementa do ato alterador (default/465385)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP10-FATO-030",
+      "servico": "SEP10",
+      "tipo_fato": "canal_atendimento",
+      "afirmacao": "O sistema oficial de Ouvidoria e e-SIC do Estado de Mato Grosso (Fale Cidadão) está disponível em http://www.ouvidoria.mt.gov.br/falecidadao.",
+      "trecho_literal": "Sistema oficial de Ouvidoria e e-SIC do Estado de Mato Grosso: http://www.ouvidoria.mt.gov.br/falecidadao.",
+      "documento_id": "SEP10-DOC-012",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "SIC e e-SIC"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP10-FATO-031",
+      "servico": "SEP10",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "A consulta de requerimentos previdenciários é de competência do Mato Grosso Previdência (MTPrev), mediante sistema próprio que solicita CPF e número de protocolo previdenciário (PREV_Proc Numero) e exibe requerente, segurado, assunto, tipo, situação e histórico.",
+      "trecho_literal": "Requerimentos. CPF: CPF. Nº. Protocolo: PREV_Proc Numero. Proc Id, Nº. Protocolo, Requerente, Segurado, Assunto, Tipo, Situação, Histórico.",
+      "documento_id": "SEP10-DOC-013",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Formulário e grade de consulta (consultarrequerimento)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP10-FATO-032",
+      "servico": "SEP10",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "Processos e documentos eletrônicos de competência fazendária tramitam no sistema e-Process (Sistema Integrado de Protocolização e Fluxo de Documentos Eletrônicos) da SEFAZ-MT.",
+      "trecho_literal": "SEFAZMT - e-Process - Sistema Integrado de Protocolização e Fluxo de Documentos Eletrônicos.",
+      "documento_id": "SEP10-DOC-014",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Cabeçalho da tela do módulo aberto (ViewMenuEProcessModAberto.jsp)"
+      },
+      "confianca": "alta",
+      "observacao": null
+    },
+    {
+      "id": "SEP10-FATO-033",
+      "servico": "SEP10",
+      "tipo_fato": "competencia_outro_orgao",
+      "afirmacao": "O acompanhamento de protocolos de registro empresarial é de competência da JUCEMAT e deve ser feito pelo Portal de Serviços no serviço 'Consulta Protocolo'.",
+      "trecho_literal": "5º Acompanhar a análise pelo Portal de Serviços, no serviço de \"Consulta Protocolo\";",
+      "documento_id": "SEP10-DOC-015",
+      "localizacao": {
+        "pagina": null,
+        "artigo": null,
+        "paragrafo": null,
+        "inciso": null,
+        "secao": "Etapas de acompanhamento de pedido"
+      },
+      "confianca": "alta",
+      "observacao": null
+    }
+  ],
+  "regras_negocio_candidatas": [
+    {
+      "id": "SEP10-RN-001",
+      "servico": "SEP10",
+      "descricao": "SE o usuário quiser consultar processo on-line no Sistema de Protocolo da SEPLAG-MT, ENTÃO o assistente deve informar que o número do protocolo é obrigatório e indicar o Disque-Servidor 0800 647-3633 caso não possua o número ou precise de apoio.",
+      "condicao": "Usuário solicita consulta de andamento no Sistema de Protocolo da SEPLAG-MT",
+      "consequencia": "Exigir número do protocolo e fornecer link https://protocolo.seplag.mt.gov.br/consulta/cp.php e telefone 0800 647-3633",
+      "documento_id": "SEP10-DOC-001",
+      "trecho_literal": "Por razões de segurança e preservação do sigilo do servidor, a presente consulta somente poderá ser realizada com o número do protocolo. Para maiores informações ligue Disque-Servidor 0800 647-3633."
+    },
+    {
+      "id": "SEP10-RN-002",
+      "servico": "SEP10",
+      "descricao": "SE o servidor desejar acompanhar um requerimento funcional na SEPLAG-MT, ENTÃO o assistente deve orientar o acompanhamento pelo SIGADOC, a verificação de publicação do ato no Diário Oficial (IOMAT) e a ciência pelo órgão de origem.",
+      "condicao": "Servidor pergunta como acompanhar decisão de requerimento funcional na SEPLAG-MT",
+      "consequencia": "Orientar consulta no SIGADOC (https://www.sigadoc.mt.gov.br/), pesquisa no IOMAT (https://www.iomat.mt.gov.br) e aguardo de ciência pelo órgão de origem",
+      "documento_id": "SEP10-DOC-003",
+      "trecho_literal": "Passo 5 - Acompanhar por meio do Diário Oficial do Estado a publicação do ato administrativo e além disso, o órgão de origem deve dar ciência ao interessado por Comunicação Interna, por e-mail ou por telefone."
+    },
+    {
+      "id": "SEP10-RN-003",
+      "servico": "SEP10",
+      "descricao": "SE o cidadão perguntar sobre prazo de resposta de pedido via Lei de Acesso à Informação (LAI), ENTÃO o assistente deve informar que o acesso é imediato quando disponível ou em até 20 dias, prorrogáveis por mais 10 dias mediante justificativa expressa.",
+      "condicao": "Usuário questiona prazo legal de resposta de pedido de acesso à informação (LAI/e-SIC)",
+      "consequencia": "Informar prazo de 20 dias prorrogáveis por mais 10 dias com justificativa expressa (e acesso imediato se disponível)",
+      "documento_id": "SEP10-DOC-009",
+      "trecho_literal": "Conforme a Lei de Acesso à Informação, o prazo de resposta ao cidadão é de 20 dias, prorrogáveis por mais dez dias, após justificativa expressa."
+    },
+    {
+      "id": "SEP10-RN-004",
+      "servico": "SEP10",
+      "descricao": "SE o cidadão quiser protocolar pedido via LAI/e-SIC no Estado de Mato Grosso, ENTÃO o assistente deve orientar que o fornecimento de CPF é obrigatório (com opção de sigilo de identidade), o pedido deve ser claro quanto a período, secretaria e informação, sem exigência de justificativa dos motivos, e é gratuito.",
+      "condicao": "Usuário solicita instruções para abrir pedido de acesso à informação no Governo de Mato Grosso",
+      "consequencia": "Informar obrigatoriedade do CPF, clareza na delimitação do pedido, gratuidade, dispensa de motivação e canal Fale Cidadão",
+      "documento_id": "SEP10-DOC-009",
+      "trecho_literal": "O pedido de acesso à informação deverá ser identificado, com fornecimento obrigatório de CPF. O cidadão poderá optar por identificação normal ou sigilosa, e deverá apresentar o pedido de forma clara, delimitando o período, a secretaria e as informações que deseja obter."
+    },
+    {
+      "id": "SEP10-RN-005",
+      "servico": "SEP10",
+      "descricao": "SE o pedido de acesso à informação ou recurso à autoridade for negado, ENTÃO o assistente deve informar o prazo de 10 dias para recorrer ao Secretário Controlador-Geral do Estado (CGE-MT), que tem 5 dias para se manifestar.",
+      "condicao": "Usuário relata negativa de pedido de informação pela LAI ou negativa de recurso",
+      "consequencia": "Informar prazo recursal de 10 dias à CGE-MT e prazo de manifestação de 5 dias",
+      "documento_id": "SEP10-DOC-009",
+      "trecho_literal": "Caso o recurso à autoridade seja negado, o cidadão pode recorrer, no prazo de 10 (dez) dias, ao Secretário Controlador-Geral do Estado, que deverá se manifestar no prazo de 5 (cinco) dias, contado do recebimento do recurso."
+    },
+    {
+      "id": "SEP10-RN-006",
+      "servico": "SEP10",
+      "descricao": "SE o requerimento for de natureza previdenciária, ENTÃO o assistente deve informar que a competência é do MTPrev e direcionar o usuário ao sistema de consulta do segurado do MTPrev.",
+      "condicao": "Usuário pergunta sobre andamento de processo de aposentadoria, pensão ou benefício previdenciário",
+      "consequencia": "Esclarecer competência do MTPrev e fornecer URL https://segurado.mtprev.mt.gov.br/agendamento/servlet/br.com.agendamentoprev.consultarrequerimento",
+      "documento_id": "SEP10-DOC-013",
+      "trecho_literal": "Requerimentos. CPF: CPF. Nº. Protocolo: PREV_Proc Numero. Proc Id, Nº. Protocolo, Requerente, Segurado, Assunto, Tipo, Situação, Histórico."
+    },
+    {
+      "id": "SEP10-RN-007",
+      "servico": "SEP10",
+      "descricao": "SE o requerimento for tributário ou fazendário, ENTÃO o assistente deve informar que a competência é da SEFAZ-MT e direcionar ao sistema e-Process.",
+      "condicao": "Usuário pergunta sobre acompanhamento de processo tributário ou fazendário",
+      "consequencia": "Esclarecer competência da SEFAZ-MT e fornecer URL https://www.sefaz.mt.gov.br/eprocess/util/ViewMenuEProcessModAberto.jsp",
+      "documento_id": "SEP10-DOC-014",
+      "trecho_literal": "SEFAZMT - e-Process - Sistema Integrado de Protocolização e Fluxo de Documentos Eletrônicos."
+    },
+    {
+      "id": "SEP10-RN-008",
+      "servico": "SEP10",
+      "descricao": "SE o requerimento for de registro empresarial, ENTÃO o assistente deve informar que a competência é da JUCEMAT e direcionar ao serviço Consulta Protocolo no Portal de Serviços da JUCEMAT.",
+      "condicao": "Usuário pergunta sobre andamento de protocolo de abertura ou registro de empresa",
+      "consequencia": "Esclarecer competência da JUCEMAT e orientar uso do serviço Consulta Protocolo no Portal de Serviços",
+      "documento_id": "SEP10-DOC-015",
+      "trecho_literal": "5º Acompanhar a análise pelo Portal de Serviços, no serviço de \"Consulta Protocolo\";"
+    }
+  ],
+  "campos_solicitacao_sugeridos": [
+    {
+      "servico": "SEP10",
+      "campo": "numero_protocolo",
+      "obrigatorio": true,
+      "descricao": "Número do protocolo do processo, exigido obrigatoriamente para consulta on-line no Sistema de Protocolo da SEPLAG-MT.",
+      "documento_id": "SEP10-DOC-001"
+    },
+    {
+      "servico": "SEP10",
+      "campo": "cpf_solicitante",
+      "obrigatorio": true,
+      "descricao": "CPF do requerente, obrigatório para abertura de pedido de acesso à informação (LAI/e-SIC) no Governo de Mato Grosso e para consulta de requerimentos previdenciários no MTPrev.",
+      "documento_id": "SEP10-DOC-009"
+    },
+    {
+      "servico": "SEP10",
+      "campo": "opcao_identificacao_sigilosa",
+      "obrigatorio": false,
+      "descricao": "Escolha entre identificação normal ou sigilosa no pedido de acesso à informação.",
+      "documento_id": "SEP10-DOC-009"
+    },
+    {
+      "servico": "SEP10",
+      "campo": "secretaria_e_periodo_informacao",
+      "obrigatorio": true,
+      "descricao": "Delimitação clara da secretaria, do período e das informações desejadas no pedido via LAI/e-SIC.",
+      "documento_id": "SEP10-DOC-009"
+    },
+    {
+      "servico": "SEP10",
+      "campo": "numero_protocolo_previdenciario",
+      "obrigatorio": true,
+      "descricao": "Número do protocolo previdenciário (PREV_Proc Numero) para consulta no sistema do MTPrev.",
+      "documento_id": "SEP10-DOC-013"
+    }
+  ],
+  "faq": [
+    {
+      "pergunta": "Como consulto o andamento de um processo no Sistema de Protocolo da SEPLAG-MT?",
+      "resposta_curta": "Acesse https://protocolo.seplag.mt.gov.br/consulta/cp.php e informe o número do protocolo, que é obrigatório por razões de segurança e sigilo do servidor. Para mais informações, ligue para o Disque-Servidor 0800 647-3633.",
+      "fatos_ids": [
+        "SEP10-FATO-001",
+        "SEP10-FATO-002"
+      ]
+    },
+    {
+      "pergunta": "O que é o SIGADOC e qual o endereço de acesso?",
+      "resposta_curta": "O SIGADOC é o Sistema Integrado da Gestão Administrativa Documental adotado pelo Poder Executivo de Mato Grosso para produção e gestão de documentos nato-digitais. O ambiente de produção fica em https://www.sigadoc.mt.gov.br/ e a Mesa Virtual para smartphone em https://www.sigadoc.mt.gov.br/siga-le/.",
+      "fatos_ids": [
+        "SEP10-FATO-005",
+        "SEP10-FATO-006",
+        "SEP10-FATO-008"
+      ]
+    },
+    {
+      "pergunta": "Como acompanho a decisão de um requerimento funcional na SEPLAG-MT?",
+      "resposta_curta": "Você pode acompanhar a tramitação pelo sistema SIGADOC e verificar a publicação do ato administrativo no Diário Oficial do Estado em https://www.iomat.mt.gov.br. Além disso, o órgão de origem deve dar ciência ao interessado por Comunicação Interna, e-mail ou telefone.",
+      "fatos_ids": [
+        "SEP10-FATO-009",
+        "SEP10-FATO-011",
+        "SEP10-FATO-014"
+      ]
+    },
+    {
+      "pergunta": "Qual o prazo de resposta para um pedido pela Lei de Acesso à Informação (LAI) em Mato Grosso?",
+      "resposta_curta": "Quando a informação estiver disponível, o acesso deve ser imediato. Caso contrário, o prazo legal de resposta é de 20 dias, prorrogáveis por mais 10 dias mediante justificativa expressa.",
+      "fatos_ids": [
+        "SEP10-FATO-020",
+        "SEP10-FATO-025"
+      ]
+    },
+    {
+      "pergunta": "Onde faço um pedido de acesso à informação e preciso pagar ou justificar o motivo?",
+      "resposta_curta": "O pedido pode ser registrado no sistema oficial Fale Cidadão (http://www.ouvidoria.mt.gov.br/falecidadao), com fornecimento obrigatório de CPF e descrição clara do período, secretaria e informação desejada. O serviço é gratuito e é proibido exigir os motivos do pedido.",
+      "fatos_ids": [
+        "SEP10-FATO-019",
+        "SEP10-FATO-022",
+        "SEP10-FATO-024",
+        "SEP10-FATO-030"
+      ]
+    },
+    {
+      "pergunta": "O que fazer se meu pedido de acesso à informação for negado?",
+      "resposta_curta": "Em caso de negativa, é possível protocolar recurso em até 10 dias (inclusive via e-SIC) à Controladoria-Geral do Estado (CGE-MT). Em recurso ao Secretário Controlador-Geral do Estado, o prazo de manifestação é de 5 dias a partir do recebimento.",
+      "fatos_ids": [
+        "SEP10-FATO-026",
+        "SEP10-FATO-027"
+      ]
+    },
+    {
+      "pergunta": "Posso acompanhar processo de aposentadoria, tributos ou abertura de empresa pelo protocolo da SEPLAG-MT?",
+      "resposta_curta": "Não. Processos previdenciários são acompanhados no sistema do MTPrev, processos fazendários no e-Process da SEFAZ-MT e protocolos de registro empresarial no Portal de Serviços da JUCEMAT.",
+      "fatos_ids": [
+        "SEP10-FATO-031",
+        "SEP10-FATO-032",
+        "SEP10-FATO-033"
+      ]
+    }
+  ],
+  "perguntas_exemplo": [
+    {
+      "pergunta": "Consigo consultar meu processo no protocolo da SEPLAG só usando meu nome ou CPF?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP10-FATO-001",
+        "SEP10-FATO-002"
+      ],
+      "resposta_esperada": "Não. Por segurança e preservação do sigilo do servidor, a consulta on-line em protocolo.seplag.mt.gov.br/consulta/cp.php só pode ser feita com o número do protocolo; para mais informações, ligar no Disque-Servidor 0800 647-3633."
+    },
+    {
+      "pergunta": "Qual o site do SIGADOC pra acessar pelo computador e pelo celular?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP10-FATO-006",
+        "SEP10-FATO-008"
+      ],
+      "resposta_esperada": "O ambiente de produção do SIGADOC é https://www.sigadoc.mt.gov.br/ e a Mesa Virtual para smartphone fica em https://www.sigadoc.mt.gov.br/siga-le/."
+    },
+    {
+      "pergunta": "Fiz um pedido na SEPLAG, como fico sabendo quando sair a decisão?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP10-FATO-009",
+        "SEP10-FATO-010",
+        "SEP10-FATO-011",
+        "SEP10-FATO-014"
+      ],
+      "resposta_esperada": "Acompanhe o andamento pelo SIGADOC e a publicação do ato no Diário Oficial (iomat.mt.gov.br); além disso, o órgão de origem deve dar ciência por Comunicação Interna, e-mail ou telefone."
+    },
+    {
+      "pergunta": "Quantos dias o governo de MT tem pra responder um pedido na LAI?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP10-FATO-020",
+        "SEP10-FATO-025"
+      ],
+      "resposta_esperada": "O acesso deve ser imediato se a informação estiver disponível; caso contrário, o prazo é de 20 dias, prorrogáveis por mais 10 dias com justificativa expressa."
+    },
+    {
+      "pergunta": "Negaram meu pedido de informação no e-SIC, tenho quantos dias pra recorrer?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP10-FATO-026",
+        "SEP10-FATO-027"
+      ],
+      "resposta_esperada": "Você tem prazo de 10 dias para recorrer (inclusive via e-SIC) à CGE-MT; no recurso ao Secretário Controlador-Geral do Estado, o prazo de resposta é de 5 dias."
+    },
+    {
+      "pergunta": "Preciso pagar alguma taxa ou explicar por que quero a informação num pedido da LAI?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP10-FATO-019",
+        "SEP10-FATO-022"
+      ],
+      "resposta_esperada": "Não. O serviço de busca e fornecimento de informação pela LAI é gratuito e é proibido exigir os motivos da solicitação."
+    },
+    {
+      "pergunta": "Onde eu entro pra fazer um pedido de acesso à informação no Estado e o que preciso informar?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP10-FATO-024",
+        "SEP10-FATO-030"
+      ],
+      "resposta_esperada": "Acesse o Fale Cidadão em http://www.ouvidoria.mt.gov.br/falecidadao, informe obrigatoriamente o CPF (com opção de identificação normal ou sigilosa) e delimite claramente o período, a secretaria e a informação desejada."
+    },
+    {
+      "pergunta": "Qual o endereço e horário de atendimento da sede da SEPLAG em Cuiabá?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP10-FATO-013"
+      ],
+      "resposta_esperada": "Rua C, Bloco III, Centro Político Administrativo, CEP 78049-005, Cuiabá - MT, atendimento das 8h às 17h, telefone 3613-3706 e e-mail gccr@seplag.mt.gov.br."
+    },
+    {
+      "pergunta": "Quero ver como anda meu pedido de aposentadoria, olho no protocolo da SEPLAG?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP10-FATO-031"
+      ],
+      "resposta_esperada": "Não, requerimentos previdenciários são de competência do MTPrev e devem ser consultados no sistema do segurado do MTPrev usando CPF e número do protocolo previdenciário."
+    },
+    {
+      "pergunta": "Como faço pra pesquisar um ato antigo no Diário Oficial de Mato Grosso?",
+      "respondivel": true,
+      "fatos_ids": [
+        "SEP10-FATO-014"
+      ],
+      "resposta_esperada": "Acesse https://www.iomat.mt.gov.br e busque por edição, data ou palavra (marcando a caixa para Suplementos e Edições Extra se necessário); o acervo on-line traz resultados desde 1967."
+    },
+    {
+      "pergunta": "Qual o horário de atendimento por telefone do Disque-Servidor 0800 647-3633?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "O assistente deve informar que não encontrou o horário de atendimento do Disque-Servidor nas fontes oficiais consultadas e indicar o telefone 0800 647-3633 ou o atendimento da SEPLAG-MT (telefone 3613-3706, das 8h às 17h) para confirmação."
+    },
+    {
+      "pergunta": "Sou cidadão comum sem login de servidor: consigo ver todos os despachos internos de um processo no SIGADOC pela internet?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "O assistente deve informar que as fontes oficiais disponíveis não detalham o fluxo completo de consulta externa no SIGADOC para usuários sem credencial institucional, orientando a consultar o Sistema de Protocolo (com número do protocolo), acionar o Disque-Servidor 0800 647-3633 ou solicitar informações via Fale Cidadão/e-SIC."
+    },
+    {
+      "pergunta": "Qual o prazo máximo que a SEPLAG tem pela Lei Estadual 7.692/2002 para decidir um requerimento administrativo comum?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "O assistente deve informar que os artigos específicos de prazos da Lei Estadual nº 7.692/2002 não constam extraídos nas fontes disponíveis nesta base e sugerir consulta direta ao texto integral na ALMT ou orientação pelo atendimento da SEPLAG-MT (3613-3706) / Fale Cidadão."
+    }
+  ],
+  "canais_atendimento": [
+    {
+      "nome": "Consulta de Processos On-line — Sistema de Protocolo (SEPLAG-MT)",
+      "tipo": "portal",
+      "endereco_ou_url": "https://protocolo.seplag.mt.gov.br/consulta/cp.php",
+      "horario": null,
+      "documento_id": "SEP10-DOC-001"
+    },
+    {
+      "nome": "Disque-Servidor (SEPLAG-MT)",
+      "tipo": "telefone",
+      "endereco_ou_url": "0800 647-3633",
+      "horario": null,
+      "documento_id": "SEP10-DOC-001"
+    },
+    {
+      "nome": "SIGADOC — Ambiente de Produção",
+      "tipo": "sistema",
+      "endereco_ou_url": "https://www.sigadoc.mt.gov.br/",
+      "horario": null,
+      "documento_id": "SEP10-DOC-002"
+    },
+    {
+      "nome": "SIGADOC — Mesa Virtual (Smartphone)",
+      "tipo": "sistema",
+      "endereco_ou_url": "https://www.sigadoc.mt.gov.br/siga-le/",
+      "horario": null,
+      "documento_id": "SEP10-DOC-002"
+    },
+    {
+      "nome": "Atendimento Presencial — Sede SEPLAG-MT",
+      "tipo": "presencial",
+      "endereco_ou_url": "Rua C, Bloco III, Centro Político Administrativo, CEP 78049-005, Cuiabá - MT",
+      "horario": "Das 8h às 17h",
+      "documento_id": "SEP10-DOC-003"
+    },
+    {
+      "nome": "Telefone SEPLAG-MT (Setor GCCR)",
+      "tipo": "telefone",
+      "endereco_ou_url": "3613-3706",
+      "horario": "Das 8h às 17h",
+      "documento_id": "SEP10-DOC-003"
+    },
+    {
+      "nome": "E-mail SEPLAG-MT (Setor GCCR)",
+      "tipo": "email",
+      "endereco_ou_url": "gccr@seplag.mt.gov.br",
+      "horario": null,
+      "documento_id": "SEP10-DOC-003"
+    },
+    {
+      "nome": "Portal do Diário Oficial do Estado de Mato Grosso (IOMAT)",
+      "tipo": "portal",
+      "endereco_ou_url": "https://www.iomat.mt.gov.br",
+      "horario": null,
+      "documento_id": "SEP10-DOC-004"
+    },
+    {
+      "nome": "Fale Cidadão / e-SIC Estadual (Ouvidoria-Geral / CGE-MT)",
+      "tipo": "ouvidoria",
+      "endereco_ou_url": "http://www.ouvidoria.mt.gov.br/falecidadao",
+      "horario": null,
+      "documento_id": "SEP10-DOC-012"
+    },
+    {
+      "nome": "Central Telefônica Ouvidoria / e-SIC Estadual (CGE-MT)",
+      "tipo": "telefone",
+      "endereco_ou_url": "162 / 0800-65 3838",
+      "horario": null,
+      "documento_id": "SEP10-DOC-010"
+    },
+    {
+      "nome": "Consulta de Requerimentos Previdenciários (AgendamentoPrev / MTPrev)",
+      "tipo": "sistema",
+      "endereco_ou_url": "https://segurado.mtprev.mt.gov.br/agendamento/servlet/br.com.agendamentoprev.consultarrequerimento",
+      "horario": null,
+      "documento_id": "SEP10-DOC-013"
+    },
+    {
+      "nome": "Sistema e-Process (SEFAZ-MT)",
+      "tipo": "sistema",
+      "endereco_ou_url": "https://www.sefaz.mt.gov.br/eprocess/util/ViewMenuEProcessModAberto.jsp",
+      "horario": null,
+      "documento_id": "SEP10-DOC-014"
+    }
+  ],
+  "lacunas": [
+    {
+      "descricao": "Texto integral e histórico de alterações do Decreto Estadual nº 512/2020 (artigos sobre protocolo, tramitação, sigilo e consulta no SIGADOC).",
+      "motivo": "nao_localizado",
+      "sugestao": "Consultar a edição original do Diário Oficial do Estado (IOMAT) de junho de 2020 ou solicitar cópia integral compilada via e-SIC à SEPLAG-MT."
+    },
+    {
+      "descricao": "Texto integral do Decreto Estadual nº 511/2020 e das Instruções Normativas nº 016/2020/SEPLAG, nº 19/2020/SEPLAG, nº 001/2021/CGE e nº 001/2023/SEPLAG.",
+      "motivo": "nao_localizado",
+      "sugestao": "Pesquisar os atos normativos diretamente no acervo do IOMAT (iomat.mt.gov.br) e na seção de legislação da SEPLAG-MT."
+    },
+    {
+      "descricao": "Conteúdo interno do Manual completo do SIGADOC (MANUAL_SIGADOC_MT) e regras de consulta externa por cidadãos sem credencial institucional.",
+      "motivo": "nao_localizado",
+      "sugestao": "Baixar e extrair integralmente o arquivo MANUAL_SIGADOC_MT na plataforma da Escola do DETRAN-MT (view.php?id=821) ou no portal da SEPLAG-MT."
+    },
+    {
+      "descricao": "Regra formal de convivência e transição entre o Sistema de Protocolo (protocolo.seplag.mt.gov.br) e o SIGADOC (sigadoc.mt.gov.br).",
+      "motivo": "nao_localizado",
+      "sugestao": "Verificar portarias de implantação do SIGADOC na SEPLAG-MT ou consultar formalmente a unidade gestora via Fale Cidadão/e-SIC."
+    },
+    {
+      "descricao": "Texto integral do Decreto Estadual nº 806, de 22 de janeiro de 2021, e confirmação literal de eventual revogação expressa dos Decretos nº 1.973/2013 e nº 2.486/2014.",
+      "motivo": "nao_localizado",
+      "sugestao": "Consultar a edição do IOMAT de janeiro de 2021 ou a legislação compilada no portal da Controladoria-Geral do Estado (controladoria.mt.gov.br)."
+    },
+    {
+      "descricao": "Redação literal integral dos parágrafos do art. 11 e dos arts. 15 a 17 da Lei Federal nº 12.527/2011 extraída diretamente de planalto.gov.br.",
+      "motivo": "nao_localizado",
+      "sugestao": "Reprocessar a extração completa da página https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/lei/l12527.htm para incluir os trechos literais faltantes."
+    },
+    {
+      "descricao": "Texto integral dos artigos da Lei Estadual nº 7.692/2002 sobre prazos de instrução, decisão e arquivamento no processo administrativo estadual.",
+      "motivo": "acesso_restrito",
+      "sugestao": "Aplicar OCR validado no PDF digitalizado da ALMT (storage.al.mt.gov.br/api/v1/download/default/427222) ou obter texto compilado no portal de legislação da ALMT."
+    },
+    {
+      "descricao": "Horários de atendimento do Disque-Servidor (0800 647-3633), da central telefônica do e-SIC estadual (162 / 0800-65 3838) e do protocolo/atendimento da SEMA-MT.",
+      "motivo": "nao_localizado",
+      "sugestao": "Confirmar diretamente nas páginas institucionais de contato da SEPLAG-MT, CGE-MT e SEMA-MT ou via pedido no Fale Cidadão."
+    }
+  ]
+}

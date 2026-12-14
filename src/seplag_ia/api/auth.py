@@ -28,7 +28,7 @@ from fastapi import APIRouter, Depends, Request, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from seplag_ia.core.config import Configuracao
+from seplag_ia.core.config import AMBIENTES_PUBLICADOS, Configuracao
 from seplag_ia.core.erros import ErroValidacaoPublica, NaoAutenticado, ServicoIndisponivel
 from seplag_ia.core.seguranca.cpf import cpf_valido
 from seplag_ia.core.seguranca.tokens import (
@@ -47,7 +47,6 @@ from seplag_ia.dominio.autenticacao import (
 
 log = logging.getLogger("seplag_ia.api.auth")
 
-AMBIENTES_PUBLICADOS = frozenset({"preview", "producao"})
 MSG_AUTH_INDISPONIVEL = "Autenticação indisponível: persistência não configurada."
 
 

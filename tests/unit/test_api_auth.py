@@ -30,7 +30,9 @@ from seplag_ia.dominio.autenticacao import (
     ServicoAutenticacao,
 )
 
-CONTRATO = yaml.safe_load((Path(__file__).resolve().parents[2] / "contracts" / "openapi.yaml").read_text())
+CONTRATO = yaml.safe_load(
+    (Path(__file__).resolve().parents[2] / "contracts" / "openapi.yaml").read_text(encoding="utf-8")
+)
 AUTH = PREFIXO_V1 + "/auth"
 CPF = gerar_cpf("529982247")
 CPF_FMT = formatar_cpf(CPF)
@@ -177,7 +179,9 @@ def test_cadastro_duplicado_responde_igual(cli, notif):
 def test_cadastro_cpf_invalido_422_sem_ecoar(cli, cpf):
     corpo = problema(cli.post(AUTH + "/cadastro", json={**CADASTRO, "cpf": cpf}), 422)
     assert corpo["erros"][0]["campo"] == "cpf"
-    assert cpf not in str(corpo)
+    # O correlation_id é um UUID aleatório e pode conter "123" por acaso.
+    sem_correlacao = {k: v for k, v in corpo.items() if k != "correlation_id"}
+    assert cpf not in str(sem_correlacao)
 
 
 def test_cadastro_senha_fraca_422_com_todas_as_regras(cli):
