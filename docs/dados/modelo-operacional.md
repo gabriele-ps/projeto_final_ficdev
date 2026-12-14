@@ -7,7 +7,7 @@ Guia para quem vai ler ou gravar nas tabelas dos schemas `app` e `audit` (e em `
 | Arquivo | Conteúdo |
 |---|---|
 | `..1800__dados_schemas_e_funcoes` | 8 schemas, domínios e funções comuns |
-| `..1801__dados_identidade` | usuário, papéis, sessões, refresh tokens, códigos por e-mail, limite de requisições, consentimentos |
+| `..1801__dados_identidade` | usuário, papéis, sessões, refresh tokens, códigos por e-mail (inclusive os desafios fictícios, sem destinatário, #143), limite de requisições, consentimentos |
 | `..1802__dados_conversas` | conversas, mensagens, citações, feedback |
 | `..1803__dados_solicitacoes` | protocolo, transições, solicitações, histórico, pedidos de complementação, anexos, respostas, relatórios, revisões, notificações, idempotência |
 | `..1804__dados_auditoria` | eventos com cadeia de hash, execuções do agente, chamadas de ferramenta e de LLM |

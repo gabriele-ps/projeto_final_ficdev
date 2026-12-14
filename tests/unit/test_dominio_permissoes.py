@@ -189,3 +189,9 @@ def test_parser_do_paragrafo_5_le_cabecalho_e_nao_fica_vazio() -> None:
         linha for linha in texto.split("## 5. Perfis")[1].splitlines() if linha.startswith("| Permissão")
     )
     assert [c.strip() for c in cabecalho.strip("|").split("|")][1:] == [str(p) for p in Papel]
+
+
+def test_dashboard_so_na_gestao() -> None:
+    """#132: o dashboard (RF07) é da etapa "Gestão"; atendente e revisor não o veem."""
+    com_dashboard = {p for p, perms in PERMISSOES_POR_PAPEL.items() if Permissao.DASHBOARD_VER in perms}
+    assert com_dashboard == {Papel.GESTOR, Papel.AUDITOR, Papel.ADMIN}
