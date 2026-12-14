@@ -240,6 +240,23 @@ Pedidos de complementação e respostas do solicitante (RN02, RF19). Grave na me
 | `resposta_cifrado` | `bytea` | sim |  | Texto do solicitante (ComplementacaoEntrada.texto), cifrado (ver ADR de criptografia). Nulo se ele só mandou campos ou anexos |
 | `respondido_em` | `timestamp with time zone` | sim |  | Quando o solicitante complementou |
 
+### `app.processamento_etapa`
+
+Resultado de cada etapa do processamento automático, para retomar de onde parou sem refazer
+
+| Coluna | Tipo | Pode faltar | Chave | Descrição |
+|---|---|---|---|---|
+| `solicitacao_id` | `uuid` |  | FK → app.solicitacao, PK | Solicitação |
+| `rodada` | `integer` |  | PK | Sobe 1 a cada complementação, reprocessamento ou nova tentativa |
+| `etapa` | `text` |  | PK | Nome da etapa do workflow (ex.: extrair) |
+| `item` | `text` |  | PK | Id do anexo, nas etapas por anexo. Nas demais, um hífen |
+| `chave_entrada` | `text` |  |  | SHA-256 da entrada da etapa. Mudou a entrada, a etapa é refeita |
+| `status` | `text` |  |  | Resultado. Valores: `concluida`, `erro` |
+| `saida_cifrado` | `bytea` | sim |  | Saída da etapa, cifrada (ver ADR de criptografia): pode ter texto de anexo. O banco apaga quando a solicitação termina |
+| `erro_codigo` | `text` | sim |  | Só o código do erro, nunca a mensagem |
+| `execucao_id` | `uuid` |  |  | Execução que gravou. Sem chave estrangeira: a linha em audit.execucao_agente é gravada no fim |
+| `concluida_em` | `timestamp with time zone` |  |  | Fim da etapa |
+
 ### `app.protocolo_sequencia`
 
 Sequência de protocolos por ano (RN01). Uso exclusivo de app.proximo_protocolo
@@ -347,6 +364,8 @@ Solicitações formais (RF01)
 | `versao` | `integer` |  |  | Concorrência otimista: UPDATE ... SET versao = versao + 1 WHERE versao = :esperada |
 | `criado_em` | `timestamp with time zone` |  |  | Recebimento |
 | `atualizado_em` | `timestamp with time zone` |  |  | Última alteração |
+| `processando_ate` | `timestamp with time zone` | sim |  | Até quando uma execução tem a solicitação só para ela. Nulo ou vencido = livre. Só quem pegou libera |
+| `processando_execucao_id` | `uuid` | sim |  | Última execução que pegou a solicitação. Sem chave estrangeira: a linha em audit.execucao_agente é gravada no fim |
 
 ### `app.transicao_permitida`
 
@@ -415,10 +434,12 @@ Perfis atribuídos a cada usuário
 
 | Função | Devolve | Descrição |
 |---|---|---|
+| `apagar_saidas_do_processamento()` | `trigger` | Trigger: apaga as saídas das etapas quando a solicitação chega a uma situação final |
 | `definir_atualizado_em()` | `trigger` | Trigger: mantém atualizado_em em cada UPDATE |
 | `preparar_solicitacao()` | `trigger` | Trigger: gera o protocolo e exige a situação inicial recebida |
 | `proteger_dicionario()` | `trigger` | Trigger: versão do dicionário não nasce aprovada, só é aprovada a partir de aguardando_revisao e não muda de conteúdo |
 | `proximo_protocolo(p_ano integer)` | `text` | Próximo protocolo do ano. A linha do ano fica travada até o fim da transação: não há colisão nem número pulado |
+| `recusar_saida_de_solicitacao_encerrada()` | `trigger` | Trigger: grava a etapa sem a saída quando a solicitação já terminou |
 | `remover_respostas_do_titular(p_usuario_id uuid)` | `integer` | Troca por {"removido": true} o conteúdo das respostas de uma conta já anonimizada e devolve quantas mudou |
 | `validar_alteracao_solicitacao()` | `trigger` | Trigger: recusa transição fora de app.transicao_permitida e mudança nos dados que identificam a solicitação |
 | `validar_situacao_relatorio()` | `trigger` | Trigger: exige a situação inicial aguardando_revisao, recusa transição fora de app.transicao_relatorio_permitida mudança de conteúdo sem nova revisão e aprovação sem texto |
@@ -597,7 +618,75 @@ Itens que o pipeline não conseguiu aproveitar, com o motivo
 
 Acervo indexado para busca (chunks e embeddings)
 
-Ainda não há tabelas neste schema.
+### `rag.chunk`
+
+Trechos do acervo para a busca. Reindexar desativa os antigos e grava novos. Título, URL e autorização vêm de silver.documento
+
+| Coluna | Tipo | Pode faltar | Chave | Descrição |
+|---|---|---|---|---|
+| `id` | `uuid` |  | PK | Identificador da linha. O chunk_id se repete a cada reindexação |
+| `chunk_id` | `text` |  |  | Documento e ordem (ex.: SEP07-DOC-001-c0001). Único entre os ativos |
+| `documento_id` | `text` |  | FK → silver.documento, FK → silver.documento_versao | Documento de origem |
+| `versao_id` | `uuid` |  | FK → silver.documento_versao | Versão do arquivo de onde saiu o texto. O trecho só vai para a busca se ela for a ativa e a que o curador autorizou |
+| `ordem` | `integer` |  |  | Posição no documento, a partir de 1 |
+| `secao` | `text` | sim |  | Parte do documento (ex.: Art. 103) |
+| `pagina` | `integer` | sim |  | Página em que começa, para a citação. Nula se desconhecida |
+| `texto` | `text` |  |  | Texto do trecho. Conteúdo não confiável: delimite antes de enviar ao LLM |
+| `tokens_estimados` | `integer` |  |  | Tamanho estimado em tokens |
+| `sha256` | `text` |  |  | SHA-256 do texto. Com o modelo, é a chave do cache de embeddings |
+| `sha256_documento` | `text` |  |  | SHA-256 do texto do documento. Com versao_id, chunker e modelo, diz se é preciso reindexar |
+| `versao_chunker` | `text` |  |  | Versão e parâmetros do corte (ex.: estrutural@1.0.0:800:0.15) |
+| `modelo_embedding` | `text` |  |  | Modelo que gerou o vetor. Só compare vetores do mesmo modelo |
+| `embedding` | `public.vector(1536)` |  |  | Vetor do trecho |
+| `tsv` | `tsvector` |  |  | Índice de texto, gerado pelo banco |
+| `ativo` | `boolean` |  |  | Se vale para a busca. Os inativos são o histórico |
+| `criado_em` | `timestamp with time zone` |  |  | Indexação |
+
+### `rag.chunk_ativo` (view)
+
+Trechos ativos com os dados do documento, sempre atuais. A busca lê daqui e filtra por autorizado, revogado e servicos
+
+| Coluna | Tipo | Descrição |
+|---|---|---|
+| `id` | `uuid` | Identificador da linha. O chunk_id se repete a cada reindexação |
+| `chunk_id` | `text` | Documento e ordem (ex.: SEP07-DOC-001-c0001). Único entre os ativos |
+| `documento_id` | `text` | Documento de origem |
+| `versao_id` | `uuid` | Versão do arquivo de onde saiu o texto. O trecho só vai para a busca se ela for a ativa e a que o curador autorizou |
+| `ordem` | `integer` | Posição no documento, a partir de 1 |
+| `secao` | `text` | Parte do documento (ex.: Art. 103) |
+| `pagina` | `integer` | Página em que começa, para a citação. Nula se desconhecida |
+| `texto` | `text` | Texto do trecho. Conteúdo não confiável: delimite antes de enviar ao LLM |
+| `tokens_estimados` | `integer` | Tamanho estimado em tokens |
+| `sha256` | `text` | SHA-256 do texto. Com o modelo, é a chave do cache de embeddings |
+| `sha256_documento` | `text` | SHA-256 do texto do documento. Com versao_id, chunker e modelo, diz se é preciso reindexar |
+| `versao_chunker` | `text` | Versão e parâmetros do corte (ex.: estrutural@1.0.0:800:0.15) |
+| `modelo_embedding` | `text` | Modelo que gerou o vetor. Só compare vetores do mesmo modelo |
+| `embedding` | `public.vector(1536)` | Vetor do trecho |
+| `tsv` | `tsvector` | Índice de texto, gerado pelo banco |
+| `titulo` | `text` | Denominação oficial do documento, para a citação |
+| `url` | `text` | Página da fonte, para a citação |
+| `data_acesso` | `date` | Acesso à fonte, para a citação |
+| `servicos` | `text[]` | Serviços relacionados ao documento |
+| `vigente` | `boolean` | Se o documento não foi revogado |
+| `revogado` | `boolean` | Se o documento foi revogado. Só aparece com aviso (RN07) |
+| `autorizado` | `boolean` | Se a busca pode usar: o curador liberou o documento, e o trecho é da versão ativa que ele leu |
+
+### `rag.embedding_cache`
+
+Vetores já calculados, para não pagar duas vezes pelo mesmo texto. Só texto do acervo, nunca pergunta de usuário
+
+| Coluna | Tipo | Pode faltar | Chave | Descrição |
+|---|---|---|---|---|
+| `sha256` | `text` |  | PK | SHA-256 do trecho |
+| `modelo` | `text` |  | PK | Modelo que gerou o vetor |
+| `embedding` | `public.vector(1536)` |  |  | Vetor |
+| `criado_em` | `timestamp with time zone` |  |  | Cálculo |
+
+### Funções de `rag`
+
+| Função | Devolve | Descrição |
+|---|---|---|
+| `vetor_texto(p_texto text)` | `tsvector` | Texto sem acentos em tsvector de português. É o que a coluna tsv guarda |
 
 ## `gold`
 

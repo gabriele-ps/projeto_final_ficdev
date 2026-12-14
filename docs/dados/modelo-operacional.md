@@ -13,10 +13,11 @@ Guia para quem vai ler ou gravar nas tabelas dos schemas `app` e `audit` (e em `
 | `..1804__dados_auditoria` | eventos com cadeia de hash, execuções do agente, chamadas de ferramenta e de LLM |
 | `..1805__dados_papeis_permissoes` | papéis e permissões de `docs/01` §5 |
 | `..1806__dados_papel_aplicacao` | papel `seplag_app` e os direitos dele |
+| `V202612141000__dados_controle_processamento` | trava e checkpoint do processamento automático da solicitação (#148) |
 
 Todas as tabelas e colunas estão no [dicionário de dados](dicionario.md); os termos, no [glossário](glossario.md); o caminho dos dados, na [linhagem](linhagem.md).
 
-Outras camadas: acervo (`silver`, `quarentena`) em [`acervo.md`](acervo.md), gold em [`gold.md`](gold.md) e [`metricas.md`](metricas.md), e qualidade em [`qualidade.md`](qualidade.md). As tabelas de `rag` virão com a issue do Squad IA.
+Outras camadas: acervo (`silver`, `quarentena`) e índice da busca (`rag`) em [`acervo.md`](acervo.md), gold em [`gold.md`](gold.md) e [`metricas.md`](metricas.md), e qualidade em [`qualidade.md`](qualidade.md).
 
 ## O que o banco faz sozinho
 
@@ -72,6 +73,13 @@ Tabela nova que a API use precisa de `GRANT` na própria migração, e schema no
 
   Se a cifragem é feita na aplicação ou no banco será decidido no ADR de criptografia do Núcleo. Depois de decifrar, mascare antes de enviar ao LLM e nunca copie o texto para logs ou para `gold`.
 - **Execuções do agente:** em `audit.execucao_agente`, `alvo` é o tipo do contrato (`chat`, `processar_solicitacao` ou `relatorio_gerencial`) e `alvo_id` é o id da mensagem, da solicitação ou do relatório. `erro` aceita só o código (`^[a-z0-9_.]{1,60}$`), nunca a mensagem. Tempo esgotado é `timeout`, em ferramenta e em LLM.
+- **Uma execução por solicitação (#148):** antes de processar, pegue a solicitação com o comando abaixo. Zero linhas significa que outra execução está com ela. A trava vence sozinha se a execução morrer. Ao terminar, libere com `processando_ate = NULL` **e** `processando_execucao_id = :execucao` no `WHERE`. O comando não mexe em `versao`, mas muda `atualizado_em`.
+
+  ```sql
+  UPDATE app.solicitacao SET processando_ate = now() + interval '5 minutes', processando_execucao_id = :execucao
+  WHERE id = :id AND (processando_ate IS NULL OR processando_ate < now());
+  ```
+- **Retomada (#148):** `app.processamento_etapa` guarda uma linha por solicitação, rodada, etapa e item (o id do anexo, ou `-`). Reaproveite a linha `concluida` com a mesma `chave_entrada`. Grave sempre com `INSERT ... ON CONFLICT (solicitacao_id, rodada, etapa, item) DO UPDATE`: um `UPDATE` direto da saída pode dar deadlock com o encerramento da solicitação. A saída vai cifrada e some sozinha quando a solicitação chega a uma situação final; a limpeza do fim de cada rodada fica com o workflow. O banco não confere se `execucao_id` existe na auditoria.
 - **Chamadas de LLM:** em `audit.chamada_llm`, custo e tokens desconhecidos ficam nulos, nunca zero. Ao somar, avise quantas chamadas estão sem custo, porque `sum()` ignora nulos. `erro` aceita só o nome da classe, e `prompt_versao`, só `nome@1.2.3`.
 - **Tamanho da descrição:** o banco não lê o texto cifrado. Confira na aplicação o mínimo de 20 caracteres, sem contar espaços nas pontas.
 
@@ -80,6 +88,7 @@ Tabela nova que a API use precisa de `GRANT` na própria migração, e schema no
 Contas com solicitações não são apagadas: anule os campos pessoais de `app.usuario`, preencha `anonimizado_em` e use o status `desativado`. `seplag_ia.dados.titular.anonimizar_titular()` faz isso e tudo o que está abaixo, numa transação. O banco recusa a marcação se sobrar algum dado cifrado, HMAC ou hash de senha. Troque também o `nome_exibicao`, que é obrigatório e o banco não confere.
 
 - **Descrição da solicitação:** é obrigatória. Na anonimização, grave cifrado um texto como `[conteúdo removido a pedido do titular]` e anule `campos_cifrado`.
+- **Processamento automático:** saem as linhas de `app.processamento_etapa` das solicitações da conta. Uma execução atrasada ainda pode gravar uma linha depois, mas sem a saída.
 - **Anexos:** excluir uma conversa não apaga os anexos dela. Apague antes as linhas de `app.anexo` sem solicitação e, depois, os arquivos de `bronze.arquivo` que ficaram sem uso.
 - **Respostas:** `dicionario_resposta.conteudo` vira `{"removido": true}`, que não segue o schema do dicionário. Quem lê precisa tratar esse caso. A API não tem direito de alterar o conteúdo: a troca é feita por `app.remover_respostas_do_titular()`, que só aceita conta já anonimizada e sem solicitação em andamento.
 - **Pedidos de complementação:** as linhas ficam, com as datas e quem pediu. Saem a mensagem, a resposta e as pendências.

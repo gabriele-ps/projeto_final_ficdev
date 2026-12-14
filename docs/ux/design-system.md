@@ -1,0 +1,196 @@
+# Design system — Assistente Inteligente SEPLAG-MT
+
+> Issue #19 · Squad Experiência · versão 0.1 (F0) · 12/12/2026
+> Protótipo acadêmico. Desde a #121, segue a paleta e a tipografia do **manual de marca do Governo de MT (abril/2026)**
+> e mostra a logo SEPLAG + Governo de MT, **sempre** com a faixa "Protótipo acadêmico — não é canal oficial" (§8).
+> Decisão da Maria Luiza (13/12/2026), pendente de validação da Gabriele antes do deploy.
+> Código: `web/estilo/` (tokens, CSS, preferências) e `web/componentes/`. Tema: `.streamlit/config.toml`.
+> Acessibilidade: [`acessibilidade.md`](acessibilidade.md). Telas: `wireframes.md` (PR #89).
+
+## 1. Princípios
+
+1. Contraste medido, não estimado: todo par de cores tem teste em `tests/unit/web/test_web_tokens.py`.
+2. Cor nunca é o único sinal: situação, prazo e erro têm **ícone + palavra** (RNF-UX-01).
+3. Só CSS e componentes nativos do Streamlit. Nada de JS próprio: idioma, link de salto e foco programático esperam o ADR #85.
+4. O tema (`config.toml`) é fixo e claro. Tamanho do texto e alto contraste são **camadas de CSS** por cima (tela S20).
+
+## 2. Paleta e contraste medido
+
+Razão de contraste WCAG 2.2 (luminância relativa, calculada em `web/estilo/tokens.py`, sem biblioteca externa). Mínimos: texto 4,5:1 (1.4.3); bordas, componentes e foco 3:1 (1.4.11, 2.4.13).
+
+### 2.1 Camada normal (tema claro)
+
+| Token | Hex | Uso |
+|---|---|---|
+| `texto` | `#253047` | texto do corpo |
+| `texto_suave` | `#687185` | `st.caption`, ajudas, apoio |
+| `fundo` | `#F5F6FA` | página |
+| `fundo_secundario` | `#FFFFFF` | cartões, painéis, campos, abas e rodapé |
+| `primaria` | `#293273` | botão primário, links, títulos (azul do protótipo aprovado, família do azul institucional C100 M90 Y0 K20) |
+| `texto_sobre_primaria` | `#FFFFFF` | texto do botão primário |
+| `borda` | `#6B7785` | borda de campos e botões |
+| `foco` | `#0B57D0` | anel de foco |
+| `sucesso` / `fundo_sucesso` | `#1B6B3A` / `#E8F0EB` | sucesso, SLA "No prazo" |
+| `atencao` / `fundo_atencao` | `#875C17` / `#FFF3D9` | atenção, SLA "Vence em até 2 dias" |
+| `erro` / `fundo_erro` | `#B3261E` / `#F7E9E8` | erro, SLA "Prazo vencido" |
+| `info` / `fundo_info` | `#293273` / `#EDF0F8` | informação |
+| `neutro` / `fundo_neutro` | `#4A5563` / `#EEF1F4` | situações encerradas |
+| `primaria_escura` | `#1E2559` | hover sobre o azul |
+| `borda_suave` | `#DCE1EA` | contorno decorativo de cartões (não é borda de controle) |
+| `menu_fundo` | `#293273` | cabeçalho e menu lateral |
+| `menu_texto` | `#FFFFFF` | texto do cabeçalho e do menu |
+| `foco_sobre_primaria` | `#FFFFFF` | anel de foco sobre o azul |
+
+| Par (primeiro plano / fundo) | Uso | Razão | Mínimo |
+|---|---|---:|---:|
+| texto / fundo | texto do corpo | 12,21 | 4,5 |
+| texto / fundo_secundario | texto na barra lateral e em cartões | 13,19 | 4,5 |
+| texto_suave / fundo | st.caption, ajudas e textos de apoio | 4,53 | 4,5 |
+| texto_suave / fundo_secundario | st.caption na barra lateral | 4,90 | 4,5 |
+| texto_sobre_primaria / primaria | texto branco no botão primário | 11,68 | 4,5 |
+| texto_sobre_primaria / primaria_escura | texto branco sobre o azul escuro (hover) | 14,34 | 4,5 |
+| menu_texto / menu_fundo | itens do menu lateral e do cabeçalho | 11,68 | 4,5 |
+| foco_sobre_primaria / menu_fundo | anel de foco no menu e no cabeçalho | 11,68 | 3 |
+| link / fundo | links no corpo | 10,81 | 4,5 |
+| link / fundo_secundario | links na barra lateral | 11,68 | 4,5 |
+| sucesso / fundo | texto de sucesso e SLA no prazo | 6,06 | 4,5 |
+| atencao / fundo | texto de atenção e SLA vence em até 2 dias | 5,44 | 4,5 |
+| erro / fundo | texto de erro e SLA vencido | 6,05 | 4,5 |
+| info / fundo | texto informativo | 10,81 | 4,5 |
+| neutro / fundo | situação neutra (cancelada) | 7,02 | 4,5 |
+| sucesso / fundo_sucesso | selo de sucesso | 5,64 | 4,5 |
+| atencao / fundo_atencao | selo de atenção | 5,34 | 4,5 |
+| erro / fundo_erro | selo de erro | 5,53 | 4,5 |
+| info / fundo_info | selo informativo | 10,24 | 4,5 |
+| neutro / fundo_neutro | selo neutro | 6,69 | 4,5 |
+| texto / fundo_sucesso | texto do st.success | 11,36 | 4,5 |
+| texto / fundo_atencao | texto do st.warning e selo de protótipo (ADR-008) | 11,98 | 4,5 |
+| texto / fundo_erro | texto do st.error | 11,16 | 4,5 |
+| texto / fundo_info | texto do st.info | 11,57 | 4,5 |
+| borda / fundo | borda de campos e botões | 4,22 | 3 |
+| borda / fundo_secundario | borda de campos na barra lateral | 4,56 | 3 |
+| primaria / fundo | botão primário contra a página | 10,81 | 3 |
+| foco / fundo | anel de foco no corpo | 5,91 | 3 |
+| foco / fundo_secundario | anel de foco na barra lateral | 6,39 | 3 |
+| primaria / fundo_info | cartão de serviço e cabeçalho em hover | 10,24 | 4,5 |
+| foco / fundo_info | anel de foco no cartão em hover | 5,60 | 3 |
+
+### 2.2 Camada de alto contraste (S20)
+
+Todos os tokens de texto chegam a 7:1 ou mais (AAA); o teste `test_alto_contraste_textos_atingem_7_para_1` garante. A exceção são os selos, descrita abaixo.
+
+| Token | Hex | Razão sobre `fundo` (`#FFFFFF`) |
+|---|---|---:|
+| `texto` | `#000000` | 21,00 |
+| `texto_suave` | `#262626` | 15,13 |
+| `primaria` / `link` / `info` | `#141A5C` | 15,77 |
+| `sucesso` | `#0B4F26` | 9,72 |
+| `atencao` | `#5C3200` | 10,99 |
+| `erro` | `#8C0000` | 9,93 |
+| `borda` | `#000000` | 21,00 (borda de 2 px) |
+| `foco` | `#0000CC` | 11,22 |
+
+Nesta camada os fundos dos avisos (`st.success`, `st.warning`, `st.error`, `st.info`) ficam brancos, com borda preta de 2 px: o que separa um aviso do outro é o ícone, a palavra e a borda, não um tom de cor. Os selos (`st.badge`) mantêm a paleta normal, que já passa no AA (menor razão: 5,53:1) **[verificar]** na F3 (#75). O rótulo do botão primário mantém a cor clara sobre `primaria` (13,31:1).
+
+### 2.3 Cores semânticas no Streamlit
+
+`config.toml` define `red/orange/yellow/green/blue/gray` (cor, texto e fundo) com os tokens acima. Assim `st.success`, `st.warning`, `st.error`, `st.info` e `st.badge` usam a mesma paleta medida. Cores do Streamlit não usadas (violeta) ficam no padrão e **não devem ser usadas** nas telas.
+
+## 3. Tipografia
+
+- Fonte: **Segoe UI**, como no protótipo aprovado (#124), com equivalentes de sistema: `Segoe UI, Calibri, Carlito, Arial, sans-serif` (token `FONTE`, `theme.font`). Corpo do texto em 16 px (o protótipo usa 14 px; 16 px por legibilidade, eMAG). Nenhuma fonte é baixada de terceiros.
+- Tamanhos em **rem**, para crescer com a escolha do usuário: pequeno `0.875rem` (nunca menos; legendas), corpo `1rem`, destaque `1.125rem`, subtítulo `1.25rem`, título `1.75rem`.
+- Tamanho do texto (S20): Normal 100%, Grande 125%, Muito grande 150% sobre o `<html>`.
+- Largura: a área principal usa a largura toda da tela (protótipo).
+- Links sempre sublinhados (cor não é o único sinal, WCAG 1.4.1).
+
+## 4. Espaçamento, forma e foco
+
+| Token | Valor |
+|---|---|
+| `xs` · `sm` · `md` · `lg` · `xl` | `0.25rem` · `0.5rem` · `1rem` · `1.5rem` · `2rem` |
+| raio | `0.5rem` |
+| alvo mínimo de botão e link | `2.5rem` (≥ 24 px, WCAG 2.5.8) |
+| foco | `:focus-visible` com **3 px**, deslocamento 2 px, cor `foco`; vale também para campos (`:focus-within` do BaseWeb) |
+| `scroll-padding` | topo `4rem`, base `8rem`: o foco não fica atrás do `st.chat_input` (WCAG 2.4.11) |
+
+Também no CSS: `prefers-reduced-motion` (sem animação), `prefers-contrast: more` (liga o alto contraste quando o interruptor está em "automático") e `forced-colors: active` (cores do sistema, foco `Highlight`).
+
+## 5. Como usar
+
+```python
+# web/Inicio.py e cada página (#20)
+from componentes.visual import aplicar_estilo, aviso_prototipo
+from estilo.preferencias import PreferenciasAcessibilidade
+
+prefs = PreferenciasAcessibilidade.de_query_params(st.query_params)
+aplicar_estilo(prefs)  # 1ª coisa da página
+...  # conteúdo
+aviso_prototipo()  # ÚLTIMO bloco da área principal
+```
+
+`streamlit run web/Inicio.py` põe a pasta `web/` no `sys.path`; por isso os imports são `componentes.*` e `estilo.*`. Os testes imitam isso com `tests/unit/web/conftest.py`, que põe `web/` no `sys.path` (sem mexer no `pyproject.toml`, que é do Squad Núcleo).
+
+## 6. Componentes base
+
+Cada componente tem uma função **pura** (testável sem navegador) e, quando precisa desenhar, uma função de renderização em `web/componentes/visual.py`.
+
+| Pura (texto/dados) | Renderização | O que faz |
+|---|---|---|
+| `estilo.css.montar_css(prefs)` | `aplicar_estilo(prefs)` | Gera e aplica o CSS (tema, tamanho do texto, alto contraste) por `st.html("<style>…")`. Sem JS. |
+| `situacao.rotulo_situacao(situacao, publico, prazo_complementacao=None)` | `mostrar_situacao(...)` | Selo com **ícone + palavra** e frase de apoio. `publico="solicitante"` mostra "Em análise" para os estados internos (`em_processamento`, `aguardando_revisao`, `em_correcao`, `reprovada`, `erro_processamento`, `aprovada`); `"equipe"` mostra o nome legível. Situação desconhecida levanta `ValueError`. |
+| `situacao.rotulo_sla(faixa)` | `mostrar_sla(faixa, prazo=None)` | "No prazo", "Vence em até 2 dias", "Prazo vencido", cada uma com ícone distinto. |
+| `visual.TEXTO_AVISO_PROTOTIPO` | `aviso_prototipo()` | "Atenção: Protótipo acadêmico — não é canal oficial da SEPLAG-MT." (texto da ADR-008) como último bloco da área principal, não fixo. O mesmo texto vai no selo do cabeçalho (`marca.html_cabecalho()`). |
+| `formulario.resumo_erros(erros)` | `mostrar_resumo_erros(erros)` | "Confira 2 campos: CPF, Senha." em `st.error`, **antes** do formulário. |
+| `formulario.rotulo_campo(texto, erro=None, opcional=False, ajuda=None)` | (usar como `label=` do campo) | Sem erro: "CPF (só números)". Com erro, o erro vem antes da ajuda (wireframes §1.4): "CPF — erro: este CPF não é válido (só números)". Erro e ajuda dentro do rótulo, que é o que o leitor de tela lê. |
+| `graficos.resumo_texto(serie, titulo="", unidade="")` | (use com `st.caption`/`st.markdown`) | Resumo de gráfico por regras fixas, sem LLM: pontos, maior, menor e variação. Fica visível ao lado de cada gráfico, mais a tabela equivalente. |
+| `preferencias.PreferenciasAcessibilidade` | — | Tamanho, contraste (`None` = seguir o sistema), voz automática, resposta completa. `para_query_params`/`de_query_params` guardam em `?fonte=grande&contraste=1`. |
+
+Exemplo de formulário:
+
+```python
+erros = {"CPF": "este CPF não é válido"}
+mostrar_resumo_erros(list(erros))
+cpf = st.text_input(rotulo_campo("CPF", erro=erros.get("CPF"), ajuda="só números ou com pontos e traço"))
+```
+
+## 7. Limites conhecidos
+
+- O Streamlit pinta a tela com cores do tema (emotion), não com variáveis CSS. O alto contraste por CSS cobre os elementos principais (fundo, texto, bordas, botão primário, alertas, barra lateral) por seletores `data-testid`, que **podem mudar entre versões do Streamlit**. A versão em uso é a 1.68.0; reconferir ao atualizar.
+- O `st.html` com `<style>` cria um bloco vazio no topo da página (pequeno espaço). Aceito.
+- Fica **[verificar]** no navegador (feito na #20, com a primeira página real): efeito do `html{font-size}` em todos os componentes, alto contraste nos elementos não listados e `forced-colors`.
+
+## 8. Marca (manual do Governo de MT, issue #121)
+
+Fonte: *Manual de Marca do Governo de Mato Grosso*, versão de abril/2026, enviado pela Maria Luiza em 13/12/2026 (arquivo PDF; não está versionado no repositório). A logo SEPLAG + Governo de MT veio na mesma data. Vale de propósito a repetição do aviso (topo e fim da página, ADR-008): quem chega por qualquer ponto da página encontra o aviso.
+**Pendente (ADR-008, item 4; #134):** citar aqui a URL oficial do Manual de Marca e a data de acesso; a Maria Luiza vai informar a URL (não inventamos).
+
+- **Logo:** `web/estilo/marca/seplag-governo-mt.png` (SEPLAG + Governo de Mato Grosso), na versão negativa, no cabeçalho azul de todas as telas (`componentes/marca.py`; detalhes na §9).
+  - Texto alternativo: "SEPLAG — Secretaria de Estado de Planejamento e Gestão — Governo de Mato Grosso".
+  - Regras do manual respeitadas: largura acima do mínimo do manual (57 px), proporção mantida (nunca distorcida), negativa derivada da versão monocromática oficial.
+  - Embutida em base64: nenhum pedido a servidor externo.
+- **Faixa de protótipo, obrigatória junto da logo:** "Atenção: Protótipo acadêmico — não é canal oficial da SEPLAG-MT."
+  - Topo: **selo** no mesmo cabeçalho da logo, ao lado dela (em telas de até 1100 px, faixa logo abaixo do cabeçalho, com o texto inteiro). Fim: aviso no rodapé (AC-08).
+  - O teste `test_logo_nunca_aparece_sem_o_selo_de_prototipo` falha se a logo for desenhada sem o selo.
+  - Texto + borda de atenção (nunca só cor); `role="note"`.
+  - Motivo: as telas pedem CPF e senha; o protótipo não pode ser confundido com um serviço oficial.
+- **Cores:** o azul institucional do manual (`#232C77`, o mesmo azul da logo) é a `primaria`. As cores de estado (sucesso, atenção, erro) continuam as do design system, porque o manual não define cores de interface.
+- **Pendente:** validação da Gabriele antes de qualquer deploy público (Streamlit Community Cloud).
+
+## 9. Moldura do protótipo aprovado (#124)
+
+Referência visual aprovada pela Maria Luiza: [`prototipo/SEPLAG_Inteligente_Prototipo.html`](prototipo/SEPLAG_Inteligente_Prototipo.html). A implementação em Streamlit segue o protótipo, sem JS (`web/estilo/portal.css`).
+
+- **Cabeçalho azul fixo** (`menu_fundo`, altura `ALTURA_CABECALHO`): logo **negativa** à esquerda (`web/estilo/marca/seplag-governo-mt-negativa.png`, derivada por inversão da versão monocromática oficial enviada pela Maria Luiza em 13/12/2026; 44 px de altura, cerca de 160 px de largura). À direita: **Acessibilidade** (painel S20, em todas as telas) e **Acessar minha conta** (sem login) ou **Sair da conta** (com login).
+- **Sem login:** abas **Início** e **Ajuda** (aba atual sublinhada em azul, 3 px), sem menu lateral.
+- **Com login:** menu lateral azul com o nome do produto, o perfil, as seções por permissão (D1/D5), **Notificações (N)** (o número de não lidas; não há mais sino separado), Ajuda e, no fim, "Conectado como…". Página atual com fundo claro translúcido e negrito.
+- **Nomes do menu (protótipo):** "Assistente virtual", "Fila de atendimento", "Dashboard", "Relatórios gerenciais".
+- **Ordem do menu da equipe:** Equipe SEPLAG e Gestão primeiro; depois **"Meus atendimentos"** (o Atendimento de uso pessoal, que continua para todos os perfis: docs/01 §5) e Conta. O cidadão vê Atendimento e Conta.
+- **Perfis na interface:** 3 visões, como no protótipo e no PDF: **Cidadão**, **Analista** (papéis `atendente` e `revisor`) e **Gestor**. O **Dashboard é só da gestão**: atendente e revisor não têm `dashboard:ver` (docs/01 §5, #132). Curador, auditor e administrador seguem existindo na API (docs/01 §5) e aparecem com o próprio nome só para quem os tem.
+- **Telas em construção:** mesma abertura das telas prontas (título e frase de apoio) e o aviso num painel.
+- **Aviso de protótipo (ADR-008):** selo "Atenção: Protótipo acadêmico — não é canal oficial da SEPLAG-MT." ao lado da logo no cabeçalho (texto escuro sobre `fundo_atencao`, borda `atencao`; faixa abaixo do cabeçalho em telas de até 1100 px) e o mesmo texto no **rodapé**, último bloco da área principal (AC-08). No modo MOCK, uma nota antes do rodapé.
+- **Elementos do Streamlit ocultos:** menu "⋮", botão de deploy, faixa decorativa e indicador "running". O botão de reabrir o menu lateral continua disponível.
+- **Foco:** anel branco sobre o azul (`foco_sobre_primaria`), azul `foco` no resto.
+- **Celular (≤ 640 px):** logo menor; os botões do cabeçalho mostram só o ícone (o nome continua para o leitor de tela).
+- **Tabela de solicitações (S15, #67):** painel com cabeçalho (Protocolo, Serviço, Situação) e uma linha por solicitação (`st.container(horizontal=True)`, chaves `sx_tabela_cabecalho` e `sx_linha_<protocolo>`), padding 13 px × 7 px e linha divisória clara, como a `table` do protótipo. A situação é o selo com ícone + palavra (`mostrar_selo_situacao`) e o botão claro "Consultar ‹protocolo›" leva o protocolo no nome, para não haver vários "Consultar" iguais. Coluna do botão com 15rem fixos, para as colunas alinharem. No celular (≤ 640 px), o cabeçalho some e o botão desce para baixo dos dados.
+- **Documentos (S13, S17; `componentes/documentos.py`):** cada arquivo escolhido vai para a API na hora (`st.status` "Enviando arquivos..."); a lista mostra "‹nome› · tamanho · Enviado" e o botão "Remover ‹nome›". O campo de arquivos volta vazio depois do envio, para haver uma lista só.

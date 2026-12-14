@@ -1,0 +1,588 @@
+/* Moldura do protótipo aprovado "SEPLAG Inteligente" (docs/ux/prototipo/, #124). Só CSS, sem JS.
+   Usa só variáveis --sx-* (tokens.py). Blocos com chave usam a classe .st-key-<chave> do Streamlit.
+   Onde o alto contraste reescreve cores com !important, os seletores daqui são mais específicos
+   para o texto claro sobre o azul nunca virar texto escuro sobre o azul. */
+
+/* ---------- Base: fonte e tamanhos ---------- */
+.stApp {
+  font-family: var(--sx-fonte);
+}
+.stApp h1 {
+  font-size: var(--sx-tipo-titulo);
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--sx-primaria);
+}
+.stApp h2 {
+  font-size: var(--sx-tipo-subtitulo);
+  font-weight: 700;
+  color: var(--sx-primaria);
+}
+.stApp h3 {
+  font-size: var(--sx-tipo-destaque);
+  font-weight: 700;
+  color: var(--sx-primaria);
+}
+/* Sem o ícone de âncora ao lado dos títulos (o protótipo não tem; o título continua navegável). */
+[data-testid="stHeaderActionElements"] {
+  display: none !important;
+}
+
+/* ---------- Elementos nativos do Streamlit fora da experiência ---------- */
+/* O botão de abrir o menu lateral recolhido continua disponível, logo abaixo do cabeçalho. */
+[data-testid="stToolbarActions"],
+[data-testid="stMainMenu"],
+[data-testid="stAppDeployButton"],
+[data-testid="stDecoration"],
+[data-testid="stStatusWidget"] {
+  display: none !important;
+}
+.stApp [data-testid="stHeader"] {
+  top: var(--sx-cabecalho) !important;
+  height: auto !important;
+  background: transparent !important;
+  pointer-events: none;
+}
+.stApp [data-testid="stHeader"] button {
+  pointer-events: auto;
+}
+
+/* ---------- Cabeçalho azul fixo ---------- */
+.st-key-sx_topo {
+  height: 0;
+  gap: 0 !important;
+  margin-bottom: -1rem; /* anula o espaço entre blocos que este bloco vazio deixaria */
+}
+.sx-cabecalho {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: var(--sx-cabecalho);
+  z-index: 999990;
+  display: flex;
+  align-items: center;
+  padding: 0 29rem 0 1.5rem; /* à direita, a área dos botões fixos: o selo nunca fica sob eles */
+  background: var(--sx-menu-fundo);
+}
+.sx-cabecalho img {
+  display: block;
+  height: 2.75rem;
+  width: auto;
+}
+/* Selo de protótipo (ADR-008): sempre junto da logo, texto escuro sobre o fundo de atenção (WCAG AA). */
+.sx-selo-prototipo {
+  min-width: 0;
+  margin-left: 1.25rem;
+  padding: 0.25rem 0.625rem;
+  border-left: 3px solid var(--sx-atencao);
+  border-radius: var(--sx-raio);
+  background: var(--sx-fundo-atencao);
+  color: var(--sx-texto);
+  font-size: var(--sx-tipo-pequeno);
+  line-height: 1.3;
+}
+/* Sem espaço ao lado da logo: o selo vira uma faixa logo abaixo do cabeçalho, com o texto inteiro. */
+@media (max-width: 1100px) {
+  .sx-cabecalho {
+    padding-right: 1.5rem;
+  }
+  .sx-selo-prototipo {
+    position: fixed;
+    top: var(--sx-cabecalho);
+    left: 0;
+    right: 0;
+    margin: 0;
+    padding: 0.375rem 0.75rem;
+    border-radius: 0;
+    border-left: 0;
+    border-bottom: 1px solid var(--sx-atencao);
+  }
+  [data-testid="stMainBlockContainer"] {
+    padding-top: calc(var(--sx-cabecalho) + 3.5rem) !important;
+  }
+  [data-testid="stSidebar"] {
+    top: calc(var(--sx-cabecalho) + 2rem) !important;
+    height: calc(100vh - var(--sx-cabecalho) - 2rem) !important;
+  }
+}
+.st-key-sx_cabecalho_acoes {
+  position: fixed;
+  top: 0;
+  right: 1.5rem;
+  height: var(--sx-cabecalho);
+  z-index: 999991;
+  width: auto !important;
+  align-items: center;
+  gap: 0.5rem;
+}
+/* Botões claros do cabeçalho (protótipo: .btn.light). */
+.st-key-sx_cabecalho_acoes button,
+.st-key-sx_cabecalho_acoes [data-testid="stPageLink"] a {
+  min-height: var(--sx-alvo-minimo);
+  background: var(--sx-fundo-secundario) !important;
+  border: 1px solid var(--sx-borda-suave) !important;
+  border-radius: var(--sx-raio) !important;
+  padding: 0.5rem 1rem !important;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.stApp .st-key-sx_cabecalho_acoes :is(button, [data-testid="stPageLink"] a) :is(p, span) {
+  color: var(--sx-primaria) !important;
+}
+.st-key-sx_cabecalho_acoes button:hover,
+.st-key-sx_cabecalho_acoes [data-testid="stPageLink"] a:hover {
+  background: var(--sx-fundo-info) !important;
+}
+.st-key-sx_cabecalho_acoes :focus-visible,
+[data-testid="stSidebar"] :focus-visible {
+  outline-color: var(--sx-foco-sobre-primaria) !important;
+}
+
+/* ---------- Área principal ---------- */
+[data-testid="stMainBlockContainer"] {
+  max-width: none !important;
+  padding: calc(var(--sx-cabecalho) + 1.75rem) 1.75rem 0 !important;
+}
+
+/* ---------- Abas do portal (sem login) ---------- */
+.st-key-sx_abas {
+  margin: -1.75rem -1.75rem 0.75rem;
+  padding: 0 1.5rem;
+  gap: 1.5rem;
+  background: var(--sx-fundo-secundario);
+  border-bottom: 1px solid var(--sx-borda-suave);
+}
+.st-key-sx_abas [data-testid="stPageLink"] a {
+  border-radius: 0;
+  padding: 0.875rem 0 0.6875rem;
+  border-bottom: 3px solid transparent;
+  background: transparent !important;
+}
+.stApp .st-key-sx_abas [data-testid="stPageLink"] a :is(p, span) {
+  color: var(--sx-texto-suave) !important;
+}
+.st-key-sx_aba_atual [data-testid="stPageLink"] a {
+  border-bottom-color: var(--sx-primaria);
+}
+.stApp .st-key-sx_aba_atual [data-testid="stPageLink"] a :is(p, span) {
+  color: var(--sx-primaria) !important;
+  font-weight: 600;
+}
+.st-key-sx_abas .st-key-sx_aba_atual {
+  width: auto !important;
+}
+
+/* ---------- Menu lateral azul (com login) ---------- */
+[data-testid="stSidebar"] {
+  top: var(--sx-cabecalho) !important;
+  height: calc(100vh - var(--sx-cabecalho)) !important;
+  background: var(--sx-menu-fundo) !important;
+  border-right: 0 !important;
+}
+[data-testid="stSidebar"] > div {
+  background: var(--sx-menu-fundo) !important;
+}
+/* Sem a faixa vazia do topo: o botão de recolher («) vai para o canto do bloco do produto. */
+[data-testid="stSidebarHeader"] {
+  position: absolute !important;
+  top: 0.875rem;
+  right: 0.5rem;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  z-index: 2;
+}
+[data-testid="stSidebarHeader"] [data-testid="stLogoSpacer"] {
+  display: none;
+}
+[data-testid="stSidebarContent"] {
+  padding-top: 0 !important;
+}
+[data-testid="stSidebarUserContent"] {
+  padding: 0.875rem 0.75rem 1.25rem !important;
+}
+[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {
+  gap: 0.25rem;
+}
+.stApp [data-testid="stSidebar"] :is(p, li, label, span, strong, h1, h2, h3, [data-testid="stMarkdownContainer"], [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] *) {
+  color: var(--sx-menu-texto) !important;
+}
+.sx-menu-topo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.25rem 2.75rem 0.75rem 0.625rem; /* à direita, o espaço do botão « */
+  border-bottom: 1px solid rgb(255 255 255 / 20%);
+}
+.sx-menu-topo strong {
+  font-size: var(--sx-tipo-destaque);
+}
+.sx-menu-topo span {
+  font-size: var(--sx-tipo-pequeno);
+}
+/* Nome da seção do menu. */
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p strong {
+  display: block;
+  margin-top: 0.75rem;
+  padding: 0 0.625rem;
+  font-size: var(--sx-tipo-pequeno);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+[data-testid="stSidebar"] [data-testid="stPageLink"] a {
+  border-radius: var(--sx-raio);
+  padding: 0.625rem 0.625rem;
+  background: transparent;
+}
+[data-testid="stSidebar"] [data-testid="stPageLink"] a:hover {
+  background: rgb(255 255 255 / 10%);
+}
+/* Página atual: fundo claro translúcido (protótipo) e texto em negrito. */
+[data-testid="stSidebar"] .st-key-sx_menu_atual [data-testid="stPageLink"] a {
+  background: rgb(255 255 255 / 15%);
+}
+.stApp [data-testid="stSidebar"] .st-key-sx_menu_atual [data-testid="stPageLink"] a :is(p, span) {
+  font-weight: 700;
+}
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] {
+  margin-top: 1rem;
+  padding: 0.75rem 0.625rem 0;
+  border-top: 1px solid rgb(255 255 255 / 25%);
+}
+
+/* ---------- Cartões e painéis (protótipo: .panel, .tile) ---------- */
+.stApp [data-testid="stVerticalBlockBorderWrapper"] {
+  background: var(--sx-fundo-secundario);
+  border-color: var(--sx-borda-suave) !important;
+  border-radius: var(--sx-raio-cartao) !important;
+}
+
+/* ---------- Botões padronizados (protótipo: .btn e .btn.light) ---------- */
+.stApp .stButton button,
+.stApp .stFormSubmitButton button {
+  border-radius: var(--sx-raio);
+  font-weight: 600;
+}
+.stApp [data-testid="stBaseButton-secondary"],
+.stApp [data-testid="stBaseButton-secondaryFormSubmit"] {
+  background: var(--sx-fundo-secundario);
+  border: 1px solid var(--sx-borda);
+  color: var(--sx-primaria);
+}
+.stApp [data-testid="stBaseButton-secondary"]:hover,
+.stApp [data-testid="stBaseButton-secondaryFormSubmit"]:hover {
+  background: var(--sx-fundo-info);
+  border-color: var(--sx-primaria);
+  color: var(--sx-primaria);
+}
+
+/* ---------- Rodapé: aviso de protótipo do fim da página (AC-08; o do topo é o selo, ADR-008) ---------- */
+.st-key-sx_rodape {
+  margin: 2.5rem -1.75rem 0;
+  padding: 0.875rem 1.5rem;
+  background: var(--sx-fundo-secundario);
+  border-top: 1px solid var(--sx-borda-suave);
+  gap: 0.25rem;
+}
+
+/* ---------- Telas estreitas (celular) ---------- */
+@media (max-width: 640px) {
+  .sx-cabecalho {
+    padding: 0 0.75rem;
+  }
+  .sx-cabecalho img {
+    height: 2rem;
+  }
+  .st-key-sx_cabecalho_acoes {
+    right: 0.75rem;
+    gap: 0.25rem;
+  }
+  /* Só o ícone nos botões do cabeçalho; o nome continua para o leitor de tela. */
+  .st-key-sx_cabecalho_acoes :is(button, [data-testid="stPageLink"] a) [data-testid="stMarkdownContainer"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  [data-testid="stMainBlockContainer"] {
+    padding: calc(var(--sx-cabecalho) + 5rem) 1rem 0 !important; /* + faixa do selo (até 3 linhas) */
+  }
+  [data-testid="stSidebar"] {
+    top: calc(var(--sx-cabecalho) + 4rem) !important;
+    height: calc(100vh - var(--sx-cabecalho) - 4rem) !important;
+  }
+  .st-key-sx_abas {
+    margin: -1rem -1rem 0.75rem;
+    padding: 0 1rem;
+  }
+  .st-key-sx_rodape {
+    margin: 2rem -1rem 0;
+    padding: 0.75rem 1rem;
+  }
+}
+
+/* ================= Blocos reutilizáveis (componentes/portal.py) ================= */
+
+/* ---------- Destaque da página (protótipo: .hero) ---------- */
+.st-key-sx_destaque {
+  padding: 1.5rem 0 1rem;
+  gap: 0.5rem;
+}
+.st-key-sx_destaque h1 {
+  padding: 0 0 0.25rem;
+  line-height: 1.25;
+}
+.st-key-sx_destaque [data-testid="stHeading"] {
+  margin-bottom: 0.75rem;
+}
+.stApp .st-key-sx_destaque [data-testid="stMarkdownContainer"] p {
+  font-size: var(--sx-tipo-corpo);
+  line-height: 1.6;
+  margin: 0;
+  color: var(--sx-texto-suave);
+}
+/* ---------- Grade de cartões (protótipo: .services) ---------- */
+[class*="st-key-sx_grade_"] {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 0.75rem;
+}
+[class*="st-key-sx_grade_"] > div {
+  width: auto !important;
+  height: 100%;
+}
+
+/* ---------- Cartão de serviço (protótipo: .tile) ---------- */
+/* O cartão é o próprio botão "perguntar": ícone em cima, nome embaixo, alinhados à esquerda. */
+[class*="st-key-sx_tile_"] {
+  height: 100%;
+  gap: 0;
+  background: var(--sx-fundo-secundario);
+  border: 1px solid var(--sx-borda-suave);
+  border-radius: var(--sx-raio-cartao);
+}
+/* Foco do teclado visível no cartão inteiro (WCAG 2.4.7): o anel fica por dentro da borda. */
+[class*="st-key-sx_tile_"] [data-testid="stBaseButton-secondary"]:focus-visible {
+  outline: var(--sx-foco-espessura) solid var(--sx-foco) !important;
+  outline-offset: -5px !important;
+  border-radius: var(--sx-raio-cartao) !important;
+}
+[class*="st-key-sx_tile_"]:hover {
+  border-color: var(--sx-primaria);
+  background: var(--sx-fundo-info);
+}
+[class*="st-key-sx_tile_"] [data-testid="stBaseButton-secondary"] {
+  min-height: 5.5rem;
+  height: 100%;
+  padding: 0.875rem 1rem !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  justify-content: flex-start;
+  align-items: flex-start;
+}
+[class*="st-key-sx_tile_"] [data-testid="stBaseButton-secondary"] > div {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.stApp [class*="st-key-sx_tile_"] [data-testid="stBaseButton-secondary"] [data-testid="stIconMaterial"] {
+  font-size: 1.375rem;
+  color: var(--sx-primaria) !important;
+}
+.stApp [class*="st-key-sx_tile_"] [data-testid="stBaseButton-secondary"] :is(p, span):not([data-testid="stIconMaterial"]) {
+  color: var(--sx-primaria) !important;
+  font-weight: 600;
+  font-size: var(--sx-tipo-corpo);
+  text-align: left;
+}
+
+/* ---------- Painel (protótipo: .panel) ---------- */
+[class*="st-key-sx_painel_"] {
+  height: 100%;
+  padding: 1.375rem;
+  gap: 0.5rem;
+  background: var(--sx-fundo-secundario);
+  border: 1px solid var(--sx-borda-suave);
+  border-radius: var(--sx-raio-cartao);
+}
+[class*="st-key-sx_painel_"] h2 {
+  margin-top: 0;
+  padding-top: 0;
+}
+.st-key-sx_painel_ajuda {
+  margin: 0.875rem 0;
+}
+.st-key-sx_painel_ajuda .stButton {
+  margin-top: 0.25rem;
+}
+
+/* ---------- Blocos horizontais: itens no tamanho do conteúdo, alinhados à esquerda ---------- */
+.st-key-sx_abas,
+.st-key-sx_cabecalho_acoes {
+  justify-content: flex-start !important;
+  flex-wrap: wrap;
+}
+.st-key-sx_abas > *,
+.st-key-sx_cabecalho_acoes > * {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+}
+.st-key-sx_cabecalho_acoes {
+  flex-wrap: nowrap;
+}
+/* Botões do cabeçalho com a mesma altura. */
+.st-key-sx_cabecalho_acoes button,
+.st-key-sx_cabecalho_acoes [data-testid="stPageLink"] a {
+  height: 2.75rem;
+  min-height: 0;
+  padding: 0 1rem !important;
+}
+
+/* ---------- Tela de entrada dividida (protótipo: .login) ---------- */
+.st-key-sx_entrada {
+  margin-top: 0.5rem;
+  background: var(--sx-fundo-secundario);
+  border: 1px solid var(--sx-borda-suave);
+  border-radius: var(--sx-raio-cartao);
+  overflow: hidden;
+}
+.st-key-sx_entrada > [data-testid="stHorizontalBlock"],
+.st-key-sx_entrada [data-testid="stLayoutWrapper"] > [data-testid="stHorizontalBlock"] {
+  gap: 0 !important;
+  align-items: stretch;
+  min-height: 35.625rem; /* 570 px do protótipo */
+}
+.st-key-sx_entrada [data-testid="stColumn"] > div {
+  height: 100%;
+}
+/* Painel azul da marca. */
+.st-key-sx_entrada_marca {
+  height: 100%;
+  justify-content: center;
+  padding: 2rem;
+  background: var(--sx-menu-fundo);
+}
+.sx-entrada-marca p {
+  margin: 0 0 0.5rem;
+  line-height: 1.6;
+}
+.stApp .st-key-sx_entrada_marca :is(p, span, div) {
+  color: var(--sx-menu-texto) !important;
+}
+.stApp .sx-entrada-marca .sx-entrada-titulo {
+  font-size: var(--sx-tipo-titulo);
+  font-weight: 700;
+  line-height: 1.2;
+  margin-bottom: 0.75rem;
+}
+/* Formulário: coluna estreita e centrada. */
+.st-key-sx_entrada_form {
+  width: 100%;
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.75rem 2.25rem;
+  justify-content: center;
+}
+.st-key-sx_entrada_form h1 {
+  font-size: var(--sx-tipo-titulo);
+  padding: 0.25rem 0;
+}
+.st-key-sx_entrada_form label p {
+  font-weight: 600;
+}
+/* Enviar ocupa a largura toda (protótipo: .btn.full). */
+.st-key-sx_entrada_form [data-testid="stFormSubmitButton"],
+.st-key-sx_entrada_form [data-testid="stFormSubmitButton"] button {
+  width: 100%;
+}
+.st-key-sx_entrada_form [data-testid="stForm"] {
+  padding: 0;
+  border: 0;
+}
+/* "Criar conta" e afins: botão claro de largura toda (protótipo: .btn.light.full). */
+.st-key-sx_entrada_form [data-testid="stPageLink"]:not(:first-child) a,
+.st-key-sx_entrada_form [data-testid="stElementContainer"]:not(:first-child) [data-testid="stPageLink"] a {
+  justify-content: center;
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--sx-borda-suave);
+  border-radius: var(--sx-raio);
+  background: var(--sx-fundo-secundario);
+}
+.stApp .st-key-sx_entrada_form [data-testid="stPageLink"] a :is(p, span) {
+  color: var(--sx-primaria) !important;
+  font-weight: 600;
+}
+/* "Voltar ao portal": link simples, sem caixa. */
+.st-key-sx_entrada_form > [data-testid="stElementContainer"]:first-child [data-testid="stPageLink"] a {
+  justify-content: flex-start;
+  padding: 0.5rem 0;
+  border: 0;
+  background: transparent;
+}
+.stApp .st-key-sx_entrada_form > [data-testid="stElementContainer"]:first-child [data-testid="stPageLink"] a :is(p, span) {
+  text-decoration: underline;
+  font-weight: 400;
+}
+@media (max-width: 640px) {
+  .st-key-sx_entrada > [data-testid="stHorizontalBlock"],
+  .st-key-sx_entrada [data-testid="stLayoutWrapper"] > [data-testid="stHorizontalBlock"] {
+    min-height: 0;
+  }
+  .st-key-sx_entrada_marca {
+    padding: 1.375rem;
+  }
+  .stApp .sx-entrada-marca .sx-entrada-titulo {
+    font-size: var(--sx-tipo-subtitulo);
+  }
+  .st-key-sx_entrada_form {
+    padding: 1.25rem 1rem 1.5rem;
+  }
+}
+
+/* ---------- Tabela de solicitações (protótipo: table dentro de .panel; S15, #67) ---------- */
+/* Cada linha é um bloco horizontal: Protocolo, Serviço, Situação e o botão claro "Consultar ‹protocolo›". */
+.st-key-sx_painel_tabela {
+  gap: 0;
+  overflow-x: auto;
+}
+.st-key-sx_tabela_cabecalho,
+[class*="st-key-sx_linha_"] {
+  gap: 0.875rem;
+  padding: 0.8125rem 0.4375rem; /* 13px 7px do protótipo */
+  border-bottom: 1px solid var(--sx-borda-suave);
+  flex-wrap: nowrap;
+}
+.st-key-sx_tabela_cabecalho > *,
+[class*="st-key-sx_linha_"] > * {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+}
+/* Coluna do botão: largura fixa, igual no cabeçalho (vazio) e nas linhas, para alinhar as colunas. */
+[class*="st-key-sx_linha_"] > :last-child {
+  flex: 0 0 15rem !important;
+}
+.st-key-sx_tabela_cabecalho {
+  padding-right: calc(15rem + 0.875rem + 0.4375rem);
+}
+.stApp .st-key-sx_tabela_cabecalho p {
+  font-size: var(--sx-tipo-pequeno);
+  color: var(--sx-texto-suave);
+}
+[class*="st-key-sx_linha_"] > :last-child button {
+  width: 100%;
+}
+@media (max-width: 640px) {
+  /* No celular a linha quebra: o botão desce para baixo dos dados. */
+  [class*="st-key-sx_linha_"] {
+    flex-wrap: wrap;
+  }
+  [class*="st-key-sx_linha_"] > :last-child {
+    flex: 1 0 100% !important;
+  }
+  .st-key-sx_tabela_cabecalho {
+    display: none !important;
+  }
+}
