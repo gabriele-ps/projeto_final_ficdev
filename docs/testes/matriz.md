@@ -160,6 +160,18 @@ Testes em `tests/unit/test_ia_rag_indexador.py` (`ClienteFalso`, sem rede). Docu
 | Reindexação não duplica | `test_texto_alterado_inativa_versao_anterior_e_reaproveita_cache`, `test_falha_de_embedding_nao_grava_o_documento` | Passou | 2026-12-13 |
 | Acervo real da `develop` (lotes do Gemini) indexado de ponta a ponta | `test_acervo_real_da_develop_carrega_sem_duplicar`, `test_acervo_real_indexa_de_ponta_a_ponta_com_cliente_falso` (151 documentos) | Passou | 2026-12-13 |
 
+## Issue #54: serviço de chat do assistente (Fase F1, recorte do MVP)
+
+Testes em `tests/unit/test_ia_agente_chat.py`, só com `ClienteFalso` (sem chamadas pagas). Documentação: [`docs/ia/agente-chat.md`](../ia/agente-chat.md).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Identifica-se como assistente virtual | `test_identifica_se_como_assistente_virtual_sem_chamar_llm` (3 perguntas) | Passou | 2026-12-13 |
+| Usa `buscar_acervo` e `consultar_servico` | `test_resposta_com_acervo_citacao_e_titulo`, `test_tags_filtram_a_busca`, `test_sem_evidencia_nao_sugere_servico_que_nao_aceita_solicitacao`, `test_t1_*`, `test_t2_*` | Passou | 2026-12-13 |
+| Memória janela + resumo por conversa | `test_memoria_vai_no_prompt_mascarada_e_sem_ser_fonte`, `test_janela_das_ultimas_6_mensagens`, `test_quando_resumir`, `test_gera_resumo_mascarado_na_11a_mensagem`, `test_falha_no_resumo_nao_derruba_a_resposta` | Passou | 2026-12-13 |
+| Título gerado | `test_titulo_limpo_curto_e_mascarado`, `test_titulo_de_reserva_quando_o_llm_falha` | Passou | 2026-12-13 |
+| Serviço consumido pela API | Interface `ServicoChat.responder(EntradaChat) -> ResultadoChat` pronta; a ligação é da #30 | Pendente (#30) | 2026-12-13 |
+
 ## Issue #53: busca híbrida com RRF, filtros e resposta citada (Fase F1)
 
 Testes em `tests/unit/test_ia_rag_busca.py`, com embeddings falsos de saco de palavras (sem rede).
