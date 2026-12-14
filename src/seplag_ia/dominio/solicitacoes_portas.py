@@ -11,9 +11,10 @@ from typing import Protocol
 from uuid import UUID
 
 from seplag_ia.dominio.estados import SituacaoSolicitacao
-from seplag_ia.dominio.repositorios import RegistroHistorico
+from seplag_ia.dominio.repositorios import RegistroHistorico, UnidadeDeTrabalho
 from seplag_ia.dominio.solicitacoes_modelos import (
     ChaveIdempotencia,
+    ComplementacaoNova,
     NovaSolicitacao,
     PedidoComplementacaoRegistrado,
     RegistroAnexo,
@@ -27,6 +28,43 @@ from seplag_ia.dominio.solicitacoes_modelos import (
 
 class AnexoIndisponivel(Exception):
     """O repositório recusou vincular um anexo (não existe, é de outro dono ou já foi usado)."""
+
+
+class RepositorioComplementacao(Protocol):
+    """Gravações da complementação (``solicitacoes_complementar``, #114) na unidade de trabalho.
+
+    Tudo vale só no ``commit()`` da unidade, junto com a transição
+    ``aguardando_complementacao → em_processamento`` feita pela máquina de estados.
+    """
+
+    def reservar_chave(self, chave: ChaveIdempotencia) -> UUID | None:
+        """Reserva a ``Idempotency-Key`` **antes** da transição.
+
+        Saída: ``None`` se a chave é nova (fica reservada nesta unidade); o ``recurso_id`` se a
+        chave já foi usada com o mesmo corpo (repetição: quem chama não grava nada).
+
+        Postgres: ``INSERT ... ON CONFLICT DO NOTHING`` em ``app.idempotencia``; uma chamada
+        simultânea com a mesma chave espera a primeira terminar e então vê a repetição.
+
+        Erros: ``Conflito`` (mesma chave com outro corpo, ou a primeira chamada ainda sem recurso).
+        """
+        ...
+
+    def gravar(self, complementacao: ComplementacaoNova) -> None:
+        """Vincula os anexos, grava os campos e o texto e conclui a chave de idempotência.
+
+        O texto vai para o último pedido de complementação ainda sem resposta; sem pedido aberto,
+        grava um pedido do sistema (sem pendências) já respondido, para o texto não se perder.
+
+        Erros: ``AnexoIndisponivel`` (anexo inexistente, de outro dono ou já vinculado).
+        """
+        ...
+
+
+class UnidadeDeTrabalhoComplementacao(UnidadeDeTrabalho, Protocol):
+    """Unidade de trabalho da máquina de estados com o repositório ``complementacao``."""
+
+    complementacao: RepositorioComplementacao
 
 
 class RepositorioSolicitacoes(Protocol):
@@ -103,6 +141,10 @@ class RepositorioSolicitacoes(Protocol):
 
     def resposta_publicada(self, solicitacao_id: UUID) -> RespostaPublicadaRegistro | None:
         """Resposta publicada (só existe depois da aprovação), ou ``None``."""
+        ...
+
+    def unidade_de_complementacao(self) -> UnidadeDeTrabalhoComplementacao:
+        """Nova unidade de trabalho para complementar (sobre os mesmos dados deste repositório)."""
         ...
 
 

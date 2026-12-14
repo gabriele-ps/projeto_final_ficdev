@@ -18,6 +18,11 @@ Regras (RF01, RF02, RF19, RN01, RN02, RN03, ADR-006, ADR-007):
   pessoa da equipe, só em ``aguardando_complementacao`` e nunca ``FUNDAMENTACAO_INSUFICIENTE``.
   O prazo é calculado aqui (data em que a solicitação entrou em ``aguardando_complementacao`` +
   prazo de complementação do serviço no catálogo), com a fonte ou a marca de simulação.
+* **Complementação** (``solicitacoes_complementar``, #114): só o dono, só em
+  ``aguardando_complementacao``; leva a ``em_processamento`` pela
+  :class:`~seplag_ia.dominio.maquina_estados.MaquinaEstados` (histórico e auditoria na mesma
+  transação). Texto e campos cifrados; anexos validados como na criação; idempotente pela chave.
+  Fora da situação → 409 com a situação **pública** (``conflito_para_solicitante``, ADR-006).
 * **Texto livre cifrado**: descrição e campos do serviço vão ao repositório só como ``bytes``
   de um :class:`~seplag_ia.core.seguranca.cifragem.Cifrador`. Nenhum log leva texto livre,
   CPF ou nome de arquivo.
@@ -39,14 +44,17 @@ from types import MappingProxyType
 from uuid import UUID, uuid4
 
 from seplag_ia.core.correlacao import correlation_id_atual
-from seplag_ia.core.erros import Conflito, DadosInvalidos, NaoEncontrado
+from seplag_ia.core.erros import Conflito, DadosInvalidos, NaoEncontrado, TransicaoInvalida
 from seplag_ia.core.seguranca.cifragem import Cifrador
 from seplag_ia.dominio.anexos import validar_arquivo
 from seplag_ia.dominio.catalogo import Catalogo, PrazoComplementacao
 from seplag_ia.dominio.estados import SituacaoSolicitacao
+from seplag_ia.dominio.maquina_estados import Ator, MaquinaEstados
+from seplag_ia.dominio.repositorios import Solicitacao, UnidadeDeTrabalho
 from seplag_ia.dominio.situacao_publica import (
     EventoPublico,
     SituacaoPublica,
+    conflito_para_solicitante,
     estados_internos_de,
     linha_do_tempo_publica,
     situacao_publica,
@@ -62,16 +70,20 @@ from seplag_ia.dominio.solicitacoes_modelos import (
     MSG_ANEXO_NAO_ENCONTRADO,
     MSG_ANEXO_VINCULADO,
     MSG_ANEXOS,
+    MSG_CAMPOS_DEMAIS,
     MSG_CHAVE_REUSADA,
     MSG_DESCRICAO_CURTA,
     MSG_NAO_ENCONTRADA,
     MSG_PROTOCOLO_ORIGEM,
     MSG_SERVICO,
+    OPERACAO_COMPLEMENTAR,
     OPERACAO_CRIAR,
     ChaveIdempotencia,
     CodigoPendencia,
+    ComplementacaoNova,
     CriacaoSolicitacao,
     DetalhePublico,
+    EntradaComplementacao,
     EntradaSolicitacao,
     NovaSolicitacao,
     PaginaResumos,
@@ -83,6 +95,7 @@ from seplag_ia.dominio.solicitacoes_modelos import (
     RegistroSolicitacao,
     RespostaPublica,
     RespostaPublicadaRegistro,
+    ResultadoComplementacao,
     ResultadoCriacao,
     ResumoPublico,
     SolicitacaoCompleta,
@@ -92,7 +105,9 @@ from seplag_ia.dominio.solicitacoes_modelos import (
 from seplag_ia.dominio.solicitacoes_portas import (
     AnexoIndisponivel,
     RepositorioAnexos,
+    RepositorioComplementacao,
     RepositorioSolicitacoes,
+    UnidadeDeTrabalhoComplementacao,
 )
 
 # Reexporta modelos e portas: quem importava de ``dominio.solicitacoes`` continua funcionando.
@@ -107,17 +122,21 @@ __all__ = [
     "MSG_ANEXOS",
     "MSG_ANEXO_NAO_ENCONTRADO",
     "MSG_ANEXO_VINCULADO",
+    "MSG_CAMPOS_DEMAIS",
     "MSG_CHAVE_REUSADA",
     "MSG_DESCRICAO_CURTA",
     "MSG_NAO_ENCONTRADA",
     "MSG_PROTOCOLO_ORIGEM",
     "MSG_SERVICO",
+    "OPERACAO_COMPLEMENTAR",
     "OPERACAO_CRIAR",
     "AnexoIndisponivel",
     "ChaveIdempotencia",
     "CodigoPendencia",
+    "ComplementacaoNova",
     "CriacaoSolicitacao",
     "DetalhePublico",
+    "EntradaComplementacao",
     "EntradaSolicitacao",
     "NovaSolicitacao",
     "PaginaResumos",
@@ -128,13 +147,16 @@ __all__ = [
     "RegistroIdempotencia",
     "RegistroSolicitacao",
     "RepositorioAnexos",
+    "RepositorioComplementacao",
     "RepositorioSolicitacoes",
     "RespostaPublica",
     "RespostaPublicadaRegistro",
+    "ResultadoComplementacao",
     "ResultadoCriacao",
     "ResumoPublico",
     "ServicoSolicitacoes",
     "SolicitacaoCompleta",
+    "UnidadeDeTrabalhoComplementacao",
     "ValorCampo",
     "formatar_protocolo",
 ]
@@ -255,10 +277,115 @@ class ServicoSolicitacoes:
                 or origem.situacao is not SituacaoSolicitacao.CANCELADA_POR_DECURSO
             ):
                 raise _erro_campo("protocolo_origem", MSG_PROTOCOLO_ORIGEM)
-        for anexo_id in entrada.anexo_ids:
+        self._validar_anexos(usuario_id, entrada.anexo_ids)
+
+    def _validar_anexos(self, usuario_id: UUID, anexo_ids: Sequence[UUID]) -> None:
+        """Cada anexo precisa existir, ser do usuário e estar solto; senão 422 em ``anexo_ids``."""
+        for anexo_id in anexo_ids:
             anexo = self.anexos.obter(anexo_id)
             if anexo is None or anexo.usuario_id != usuario_id or anexo.solicitacao_id is not None:
                 raise _erro_campo("anexo_ids", MSG_ANEXOS)
+
+    # ---------------------------------------------------------------- complementação
+    def complementar(
+        self, usuario_id: UUID, protocolo: str, entrada: EntradaComplementacao, chave_idempotencia: str
+    ) -> ResultadoComplementacao:
+        """Solicitante envia a complementação pedida (``solicitacoes_complementar``).
+
+        Entrada: dono (do token), protocolo, corpo validado e o cabeçalho ``Idempotency-Key``.
+        Saída: :class:`ResultadoComplementacao` com o detalhe público (já em ``em_processamento``,
+        que o solicitante vê como ``em_analise``); ``repetida=True`` quando a chave já tinha sido
+        usada com o mesmo corpo (nada é gravado de novo e o Workflow não deve ser disparado).
+
+        Efeito, numa transação só: ``aguardando_complementacao → em_processamento`` pela máquina
+        de estados (histórico + auditoria, ator ``solicitante``), anexos vinculados, ``campos``
+        juntados aos anteriores (os novos valem sobre os antigos, chave a chave), texto cifrado na
+        resposta do pedido em aberto e a chave de idempotência.
+
+        Ordem: idempotência → posse (404) → situação (409) → campos e anexos (422).
+
+        Erros: ``NaoEncontrado`` (404, inexistente ou de outro dono); ``TransicaoInvalida`` (409,
+        fora de ``aguardando_complementacao``, ``situacao_atual`` pública); ``Conflito`` (409,
+        chave com outro corpo); ``DadosInvalidos`` (422, anexo indisponível ou campos demais).
+        """
+        chave = ChaveIdempotencia(
+            usuario_id, OPERACAO_COMPLEMENTAR, chave_idempotencia, entrada.hash_corpo(protocolo)
+        )
+        anterior = self.repositorio.buscar_idempotencia(usuario_id, OPERACAO_COMPLEMENTAR, chave_idempotencia)
+        if anterior is not None:
+            if anterior.corpo_hash != chave.corpo_hash:
+                raise Conflito(MSG_CHAVE_REUSADA)
+            return self._repeticao(anterior.recurso_id)
+
+        registro = self._do_dono(usuario_id, protocolo)
+        if registro.situacao is not SituacaoSolicitacao.AGUARDANDO_COMPLEMENTACAO:
+            raise conflito_para_solicitante(TransicaoInvalida("", situacao_atual=registro.situacao.value))
+        campos = self._juntar_campos(registro, entrada)
+        self._validar_anexos(usuario_id, entrada.anexo_ids)
+        maquina = MaquinaEstados(self.repositorio.unidade_de_complementacao, _sem_publicacao, self._relogio)
+        try:
+            with self.repositorio.unidade_de_complementacao() as uow:
+                recurso = uow.complementacao.reservar_chave(chave)
+                if recurso is not None:  # chamada simultânea com a mesma chave já concluiu
+                    return self._repeticao(recurso)
+                resultado = maquina.transicionar_na_unidade(
+                    uow,
+                    registro.id,
+                    SituacaoSolicitacao.AGUARDANDO_COMPLEMENTACAO,
+                    SituacaoSolicitacao.EM_PROCESSAMENTO,
+                    Ator.solicitante(usuario_id),
+                    None,
+                    correlation_id_atual.get(),
+                    versao_linha_esperada=registro.versao,
+                )
+                uow.complementacao.gravar(
+                    ComplementacaoNova(
+                        solicitacao_id=registro.id,
+                        usuario_id=usuario_id,
+                        chave=chave,
+                        texto_cifrado=self.cifrador.cifrar(entrada.texto) if entrada.texto else None,
+                        campos_cifrados=campos,
+                        campos_alterados=bool(entrada.campos),
+                        anexo_ids=entrada.anexo_ids,
+                        respondida_em=self._agora(),
+                    )
+                )
+                uow.commit()
+        except TransicaoInvalida as erro:
+            raise conflito_para_solicitante(erro) from None
+        except AnexoIndisponivel:
+            raise _erro_campo("anexo_ids", MSG_ANEXOS) from None
+        MaquinaEstados.logar(resultado)
+        log.info(
+            "solicitacao_complementada",
+            extra={
+                "dados": {
+                    "protocolo": registro.protocolo,
+                    "texto": entrada.texto is not None,
+                    "campos": len(entrada.campos),
+                    "anexos": len(entrada.anexo_ids),
+                }
+            },
+        )
+        return ResultadoComplementacao(self.obter(usuario_id, protocolo), repetida=False)
+
+    def _repeticao(self, solicitacao_id: UUID) -> ResultadoComplementacao:
+        registro = self.repositorio.obter(solicitacao_id)
+        if registro is None:  # pragma: no cover - chave sem recurso é erro de persistência
+            raise RuntimeError("chave de idempotência sem solicitação")
+        return ResultadoComplementacao(self._detalhe(self._completa(registro)), repetida=True)
+
+    def _juntar_campos(self, registro: RegistroSolicitacao, entrada: EntradaComplementacao) -> bytes | None:
+        """Campos anteriores + novos (os novos valem), cifrados; ``None`` se ficou vazio."""
+        anteriores: dict[str, ValorCampo] = (
+            json.loads(self.cifrador.decifrar(registro.campos_cifrados)) if registro.campos_cifrados else {}
+        )
+        juntos = {**anteriores, **entrada.campos}
+        if len(juntos) > MAX_CAMPOS:
+            raise _erro_campo("campos", MSG_CAMPOS_DEMAIS)
+        if not juntos:
+            return None
+        return self.cifrador.cifrar(json.dumps(juntos, ensure_ascii=False, sort_keys=True))
 
     # ---------------------------------------------------------------- consulta
     def listar_minhas(
@@ -476,6 +603,11 @@ def _filtrar_pendencias(
         for p in pendencias
         if p.codigo not in CODIGOS_INTERNOS
     )
+
+
+def _sem_publicacao(solicitacao: Solicitacao, uow: UnidadeDeTrabalho, correlation_id: str | None) -> None:
+    """Publicador da máquina na complementação: a cadeia ``→ em_processamento`` nunca publica."""
+    raise RuntimeError("a complementação não publica resposta")  # pragma: no cover - defesa
 
 
 def _erro_campo(campo: str, mensagem: str) -> DadosInvalidos:

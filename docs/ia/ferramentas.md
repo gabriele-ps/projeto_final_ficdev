@@ -132,7 +132,7 @@ Todo texto vindo de documento do acervo, anexo, transcrição, mensagem de usuá
 
 - **Quem mascara:** a IA. Todo **texto** passa por `seplag_ia.core.privacidade.mascarar()` **antes** de qualquer chamada ao LLM ou ao embedding (RNF-LGPD-03, CLAUDE.md regra 3). O `ClienteLLM` não mascara: quem chama é que mascara (doc do PR #103). Isso vale também para pendências, `descricao_publica` da linha do tempo, orientações e resumos.
 - **Exceção: imagem e áudio.** O OCR por visão (T4) e a transcrição (T5) mandam o **arquivo** ao modelo, e não há como mascarar uma imagem ou um áudio antes. O texto que voltar é mascarado antes de qualquer chamada de LLM seguinte. Risco aceito porque todos os dados do projeto são fictícios (RNF-LGPD-01); ver D16.
-- `mascarar()` hoje cobre CPF, e-mail e telefone. RNF-LGPD-03 também pede matrícula e nomes de terceiros (D12, pergunta 13).
+- `mascarar()` cobre CPF, e-mail, telefone, matrícula (depois do rótulo "matrícula"/"mat.") e nomes de terceiros (depois de um marcador como "Sr.", "servidor", "meu chefe"). Os limites estão na docstring de `core/privacidade.py` (#107, resolve a D12).
 - Saídas de ferramenta que voltam ao LLM nunca trazem CPF, e-mail, telefone ou nome do solicitante, nem nome de servidor.
 
 ### 2.8 Auditoria (RF12)
@@ -143,7 +143,7 @@ Tabelas do PR #86 (`V202612121804__dados_auditoria.sql`, ainda em revisão):
 |---|---|---|---|
 | `audit.execucao_agente` | IA, **1 linha por invocação**: uma mensagem do chat, uma invocação do Workflow, uma geração de relatório | `alvo` (`mensagem`, `solicitacao`, `relatorio`), `alvo_id`, `status` (`em_andamento` → `concluida`/`erro`), `passos` (chamadas de ferramenta no chat; etapas executadas no Workflow), `custo_usd`, `erro` (só o código), `correlation_id` | texto de prompt, resposta ou documento |
 | `audit.chamada_ferramenta` | IA, 1 linha por chamada (inclusive a que falhou) | `ferramenta`, `entrada` (argumentos mascarados; no Workflow inclui `rodada` e `etapa`; textos longos viram tamanho + hash), `saida` (resumo: ids, contagens, scores; em erro `{"erro": "<CODIGO>"}`), `status`, `tentativa`, `latencia_ms` | texto de anexo, texto de chunk, minuta |
-| `audit.chamada_llm` | `ClienteLLM` via `RegistradorExecucao` (persistência em Postgres: issue #100) | modelo, `prompt_versao`, tokens, custo, latência, status | conteúdo |
+| `audit.chamada_llm` | `ClienteLLM` via `RegistradorExecucao` (`RegistradorPostgres`, #100) | modelo, `prompt_versao`, tokens, custo, latência, status | conteúdo |
 
 Uma solicitação pode ter várias invocações (retomada, rodadas novas). A rodada fica registrada em `audit.chamada_ferramenta.entrada` e em `alvo_id` + data, sem coluna própria (o PR #86 não tem) **[proposta v1]**.
 
@@ -784,6 +784,20 @@ As rotas `revisao_reprocessar` (202) e `solicitacoes_criar` (201) **não esperam
 
 ---
 
+### 8.8 Texto das complementações (#188) **[implementado]**
+
+`DadosSolicitacao` (`ia/workflow/portas.py`) tem `complementacoes: Sequence[str] = ()`: o texto que o solicitante escreveu ao responder cada pedido de complementação, **já decifrado pelo Núcleo**, do pedido mais antigo para o mais novo. Campos e anexos novos da complementação continuam chegando por `campos` e `anexos`.
+
+O Workflow repassa o campo a `EntradaDicionario.complementacoes`, e o `gerar_dicionario` o usa em três lugares:
+
+| Onde | Como |
+|---|---|
+| Extração de campos (`extrair_campos`) | As complementações entram **antes** da descrição, da mais nova para a mais antiga: se o solicitante corrigiu um dado, vale a correção mais recente. O formulário e os anexos estruturados continuam com prioridade. A origem fica sem `arquivo_id`, como a da descrição. |
+| Classificação (T6) | O texto entra junto com a descrição e os anexos, e `classificar` delimita o conjunto inteiro como `<documento_nao_confiavel>`. |
+| Minuta individual (T9) | Cada complementação vai num bloco `<documento_nao_confiavel fonte="complementacao n">` próprio, depois da descrição. |
+
+Também conta como texto do solicitante na regra de `DESCRICAO_INSUFICIENTE`. O texto é conteúdo não confiável (regra 6): nunca é instrução, o delimitador neutraliza tags de fechamento falsas, e o `ClienteLLM` mascara CPF, e-mail e telefone antes do envio. O texto entra na chave de entrada da etapa `gerar_dicionario`. No checkpoint vai só o hash, então uma resposta nova refaz o dicionário, e a mesma resposta é reaproveitada na retomada.
+
 ## 9. Serviço de relatório (consumido por `relatorios_gerar` e `relatorios_regerar`) **[proposta v1]**
 
 ```python
@@ -840,7 +854,7 @@ Nada abaixo está decidido. Até a resposta, vale a proposta indicada no texto. 
 | D9 | docs/02 §7 ("faltou dado" antes do RAG) × §7 bloco E3 (RN02 depois do RAG) | Ordem da verificação | Verificação depois da busca |
 | D10 | docs/02 §9 (T10 e T11 sob o Workflow) × OpenAPI (`relatorios_gerar` separado) | Onde fica o relatório | Serviço de relatório próprio; pergunta 12 |
 | D11 | RF12 ("8 chamadas por execução") × Workflow com até 10 anexos | O teto não cabe no Workflow | Pergunta 10 |
-| D12 | RNF-LGPD-03 × `core.privacidade.mascarar` | Matrícula e nomes não são mascarados | Pergunta 13 |
+| D12 | RNF-LGPD-03 × `core.privacidade.mascarar` | Resolvida: o Núcleo estendeu o `mascarar` para matrícula e nomes (#107) | Pergunta 13 |
 | D13 | `audit.chamada_llm` (`tokens_*` e `custo_usd` `NOT NULL DEFAULT 0`, PR #86) × `RegistroExecucao` (PR #103: `None` = desconhecido, "nunca 0 por falta de dado") | Custo desconhecido viraria 0 no banco | A decidir na #100 (`RegistradorPostgres`), com o Squad Dados |
 | D14 | `audit.chamada_ferramenta.status` (`ok`, `erro`, `tempo_esgotado`) × códigos de erro da §2.9 | O banco não guarda o código | Código em `saida` (§2.8) |
 | D15 | ADR-003 (chat com timeout de 30 s) × `ClienteLLM` (30 s **por tentativa**, até 3 tentativas, sem orçamento total) | Uma chamada pode consumir todo o prazo, e as retentativas passam dele | No chat: `tentativas_extras=0` e timeout limitado ao tempo restante (§2.4); `prazo_total_s` na #54 |
