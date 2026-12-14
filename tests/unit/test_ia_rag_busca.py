@@ -182,3 +182,19 @@ def test_trecho_revogado_e_sinalizado_no_rotulo(ambiente):
     r = buscador.buscar("licença prêmio assiduidade", incluir_revogados=True)
     mensagens, _ = montar_mensagens("licença prêmio", r.encontrados)
     assert "norma revogada: contexto histórico" in str(mensagens[1].conteudo)
+
+
+def test_revogar_e_reindexar_tira_o_trecho_da_busca(ambiente):
+    """Revisão do #153: com o mesmo texto, revogar na curadoria e reindexar tira a fonte da busca."""
+    repo, cliente, buscador = ambiente
+    pergunta = "Como pedir licença para capacitação?"
+    assert "SEP07-DOC-001" in _ids(buscador.buscar(pergunta))
+    chamadas = len(cliente.chamadas)
+    revogado = _doc(DOCS[0].documento_id, DOCS[0].texto, vigente=False, revogado=True)
+    resumo = Indexador(cliente, repo).indexar([revogado])
+    assert resumo.documentos_situacao_atualizada == 1 and resumo.embeddings_calculados == 0
+    assert len(cliente.chamadas) == chamadas  # sem embedding novo
+    assert "SEP07-DOC-001" not in _ids(buscador.buscar(pergunta, k=10))
+    desautorizado = _doc(DOCS[1].documento_id, DOCS[1].texto, autorizado=False)
+    Indexador(cliente, repo).indexar([desautorizado])
+    assert "SEP07-DOC-002" not in _ids(buscador.buscar("licença tratamento de saúde perícia", k=10))

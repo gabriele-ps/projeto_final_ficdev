@@ -30,8 +30,12 @@ from seplag_ia.ia.rag.chunking import (
     chunk_estrutural,
 )
 
-ChaveIndexacao = tuple[str, str, str]
-"""(sha256 do documento, versão do chunker, modelo de embedding)."""
+ChaveIndexacao = tuple[str, str, str, bool, bool, bool]
+"""(sha256 do documento, versão do chunker, modelo de embedding, autorizado, revogado, vigente).
+
+Os três últimos fazem a curadoria valer na reindexação: revogar ou desautorizar um documento com
+o mesmo texto muda a chave (PDF: "impedir o uso de fontes excluídas ou sem autorização").
+"""
 
 
 class ChunkIndexado(BaseModel):
@@ -59,6 +63,7 @@ class ResumoIndexacao(BaseModel):
 
     documentos_indexados: int = 0
     documentos_sem_mudanca: int = 0
+    documentos_situacao_atualizada: int = 0
     chunks_novos: int = 0
     chunks_inativados: int = 0
     embeddings_calculados: int = 0
@@ -74,6 +79,15 @@ class RepositorioChunks(Protocol):
 
     def substituir(self, documento_id: str, chave: ChaveIndexacao, chunks: Sequence[ChunkIndexado]) -> int:
         """Inativa os chunks ativos do documento e grava ``chunks`` como ativos. Devolve quantos inativou."""
+        ...
+
+    def atualizar_situacao(
+        self, documento_id: str, chave: ChaveIndexacao, *, autorizado: bool, revogado: bool, vigente: bool
+    ) -> int:
+        """Muda só ``autorizado``/``revogado``/``vigente`` dos chunks ativos (sem novo embedding).
+
+        Grava ``chave`` como a ativa e devolve quantos chunks foram atualizados.
+        """
         ...
 
     def ativos(self) -> list[ChunkIndexado]:
@@ -125,6 +139,18 @@ class RepositorioChunksMemoria:
         self._chaves[documento_id] = chave
         return inativados
 
+    def atualizar_situacao(
+        self, documento_id: str, chave: ChaveIndexacao, *, autorizado: bool, revogado: bool, vigente: bool
+    ) -> int:
+        atualizados = 0
+        situacao = {"autorizado": autorizado, "revogado": revogado, "vigente": vigente}
+        for i, item in enumerate(self.todos):
+            if item.ativo and item.chunk.documento_id == documento_id:
+                self.todos[i] = item.model_copy(update=situacao)
+                atualizados += 1
+        self._chaves[documento_id] = chave
+        return atualizados
+
     def ativos(self) -> list[ChunkIndexado]:
         return sorted((c for c in self.todos if c.ativo), key=lambda c: (c.chunk.documento_id, c.chunk.ordem))
 
@@ -166,9 +192,21 @@ class Indexador:
         """
         resumo = ResumoIndexacao()
         for doc in documentos:
-            chave = (doc.sha256, self.versao_chunker, self._modelo)
-            if self._repo.chave_ativa(doc.documento_id) == chave:
+            chave = (doc.sha256, self.versao_chunker, self._modelo, doc.autorizado, doc.revogado, doc.vigente)
+            atual = self._repo.chave_ativa(doc.documento_id)
+            if atual == chave:
                 resumo.documentos_sem_mudanca += 1
+                continue
+            if atual is not None and atual[:3] == chave[:3]:
+                # Só a curadoria mudou (texto, chunker e modelo iguais): sem chunking nem embedding.
+                self._repo.atualizar_situacao(
+                    doc.documento_id,
+                    chave,
+                    autorizado=doc.autorizado,
+                    revogado=doc.revogado,
+                    vigente=doc.vigente,
+                )
+                resumo.documentos_situacao_atualizada += 1
                 continue
             chunks = chunk_estrutural(
                 doc.documento_id, doc.texto, max_tokens=self._max_tokens, sobreposicao=self._sobreposicao
