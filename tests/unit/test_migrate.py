@@ -58,7 +58,7 @@ def test_rejeita_arquivo_vazio_e_pasta_inexistente(tmp_path):
 
 
 def test_ignora_arquivos_que_nao_sao_sql(tmp_path):
-    (tmp_path / "README.md").write_text("x")
+    (tmp_path / "README.md").write_text("x", encoding="utf-8")
     assert migrate.listar_migracoes(tmp_path) == []
 
 

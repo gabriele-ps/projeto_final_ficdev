@@ -81,7 +81,6 @@ PERMISSOES_POR_PAPEL: Mapping[Papel, frozenset[Permissao]] = MappingProxyType(
             Permissao.FILA_VER,
             Permissao.SOLICITACAO_VER_CONTEUDO,
             Permissao.MINUTA_EDITAR,
-            Permissao.DASHBOARD_VER,
         },
         Papel.REVISOR: PERMISSOES_COMUNS
         | {
@@ -90,7 +89,6 @@ PERMISSOES_POR_PAPEL: Mapping[Papel, frozenset[Permissao]] = MappingProxyType(
             Permissao.MINUTA_EDITAR,
             Permissao.MINUTA_APROVAR,
             Permissao.CPF_VER_COMPLETO,
-            Permissao.DASHBOARD_VER,
         },
         Papel.GESTOR: PERMISSOES_COMUNS
         | {
