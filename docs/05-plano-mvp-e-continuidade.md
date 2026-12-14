@@ -109,6 +109,12 @@ A memória local (`~/.claude/projects/...`), o perfil e as permissões continuam
 3. Rode `/configurar`.
 4. Rode `/retomar`.
 
+**Continuar no Codex (OpenAI), se acabarem os tokens do Claude:**
+1. Abra o Codex na pasta do projeto. Ele lê o `AGENTS.md` sozinho, e esse arquivo manda seguir o `CLAUDE.md`, este plano e o playbook do squad.
+2. Opcional: `bash scripts/codex_instalar_prompts.sh` instala `/retomar`, `/handoff` etc. como prompts do Codex.
+3. Peça "retome o trabalho do meu squad". Os papéis dos agentes (`.claude/agents/`) são executados um de cada vez, na ordem do ciclo.
+4. As travas de segurança do Claude Code não existem no Codex. A lista do que é proibido está no `AGENTS.md` §3.
+
 **Antes de parar por falta de tokens:**
 1. Rode `/handoff`. Ele registra na issue o que foi feito, o que falta e a branch.
 2. Faça commit e push da branch. Trabalho só no disco local não passa para outra máquina.
