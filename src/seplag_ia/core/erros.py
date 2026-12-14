@@ -57,6 +57,16 @@ class Conflito(ErroDominio):
     titulo = "Conflito"
 
 
+class EmAndamento(Conflito):
+    """A primeira chamada com a mesma ``Idempotency-Key`` ainda está rodando → 409 com ``Retry-After``."""
+
+    tipo = "em-andamento"
+    titulo = "Pedido em andamento"
+
+    def __init__(self, detalhe: str, retry_after: int, **extensoes: Any) -> None:
+        super().__init__(detalhe, cabecalhos={"Retry-After": str(max(1, retry_after))}, **extensoes)
+
+
 class NaoEncontrado(ErroDominio):
     """Recurso inexistente ou de outro usuário (não revela existência)."""
 
