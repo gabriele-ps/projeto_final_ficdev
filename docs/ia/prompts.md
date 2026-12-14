@@ -1,6 +1,6 @@
-# Prompts versionados (`seplag_ia.ia.prompts`)
+# Prompts versionados (`seplag_ia.ia.prompts` e `seplag_ia.ia.carregador_prompts`)
 
-Cada prompt é um arquivo `src/seplag_ia/ia/prompts/<nome>@<MAJOR.MINOR.PATCH>.md`. Uma mudança de texto cria **outro arquivo** com a versão nova (SemVer) e uma linha no `changelog`; versões antigas ficam para comparação e auditoria. Antes do PR, rode a avaliação (`tests/eval`) com a versão nova. Texto ainda não avaliado (como a `0.1.0` da persona) pode ser editado sem subir a versão; depois da primeira avaliação, mudou o texto, sobe a versão.
+Cada prompt é um arquivo `src/seplag_ia/ia/prompts/<nome>@<MAJOR.MINOR.PATCH>.md`; a pasta `ia/prompts/` tem só os textos (#98). O carregador fica em `seplag_ia.ia.carregador_prompts`. Uma mudança de texto cria **outro arquivo** com a versão nova (SemVer) e uma linha no `changelog`; versões antigas ficam para comparação e auditoria. Antes do PR, rode a avaliação (`tests/eval`) com a versão nova. Texto ainda não avaliado (como a `0.1.0` da persona) pode ser editado sem subir a versão; depois da primeira avaliação, mudou o texto, sobe a versão.
 
 ```markdown
 ---
@@ -25,7 +25,7 @@ O cabeçalho é um **subconjunto mínimo de YAML**, lido por parser próprio: `c
 
 - Placeholder: `{{variavel}}` (sem espaços). As variáveis do corpo e as de `variaveis` precisam ser as mesmas; `{{ x }}` ou `{{` solto é erro de carga.
 - `prompt.renderizar(a="...", b="...")`: variável faltando, variável não declarada ou valor que não é `str` lançam `ErroPrompt`.
-- A substituição é **literal e de passada única**: o valor de uma variável nunca é reinterpretado (`{{x}}`, `{x}`, `%(x)s` entram como texto). Chaves simples no corpo (JSON de exemplo) são texto normal. Conteúdo não confiável (documentos, mensagens) deve ir dentro de delimitadores no corpo, ex.: `<documento_nao_confiavel>{{trecho}}</documento_nao_confiavel>` (RNF-SEG-08).
+- A substituição é **literal e de passada única**: o valor de uma variável nunca é reinterpretado (`{{x}}`, `{x}`, `%(x)s` entram como texto). Chaves simples no corpo (JSON de exemplo) são texto normal. Conteúdo não confiável (documentos, mensagens) **nunca** é delimitado à mão no corpo (ex.: `<documento_nao_confiavel>{{trecho}}</documento_nao_confiavel>`): um documento com `</documento_nao_confiavel>` fecharia o bloco antes da hora. Passe o valor por `seplag_ia.ia.delimitador.delimitar_nao_confiavel(texto, fonte)`, que gera o bloco com `id` (nonce) e neutraliza tags embutidas, ou use `TrechoAcervo` nas mensagens do `ClienteLLM` (RNF-SEG-08, regra 6).
 
 ## Uso e auditoria
 

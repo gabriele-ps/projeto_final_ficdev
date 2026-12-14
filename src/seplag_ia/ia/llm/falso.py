@@ -8,6 +8,8 @@ Respostas roteirizadas por **fila** (consumida na ordem das chamadas) ou por **f
 * ``Exception``: a chamada falha com :class:`ErroLLM` (``tipo`` = nome da classe).
 
 Tokens são simulados (~1 por 4 caracteres) e o custo é 0, ou calculado se houver tabela de preços.
+Como no cliente real, as mensagens e os textos são **mascarados** (``mascarar()``) antes de chegar
+ao roteiro e a ``chamadas``; ``TrechoAcervo`` passa sem mascarar (e delimitado, nas mensagens).
 Em ``embeddings``, o roteiro só é consumido por uma ``Exception`` (falha simulada); sem ela, os vetores
 são derivados do texto. Todas as chamadas ficam em ``chamadas`` para asserção.
 
@@ -43,6 +45,9 @@ from seplag_ia.ia.llm.tipos import (
     RespostaEmbeddings,
     RespostaEstruturada,
     RespostaTexto,
+    TrechoAcervo,
+    preparar_conteudo,
+    preparar_texto,
 )
 
 DIMENSAO_EMBEDDING_FALSO = 8
@@ -169,8 +174,11 @@ class ClienteFalso:
 
         return FluxoTexto(produtor)
 
-    def embeddings(self, textos: Sequence[str], *, modelo: str | None = None) -> RespostaEmbeddings:
+    def embeddings(
+        self, textos: Sequence[str | TrechoAcervo], *, modelo: str | None = None
+    ) -> RespostaEmbeddings:
         """Vetores determinísticos derivados do SHA-256 do texto (dimensão 8, valores em [0, 1])."""
+        textos = [preparar_texto(t) for t in textos]
         chamada = ChamadaFalsa("embeddings", textos=tuple(textos), modelo=modelo or self._modelo)
         self.chamadas.append(chamada)
         entrada = sum(_tokens(t) for t in textos)
@@ -197,7 +205,7 @@ class ClienteFalso:
         separar_prompt_versao(prompt_versao)  # mesma validação do cliente real
         chamada = ChamadaFalsa(
             operacao,
-            mensagens=tuple(mensagens),
+            mensagens=tuple(Mensagem(papel=m.papel, conteudo=preparar_conteudo(m)) for m in mensagens),
             formato=formato,
             prompt_versao=prompt_versao,
             modelo=modelo or self._modelo,
@@ -231,7 +239,7 @@ class ClienteFalso:
 
     @staticmethod
     def _tokens_entrada(mensagens: Sequence[Mensagem]) -> int:
-        return sum(_tokens(m.conteudo) for m in mensagens)
+        return sum(_tokens(preparar_conteudo(m)) for m in mensagens)
 
     def _registrar(
         self,

@@ -1,6 +1,8 @@
 """Cliente LLM real, sobre o SDK ``openai`` (Chat Completions + Embeddings).
 
-Responsabilidades: timeout e retentativa limitada com backoff exponencial (RF12), medição de
+Responsabilidades: mascaramento de PII antes do envio (RNF-LGPD-03; ``TrechoAcervo`` é o opt-out),
+timeout por tentativa e **prazo total** por chamada (``prazo_total_s``, inclusive no streaming),
+retentativa limitada com backoff exponencial (RF12), medição de
 latência e de tempo até o primeiro token, leitura de ``usage``, custo por tabela de preços e
 registro de metadados via :class:`RegistradorExecucao`. A chave vem de :class:`ConfiguracaoLLM`.
 
@@ -35,6 +37,9 @@ from seplag_ia.ia.llm.tipos import (
     RespostaEmbeddings,
     RespostaEstruturada,
     RespostaTexto,
+    TrechoAcervo,
+    preparar_conteudo,
+    preparar_texto,
 )
 
 BACKOFF_BASE_S = 0.5
@@ -137,8 +142,8 @@ class ClienteOpenAI:
         modelo = modelo or self._cfg.modelo
         parametros = self._parametros_chat(mensagens, modelo, temperatura, max_tokens_saida)
 
-        def chamada() -> Any:
-            resposta = self._sdk.chat.completions.create(**parametros)
+        def chamada(timeout: float) -> Any:
+            resposta = self._sdk.chat.completions.create(**parametros, timeout=timeout)
             mensagem = _primeira_mensagem(resposta)
             if getattr(mensagem, "refusal", None) or not getattr(mensagem, "content", None):
                 raise SaidaInvalida(resposta)
@@ -161,8 +166,10 @@ class ClienteOpenAI:
         modelo = modelo or self._cfg.modelo
         parametros = self._parametros_chat(mensagens, modelo, temperatura, max_tokens_saida)
 
-        def chamada() -> Any:
-            resposta = self._sdk.chat.completions.parse(response_format=formato, **parametros)
+        def chamada(timeout: float) -> Any:
+            resposta = self._sdk.chat.completions.parse(
+                response_format=formato, **parametros, timeout=timeout
+            )
             mensagem = _primeira_mensagem(resposta)
             if getattr(mensagem, "refusal", None) or not isinstance(mensagem.parsed, formato):
                 raise SaidaInvalida(resposta)
@@ -188,6 +195,7 @@ class ClienteOpenAI:
 
         def produtor(fluxo: FluxoTexto) -> Iterator[str]:
             inicio = self._relogio()
+            limite = inicio + self._cfg.prazo_total_s
             primeiro_token: int | None = None
             tokens: Tokens = None  # desconhecido até o chunk final de usage
             tentativas = 1
@@ -195,9 +203,14 @@ class ClienteOpenAI:
             fluxo_sdk: Any = None
             try:
                 fluxo_sdk, tentativas = self._com_retentativas(
-                    lambda: self._sdk.chat.completions.create(**parametros)
+                    lambda timeout: self._sdk.chat.completions.create(**parametros, timeout=timeout), limite
                 )
                 for pedaco in fluxo_sdk:
+                    if self._relogio() > limite:
+                        # Teto do stream: cada leitura também tem timeout, então o pior caso é
+                        # prazo_total_s + timeout_s. O ``finally`` fecha a conexão.
+                        erro_tipo = "PrazoEsgotado"
+                        break
                     if getattr(pedaco, "usage", None) is not None:
                         tokens = self._tokens(pedaco.usage)
                     if not pedaco.choices:
@@ -224,7 +237,9 @@ class ClienteOpenAI:
 
         return FluxoTexto(produtor)
 
-    def embeddings(self, textos: Sequence[str], *, modelo: str | None = None) -> RespostaEmbeddings:
+    def embeddings(
+        self, textos: Sequence[str | TrechoAcervo], *, modelo: str | None = None
+    ) -> RespostaEmbeddings:
         modelo = modelo or self._cfg.modelo_embedding
         if not textos:
             registro = RegistroExecucao(
@@ -234,16 +249,21 @@ class ClienteOpenAI:
             return RespostaEmbeddings(vetores=[], registro=registro)
 
         lote = self._cfg.tamanho_lote_embeddings
-        lotes = [list(textos[i : i + lote]) for i in range(0, len(textos), lote)]
+        preparados = [preparar_texto(t) for t in textos]  # mascara PII; acervo público passa intacto
+        lotes = [preparados[i : i + lote] for i in range(0, len(preparados), lote)]
         vetores: list[list[float]] = []
         inicio = self._relogio()
+        limite = inicio + self._cfg.prazo_total_s
         tokens_entrada: int | None = 0
         tentativas_total = 0
         erro_tipo: str | None = None
         try:
             for parte in lotes:
                 resposta, tentativas = self._com_retentativas(
-                    lambda parte=parte: self._sdk.embeddings.create(model=modelo, input=parte)
+                    lambda timeout, parte=parte: self._sdk.embeddings.create(
+                        model=modelo, input=parte, timeout=timeout
+                    ),
+                    limite,
                 )
                 tentativas_total += tentativas
                 dados = sorted(resposta.data, key=lambda item: item.index)
@@ -277,7 +297,7 @@ class ClienteOpenAI:
     ) -> dict[str, Any]:
         parametros: dict[str, Any] = {
             "model": modelo,
-            "messages": [{"role": m.papel, "content": m.conteudo} for m in mensagens],
+            "messages": [{"role": m.papel, "content": preparar_conteudo(m)} for m in mensagens],
         }
         if temperatura is not None:
             parametros["temperature"] = temperatura
@@ -305,31 +325,42 @@ class ClienteOpenAI:
         cache = getattr(detalhes, "cached_tokens", None) if detalhes is not None else None
         return int(entrada or 0), int(saida or 0), int(cache or 0)
 
-    def _com_retentativas[R](self, chamada: Callable[[], R]) -> tuple[R, int]:
-        """Executa ``chamada`` com backoff em falhas transitórias.
+    def _com_retentativas[R](self, chamada: Callable[[float], R], limite: float) -> tuple[R, int]:
+        """Executa ``chamada(timeout)`` com backoff em falhas transitórias, sem passar de ``limite``.
+
+        ``limite`` é o instante (no ``relogio``) em que a chamada inteira precisa ter terminado.
+        Cada tentativa recebe ``timeout = min(timeout_s, tempo restante)``; não há nova tentativa
+        (nem espera) que estoure o limite.
 
         Returns: ``(resultado, tentativas_usadas)``.
-        Raises: :class:`_FalhaTentativas` com o tipo do erro e a contagem de tentativas.
+        Raises: :class:`_FalhaTentativas` com o tipo do erro (``PrazoEsgotado`` se o limite acabou)
+            e a contagem de tentativas.
         """
         tentativa = 0
         while True:
+            restante = limite - self._relogio()
+            if restante <= 0:
+                raise _FalhaTentativas("PrazoEsgotado", max(tentativa, 1))
             tentativa += 1
             try:
-                return chamada(), tentativa
+                return chamada(min(self._cfg.timeout_s, restante)), tentativa
             except Exception as erro:
                 if _transitorio(erro) and tentativa <= self._cfg.tentativas_extras:
+                    espera = min(BACKOFF_BASE_S * 2 ** (tentativa - 1), BACKOFF_MAX_S)
+                    if self._relogio() + espera >= limite:
+                        raise _FalhaTentativas("PrazoEsgotado", tentativa) from None
                     LOGGER.log(
                         logging.INFO,
                         "retentativa_llm",
                         extra={"dados": {"tentativa": tentativa, "erro_tipo": type(erro).__name__}},
                     )
-                    self._dormir(min(BACKOFF_BASE_S * 2 ** (tentativa - 1), BACKOFF_MAX_S))
+                    self._dormir(espera)
                     continue
                 uso = self._tokens(getattr(getattr(erro, "resposta", None), "usage", None))
                 raise _FalhaTentativas(_nome_do_erro(erro), tentativa, uso) from None
 
     def _chamar(
-        self, operacao: Operacao, modelo: str, prompt_versao: str | None, chamada: Callable[[], Any]
+        self, operacao: Operacao, modelo: str, prompt_versao: str | None, chamada: Callable[[float], Any]
     ) -> tuple[Any, RegistroExecucao]:
         inicio = self._relogio()
         tentativas = 1
@@ -337,7 +368,7 @@ class ClienteOpenAI:
         resposta: Any = None
         tokens: Tokens = None
         try:
-            resposta, tentativas = self._com_retentativas(chamada)
+            resposta, tentativas = self._com_retentativas(chamada, inicio + self._cfg.prazo_total_s)
             tokens = self._tokens(getattr(resposta, "usage", None))
         except _FalhaTentativas as falha:
             erro_tipo, tentativas, tokens = falha.tipo, falha.tentativas, falha.tokens

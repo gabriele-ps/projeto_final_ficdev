@@ -25,7 +25,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError, field_validator
 
-DIRETORIO_PADRAO = Path(__file__).resolve().parent
+DIRETORIO_PADRAO = Path(__file__).resolve().parent / "prompts"
 
 PADRAO_NOME = r"[a-z][a-z0-9_]*"
 PADRAO_SEMVER = r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"

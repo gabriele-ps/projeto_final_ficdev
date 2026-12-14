@@ -4,8 +4,14 @@ from pathlib import Path
 
 import pytest
 
-from seplag_ia.ia.prompts import ErroPrompt, carregar_prompt, listar_versoes
-from seplag_ia.ia.prompts.carregador import DIRETORIO_PADRAO, analisar_cabecalho, carregar_arquivo
+from seplag_ia.ia.carregador_prompts import (
+    DIRETORIO_PADRAO,
+    ErroPrompt,
+    analisar_cabecalho,
+    carregar_arquivo,
+    carregar_prompt,
+    listar_versoes,
+)
 
 
 def _escrever(
@@ -270,7 +276,7 @@ def test_exemplo_do_docs_ia_prompts_carrega(tmp_path):
 def test_persona_real_pede_citacao_completa_e_nomeia_o_delimitador():
     texto = carregar_prompt("persona_assistente").renderizar()
     assert "data de acesso" in texto
-    assert "<documento_nao_confiavel>" in texto and "</documento_nao_confiavel>" in texto
+    assert '<documento_nao_confiavel id="' in texto and '</documento_nao_confiavel id="' in texto
     assert "sem inventar" in texto
 
 

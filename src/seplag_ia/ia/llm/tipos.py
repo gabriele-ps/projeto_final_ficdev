@@ -7,6 +7,10 @@ recebe o :class:`~seplag_ia.ia.llm.openai_cliente.ClienteOpenAI`; nos testes, o
 Convenções:
     * ``prompt_versao`` é sempre ``nome@semver`` (devolvido por ``carregar_prompt(...).prompt_versao``).
     * Nenhuma estrutura de auditoria guarda o texto do prompt nem da resposta (podem ter PII).
+    * **Mascaramento no cliente (RNF-LGPD-03):** todo texto ``str`` das mensagens e dos embeddings
+      passa por ``core.privacidade.mascarar()`` dentro do ``ClienteLLM``, antes de sair. A única
+      exceção explícita é :class:`TrechoAcervo` (acervo público institucional, onde telefones e
+      e-mails oficiais precisam continuar visíveis), que entra delimitado e sem mascarar.
 """
 
 from __future__ import annotations
@@ -16,16 +20,53 @@ from typing import Literal, Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict
 
+from seplag_ia.core.privacidade import mascarar
+from seplag_ia.ia.delimitador import delimitar_nao_confiavel
 from seplag_ia.ia.llm.registro import RegistroExecucao
 
 
+class TrechoAcervo(BaseModel):
+    """Trecho do **acervo público institucional** (opt-out explícito do mascaramento).
+
+    Só use para texto que veio do acervo curado da SEPLAG-MT (``rag.chunk``), nunca para anexo
+    ou mensagem de usuário. Nas mensagens, entra delimitado por :func:`delimitar_nao_confiavel`
+    (continua sendo conteúdo não confiável); nos embeddings, entra como texto puro.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    texto: str
+    fonte: str = "acervo"
+
+
+Parte = str | TrechoAcervo
+
+
 class Mensagem(BaseModel):
-    """Uma mensagem da conversa enviada ao modelo."""
+    """Uma mensagem da conversa enviada ao modelo.
+
+    ``conteudo`` é texto ou uma sequência de partes (``str`` e :class:`TrechoAcervo`), unidas por
+    linha em branco no envio. Partes ``str`` são mascaradas pelo cliente; ``TrechoAcervo``, não.
+    """
 
     model_config = ConfigDict(frozen=True)
 
     papel: Literal["system", "user", "assistant"]
-    conteudo: str
+    conteudo: str | tuple[Parte, ...]
+
+
+def preparar_texto(parte: Parte) -> str:
+    """Texto de embedding pronto para envio: ``str`` mascarada; ``TrechoAcervo`` sem mudança."""
+    return parte.texto if isinstance(parte, TrechoAcervo) else mascarar(parte)
+
+
+def preparar_conteudo(mensagem: Mensagem) -> str:
+    """Conteúdo da mensagem pronto para envio ao LLM (mascarado; acervo delimitado e sem mascarar)."""
+    partes = (mensagem.conteudo,) if isinstance(mensagem.conteudo, str) else mensagem.conteudo
+    return "\n\n".join(
+        delimitar_nao_confiavel(p.texto, p.fonte) if isinstance(p, TrechoAcervo) else mascarar(p)
+        for p in partes
+    )
 
 
 class RespostaTexto(BaseModel):
@@ -96,7 +137,7 @@ class ClienteLLM(Protocol):
     """Operações de LLM usadas pela IA. Todas são síncronas e registram a execução.
 
     Parâmetros comuns:
-        mensagens: conversa (``system``/``user``/``assistant``), já com PII mascarada pelo chamador.
+        mensagens: conversa (``system``/``user``/``assistant``); o cliente mascara PII antes do envio.
         prompt_versao: ``nome@semver`` do prompt usado (vai para ``audit.chamada_llm``) ou ``None``.
         modelo: sobrescreve o modelo padrão (ex.: ``gpt-5.6-terra`` na minuta gerencial).
 
@@ -145,6 +186,9 @@ class ClienteLLM(Protocol):
         """Streaming de texto. A retentativa só vale antes do primeiro pedaço."""
         ...
 
-    def embeddings(self, textos: Sequence[str], *, modelo: str | None = None) -> RespostaEmbeddings:
-        """Embeddings em lote; ``vetores[i]`` corresponde a ``textos[i]``. Lista vazia → sem chamada."""
+    def embeddings(self, textos: Sequence[Parte], *, modelo: str | None = None) -> RespostaEmbeddings:
+        """Embeddings em lote; ``vetores[i]`` corresponde a ``textos[i]``. Lista vazia → sem chamada.
+
+        ``str`` é mascarada antes do envio; :class:`TrechoAcervo` vai sem mascarar.
+        """
         ...

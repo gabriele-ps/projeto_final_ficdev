@@ -3,7 +3,7 @@
 Uso pelo resto da IA (injete o cliente; nos testes, use ``ClienteFalso``)::
 
     from seplag_ia.ia.llm import ClienteOpenAI, Mensagem, carregar_configuracao_llm
-    from seplag_ia.ia.prompts import carregar_prompt
+    from seplag_ia.ia.carregador_prompts import carregar_prompt
 
     prompt = carregar_prompt("persona_assistente")
     cliente = ClienteOpenAI(carregar_configuracao_llm())
@@ -35,6 +35,7 @@ from seplag_ia.ia.llm.tipos import (
     RespostaEmbeddings,
     RespostaEstruturada,
     RespostaTexto,
+    TrechoAcervo,
 )
 
 __all__ = [
@@ -56,6 +57,7 @@ __all__ = [
     "RespostaEstruturada",
     "RespostaTexto",
     "TabelaPrecos",
+    "TrechoAcervo",
     "carregar_configuracao_llm",
     "consolidar_execucao",
 ]

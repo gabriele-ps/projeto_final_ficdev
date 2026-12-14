@@ -125,7 +125,7 @@ def test_completar_registra_modelo_prompt_tokens_custo_e_latencia():
     )
     assert (r.tokens_entrada, r.tokens_saida) == (1000, 500)
     assert r.custo_usd == pytest.approx(0.002)  # 1000*1/1e6 + 500*2/1e6
-    assert r.latencia_ms == 250 and r.tentativas == 1 and r.sucesso
+    assert r.latencia_ms == 500 and r.tentativas == 1 and r.sucesso  # relógio: início, prazo, fim
     assert registrador.registros == [r]
     chamada = sdk.chamadas[0]
     assert chamada["model"] == "m-teste" and chamada["temperature"] == 0.2
@@ -139,14 +139,14 @@ def test_completar_registra_modelo_prompt_tokens_custo_e_latencia():
         "tokens_entrada": 1000,
         "tokens_saida": 500,
         "custo_usd": r.custo_usd,
-        "latencia_ms": 250,
+        "latencia_ms": 500,
     }
 
 
 def test_parametros_opcionais_nao_sao_enviados_por_padrao():
     cliente, sdk, _ = _cliente([_resposta()])
     cliente.completar(MSGS)
-    assert set(sdk.chamadas[0]) == {"model", "messages"}
+    assert set(sdk.chamadas[0]) == {"model", "messages", "timeout"}
 
 
 def test_modelo_fora_da_tabela_nao_inventa_custo():
@@ -423,8 +423,10 @@ def test_tabela_padrao_conferida_em_13_12_2026():
     assert TABELA_PADRAO.custo_usd("gpt-5.6-terra", 1_000_000, 1_000_000) == 14.0
 
 
-def test_embedding_e_transcricao_continuam_sem_preco():
-    assert TABELA_PADRAO.custo_usd("text-embedding-3-small", 10, 0) is None
+def test_embedding_conferido_e_transcricao_continua_sem_preco():
+    preco = TABELA_PADRAO.modelos["text-embedding-3-small"]
+    assert (preco.entrada_por_1m, preco.saida_por_1m, preco.conferido) == (0.02, 0.0, True)
+    assert TABELA_PADRAO.custo_usd("text-embedding-3-small", 1_000_000, 0) == pytest.approx(0.02)
     assert TABELA_PADRAO.custo_usd("gpt-4o-mini-transcribe", 10, 10) is None
 
 

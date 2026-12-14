@@ -9,12 +9,18 @@ python scripts/verificar_segredos.py --todos
 ruff check . && ruff format --check .
 pytest -q --cov=seplag_ia.ia --cov-report=term-missing
 ```
-Sem `--cov-config=/dev/null`: o `omit` de `ia/prompts/*` saiu do `pyproject` (o carregador é código; os `.md` não são medidos).
+Configuração de cobertura da `develop` (`omit = ["*/ia/prompts/*"]` + `fail_under = 80`). O carregador saiu de `ia/prompts/` para `ia/carregador_prompts.py` (#98) e por isso continua medido; em `ia/prompts/` ficam só os `.md` e um `__init__.py` sem código.
 
-## Resultados (após as ressalvas da revisão e do QA)
-- `pytest -q`: 793 passed, 16 skipped, 0 xfail (os 3 `xfail(strict)` B1-B3 passaram a verdes).
-- Cobertura `seplag_ia.ia`: `falso.py` 100%, `registro.py` 100%, `openai_cliente.py` 98%, `prompts/carregador.py` 99%; total 99%.
-- `ruff check .` e `ruff format --check .`: limpos. `verificar_segredos.py --todos`: ok, 153 arquivos.
+## Resultados (após a revisão da Gabriele no PR #103, com a `develop` integrada)
+- `pytest -q` (Windows, `PYTHONUTF8=1`): 1894 passed, 17 skipped.
+- Cobertura: `delimitador.py`, `falso.py`, `registro.py`, `tipos.py`, `precos.py` 100%; `openai_cliente.py` 98%; `carregador_prompts.py` 99%; total do piso 99,58% (`fail_under = 80`).
+- `ruff check .` e `ruff format --check .`: limpos. `verificar_segredos.py --todos`: ok, 214 arquivos.
+
+## Bloqueadores da revisão do PR #103
+- **Mascaramento (regra 3):** `ClienteOpenAI` e `ClienteFalso` mascaram toda parte `str` das mensagens e dos embeddings; opt-out só com `TrechoAcervo`. Testes em `tests/unit/test_ia_llm_privacidade_prazo.py` conferem o que chega a `create`, `parse`, streaming e `embeddings.create` (CPF, e-mail e telefone nunca em claro).
+- **Delimitador (regra 6):** `ia/delimitador.py::delimitar_nao_confiavel` com nonce e tags embutidas neutralizadas (8 variações de ataque testadas, inclusive maiúsculas, espaços, `-` e acentos); persona atualizada.
+- **Prazo total:** `prazo_total_s` (60 s) com `relogio` injetado: timeout por tentativa limitado ao restante, backoff que não estoura, teto no streaming com o stream fechado.
+- **Preço do embedding:** `text-embedding-3-small` US$ 0,02 por 1 M de entrada, conferido em 13/12/2026. Demais itens não bloqueantes: #150.
 
 ## Bugs e riscos (status)
 - **B1** resposta sem `choices`: corrigido (`SaidaInvalida`, `sucesso=False`, tokens do `usage` mantidos).

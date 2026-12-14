@@ -6,6 +6,8 @@ Variáveis:
     LLM_MODELO_EMBEDDING: modelo de embeddings (padrão ``text-embedding-3-small``).
     LLM_TIMEOUT_S: timeout por tentativa em segundos (padrão 30, RF12).
     LLM_TENTATIVAS_EXTRAS: novas tentativas após falha transitória (padrão 2, RF12).
+    LLM_PRAZO_TOTAL_S: teto de tempo de uma chamada inteira, somando tentativas, esperas e o
+        streaming (padrão 60; a função da Vercel morre aos 300 s).
 """
 
 from __future__ import annotations
@@ -26,6 +28,7 @@ class ConfiguracaoLLM(BaseModel):
     modelo_embedding: str = "text-embedding-3-small"
     timeout_s: float = Field(default=30.0, gt=0)
     tentativas_extras: int = Field(default=2, ge=0, le=5)
+    prazo_total_s: float = Field(default=60.0, gt=0, le=240)
     tamanho_lote_embeddings: int = Field(default=100, ge=1, le=2048)
 
 
@@ -47,4 +50,6 @@ def carregar_configuracao_llm(ambiente: Mapping[str, str] | None = None) -> Conf
         campos["timeout_s"] = timeout
     if extras := env.get("LLM_TENTATIVAS_EXTRAS", "").strip():
         campos["tentativas_extras"] = extras
+    if prazo := env.get("LLM_PRAZO_TOTAL_S", "").strip():
+        campos["prazo_total_s"] = prazo
     return ConfiguracaoLLM.model_validate(campos)

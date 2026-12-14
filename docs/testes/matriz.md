@@ -144,7 +144,10 @@ Testes em `tests/unit/test_ia_llm_openai.py`, `test_ia_llm_falso.py` e `test_ia_
 | Renderização literal (`{{outra}}`, `}}`, `\1`, `$&`, injeção por valor) | `test_valor_com_marcadores_*`, `test_valores_com_delimitadores_*`, `test_valor_com_quebra_de_linha_*` | Passou | 2026-12-13 |
 | Arquivo não UTF-8 ou diretório com nome de prompt viram `ErroPrompt` | `test_arquivo_binario_ou_latin1_*`, `test_diretorio_com_nome_de_prompt_*` | Passou (B2 e B3 corrigidos) | 2026-12-13 |
 | `ClienteFalso`: fila, função, streaming, estruturado inválido, embeddings | `tests/unit/test_ia_llm_falso.py` (inclui `test_streaming_*`, `test_estruturado_invalido_em_varias_formas_*`, `test_embeddings_aceitam_excecao_*`) | Passou | 2026-12-13 |
-| DoD: ruff, segredos, pytest, cobertura >= 80% | 793 passed, 16 skipped, 0 xfail; `seplag_ia.ia` 99% (`ia/prompts` já medido, sem `omit`) | Passou | 2026-12-13 |
+| PII mascarada antes do SDK (`create`, `parse`, streaming, `embeddings.create`); `TrechoAcervo` sem mascarar; `ClienteFalso` igual | `test_ia_llm_privacidade_prazo.py::test_cpf_nao_chega_em_claro_*`, `::test_trecho_do_acervo_*`, `::test_cliente_falso_tambem_mascara` | Passou | 2026-12-13 |
+| Delimitador à prova da tag de fechamento (maiúsculas, espaços, `-`, acentos), fonte saneada, nonce | `::test_tag_de_fechamento_embutida_nao_fecha_o_bloco` (8 casos), `::test_fonte_e_saneada`, `::test_nonce_aleatorio_so_de_letras` | Passou | 2026-12-13 |
+| Prazo total por chamada, inclusive no streaming (`relogio` injetado) | `::test_timeout_por_tentativa_nao_passa_do_restante`, `::test_prazo_esgotado_interrompe_retentativas`, `::test_streaming_tem_teto_de_tempo_e_fecha_o_stream`, `::test_embeddings_respeitam_o_prazo_total` | Passou | 2026-12-13 |
+| DoD: ruff, segredos, pytest, cobertura >= 80% | 1894 passed, 17 skipped; total 99,58% (`carregador_prompts.py` 99%, fora do `omit`) | Passou | 2026-12-13 |
 
 ## Issue #110: contrato 1.4.0 (Fase F1)
 
