@@ -797,6 +797,20 @@ As rotas `revisao_reprocessar` (202) e `solicitacoes_criar` (201) **não esperam
 
 ---
 
+### 8.8 Texto das complementações (#188) **[implementado]**
+
+`DadosSolicitacao` (`ia/workflow/portas.py`) tem `complementacoes: Sequence[str] = ()`: o texto que o solicitante escreveu ao responder cada pedido de complementação, **já decifrado pelo Núcleo**, do pedido mais antigo para o mais novo. Campos e anexos novos da complementação continuam chegando por `campos` e `anexos`.
+
+O Workflow repassa o campo a `EntradaDicionario.complementacoes`, e o `gerar_dicionario` o usa em três lugares:
+
+| Onde | Como |
+|---|---|
+| Extração de campos (`extrair_campos`) | As complementações entram **antes** da descrição, da mais nova para a mais antiga: se o solicitante corrigiu um dado, vale a correção mais recente. O formulário e os anexos estruturados continuam com prioridade. A origem fica sem `arquivo_id`, como a da descrição. |
+| Classificação (T6) | O texto entra junto com a descrição e os anexos, e `classificar` delimita o conjunto inteiro como `<documento_nao_confiavel>`. |
+| Minuta individual (T9) | Cada complementação vai num bloco `<documento_nao_confiavel fonte="complementacao n">` próprio, depois da descrição. |
+
+Também conta como texto do solicitante na regra de `DESCRICAO_INSUFICIENTE`. O texto é conteúdo não confiável (regra 6): nunca é instrução, o delimitador neutraliza tags de fechamento falsas, e o `ClienteLLM` mascara CPF, e-mail e telefone antes do envio. O texto entra na chave de entrada da etapa `gerar_dicionario`. No checkpoint vai só o hash, então uma resposta nova refaz o dicionário, e a mesma resposta é reaproveitada na retomada.
+
 ## 9. Serviço de relatório (consumido por `relatorios_gerar` e `relatorios_regerar`) **[proposta v1]**
 
 ```python
