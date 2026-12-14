@@ -77,7 +77,7 @@ Tabela nova que a API use precisa de `GRANT` na própria migração, e schema no
   UPDATE app.solicitacao SET processando_ate = now() + interval '5 minutes', processando_execucao_id = :execucao
   WHERE id = :id AND (processando_ate IS NULL OR processando_ate < now());
   ```
-- **Retomada (#148):** `app.processamento_etapa` guarda uma linha por solicitação, rodada, etapa e item (o id do anexo, ou `-`). Reaproveite a linha `concluida` com a mesma `chave_entrada`. A saída vai cifrada e some sozinha quando a solicitação chega a uma situação final; a limpeza do fim de cada rodada fica com o workflow. O banco não confere se `execucao_id` existe na auditoria.
+- **Retomada (#148):** `app.processamento_etapa` guarda uma linha por solicitação, rodada, etapa e item (o id do anexo, ou `-`). Reaproveite a linha `concluida` com a mesma `chave_entrada`. Grave sempre com `INSERT ... ON CONFLICT (solicitacao_id, rodada, etapa, item) DO UPDATE`: um `UPDATE` direto da saída pode dar deadlock com o encerramento da solicitação. A saída vai cifrada e some sozinha quando a solicitação chega a uma situação final; a limpeza do fim de cada rodada fica com o workflow. O banco não confere se `execucao_id` existe na auditoria.
 - **Chamadas de LLM:** em `audit.chamada_llm`, custo e tokens desconhecidos ficam nulos, nunca zero. Ao somar, avise quantas chamadas estão sem custo, porque `sum()` ignora nulos. `erro` aceita só o nome da classe, e `prompt_versao`, só `nome@1.2.3`.
 - **Tamanho da descrição:** o banco não lê o texto cifrado. Confira na aplicação o mínimo de 20 caracteres, sem contar espaços nas pontas.
 
@@ -87,6 +87,7 @@ Contas com solicitações não são apagadas: anule os campos pessoais de `app.u
 
 - **Descrição da solicitação:** é obrigatória. Na anonimização, grave cifrado um texto como `[conteúdo removido a pedido do titular]` e anule `campos_cifrado`.
 - **Resposta:** o conteúdo só pode virar `{"removido": true}`, e só pelo dono do banco. A função que a API chamará vem com a #49.
+- **Processamento automático:** apague as linhas de `app.processamento_etapa` das solicitações da conta. O banco só limpa as saídas em situação final, e uma solicitação com erro pode ter texto de anexo guardado.
 - **Anexos:** excluir uma conversa não apaga os anexos dela. Apague antes as linhas de `app.anexo` sem solicitação e, depois, os arquivos de `bronze.arquivo` que ficaram sem uso.
 
 ## Limitações conhecidas
