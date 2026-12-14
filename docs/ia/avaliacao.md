@@ -52,4 +52,14 @@ Na rodada real de 14/12/2026 (prompt 0.1.0), as 4 recusas indevidas (SEP01-Q1, S
 - responde de forma parcial quando falta parte do que foi perguntado, sempre citando e dizendo, na última frase, o que a fonte não cobre;
 - continua respondendo `NAO_ENCONTREI` quando falta o dado central pedido (número, data, prazo, valor, norma, documento, contato) e não responde só com informação vizinha. Essa regra protege a recusa correta: as 10 perguntas sem resposta do gabarito pedem exatamente esse tipo de dado.
 
-Para comparar, rode `python scripts/avaliar.py --real` e confira, contra a rodada de 14/12 (0.1.0), que a recusa correta e a fidelidade não caíram.
+Resultado (rodadas `--real` de 14/12/2026, mesmo gabarito, mesmo limiar):
+
+| Métrica | Meta | 0.1.0 | 0.2.0 |
+|---|---|---|---|
+| hit@5 | ≥ 0,85 | 0,90 (9/10) | 0,90 (9/10) |
+| Fidelidade de citação | ≥ 0,90 | 1,00 (6/6) | 1,00 (8/8) |
+| Recusa correta | ≥ 0,90 | 1,00 (10/10) | 1,00 (10/10) |
+| Recusa indevida (informativa) | — | 0,40 (4/10) | 0,20 (2/10) |
+| Erros técnicos | — | 0/20 | 0/20 |
+
+A 0.2.0 passou a responder SEP07-Q1 e SEP09-Q1, com citação. Continuam recusadas SEP01-Q1 (procedimento de um edital de 2018 para uma pergunta geral) e SEP06-Q1 (a pergunta pede a norma que vale hoje e o acervo não confirma a vigência), as duas pelo modelo (`modelo_nao_encontrou`), não pelo limiar. Todas as 12 recusas da rodada vieram do modelo. Evidências: `docs/evidencias/avaliacao/2026-12-14-real.md` (0.1.0) e `2026-12-14-real-v0.2.0.md` (0.2.0), com os `.json`.

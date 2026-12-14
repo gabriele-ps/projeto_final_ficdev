@@ -384,4 +384,4 @@ Testes em `tests/unit/test_dominio_conversas.py`, `tests/unit/test_api_conversas
 | Motivo de cada recusa no relatório (MD e JSON) | `test_motivo_de_cada_recusa_no_relatorio`, `test_script_ponta_a_ponta_com_cliente_falso` | Passou | 2026-12-14 |
 | Prompt 0.2.0 é a versão atual, com resposta direta/parcial e recusa sem o dado central | `tests/unit/test_ia_prompts_rag_resposta.py` | Passou | 2026-12-14 |
 | Resposta parcial citada passa na verificação; sem citação continua "não encontrei" | `test_resposta_parcial_citada_e_aceita`, `test_resposta_sem_citacao_valida_vira_nao_encontrei` | Passou | 2026-12-14 |
-| Recusa correta e fidelidade não pioram | Rodada `--real` com o prompt 0.2.0 | Pendente (rodada do Adriano) | — |
+| Recusa correta e fidelidade não pioram; recusa indevida cai | Rodada `--real` com o prompt 0.2.0 (`docs/evidencias/avaliacao/2026-12-14-real-v0.2.0.md`): recusa correta 1,00 (10/10), fidelidade 1,00 (8/8), recusa indevida 0,40 → 0,20 | Passou | 2026-12-14 |
