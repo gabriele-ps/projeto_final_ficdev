@@ -149,6 +149,17 @@ Testes em `tests/unit/test_ia_llm_openai.py`, `test_ia_llm_falso.py` e `test_ia_
 | Prazo total por chamada, inclusive no streaming (`relogio` injetado) | `::test_timeout_por_tentativa_nao_passa_do_restante`, `::test_prazo_esgotado_interrompe_retentativas`, `::test_streaming_tem_teto_de_tempo_e_fecha_o_stream`, `::test_embeddings_respeitam_o_prazo_total` | Passou | 2026-12-13 |
 | DoD: ruff, segredos, pytest, cobertura >= 80% | 1894 passed, 17 skipped; total 99,58% (`carregador_prompts.py` 99%, fora do `omit`) | Passou | 2026-12-13 |
 
+## Issue #52: chunking estrutural e indexador com cache (Fase F1)
+
+Testes em `tests/unit/test_ia_rag_indexador.py` (`ClienteFalso`, sem rede). Documentação: [`docs/ia/rag.md`](../ia/rag.md).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Chunks por artigo/seção com metadados | `test_chunk_pequeno_agrupa_unidades_e_guarda_secao`, `test_rotulo_explicito_entre_colchetes`, `test_unidade_maior_que_o_limite_e_fatiada_com_sobreposicao`, `test_indexa_com_metadados_e_trecho_do_acervo_sem_mascarar` | Passou | 2026-12-13 |
+| Idempotência por (sha, chunker, modelo) | `test_reindexar_sem_mudanca_nao_chama_o_llm_nem_duplica`, `test_mudar_modelo_ou_chunker_reindexa` | Passou | 2026-12-13 |
+| Reindexação não duplica | `test_texto_alterado_inativa_versao_anterior_e_reaproveita_cache`, `test_falha_de_embedding_nao_grava_o_documento` | Passou | 2026-12-13 |
+| Acervo real da `develop` (lotes do Gemini) indexado de ponta a ponta | `test_acervo_real_da_develop_carrega_sem_duplicar`, `test_acervo_real_indexa_de_ponta_a_ponta_com_cliente_falso` (151 documentos) | Passou | 2026-12-13 |
+
 ## Issue #110: contrato 1.4.0 (Fase F1)
 
 Evidências completas: [`docs/evidencias/F1/110-contrato-1-4-0.md`](../evidencias/F1/110-contrato-1-4-0.md).
