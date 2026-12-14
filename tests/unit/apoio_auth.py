@@ -80,3 +80,17 @@ def entrar_como(svc, papeis, *, aceites_em_dia=True):
     sid = str(uuid.uuid4())
     svc.repo.criar_sessao(Sessao(id=sid, usuario_id=usuario_id, criado_em=agora))
     return usuario_id, svc.emissor.emitir_acesso(usuario_id, list(papeis), sid, agora)
+
+
+def sem_processamento():
+    """Disparo do Workflow que não processa nada (#179).
+
+    Para os testes das rotas de solicitações (#28) que conferem a situação logo depois de criar:
+    sem ele, o ``POST`` dispara o ``ProcessarSolicitacao`` em segundo plano e a situação anda.
+    """
+    from seplag_ia.api.processamento import DisparoProcessamento
+
+    def nao_montar():
+        raise AssertionError("o Workflow não deveria ser montado neste teste")
+
+    return DisparoProcessamento(nao_montar, lambda protocolo: None)

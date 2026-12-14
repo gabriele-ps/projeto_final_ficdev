@@ -79,6 +79,21 @@ def resposta_problema(
     cabecalhos: dict[str, str] | None = None,
 ) -> JSONResponse:
     """Monta a resposta ``problem+json`` com ``correlation_id`` no corpo e no cabeçalho."""
+    corpo = corpo_problema(request, status, tipo=tipo, titulo=titulo, detalhe=detalhe, extensoes=extensoes)
+    headers = {**(cabecalhos or {}), CABECALHO: corpo["correlation_id"]}
+    return JSONResponse(corpo, status_code=status, media_type=MEDIA_TYPE, headers=headers)
+
+
+def corpo_problema(
+    request: Request,
+    status: int,
+    *,
+    tipo: str | None = None,
+    titulo: str | None = None,
+    detalhe: str | None = None,
+    extensoes: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Corpo ``Problema`` (também usado no evento SSE ``erro`` do chat, que não tem resposta HTTP própria)."""
     padrao = _PADROES_HTTP.get(status)
     cid = _correlation_id(request)
     corpo: dict[str, Any] = {
@@ -91,8 +106,7 @@ def resposta_problema(
     }
     if extensoes:
         corpo.update({k: v for k, v in extensoes.items() if k not in corpo})
-    headers = {**(cabecalhos or {}), CABECALHO: cid}
-    return JSONResponse(corpo, status_code=status, media_type=MEDIA_TYPE, headers=headers)
+    return corpo
 
 
 async def _tratar_http(request: Request, exc: Exception) -> JSONResponse:

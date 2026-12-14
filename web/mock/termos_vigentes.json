@@ -1,0 +1,14 @@
+[
+  {
+    "tipo": "termo_uso",
+    "versao": "1.1",
+    "vigente_desde": "2026-12-01",
+    "texto_markdown": "**Texto FICTÍCIO (MOCK).** O termo de uso deste protótipo acadêmico ainda está em preparação. Este texto só serve para testar a tela."
+  },
+  {
+    "tipo": "politica_privacidade",
+    "versao": "1.1",
+    "vigente_desde": "2026-12-01",
+    "texto_markdown": "**Texto FICTÍCIO (MOCK).** A política de privacidade deste protótipo acadêmico ainda está em preparação. Este texto só serve para testar a tela."
+  }
+]

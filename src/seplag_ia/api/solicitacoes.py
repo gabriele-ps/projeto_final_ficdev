@@ -5,6 +5,9 @@ Operações desta issue (#28): ``solicitacoes_criar``, ``solicitacoes_listar_min
 ``anexos_excluir``. Todas exigem ``solicitacao:propria`` (``exige``); a posse é conferida no
 domínio (:mod:`seplag_ia.dominio.solicitacoes`), com 404 para quem não é dono.
 
+Criar uma solicitação dispara o Workflow ``ProcessarSolicitacao`` em segundo plano
+(:mod:`seplag_ia.api.processamento`, #179).
+
 Ficam para outras issues: ``solicitacoes_complementar`` e ``solicitacoes_cancelar`` (o 409
 delas usa :func:`~seplag_ia.dominio.situacao_publica.conflito_para_solicitante`) e
 ``solicitacoes_exportar_resposta`` (RF28).
@@ -24,7 +27,7 @@ from datetime import date, datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, Query, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, Query, Request, Response, status
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, field_validator
 
@@ -343,12 +346,22 @@ def solicitacoes_criar(
     usuario: Usuario,
     svc: Servico,
     entrada: SolicitacaoEntrada,
+    request: Request,
     response: Response,
+    tarefas: BackgroundTasks,
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=16, max_length=64)],
 ) -> SolicitacaoDetalhe:
-    """201 com ``Location``; repetição com a mesma chave e o mesmo corpo → 200 + ``Idempotency-Replayed``."""
+    """201 com ``Location``; repetição com a mesma chave e o mesmo corpo → 200 + ``Idempotency-Replayed``.
+
+    Depois da resposta, dispara o Workflow ``ProcessarSolicitacao`` com ``motivo="criacao"`` (#179).
+    Na repetição também: se o primeiro disparo se perdeu, este retoma; se a solicitação já saiu de
+    ``recebida``/``em_processamento``, o Workflow a ignora.
+    """
     criacao = svc.criar(_usuario_id(usuario), entrada.para_dominio(), idempotency_key)
     protocolo = criacao.detalhe.resumo.protocolo
+    disparo = getattr(request.app.state, "processamento", None)
+    if disparo is not None:
+        disparo.agendar(tarefas, protocolo, "criacao")
     if criacao.repetida:
         response.status_code = status.HTTP_200_OK
         response.headers["Idempotency-Replayed"] = "true"
