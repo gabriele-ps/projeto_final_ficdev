@@ -49,12 +49,12 @@ def responder_rag(rag: RagMontado, cliente: ClienteLLM, *, filtrar_servico: bool
     """Adapta busca + ``responder_com_acervo`` ao formato da avaliação."""
 
     def responder(item: ItemGabarito) -> ResultadoPergunta:
-        servico = item.servico if filtrar_servico else None
+        servicos = [item.servico] if filtrar_servico else []
         try:
-            busca = rag.buscador.buscar(item.pergunta, servico=servico, k=K)
+            busca = rag.buscador.buscar(item.pergunta, servicos=servicos, k=K)
             recuperados = tuple(dict.fromkeys(e.item.chunk.documento_id for e in busca.encontrados))
             resposta = responder_com_acervo(
-                item.pergunta, buscador=rag.buscador, cliente=cliente, servico=servico
+                item.pergunta, buscador=rag.buscador, cliente=cliente, servicos=servicos
             )
         except ErroLLM as erro:
             return ResultadoPergunta(id=item.id, documentos_recuperados=(), recusou=False, erro=erro.tipo)
