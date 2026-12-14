@@ -30,7 +30,9 @@ from seplag_ia.dominio.autenticacao import (
     ServicoAutenticacao,
 )
 
-CONTRATO = yaml.safe_load((Path(__file__).resolve().parents[2] / "contracts" / "openapi.yaml").read_text())
+CONTRATO = yaml.safe_load(
+    (Path(__file__).resolve().parents[2] / "contracts" / "openapi.yaml").read_text(encoding="utf-8")
+)
 AUTH = PREFIXO_V1 + "/auth"
 CPF = gerar_cpf("529982247")
 CPF_FMT = formatar_cpf(CPF)
