@@ -36,7 +36,7 @@ Os prazos vêm de [`config/dominio/retencao.json`](../../config/dominio/retencao
 **Sem prazo definido.** O RNF-LGPD-06 não trata destes dados, e a equipe precisa decidir:
 
 - conta inativa e cadastro nunca confirmado;
-- solicitações, com anexos, minutas e revisões;
+- solicitações, com anexos, etapas do processamento, minutas e revisões;
 - avisos, aceites e relatórios;
 - resultados de qualidade.
 
@@ -44,7 +44,7 @@ Até lá, se o titular pedir a exclusão da conta, os avisos dele são apagados 
 
 ## Quando o titular pede a exclusão
 
-`seplag_ia.dados.titular.anonimizar_titular()` apaga as conversas, os anexos, os códigos, as sessões e os avisos do titular, e remove os textos das solicitações dele. Ficam o protocolo, o serviço, as datas, as decisões, os aceites e a auditoria, ligados só a um identificador interno.
+`seplag_ia.dados.titular.anonimizar_titular()` apaga as conversas, os anexos, as etapas do processamento, os códigos, as sessões e os avisos do titular, e remove os textos das solicitações dele. Ficam o protocolo, o serviço, as datas, as decisões, os aceites e a auditoria, ligados só a um identificador interno.
 
 Esse identificador é um pseudônimo, mas deixa de levar a uma pessoa, porque os dados da conta são eliminados. Limites:
 
@@ -70,6 +70,7 @@ Tudo que é texto, JSON ou binário no banco está em uma das duas listas abaixo
 | `app.mensagem` | `conteudo_cifrado` | Qualquer dado que o titular digitar |
 | `app.feedback` | `comentario_cifrado` | Texto livre |
 | `app.solicitacao` | `protocolo`, `descricao_cifrado`, `campos`, `campos_cifrado`, `pendencias` | O pedido. O protocolo identifica o titular para quem tem acesso à conta |
+| `app.processamento_etapa` | `item`, `chave_entrada`, `saida_cifrado` | Identificador do anexo, hash da entrada e saída da etapa, que pode ter texto de anexo. O banco apaga a saída quando a solicitação termina |
 | `app.pedido_complementacao` | `pendencias`, `mensagem_cifrado`, `resposta_cifrado` | O que a equipe pediu e o que o titular respondeu |
 | `app.historico_situacao` | `motivo` | Texto livre mascarado |
 | `app.anexo` | `nome_arquivo` | Nome dado pelo titular |
@@ -85,6 +86,7 @@ Tudo que é texto, JSON ou binário no banco está em uma das duas listas abaixo
 | `bronze.acervo_catalogo_raw` | `conteudo` | Idem |
 | `silver.documento_pagina` | `texto` | Idem |
 | `quarentena.registro` | `detalhe` | Idem |
+| `rag.chunk` | `texto` | Idem |
 | `silver.fato` | `afirmacao`, `trecho_literal` | Idem |
 
 As colunas que guardam o identificador da conta (`usuario_id`, `ator_id`, `revisor_id` e outras) também são dado pessoal enquanto a conta existir. `silver.revisor_pseudonimo` liga o servidor ao pseudônimo do painel, e a API não a lê.
@@ -96,7 +98,7 @@ As colunas que guardam o identificador da conta (`usuario_id`, `ator_id`, `revis
 Códigos, situações, hashes técnicos e textos do próprio sistema. Duas ressalvas:
 
 - `app.solicitacao.idempotency_key` deve ser um UUID aleatório, como pede o contrato, mas hoje nem a API nem o banco conferem o formato. Como a chave não pode mudar, o que estiver nela fica depois da anonimização.
-- Os campos de erro só aceitam um código curto (letras minúsculas sem acento, números, ponto e `_`). O banco recusa frases e e-mails, mas não distingue um código de uma sequência de números.
+- Os campos de erro só aceitam um código curto (letras sem acento, números, ponto e `_`). O banco recusa frases e e-mails, mas não distingue um código de uma sequência de números.
 
 | Tabela | Colunas |
 |---|---|
@@ -113,6 +115,7 @@ Códigos, situações, hashes técnicos e textos do próprio sistema. Duas ressa
 | `app.otp` | `finalidade` |
 | `app.papel` | `descricao` |
 | `app.papel_permissao` | `permissao` |
+| `app.processamento_etapa` | `etapa`, `status`, `erro_codigo` |
 | `app.relatorio_gerencial` | `filtros` |
 | `app.relatorio_versao` | `origem`, `snapshot`, `versao_dados`, `indicadores_usados`, `alertas`, `modelo`, `prompt_versao` |
 | `app.revisao` | `alvo_tipo`, `decisao` |
@@ -131,8 +134,19 @@ Códigos, situações, hashes técnicos e textos do próprio sistema. Duas ressa
 | `qualidade.regra` | `codigo`, `nome`, `dimensao`, `descricao`, `severidade`, `como_corrigir` |
 | `qualidade.resultado` | `regra_codigo`, `situacao`, `erro_sqlstate` |
 | `quarentena.registro` | `etapa`, `referencia`, `motivo` |
+| `rag.chunk` | `chunk_id`, `documento_id`, `secao`, `sha256`, `sha256_documento`, `versao_chunker`, `modelo_embedding` |
+| `rag.embedding_cache` | `sha256`, `modelo` |
 | `silver.documento` | `id`, `titulo`, `orgao`, `tipo`, `numero_ato`, `formato`, `url`, `url_arquivo`, `versao_informada`, `situacao`, `alterado_por`, `servicos`, `finalidade`, `publico_alvo`, `confiabilidade` |
 | `silver.documento_pagina` | `metodo` |
 | `silver.documento_versao` | `documento_id`, `url_final`, `status_extracao`, `extrator` |
 | `silver.execucao_pipeline` | `pipeline`, `status`, `resumo` |
 | `silver.fato` | `id`, `documento_id`, `tipo_fato`, `localizacao`, `confianca` |
+
+## Colunas de outros tipos
+
+O teste não confere identificadores, números, datas e vetores. Os do processamento automático e do índice da busca:
+
+- **`app.processamento_etapa`:** `solicitacao_id` leva ao titular enquanto a conta existir. `rodada`, `execucao_id` e `concluida_em` são técnicos. A linha inteira sai na exclusão da conta.
+- **`app.solicitacao`:** `processando_ate` e `processando_execucao_id` são a trava do processamento. Não têm dado pessoal e ficam.
+- **`rag.chunk`:** `embedding` e `tsv` são derivados de `texto` e podem ter os mesmos nomes de autoridades. `id`, `versao_id`, `ordem`, `pagina`, `tokens_estimados`, `ativo` e `criado_em` são técnicos.
+- **`rag.embedding_cache`:** `embedding` é derivado de um trecho do acervo, nunca da pergunta de um usuário. `criado_em` é técnico.
