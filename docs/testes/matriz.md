@@ -545,3 +545,16 @@ Testes em `tests/unit/test_api_workflow_fontes.py` (sem LLM real).
 | Índice único para o chat e o Workflow, montado uma vez e refeito se falhar | `test_criar_app_usa_o_mesmo_acervo_no_chat_e_no_workflow`, `test_acervo_indexado_uma_vez_mesmo_com_consultas_simultaneas`, `test_falha_na_indexacao_nao_fica_guardada_nem_repete_o_que_ja_foi_pago` | Passou | 2026-12-15 |
 | OpenAI fora ou acervo ilegível: o pedido segue para a revisão | `test_falha_da_busca_nao_trava_o_pedido` | Passou | 2026-12-15 |
 | Sem chave, só as regras | `test_workflow_padrao_sem_chave_usa_so_regras` | Passou | 2026-12-15 |
+
+## Issue #229: contas da demonstração (Fase F4)
+
+Script `scripts/preparar_demo.py`. Testes em `tests/integration/test_preparar_demo.py`.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| As três contas entram pela API, com os papéis e os aceites em dia | `test_contas_entram_na_api_com_os_papeis` | Passou | 2026-12-15 |
+| Repetir não duplica contas nem encerra sessões | `test_repetir_nao_duplica_nem_encerra_sessao` | Passou | 2026-12-15 |
+| Senha nova troca a antiga, tira o bloqueio e encerra as sessões | `test_senha_nova_troca_desbloqueia_e_encerra_sessoes` | Passou | 2026-12-15 |
+| Conta pendente é ativada e papel retirado volta; conta desativada é recusada | `test_conta_pendente_e_ativada_e_papel_retirado_volta`, `test_conta_desativada_nao_e_reativada` | Passou | 2026-12-15 |
+| Recusa, sem gravar, outro ambiente, banco remoto, `JWT_SEGREDO` ausente ou curto e senha fraca | `test_recusa_sem_gravar` (8 casos), `test_sem_terminal_e_sem_variavel_recusa` | Passou | 2026-12-15 |
+| A senha não aparece na saída; contas só com dados fictícios | `test_contas_entram_na_api_com_os_papeis`, `test_contas_sao_ficticias` | Passou | 2026-12-15 |

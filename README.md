@@ -38,6 +38,7 @@ python scripts/migrate.py                       # lê o DATABASE_URL do .env
 set -a && source .env && set +a                 # os dois scripts abaixo leem só do ambiente
 python scripts/gerar_dados_ficticios.py --data-referencia 2026-12-17 --carregar   # dados FICTÍCIOS reprodutíveis (seed 43)
 python scripts/ingerir_acervo.py                                                   # grava os lotes de data/acervo/gemini/ no banco (carga e quarentena)
+python scripts/preparar_demo.py                                                    # contas FICTÍCIAS já ativas; pede a senha
 
 # 3) API e web (dois terminais)
 uvicorn seplag_ia.api.main:app --reload --env-file .env           # http://localhost:8000/health
@@ -45,6 +46,14 @@ API_URL=http://localhost:8000 streamlit run web/Inicio.py         # http://local
 ```
 
 - **`.env` local:** `DATABASE_URL=postgresql+psycopg://seplag:seplag@localhost:5432/seplag` (credenciais só de desenvolvimento do `infra/docker-compose.yml`). Defina também o `JWT_SEGREDO`: sem ele, a chave HMAC muda a cada reinício da API e as contas gravadas no Postgres deixam de ser encontradas. Escreva valores sem espaços (ou entre aspas simples), porque o `source .env` executa o arquivo no shell.
+- **Contas da demo:** o protótipo não envia e-mail, então a conta criada pela web fica `pendente` e não entra. Use as do `preparar_demo.py`, que só roda com `AMBIENTE=desenvolvimento`, banco local e o mesmo `JWT_SEGREDO` da API. A senha segue a regra do cadastro (12 caracteres ou mais, com maiúscula, minúscula, número e símbolo, sem partes do nome ou do e-mail) e vale para as três. Para não digitar, defina `SENHA_DEMO` no ambiente. Rodar de novo não duplica contas; com outra senha, troca a senha das três.
+
+  | Login | Papéis | Uso na demo |
+  |---|---|---|
+  | `cidadao.demo@exemplo.invalid` | solicitante | chat, solicitação e anexo |
+  | `equipe.demo@exemplo.invalid` | atendente, revisor e gestor | fila, edição da minuta, dashboard e relatório |
+  | `aprovacao.demo@exemplo.invalid` | revisor e gestor | aprovação: quem edita a minuta não pode aprová-la (RN10) |
+
 - **Acervo no chat:** neste protótipo, a API indexa os mesmos JSON de `data/acervo/gemini/` em memória ao montar o chat, gerando os embeddings na OpenAI. O `ingerir_acervo.py` alimenta as camadas do banco (bronze/silver, quarentena) usadas pela curadoria e pela governança.
 - **Só a interface, sem banco e sem chave:** `MOCK=1 MOCK_ENTRAR_COMO=cidadao streamlit run web/Inicio.py` (ou `analista`, `gestor`). As telas usam os dados fictícios de `web/mock/`; detalhes em [`web/README.md`](web/README.md).
 - **Avaliação do RAG:** `python scripts/avaliar.py` (sem custo; `--real` usa a OpenAI) com o gabarito reduzido de `tests/eval/`. Resultados em [`docs/evidencias/avaliacao/`](docs/evidencias/avaliacao/).
@@ -107,7 +116,7 @@ curl -i -H "X-Correlation-ID: 0b8f3c2e-5d1a-4c6b-9e7f-112233445566" http://local
 - Conta ainda não confirmada: um novo cadastro com o mesmo e-mail só reenvia o código. A senha nunca muda por um pedido sem autenticação, e quem esqueceu a senha antes de confirmar usa a recuperação (RF15). Durante o bloqueio por tentativas erradas, nem a senha certa entra, nem quando chega no meio de uma rajada.
 - Senha (RNF-SEG-01): pelo menos 12 caracteres, com maiúscula, minúscula, número e símbolo. Não pode ser uma senha comum nem conter o nome, o CPF ou o e-mail. O hash usa scrypt com n=2¹⁴, r=8, p=1 e salt de 16 bytes (RNF-SEG-02).
 - **Persistência:** com `DATABASE_URL`, contas, sessões e refresh tokens ficam no Postgres (`autenticacao_postgres.py`, #164), com CPF e e-mail buscados por HMAC-SHA256 (chave derivada do `JWT_SEGREDO`). **Atenção:** hoje eles são gravados com o `CifradorDeTeste`, um embaralhamento reversível que **não é criptografia**; a cifragem real é a #37. Sem ela, em `desenvolvimento` e `teste`, ficam em memória.
-- **Limitação:** o protótipo não envia e-mail. O notificador de console registra apenas "código enviado", sem o código e sem o e-mail, e o 2FA ficou fora do MVP. Para ver o fluxo completo, rode os testes (`pytest tests/unit/test_api_auth.py`) ou use a web com `MOCK=1`.
+- **Limitação:** o protótipo não envia e-mail. O notificador de console registra apenas "código enviado", sem o código e sem o e-mail, e o 2FA ficou fora do MVP. Para entrar com a API real, crie as contas com `python scripts/preparar_demo.py`. Para ver o fluxo do código, rode os testes (`pytest tests/unit/test_api_auth.py`) ou use a web com `MOCK=1`.
 - **Só em `desenvolvimento` e `teste`:** em `preview` e `producao`, se a autenticação estiver com o repositório em memória ou com o notificador de console, a API **sobe normalmente** (o `/health` segue no ar), mas `/v1/auth/*` e as rotas protegidas respondem **503** `servico-indisponivel` ("Autenticação indisponível: persistência não configurada."), e a inicialização registra o erro `autenticacao_indisponivel` no log. Mesmo com `DATABASE_URL`, `preview` e `producao` respondem 503 enquanto o notificador for o de console (sem SMTP, RF21) e o cifrador for o de teste (#37). Por isso a entrega roda em `desenvolvimento`.
 - **Orientação para a web: serialize o refresh.** Dois `POST /v1/auth/refresh` com o mesmo token ao mesmo tempo contam como reuso (detecção de roubo) e **revogam a sessão**. A web deve fazer um refresh por vez, por exemplo com uma trava em `st.session_state`, e reaproveitar o resultado nas outras chamadas que receberam 401. O `refresh_token` tem no máximo 128 caracteres.
 

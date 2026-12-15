@@ -74,7 +74,7 @@ Eram requisitos da equipe [EQUIPE], não do PDF. As issues cortadas foram fechad
 | Item | Efeito no protótipo | Issues |
 |---|---|---|
 | 2FA por e-mail e recuperação de senha | login só com senha forte (scrypt) + JWT com refresh rotativo | #36, #115, #144 |
-| Envio de e-mail (SMTP), outbox e cron | **o protótipo não envia e-mail.** O notificador de console registra só "código enviado", sem o código e sem o endereço | #32, #33 |
+| Envio de e-mail (SMTP), outbox e cron | **o protótipo não envia e-mail.** O notificador de console registra só "código enviado", sem o código e sem o endereço. A conta criada pela web fica `pendente`; para a demonstração, `scripts/preparar_demo.py` cria contas fictícias já ativas (#229) | #32, #33 |
 | Criptografia de dados pessoais (pgcrypto) e RLS | CPF e e-mail são gravados com o `CifradorDeTeste`, um embaralhamento reversível que **não é criptografia**. A busca usa HMAC-SHA256. O isolamento entre usuários é garantido pelo filtro de `usuario_id` do token no código, sem RLS | #37, #38 |
 | Rate limiting | sem limite de requisições por usuário | #38 |
 | Direitos do titular e retenção automática | sem telas de LGPD nem job de anonimização | #39, #74, #127 |
