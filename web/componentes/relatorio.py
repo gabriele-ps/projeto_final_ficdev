@@ -46,8 +46,16 @@ _SITUACAO: dict[str, RotuloVisual] = {
     "em_correcao": RotuloVisual("Em correção", ":material/edit_note:", "atencao"),
     "aprovado": RotuloVisual("Aprovado", ":material/verified:", "sucesso"),
     "reprovado": RotuloVisual("Reprovado", ":material/block:", "erro"),
+    # Só em versões: versão antiga que ninguém decidiu (domínio, `_resumo` de relatorios.py).
+    "substituida": RotuloVisual("Substituída", ":material/history:", "neutro"),
 }
 ORIGEM_VERSAO = {"ia": "Gerada pela IA", "edicao_humana": "Edição humana"}
+# Campos do `Diff.alteracoes` (domínio: texto, alertas, versão dos dados e origem).
+CAMPOS_DIFF = {
+    "alertas": "conferência dos números",
+    "origem": "origem da versão",
+    "versao_dados": "versão dos dados",
+}
 
 TITULO = "Relatórios gerenciais"
 SUBTITULO = "Gere uma minuta a partir dos indicadores, revise e aprove antes de exportar."
@@ -65,7 +73,7 @@ MSG_BLOQUEIO_NUMEROS = (
     "Aprovação bloqueada: há número no texto que não está nos dados do relatório. "
     "Edite o texto, regere ou reprove."
 )
-MSG_SEGREGACAO = "Quem editou a última versão não pode aprová-la. Peça a outro revisor ou ao gestor."
+MSG_SEGREGACAO = "Peça a outra pessoa com perfil de gestor para aprovar."
 MSG_SALVAR_CONFERE = "Ao salvar, a conferência dos números roda de novo."
 MSG_TEXTO_VAZIO = "Escreva o texto do relatório."
 MSG_JUSTIFICATIVA_CURTA = "Escreva pelo menos 5 caracteres."
@@ -116,6 +124,7 @@ TIPO_POR_CODIGO = {
     "G6": "barras",
 }
 _DATA_ISO = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_DATA_HORA = re.compile(r"^\d{2}/\d{2}/\d{4} \d{2}:\d{2}$")
 _PERCENTUAIS = ("percentual", "conformidade")
 
 
@@ -146,6 +155,47 @@ def periodo_curto(filtros: Mapping[str, Any]) -> str:
     return f"{formatar_data(filtros.get('inicio'))[:5]} a {formatar_data(filtros.get('fim'))[:5]}"
 
 
+def _data_hora_curta(valor: Any) -> str:
+    """ "14/12 10:00" (sem o ano, como o período do cartão). Texto que não é data volta como veio."""
+    texto = formatar_data_hora(valor)
+    return f"{texto[:5]}{texto[10:]}" if _DATA_HORA.match(texto) else texto
+
+
+def rotulo_abrir(resumo: Mapping[str, Any]) -> str:
+    """ "Abrir relatório de 01/11 a 30/11, versão 2, criado em 14/12 10:00" (escapado).
+
+    Versão e criação entram no nome para que dois relatórios do mesmo período não tenham botões
+    com o mesmo nome para o leitor de tela.
+    """
+    texto = (
+        f"Abrir relatório de {periodo_curto(resumo.get('filtros') or {})}, "
+        f"versão {resumo.get('versao_atual')}, criado em {_data_hora_curta(resumo.get('criado_em'))}"
+    )
+    return escapar_markdown(texto)
+
+
+def _sufixo_versao(revisao: Mapping[str, Any]) -> str:
+    versao = revisao.get("versao")
+    return f" (versão {versao})" if versao not in (None, "") else ""
+
+
+def frase_aprovado(revisao: Mapping[str, Any]) -> str:
+    """ "Aprovado por Carla em 12/12/2026 (versão 1). Versão congelada." (escapado; RF09)."""
+    return escapar_markdown(
+        f"Aprovado por {revisao.get('revisor', '')} em {formatar_data(revisao.get('decidido_em'))}"
+        f"{_sufixo_versao(revisao)}. Versão congelada."
+    )
+
+
+def frase_ultima_decisao(revisao: Mapping[str, Any]) -> str:
+    """ "Última decisão: Carla em 12/12/2026 10:00 (versão 2). Justificativa:" (escapado; RF09)."""
+    quem = escapar_markdown(
+        f"{revisao.get('revisor', '')} em {formatar_data_hora(revisao.get('decidido_em'))}"
+        f"{_sufixo_versao(revisao)}"
+    )
+    return f"Última decisão: {quem}. Justificativa:"
+
+
 def titulo_relatorio(filtros: Mapping[str, Any]) -> str:
     """ "Relatório de 01/11/2026 a 30/11/2026" (E07)."""
     return f"Relatório de {formatar_data(filtros.get('inicio'))} a {formatar_data(filtros.get('fim'))}"
@@ -167,8 +217,11 @@ def linha_cartao(
     return escapar_markdown(" · ".join(partes))
 
 
-def nome_arquivo(relatorio: Mapping[str, Any], formato: str) -> str:
-    """ "relatorio_2026-11-01_a_2026-11-30_v3.md": só letras, dígitos, hífen e sublinhado."""
+def nome_arquivo(relatorio: Mapping[str, Any]) -> str:
+    """ "relatorio_2026-11-01_a_2026-11-30_v3.md": só letras, dígitos, hífen e sublinhado.
+
+    A tela só exporta Markdown (a API do MVP não gera PDF e o PDF não é requisito).
+    """
     filtros = relatorio.get("filtros") or {}
     partes = [
         str(filtros.get("inicio", "")),
@@ -177,8 +230,7 @@ def nome_arquivo(relatorio: Mapping[str, Any], formato: str) -> str:
         f"v{relatorio.get('versao_atual')}",
     ]
     base = "_".join(re.sub(r"[^0-9A-Za-z-]", "", p) for p in partes)
-    extensao = "pdf" if formato == "pdf" else "md"
-    return f"relatorio_{base}.{extensao}"
+    return f"relatorio_{base}.md"
 
 
 # ------------------------------------------------------------------ ações e bloqueios
@@ -208,9 +260,11 @@ def motivo_bloqueio_aprovar(
 ) -> str | None:
     """Por que "Aprovar" fica desabilitado (texto já escapado) ou None.
 
-    Só lê o que a API mandou: o alerta que o domínio usa para recusar a aprovação; `pode_aprovar`
-    (se a API passar a mandar, ela vence) e, sem ele, o `editado_por` da última versão igual ao
-    nome da pessoa (RN10). A API confere de novo e responde 403/409 se a tela errar.
+    Só lê o que a API mandou: o alerta de número fora do snapshot (o domínio recusa a aprovação
+    com 409) e `pode_aprovar`, que prevalece quando a API mandar. Sem ele, compara o `editado_por`
+    da última versão com o nome de quem entrou (RN10). Essa comparação é só uma proteção na tela:
+    a API real AINDA NÃO recusa a aprovação por RN10 (pendente em #202; divergência registrada na
+    #71). O MOCK já simula o comportamento-alvo (403 `segregacao-de-funcoes`).
     """
     if alerta_numeros(relatorio):
         return MSG_BLOQUEIO_NUMEROS
@@ -219,6 +273,7 @@ def motivo_bloqueio_aprovar(
             motivo = relatorio.get("motivo_nao_pode_aprovar")
             return escapar_markdown(str(motivo)) if motivo else MSG_SEGREGACAO
         return None
+    # TODO(#202): apagar a comparação por nome quando a API mandar pode_aprovar.
     ultima = versoes[-1] if versoes else None
     if (
         ultima
@@ -230,6 +285,7 @@ def motivo_bloqueio_aprovar(
     return None
 
 
+# TODO(#203): unificar com componentes/revisao.py
 def erro_justificativa(texto: str | None) -> str | None:
     """5 a 2000 caracteres sem contar espaços nas pontas (`DecisaoEntrada.justificativa`)."""
     tamanho = len((texto or "").strip())
@@ -249,6 +305,7 @@ def erro_periodo(inicio: date | None, fim: date | None) -> str | None:
     return None
 
 
+# TODO(#203): unificar com componentes/revisao.py
 def mensagens_422(erros: Sequence[Mapping[str, Any]] | None, padrao: str) -> str:
     """Mensagens do 422 da API (escapadas, sem repetir) ou o texto padrão escapado."""
     mensagens = [escapar_markdown(str(e.get("mensagem", ""))) for e in erros or [] if e.get("mensagem")]
@@ -271,6 +328,7 @@ def secoes_texto(texto: str) -> list[tuple[str | None, str]]:
     return [(titulo, corpo) for titulo, corpo in saida if titulo is not None or corpo.strip()]
 
 
+# TODO(#203): unificar com componentes/revisao.py
 def contar_linhas(diff: str | None) -> tuple[int, int]:
     """(adicionadas, removidas) de um diff unificado, sem as linhas de cabeçalho `---`/`+++`."""
     linhas = (diff or "").splitlines()
@@ -279,6 +337,7 @@ def contar_linhas(diff: str | None) -> tuple[int, int]:
     return sum(1 for x in linhas if x.startswith("+")), sum(1 for x in linhas if x.startswith("-"))
 
 
+# TODO(#203): unificar com componentes/revisao.py
 def frase_contagem(adicionadas: int, removidas: int) -> str:
     """ "3 linhas adicionadas, 1 removida" (AC-19), antes do diff."""
     mais = "1 linha adicionada" if adicionadas == 1 else f"{adicionadas} linhas adicionadas"
@@ -286,10 +345,17 @@ def frase_contagem(adicionadas: int, removidas: int) -> str:
     return f"{mais}, {menos}"
 
 
+def _rotulo_campo(campo: str) -> str:
+    """Nome legível do campo do diff; campo novo da API vira texto simples ("novo_campo" → "novo campo")."""
+    return CAMPOS_DIFF.get(campo) or campo.replace("_", " ").strip()
+
+
 def frase_campos(alteracoes: Sequence[Mapping[str, Any]]) -> str | None:
-    """ "Também mudou: alertas" (escapado) para alterações além do texto; None se não houver."""
+    """ "Também mudou: conferência dos números" (escapado) além do texto; None se não houver."""
     outros = [
-        escapar_markdown(str(a.get("campo", ""))) for a in alteracoes if a.get("campo") != "texto_markdown"
+        escapar_markdown(_rotulo_campo(str(a.get("campo", ""))))
+        for a in alteracoes
+        if a.get("campo") != "texto_markdown"
     ]
     return f"Também mudou: {', '.join(outros)}" if outros else None
 

@@ -238,7 +238,9 @@ def test_detalhe_mostra_texto_sem_markdown_rn09_e_dados_usados():
     assert any("Foram recebidas" in t.value for t in at.text)
     assert {"Indicadores usados", "Gráficos e tabelas usados"} <= set(subtitulos)
     assert len(at.get("vega_lite_chart")) == 6  # G1–G6 com o desenho do dashboard
-    assert any(s.startswith("T5 · ") for s in subtitulos)
+    titulos_vis = [m.value for m in at.markdown if m.value.startswith("#### ")]
+    assert any(t.startswith("#### T5 · ") for t in titulos_vis)  # abaixo de "Gráficos e tabelas usados"
+    assert not any(s.startswith("T5 · ") for s in subtitulos)
     assert at.json  # snapshot inteiro
     assert any("Versão dos dados" in c.value and "Modelo" in c.value for c in at.caption)
 
@@ -260,11 +262,35 @@ def test_texto_e_nomes_da_api_sao_escapados(monkeypatch):
     markdown = [m.value for m in (*at.markdown, *at.subheader, *at.caption)]
     assert all("[phishing](" not in v and "<script>" not in v for v in markdown)
     assert escapar_markdown(MALICIOSO) in [s.value for s in at.subheader]
+    assert f"#### G2 · {escapar_markdown(MALICIOSO)}" in [m.value for m in at.markdown]
 
 
 def test_relatorio_desconhecido_avisa(monkeypatch):
     at = abrir("00000000-0000-4000-8000-000000000999")
     assert MSG_NAO_ENCONTRADO in [w.value for w in at.warning]
+
+
+def test_id_invalido_na_api_real_avisa_que_nao_encontrou(monkeypatch):
+    def id_invalido(self, relatorio_id):
+        raise ValueError("badly formed hexadecimal UUID string")  # como `_uuid` do ClienteHttp
+
+    monkeypatch.setattr(ClienteMock, "relatorios_obter", id_invalido)
+    at = abrir("nao-e-uuid")
+    assert MSG_NAO_ENCONTRADO in [w.value for w in at.warning]
+    assert not at.error
+
+
+def test_botoes_abrir_tem_nomes_unicos_com_versao_e_criacao():
+    at = abrir()
+    abrir_rotulos = [r for r in rotulos(at) if r.startswith("Abrir relatório de")]
+    assert len(abrir_rotulos) == len(set(abrir_rotulos)) == 3
+    assert all(", versão " in r and ", criado em " in r for r in abrir_rotulos)
+
+
+def test_versoes_mostram_a_versao_substituida():
+    at = abrir(PENDENTE)
+    tabela = at.table[-1].value
+    assert list(tabela["Situação"]) == ["Substituída", "Aguardando revisão"]
 
 
 # ------------------------------------------------------------------ E07: editar
@@ -278,6 +304,7 @@ def test_editar_salva_versao_e_bloqueia_aprovar_para_quem_editou():
     assert at.button(key="rel_aprovar").label == "Aprovar versão 3..."
     assert at.button(key="rel_aprovar").disabled  # RN10: Carla é a última editora
     assert any(MSG_SEGREGACAO in c.value for c in at.caption)
+    assert MSG_SEGREGACAO == "Peça a outra pessoa com perfil de gestor para aprovar."
 
 
 def test_editar_com_numero_novo_gera_alerta_e_bloqueia_aprovar():
@@ -347,7 +374,7 @@ def test_aprovar_com_confirmacao_e_depois_exportar():
     assert SUCESSO["aprovar"] in [s.value for s in at.success]
     assert estado(at)[PENDENTE]["situacao"] == "aprovado"
     assert "Exportar Markdown" in downloads(at)
-    assert any("Aprovado por Carla" in c.value for c in at.caption)
+    assert any("Aprovado por Carla" in c.value and "versão 2" in c.value for c in at.caption)
 
 
 def test_cancelar_fecha_o_dialogo_sem_decidir():
@@ -471,14 +498,12 @@ def test_422_da_api_fica_no_dialogo(monkeypatch):
 
 
 # ------------------------------------------------------------------ E07: exportar
-def test_exportar_markdown_baixa_o_arquivo_da_api_e_pdf_mostra_o_aviso():
+def test_exportar_so_oferece_markdown():
     at = abrir(APROVADA)
-    assert "Exportar Markdown" in downloads(at)
+    assert downloads(at) == ["Exportar Markdown"]
     guardado = at.session_state["rel_exportacao"][(APROVADA, 1, "md")]
     assert guardado.decode("utf-8") == estado(at)[APROVADA]["versoes"][-1]["texto_markdown"]
-    clicar(at, "rel_exportar_pdf")
-    assert any("Markdown" in w.value for w in at.warning)  # 422 do MVP: só Markdown
-    assert "Baixar PDF" not in downloads(at)
+    assert not any("PDF" in r for r in rotulos(at))  # PDF não é requisito e a API só exporta md
 
 
 def test_exportar_409_avisa_que_so_o_aprovado_exporta(monkeypatch):
@@ -489,12 +514,3 @@ def test_exportar_409_avisa_que_so_o_aprovado_exporta(monkeypatch):
     at = abrir(APROVADA)
     assert MSG_409_EXPORTAR in [i.value for i in at.info]
     assert "Exportar Markdown" not in downloads(at)
-
-
-def test_pdf_disponivel_na_api_vira_download(monkeypatch):
-    monkeypatch.setattr(
-        ClienteMock, "relatorios_exportar", lambda self, relatorio_id, formato="md": b"%PDF-1.4"
-    )
-    at = abrir(APROVADA)
-    clicar(at, "rel_exportar_pdf")
-    assert "Baixar PDF" in downloads(at)

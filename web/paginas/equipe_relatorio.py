@@ -10,7 +10,11 @@
   barra de decisão. Dados usados = indicadores do snapshot, os gráficos e tabelas usados (o mesmo
   desenho do dashboard) e o snapshot inteiro em `st.json`.
 - Quem decide é a pessoa e quem valida é a API: a web só esconde ou desabilita o que a API
-  recusaria (sem permissão, versão com alerta de número, RN10) e mostra 403/409/422 que vierem.
+  recusaria (sem permissão, versão com alerta de número) e mostra 403/409/422 que vierem. RN10
+  (quem editou a última versão não aprova): a API real AINDA NÃO recusa (pendente em #202;
+  divergência registrada na #71); a tela desabilita "Aprovar" por `pode_aprovar` quando a API
+  mandar ou, sem ele, pelo nome de quem editou, e o MOCK simula o comportamento-alvo (403).
+- Exportação só em Markdown: a API do MVP não gera PDF e o PDF não é requisito.
 - A minuta é texto gerado: vai em `st.text` (nunca Markdown nem HTML). O que vai em rótulo,
   legenda ou `st.table` passa por `escapar_markdown`.
 """
@@ -39,8 +43,6 @@ from componentes.layout import mostrar_erro
 from componentes.painel import (
     SEM_DADOS,
     espec_valida,
-    formatar_data,
-    formatar_data_hora,
     linhas_formatadas,
     resumo_grafico,
     rotulos_colunas,
@@ -94,8 +96,10 @@ from componentes.relatorio import (
     contar_linhas,
     erro_justificativa,
     erro_periodo,
+    frase_aprovado,
     frase_campos,
     frase_contagem,
+    frase_ultima_decisao,
     linha_cartao,
     linhas_indicadores,
     linhas_versoes,
@@ -103,8 +107,8 @@ from componentes.relatorio import (
     metadados,
     motivo_bloqueio_aprovar,
     nome_arquivo,
-    periodo_curto,
     pode_editar,
+    rotulo_abrir,
     rotulo_situacao_relatorio,
     secoes_texto,
     texto_servicos,
@@ -136,7 +140,7 @@ DIFF = "rel_diff"
 DIFF_DE = "rel_diff_de"
 DIFF_PARA = "rel_diff_para"
 CONFLITO_DECISAO = "rel_conflito_decisao"  # (id, versão decidida, versão atual)
-EXPORTACAO = "rel_exportacao"  # {(id, versão, formato): bytes}
+EXPORTACAO = "rel_exportacao"  # {(id, versão, "md"): bytes}
 POR_PAGINA = 20
 TODAS = "todas"
 DIAS_PADRAO = 30
@@ -170,6 +174,7 @@ def _cancelar() -> None:
     st.rerun()
 
 
+# TODO(#203): unificar com componentes/revisao.py
 def _botoes_dialogo(confirmar: str, chave: str) -> bool:
     """Cancelar ANTES de confirmar no DOM; Esc fecha sem fazer nada."""
     with st.container(horizontal=True):
@@ -302,7 +307,7 @@ def _cartao(resumo: Mapping[str, Any], nomes: Mapping[str, str], rotulos: Mappin
         _mostrar_situacao(str(resumo.get("situacao", "")))
         st.caption(linha_cartao(resumo, nomes, rotulos))
         st.button(
-            f"Abrir relatório de {escapar_markdown(periodo_curto(resumo.get('filtros') or {}))}",
+            rotulo_abrir(resumo),
             key=f"rel_abrir_{resumo['id']}",
             icon=":material/open_in_new:",
             on_click=_abrir,
@@ -433,15 +438,15 @@ def _dialogo_regerar(relatorio_id: str) -> None:
 
 
 # ------------------------------------------------------------------ E07: exportar
-def _arquivo(relatorio: Relatorio, formato: str) -> bytes | None:
-    """Bytes do arquivo da API (guardados por id, versão e formato) ou None com o aviso mostrado."""
+def _arquivo(relatorio: Relatorio) -> bytes | None:
+    """Markdown da API (guardado por id e versão) ou None com o aviso mostrado."""
     guardados = st.session_state.setdefault(EXPORTACAO, {})
-    chave = (relatorio["id"], relatorio["versao_atual"], formato)
+    chave = (relatorio["id"], relatorio["versao_atual"], "md")
     if chave in guardados:
         return guardados[chave]
     try:
         with st.spinner("Preparando o arquivo..."):
-            conteudo = sessao.cliente().relatorios_exportar(relatorio["id"], formato)
+            conteudo = sessao.cliente().relatorios_exportar(relatorio["id"], "md")
     except ErroApi as erro:
         if erro.status == 409:
             st.info(MSG_409_EXPORTAR, icon=":material/info:")
@@ -449,7 +454,7 @@ def _arquivo(relatorio: Relatorio, formato: str) -> bytes | None:
             st.warning(
                 mensagens_422(erro.erros, erro.detail or erro.mensagem_amigavel), icon=":material/warning:"
             )
-        elif mostrar_erro(MSG_ERRO_EXPORTAR, erro, chave=f"rel_tentar_{formato}"):
+        elif mostrar_erro(MSG_ERRO_EXPORTAR, erro, chave="rel_tentar_md"):
             st.rerun()
         return None
     guardados[chave] = conteudo
@@ -457,33 +462,20 @@ def _arquivo(relatorio: Relatorio, formato: str) -> bytes | None:
 
 
 def _exportar(relatorio: Relatorio) -> None:
-    conteudo = _arquivo(relatorio, "md")
-    with st.container(horizontal=True):
-        if conteudo is not None:
-            st.download_button(
-                "Exportar Markdown",
-                data=conteudo,
-                file_name=nome_arquivo(relatorio, "md"),
-                mime="text/markdown",
-                type="primary",
-                icon=":material/download:",
-                key="rel_exportar_md",
-                on_click="ignore",
-            )
-        pdf = st.button("Exportar PDF", key="rel_exportar_pdf", icon=":material/picture_as_pdf:")
-    if not pdf:
+    """Só Markdown: a API do MVP não gera PDF e o PDF não é requisito (decisão da Maria Luiza)."""
+    conteudo = _arquivo(relatorio)
+    if conteudo is None:
         return
-    conteudo_pdf = _arquivo(relatorio, "pdf")
-    if conteudo_pdf is not None:
-        st.download_button(
-            "Baixar PDF",
-            data=conteudo_pdf,
-            file_name=nome_arquivo(relatorio, "pdf"),
-            mime="application/pdf",
-            icon=":material/download:",
-            key="rel_baixar_pdf",
-            on_click="ignore",
-        )
+    st.download_button(
+        "Exportar Markdown",
+        data=conteudo,
+        file_name=nome_arquivo(relatorio),
+        mime="text/markdown",
+        type="primary",
+        icon=":material/download:",
+        key="rel_exportar_md",
+        on_click="ignore",
+    )
 
 
 # ------------------------------------------------------------------ E07: editor
@@ -637,7 +629,7 @@ def _tabela(visualizacao: Mapping[str, Any]) -> None:
 def _visualizacao(visualizacao: Mapping[str, Any]) -> None:
     codigo = escapar_markdown(visualizacao["codigo"])
     with painel(f"rel_vis_{visualizacao['codigo']}"):
-        st.subheader(f"{codigo} · {escapar_markdown(visualizacao['titulo'])}")
+        st.markdown(f"#### {codigo} · {escapar_markdown(visualizacao['titulo'])}")  # abaixo do subheader
         if not visualizacao["linhas"]:
             st.info(SEM_DADOS, icon=":material/info:")
             return
@@ -676,17 +668,9 @@ def _ultima_decisao(relatorio: Relatorio) -> None:
     if not revisao:
         return
     if relatorio["situacao"] == "aprovado":
-        st.caption(
-            escapar_markdown(
-                f"Aprovado por {revisao.get('revisor', '')} em {formatar_data(revisao.get('decidido_em'))}. "
-                "Versão congelada."
-            )
-        )
+        st.caption(frase_aprovado(revisao))
     elif revisao.get("justificativa"):
-        quem = escapar_markdown(
-            f"{revisao.get('revisor', '')} em {formatar_data_hora(revisao.get('decidido_em'))}"
-        )
-        st.caption(f"Última decisão: {quem}. Justificativa:")
+        st.caption(frase_ultima_decisao(revisao))
         st.text(str(revisao["justificativa"]))
 
 
@@ -705,6 +689,7 @@ def _barra(relatorio: Relatorio, versoes: Sequence[VersaoRelatorio], permissoes:
         motivo = None
         if APROVAR in acoes:
             usuario = sessao.usuario() or {}
+            # TODO(#202): apagar a comparação por nome quando a API mandar pode_aprovar.
             motivo = motivo_bloqueio_aprovar(relatorio, versoes, usuario.get("nome_exibicao"))
             if motivo:
                 st.caption(f":material/block: {motivo}")
@@ -751,6 +736,9 @@ def _carregar(relatorio_id: str) -> tuple[Relatorio, list[VersaoRelatorio]] | No
     try:
         with st.spinner("Carregando o relatório..."):
             return cliente.relatorios_obter(relatorio_id), list(cliente.relatorios_versoes(relatorio_id))
+    except ValueError:  # ClienteHttp: id fora do formato UUID nem chega à API
+        st.warning(MSG_NAO_ENCONTRADO, icon=":material/search_off:")
+        return None
     except ErroApi as erro:
         if erro.status in (404, 422):
             st.warning(MSG_NAO_ENCONTRADO, icon=":material/search_off:")

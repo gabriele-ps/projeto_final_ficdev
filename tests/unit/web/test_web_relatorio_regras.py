@@ -23,8 +23,10 @@ from componentes.relatorio import (
     contar_linhas,
     erro_justificativa,
     erro_periodo,
+    frase_aprovado,
     frase_campos,
     frase_contagem,
+    frase_ultima_decisao,
     linha_cartao,
     linhas_indicadores,
     linhas_versoes,
@@ -34,6 +36,7 @@ from componentes.relatorio import (
     nome_arquivo,
     periodo_curto,
     pode_editar,
+    rotulo_abrir,
     rotulo_situacao_relatorio,
     secoes_texto,
     texto_servicos,
@@ -56,6 +59,7 @@ FILTROS = {"inicio": "2026-11-01", "fim": "2026-11-30"}
         ("em_correcao", "Em correção", ":material/edit_note:"),
         ("aprovado", "Aprovado", ":material/verified:"),
         ("reprovado", "Reprovado", ":material/block:"),
+        ("substituida", "Substituída", ":material/history:"),
     ],
 )
 def test_rotulos_da_situacao_seguem_fluxos_6_4(situacao, texto, icone):
@@ -89,8 +93,33 @@ def test_servicos_e_situacoes_do_cartao_usam_os_nomes_e_escapam():
 
 def test_nome_do_arquivo_so_tem_caracteres_seguros():
     relatorio = {"filtros": {"inicio": "2026-11-01", "fim": "../../x"}, "versao_atual": 3}
-    assert nome_arquivo(relatorio, "md") == "relatorio_2026-11-01_a_x_v3.md"
-    assert nome_arquivo(relatorio, "pdf").endswith(".pdf")
+    assert nome_arquivo(relatorio) == "relatorio_2026-11-01_a_x_v3.md"
+
+
+def test_botao_abrir_tem_versao_e_criacao_no_nome():
+    base = {"filtros": FILTROS, "versao_atual": 2, "criado_em": "2026-12-14T14:00:00Z"}
+    assert rotulo_abrir(base) == escapar_markdown(
+        "Abrir relatório de 01/11 a 30/11, versão 2, criado em 14/12 10:00"
+    )
+    outro = {**base, "criado_em": "2026-12-14T15:00:00Z"}
+    assert rotulo_abrir(outro) != rotulo_abrir(base)  # mesmo período, nomes diferentes
+    assert rotulo_abrir({**base, "versao_atual": 3}) != rotulo_abrir(base)
+
+
+def test_frases_de_decisao_trazem_a_versao_rf09():
+    revisao = {"revisor": MALICIOSO, "decidido_em": "2026-12-12T14:00:00Z", "versao": 1}
+    aprovado = frase_aprovado(revisao)
+    assert aprovado == escapar_markdown(
+        f"Aprovado por {MALICIOSO} em 12/12/2026 (versão 1). Versão congelada."
+    )
+    assert "[phishing](" not in aprovado
+    decisao = frase_ultima_decisao({**revisao, "revisor": "Carla", "versao": 2})
+    assert (
+        decisao
+        == f"Última decisão: {escapar_markdown('Carla em 12/12/2026 10:00 (versão 2)')}. Justificativa:"
+    )
+    sem_versao = frase_aprovado({"revisor": "Carla", "decidido_em": "2026-12-12"})
+    assert sem_versao == escapar_markdown("Aprovado por Carla em 12/12/2026. Versão congelada.")
 
 
 # ------------------------------------------------------------------ ações e bloqueios
@@ -191,7 +220,10 @@ def test_contagem_do_diff_ignora_o_cabecalho():
 
 def test_frase_de_campos_alem_do_texto():
     assert frase_campos([{"campo": "texto_markdown"}]) is None
-    assert frase_campos([{"campo": "texto_markdown"}, {"campo": "alertas"}]) == "Também mudou: alertas"
+    campos = [{"campo": c} for c in ("texto_markdown", "alertas", "origem", "versao_dados", "novo_campo")]
+    esperado = "conferência dos números, origem da versão, versão dos dados, novo campo"
+    assert frase_campos(campos) == f"Também mudou: {escapar_markdown(esperado)}"
+    assert "[phishing](" not in (frase_campos([{"campo": MALICIOSO}]) or "")
 
 
 def test_tabela_de_versoes_escapada():

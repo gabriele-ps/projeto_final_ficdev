@@ -626,3 +626,10 @@
 .st-key-sx_rel_barra {
   gap: 0.75rem;
 }
+/* Título de cada visualização usada (h4, um nível abaixo de "Gráficos e tabelas usados"):
+   mesma cor e peso dos outros títulos, no tamanho do corpo. */
+.stApp [class*="st-key-sx_painel_rel_vis_"] h4 {
+  font-size: var(--sx-tipo-corpo);
+  font-weight: 700;
+  color: var(--sx-primaria);
+}
