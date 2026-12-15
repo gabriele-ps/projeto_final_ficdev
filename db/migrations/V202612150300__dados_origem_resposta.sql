@@ -15,13 +15,19 @@ COMMENT ON COLUMN app.mensagem.teve_evidencia IS
 COMMENT ON COLUMN gold.fato_interacao_chat.teve_evidencia IS
     'Se a resposta teve fonte no acervo. Nulo sem resposta, com resposta bloqueada por guardrail ou com resposta do sistema (ex.: andamento de protocolo)';
 
--- ---------------------------------------------------------------- comentários de audit (#218)
+-- ---------------------------------------------------------------- comentários da auditoria (#218)
 
 COMMENT ON TABLE audit.execucao_agente IS
     'Execuções do agente e do workflow (RF12). A linha abre no início, em_andamento, e é fechada no fim com status, custo e erro';
 COMMENT ON COLUMN audit.execucao_agente.status IS
-    'Andamento. em_andamento: aberta e ainda não fechada. interrompida: encerrada no meio (tempo limite da hospedagem, deploy ou queda)';
+    'Andamento. em_andamento: aberta e ainda não fechada. interrompida: encerrada no meio (tempo limite da hospedagem, deploy ou queda). Se o processo morrer, a linha só vira interrompida quando outra execução do mesmo alvo começa; no chat, continua em_andamento';
 COMMENT ON COLUMN audit.execucao_agente.concluido_em IS 'Fim. Nulo enquanto em_andamento';
+COMMENT ON COLUMN audit.execucao_agente.custo_usd IS
+    'Custo total em dólares. Nulo se o custo de alguma chamada for desconhecido, enquanto em_andamento ou se a execução foi interrompida';
+COMMENT ON COLUMN app.solicitacao.processando_execucao_id IS
+    'Última execução que pegou a solicitação. Sem chave estrangeira: a trava é pega antes de a linha em audit.execucao_agente abrir, e a gravação dela pode falhar';
+COMMENT ON COLUMN app.processamento_etapa.execucao_id IS
+    'Execução que gravou. Sem chave estrangeira: a gravação da linha em audit.execucao_agente pode falhar sem parar o processamento';
 COMMENT ON COLUMN audit.chamada_llm.execucao_id IS
     'Execução do agente, que reúne várias chamadas. O título da conversa fica na execução da mensagem que o gerou. Nula em chamada avulsa ou se a execução não foi gravada';
 

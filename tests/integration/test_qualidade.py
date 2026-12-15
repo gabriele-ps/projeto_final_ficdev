@@ -421,6 +421,13 @@ def test_dq02_nao_avalia_resposta_do_sistema(conn: psycopg.Connection) -> None:
     assert _medir(conn, "DQ02") == (1, 1)
 
 
+def test_aplicacao_grava_a_marca_e_nao_a_muda(conn: psycopg.Connection) -> None:
+    conn.execute("SET LOCAL ROLE seplag_app")
+    mensagem = _mensagem(conn, False, do_sistema=True)
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        conn.execute("UPDATE app.mensagem SET resposta_do_sistema = false WHERE id = %s", (mensagem,))
+
+
 def test_so_o_assistente_tem_resposta_do_sistema(conn: psycopg.Connection) -> None:
     mensagem = _mensagem(conn, True)
     with pytest.raises(psycopg.errors.CheckViolation, match="ck_mensagem_resposta_do_sistema"):

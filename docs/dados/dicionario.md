@@ -255,7 +255,7 @@ Resultado de cada etapa do processamento automático, para retomar de onde parou
 | `status` | `text` |  |  | Resultado. Valores: `concluida`, `erro` |
 | `saida_cifrado` | `bytea` | sim |  | Saída da etapa, cifrada (ver ADR de criptografia): pode ter texto de anexo. O banco apaga quando a solicitação termina |
 | `erro_codigo` | `text` | sim |  | Só o código do erro, nunca a mensagem |
-| `execucao_id` | `uuid` |  |  | Execução que gravou. Sem chave estrangeira: a linha em audit.execucao_agente é gravada no fim |
+| `execucao_id` | `uuid` |  |  | Execução que gravou. Sem chave estrangeira: a gravação da linha em audit.execucao_agente pode falhar sem parar o processamento |
 | `concluida_em` | `timestamp with time zone` |  |  | Fim da etapa |
 
 ### `app.protocolo_sequencia`
@@ -366,7 +366,7 @@ Solicitações formais (RF01)
 | `criado_em` | `timestamp with time zone` |  |  | Recebimento |
 | `atualizado_em` | `timestamp with time zone` |  |  | Última alteração |
 | `processando_ate` | `timestamp with time zone` | sim |  | Até quando uma execução tem a solicitação só para ela. Nulo ou vencido = livre. Só quem pegou libera |
-| `processando_execucao_id` | `uuid` | sim |  | Última execução que pegou a solicitação. Sem chave estrangeira: a linha em audit.execucao_agente é gravada no fim |
+| `processando_execucao_id` | `uuid` | sim |  | Última execução que pegou a solicitação. Sem chave estrangeira: a trava é pega antes de a linha em audit.execucao_agente abrir, e a gravação dela pode falhar |
 
 ### `app.transicao_permitida`
 
@@ -1004,9 +1004,9 @@ Execuções do agente e do workflow (RF12). A linha abre no início, em_andament
 | `id` | `uuid` |  | PK | Identificador |
 | `alvo` | `text` |  |  | Tipo da execução (TipoExecucaoAgente no contrato). Valores: `chat`, `processar_solicitacao`, `relatorio_gerencial` |
 | `alvo_id` | `uuid` | sim |  | O que foi processado: id da mensagem (chat), da solicitação ou do relatório, conforme alvo |
-| `status` | `text` |  |  | Andamento. em_andamento: aberta e ainda não fechada. interrompida: encerrada no meio (tempo limite da hospedagem, deploy ou queda). Valores: `em_andamento`, `concluida`, `erro`, `interrompida` |
+| `status` | `text` |  |  | Andamento. em_andamento: aberta e ainda não fechada. interrompida: encerrada no meio (tempo limite da hospedagem, deploy ou queda). Se o processo morrer, a linha só vira interrompida quando outra execução do mesmo alvo começa; no chat, continua em_andamento. Valores: `em_andamento`, `concluida`, `erro`, `interrompida` |
 | `passos` | `integer` |  |  | Etapas executadas |
-| `custo_usd` | `numeric(14,8)` | sim |  | Custo total em dólares. Nulo se o custo de alguma chamada for desconhecido |
+| `custo_usd` | `numeric(14,8)` | sim |  | Custo total em dólares. Nulo se o custo de alguma chamada for desconhecido, enquanto em_andamento ou se a execução foi interrompida |
 | `erro` | `text` | sim |  | Código do erro. Anulado pela retenção ou pela anonimização do titular |
 | `correlation_id` | `text` | sim |  | Liga a execução aos logs da requisição |
 | `iniciado_em` | `timestamp with time zone` |  |  | Início |

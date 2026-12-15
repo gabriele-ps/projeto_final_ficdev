@@ -528,6 +528,8 @@ def test_resposta_do_sistema_nao_conta_como_lacuna_do_acervo(conn: psycopg.Conne
     assert conn.execute(consulta, (conversa,)).fetchall() == [(None,), (None,), (False,)]
     assert conn.execute("SELECT servico, quantidade FROM gold.kpi_g6()").fetchall() == [("SEP10", 1)]
     assert conn.execute("SELECT servico, frequencia FROM gold.tab_t4()").fetchall() == [("SEP10", 1)]
+    indicador = "SELECT valor FROM gold.indicadores() WHERE codigo = 'perguntas_sem_evidencia'"
+    assert _um(conn, indicador) == 1
 
 
 def test_carga_nao_espera_o_pipeline_do_acervo(conn: psycopg.Connection, url_banco: str) -> None:

@@ -546,7 +546,7 @@ Testes em `tests/unit/test_api_workflow_fontes.py` (sem LLM real).
 | OpenAI fora ou acervo ilegível: o pedido segue para a revisão | `test_falha_da_busca_nao_trava_o_pedido` | Passou | 2026-12-15 |
 | Sem chave, só as regras | `test_workflow_padrao_sem_chave_usa_so_regras` | Passou | 2026-12-15 |
 
-## Issue #222: origem da resposta do chat (Fase F3)
+## Issue #222: origem da resposta do chat (Fase F4)
 
 Migração `V202612150300__dados_origem_resposta.sql`.
 
@@ -555,4 +555,5 @@ Migração `V202612150300__dados_origem_resposta.sql`.
 | DQ02 não avalia resposta de andamento e continua acusando a do acervo sem citação | `test_dq02_nao_avalia_resposta_do_sistema` | Passou | 2026-12-15 |
 | Protocolo achado ou não achado fica fora do G6 e da T4; a lacuna real conta | `test_resposta_do_sistema_nao_conta_como_lacuna_do_acervo` | Passou | 2026-12-15 |
 | Só mensagem do assistente pode ter a marca | `test_so_o_assistente_tem_resposta_do_sistema` | Passou | 2026-12-15 |
+| A API grava a marca ao inserir a mensagem e não a muda depois | `test_aplicacao_grava_a_marca_e_nao_a_muda` | Passou | 2026-12-15 |
 | Comentários de `audit` iguais ao comportamento da #218 | `docs/dados/dicionario.md`, `test_governanca` | Passou | 2026-12-15 |

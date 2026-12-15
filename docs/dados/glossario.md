@@ -42,7 +42,7 @@ Termos usados no projeto, no sentido em que aparecem no código, no banco e nas 
 | Curadoria | Leitura humana que decide se um documento pode ser usado | RF24 |
 | Autorizado | Documento liberado pelo curador. A liberação vale só para a versão que ele leu | `silver.documento` |
 | Vigência | Período em que a norma vale. Data em branco quer dizer "desconhecida", e não "vigente" | `silver.documento` |
-| Evidência | Fonte do acervo que sustenta a resposta do chat. Sem ela, o assistente diz que não encontrou | `app.mensagem` |
+| Evidência | Fonte do acervo que sustenta a resposta do chat. Sem ela, o assistente diz que não encontrou. No andamento de protocolo, a fonte é o próprio sistema (`resposta_do_sistema`) | `app.mensagem` |
 | Citação | Documento e trecho mostrados junto da resposta | `app.citacao` |
 | Quarentena | Onde ficam os itens que falharam na entrada, com o motivo, até alguém tratar | `quarentena.registro` |
 
