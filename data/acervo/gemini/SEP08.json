@@ -142,11 +142,11 @@
       "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
       "tipo": "faq",
       "numero_ato": null,
-      "formato": "HTML",
+      "formato": "JSON",
       "url": "https://portal.mt.gov.br/orgao/secretaria-de-estado-de-planejamento-e-gestao?aba=perguntas-frequentes",
-      "url_arquivo": null,
+      "url_arquivo": "https://portal.mt.gov.br/v1/faq/services?search=consignado",
       "data_publicacao": null,
-      "data_acesso": "2026-12-13",
+      "data_acesso": "2026-12-15",
       "versao": "Conteúdo vigente publicado no portal oficial do Governo de Mato Grosso",
       "vigencia": {
         "situacao": "vigente",
@@ -207,11 +207,11 @@
       "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT) / Portal MT",
       "tipo": "carta_servicos",
       "numero_ato": null,
-      "formato": "HTML",
+      "formato": "PDF",
       "url": "https://portal.mt.gov.br/catalog/emitir-holerite-de-servidor-publico-do-poder-executivo-de-mato-grosso",
-      "url_arquivo": null,
+      "url_arquivo": "https://portal.mt.gov.br/v1/catalog/emitir-holerite-de-servidor-publico-do-poder-executivo-de-mato-grosso/pdf",
       "data_publicacao": null,
-      "data_acesso": "2026-12-13",
+      "data_acesso": "2026-12-15",
       "versao": "Publicada no catálogo oficial de serviços",
       "vigencia": {
         "situacao": "vigente",
@@ -364,11 +364,11 @@
       "tipo": "lei",
       "numero_ato": "Lei nº 13.709/2018",
       "formato": "HTML",
-      "url": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm",
+      "url": "https://www2.camara.leg.br/legin/fed/lei/2018/lei-13709-14-agosto-2018-787077-normaatualizada-pl.html",
       "url_arquivo": null,
       "data_publicacao": "2018-08-14",
-      "data_acesso": "2026-12-13",
-      "versao": "Texto compilado (com redação dada pela Lei nº 13.853, de 2019)",
+      "data_acesso": "2026-12-15",
+      "versao": "Texto atualizado publicado pela Câmara dos Deputados",
       "vigencia": {
         "situacao": "vigente",
         "inicio": "2018-08-14",
@@ -399,11 +399,11 @@
       "tipo": "decreto",
       "numero_ato": "Decreto nº 7.724/2012",
       "formato": "HTML",
-      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/decreto/d7724.htm",
+      "url": "https://www2.camara.leg.br/legin/fed/decret/2012/decreto-7724-16-maio-2012-612993-normaatualizada-pe.html",
       "url_arquivo": null,
       "data_publicacao": "2012-05-16",
-      "data_acesso": "2026-12-13",
-      "versao": "Texto oficial no Portal da Legislação (atualizado até o Decreto nº 11.527, de 2023)",
+      "data_acesso": "2026-12-15",
+      "versao": "Texto atualizado publicado pela Câmara dos Deputados (com o Decreto nº 11.527/2023)",
       "vigencia": {
         "situacao": "vigente",
         "inicio": "2012-05-16",
@@ -977,8 +977,8 @@
       "id": "SEP08-FATO-033",
       "servico": "GERAL",
       "tipo_fato": "procedimento",
-      "afirmacao": "Qualquer pessoa pode formular pedido de acesso à informação mediante formulário padrão disponibilizado em meio eletrônico e físico no sítio da Internet e no Serviço de Informações ao Cidadão (SIC) dos órgãos e entidades.",
-      "trecho_literal": "Art. 11. Qualquer pessoa, natural ou jurídica, poderá formular pedido de acesso à informação. § 1º O pedido será apresentado em formulário padrão, disponibilizado em meio eletrônico e físico, no sítio na Internet e no SIC dos órgãos e entidades.",
+      "afirmacao": "Qualquer pessoa pode formular pedido de acesso à informação a órgão federal em formulário padrão, por sistema eletrônico específico ou presencialmente no Serviço de Informações ao Cidadão (SIC).",
+      "trecho_literal": "Art. 11. Qualquer pessoa, natural ou jurídica, poderá formular pedido de acesso à informação. § 1º O pedido será apresentado em formulário padrão, por meio de sistema eletrônico específico ou presencialmente no SIC dos órgãos e das entidades.",
       "documento_id": "SEP08-DOC-013",
       "localizacao": {
         "pagina": null,
@@ -988,7 +988,7 @@
         "secao": null
       },
       "confianca": "alta",
-      "observacao": null
+      "observacao": "Redação do § 1º dada pelo Decreto nº 11.527/2023."
     }
   ],
   "regras_negocio_candidatas": [

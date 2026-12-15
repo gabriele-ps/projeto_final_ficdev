@@ -341,6 +341,27 @@ def test_csv_separadores_e_latin1():
     assert _texto(b"a,b\n1,2\n", MIME_CSV) == "a | b\n1 | 2"
 
 
+def test_json_limpa_o_html_de_dentro_dos_textos():
+    dados = [
+        {
+            "pergunta": "Como consulto o serviço fictício?",
+            "resposta": '<p style="x">A solicita&ccedil;&atilde;o &eacute;<br />\nfeita em <b>7 dias</b>.</p>'
+            "<ul><li>RG</li></ul>",
+        }
+    ]
+    texto = _texto(json.dumps(dados).encode(), MIME_JSON)
+    assert "A solicitação é\nfeita em 7 dias." in texto.replace("\n\n", "\n")
+    assert "RG" in texto
+    assert "<" not in texto and "&" not in texto
+
+
+def test_json_sem_tag_conhecida_fica_como_esta():
+    dados = {"regra": "a < b e c > d", "modelo": "use <protocolo> &amp; data"}
+    texto = _texto(json.dumps(dados).encode(), MIME_JSON)
+    assert "a < b e c > d" in texto
+    assert "use <protocolo> &amp; data" in texto
+
+
 def test_json_legivel_sem_alterar_valores():
     itens = '[{"valor": 1234.50, "ativo": true}, {"valor": null}]'
     dados = f'{{"órgão": "S\\u00e3o", "itens": {itens}, "n": ["a", "b"]}}'

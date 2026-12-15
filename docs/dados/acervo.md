@@ -226,7 +226,8 @@ Quando o problema deixa de ocorrer em uma nova execução, o pipeline preenche `
 - **Extrator melhorado:** versão já extraída não é relida quando o extrator muda; só quando o arquivo muda.
 - **PDF digitalizado com carimbo em texto:** se o carimbo tiver 30 letras ou números, o arquivo passa como legível. O curador deve abrir o texto antes de autorizar.
 - **PDF com fonte sem tabela de caracteres:** abre normal na tela, mas o texto não pode ser lido e o arquivo fica em `aguarda_ocr`. Aconteceu com o `SEP05-DOC-004`.
-- **PDF só com a capa:** passa, porque a capa tem texto. Aconteceu com o `GERAL-DOC-011`. O curador deve recusar.
+- **PDF só com a capa:** passa, porque a capa tem texto. Aconteceu com a cartilha que ocupava o `GERAL-DOC-011` até a curadoria da #14. O curador deve recusar.
+- **JSON com HTML nos textos:** as tags e os códigos como `&ccedil;` são convertidos em texto (`json-texto@2`). Só contam tags comuns de texto; `a < b` e `<protocolo>` ficam como estão.
 - **PDF com parte das páginas em imagem:** só entram as páginas com texto, e a numeração pula as outras.
 - **Numeração automática:** "Art. 1º" ou "I -" gerados por lista do Word, do ODT ou do HTML não estão no texto do arquivo e se perdem na extração.
 - **Autorização é manual:** nada do que o pipeline faz libera documento para a busca.

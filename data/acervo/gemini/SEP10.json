@@ -73,11 +73,11 @@
       "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT) via Portal do Governo de Mato Grosso",
       "tipo": "carta_servicos",
       "numero_ato": null,
-      "formato": "HTML",
+      "formato": "PDF",
       "url": "https://portal.mt.gov.br/catalog/solicitar-aproveitamento-de-tempo-de-servico-anterior-no-estado-de-mato-grosso",
-      "url_arquivo": null,
+      "url_arquivo": "https://portal.mt.gov.br/v1/catalog/solicitar-aproveitamento-de-tempo-de-servico-anterior-no-estado-de-mato-grosso/pdf",
       "data_publicacao": null,
-      "data_acesso": "2026-12-12",
+      "data_acesso": "2026-12-15",
       "versao": "Ficha vigente no catálogo estadual de serviços",
       "vigencia": {
         "situacao": "vigente",
@@ -103,11 +103,11 @@
       "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT) via Portal do Governo de Mato Grosso",
       "tipo": "carta_servicos",
       "numero_ato": null,
-      "formato": "HTML",
+      "formato": "PDF",
       "url": "https://portal.mt.gov.br/catalog/consultar-diario-oficial",
-      "url_arquivo": null,
+      "url_arquivo": "https://portal.mt.gov.br/v1/catalog/consultar-diario-oficial/pdf",
       "data_publicacao": null,
-      "data_acesso": "2026-12-12",
+      "data_acesso": "2026-12-15",
       "versao": "Ficha vigente no catálogo estadual de serviços",
       "vigencia": {
         "situacao": "vigente",
@@ -168,10 +168,10 @@
       "tipo": "decreto",
       "numero_ato": "Decreto nº 512/2020",
       "formato": "HTML",
-      "url": "https://normativa.mt.gov.br/decreto-512-2020-institui-os-procedimentos-para-producao-gestao-tramitacao-armazenamento-preservacao-seguranca-e-acesso-a-documentos-e-informacoes-arquivisticas-em-ambiente-digital-alinhado-com-o-programa-simplifica-mt-no-ambito-do-poder-executivo-do-estado-de-mato-v2",
+      "url": "https://app1.sefaz.mt.gov.br/Sistema/Legislacao/legislacaotribut.nsf/07fa81bed2760c6b84256710004d3940/9d847aa09eb2a86404258581006ce8c9?OpenDocument",
       "url_arquivo": null,
       "data_publicacao": null,
-      "data_acesso": "2026-12-12",
+      "data_acesso": "2026-12-15",
       "versao": "Ficha normativa v2 no Portal Normativa MT",
       "vigencia": {
         "situacao": "vigente",
@@ -199,10 +199,10 @@
       "tipo": "decreto",
       "numero_ato": "Decreto nº 511/2020",
       "formato": "HTML",
-      "url": "https://normativa.mt.gov.br/decreto-511-2020-estabelece-diretrizes-e-define-procedimentos-para-a-producao-gestao-preservacao-e-acesso-continuo-aos-documentos-arquivisticos-digitais-no-ambito-do-poder-executivo-do-estado-de-mato-grosso-e-da-outras-providencias-v2",
+      "url": "https://app1.sefaz.mt.gov.br/Sistema/Legislacao/legislacaotribut.nsf/5edf9c5193c58088032567580038916b/524541311697a32604258581006b5942?OpenDocument",
       "url_arquivo": null,
       "data_publicacao": "2020-06-05",
-      "data_acesso": "2026-12-12",
+      "data_acesso": "2026-12-15",
       "versao": "Ficha normativa v2 no Portal Normativa MT",
       "vigencia": {
         "situacao": "vigente",
@@ -230,11 +230,11 @@
       "tipo": "lei",
       "numero_ato": "Lei nº 12.527/2011",
       "formato": "HTML",
-      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/lei/l12527.htm",
+      "url": "https://www2.camara.leg.br/legin/fed/lei/2011/lei-12527-18-novembro-2011-611802-normaatualizada-pl.html",
       "url_arquivo": null,
       "data_publicacao": "2011-11-18",
-      "data_acesso": "2026-12-12",
-      "versao": "Texto oficial compilado com alterações posteriores",
+      "data_acesso": "2026-12-15",
+      "versao": "Texto atualizado publicado pela Câmara dos Deputados",
       "vigencia": {
         "situacao": "alterado",
         "inicio": "2011-11-18",
@@ -294,34 +294,36 @@
     },
     {
       "id": "SEP10-DOC-010",
-      "titulo": "Acesso à Informação — Resumo do Processo de Pedido de Informação na SEMA-MT e Recursos em Caso de Negativas",
-      "orgao": "Secretaria de Estado de Meio Ambiente de Mato Grosso (SEMA-MT)",
-      "tipo": "cartilha",
-      "numero_ato": null,
-      "formato": "PDF",
-      "url": "https://www.sema.mt.gov.br/transparencia/index.php/documentos/163/E-sic/1167/Pedido-de-informacao---fluxo-e-prazos.pdf",
-      "url_arquivo": "https://www.sema.mt.gov.br/transparencia/index.php/documentos/163/E-sic/1167/Pedido-de-informacao---fluxo-e-prazos.pdf",
-      "data_publicacao": null,
-      "data_acesso": "2026-12-12",
-      "versao": "Documento informativo da transparência da SEMA-MT",
+      "titulo": "Decreto nº 806, de 22 de janeiro de 2021 — Regulamenta a Lei de Acesso à Informação no Poder Executivo de Mato Grosso",
+      "orgao": "Governador do Estado de Mato Grosso",
+      "tipo": "decreto",
+      "numero_ato": "Decreto nº 806/2021",
+      "formato": "HTML",
+      "url": "https://app1.sefaz.mt.gov.br/Sistema/Legislacao/legislacaotribut.nsf/07fa81bed2760c6b84256710004d3940/9dfa2e49187741ef0425866800651bb5?OpenDocument",
+      "url_arquivo": null,
+      "data_publicacao": "2021-01-22",
+      "data_acesso": "2026-12-15",
+      "versao": "Consolidado até o Decreto nº 1.051/2021, na base de legislação da SEFAZ-MT",
       "vigencia": {
-        "situacao": "desconhecida",
-        "inicio": null,
+        "situacao": "alterado",
+        "inicio": "2021-01-22",
         "fim": null,
-        "alterado_por": [],
-        "observacao": "Disponível no portal da SEMA-MT, mas referencia o Decreto Estadual nº 1.973/2013 (anterior ao Decreto nº 806/2021, citado por órgãos estaduais como regulamento atual da LAI)."
+        "alterado_por": [
+          "Decreto nº 1.051/2021"
+        ],
+        "observacao": null
       },
       "servicos_relacionados": [
         "SEP10",
         "GERAL"
       ],
-      "finalidade": "Detalhar os prazos de resposta e recurso à CGE-MT via e-SIC e apresentar as hipóteses de não atendimento de pedidos previstas no Decreto nº 1.973/2013 (com ressalva de atualização normativa).",
+      "finalidade": "Prazo de recurso e hipóteses de não atendimento de pedidos de acesso à informação.",
       "publico_alvo": [
         "cidadao",
         "servidor_ativo"
       ],
-      "confiabilidade": "oficial_secundaria",
-      "observacoes": "Cita Lei nº 12.527/2011, Decretos Estaduais nº 1.973/2013 e nº 2.486/2014 e IN CGE/SEPLAN/SEGES nº 001/2017."
+      "confiabilidade": "oficial_primaria",
+      "observacoes": "Substitui a ficha da cartilha da SEMA-MT, que citava o Decreto nº 1.973/2013."
     },
     {
       "id": "SEP10-DOC-011",
@@ -358,16 +360,16 @@
     },
     {
       "id": "SEP10-DOC-012",
-      "titulo": "Relatório de Gestão Anual da Ouvidoria — 2023",
+      "titulo": "Relatório de Gestão Anual da Ouvidoria — 2024",
       "orgao": "Junta Comercial do Estado de Mato Grosso (JUCEMAT)",
       "tipo": "relatorio_gestao",
       "numero_ato": null,
       "formato": "PDF",
-      "url": "https://www.jucemat.mt.gov.br/uploads/annual_ombudsman_report/document/7/Relat%C3%B3rio_de_Gest%C3%A3o_Anual_da_Ouvidoria_2023.pdf",
-      "url_arquivo": "https://www.jucemat.mt.gov.br/uploads/annual_ombudsman_report/document/7/Relat%C3%B3rio_de_Gest%C3%A3o_Anual_da_Ouvidoria_2023.pdf",
+      "url": "https://www.jucemat.mt.gov.br/uploads/annual_ombudsman_report/document/11/Relat%C3%B3rio_de_Gest%C3%A3o_Anual_da_Ouvidoria_-_2024.pdf",
+      "url_arquivo": "https://www.jucemat.mt.gov.br/uploads/annual_ombudsman_report/document/11/Relat%C3%B3rio_de_Gest%C3%A3o_Anual_da_Ouvidoria_-_2024.pdf",
       "data_publicacao": null,
-      "data_acesso": "2026-12-12",
-      "versao": "Relatório anual referente ao exercício de 2023",
+      "data_acesso": "2026-12-15",
+      "versao": "Relatório anual referente ao exercício de 2024",
       "vigencia": {
         "situacao": "vigente",
         "inicio": null,
@@ -924,35 +926,35 @@
       "id": "SEP10-FATO-027",
       "servico": "SEP10",
       "tipo_fato": "prazo",
-      "afirmacao": "Se um pedido de acesso à informação for negado, o interessado pode protocolar recurso (inclusive via e-SIC) em até 10 dias à Controladoria-Geral do Estado (CGE).",
-      "trecho_literal": "A administração Pública terá o prazo de 20 dias, prorrogados por mais 10, desde que justificados, para disponibilizar a informação. Caso o pedido de informação seja negado, o interessado pode protocolar (pode ser via E-SIC), em até 10 dias, pedido de recurso à CGE- Controladoria Geral do Estado.",
+      "afirmacao": "Se um pedido de acesso à informação for negado, o solicitante pode apresentar recurso em até 10 dias, contados da ciência da decisão, ao Secretário-Controlador Geral do Estado, que deve apreciá-lo em 5 dias.",
+      "trecho_literal": "Art. 25 Contra a negativa de acesso à informação poderá o solicitante apresentar recurso no prazo de até 10 (dez) dias, contado da ciência da decisão, ao Secretário-Controlador Geral do Estado, que deverá apreciá-lo no prazo de 05 (cinco) dias.",
       "documento_id": "SEP10-DOC-010",
       "localizacao": {
-        "pagina": 1,
-        "artigo": null,
+        "pagina": null,
+        "artigo": "Art. 25",
         "paragrafo": null,
         "inciso": null,
-        "secao": "DOS PRAZOS"
+        "secao": null
       },
-      "confianca": "media",
-      "observacao": "Documento da SEMA-MT que referencia o Decreto nº 1.973/2013; prazos de 20+10 dias e recurso em 10 dias coincidem com o informativo vigente da MTPar."
+      "confianca": "alta",
+      "observacao": null
     },
     {
       "id": "SEP10-FATO-028",
       "servico": "SEP10",
       "tipo_fato": "criterio",
-      "afirmacao": "Conforme cartilha da SEMA-MT baseada no art. 16 do Decreto nº 1.973/2013, não são atendidos pedidos de acesso à informação genéricos, desproporcionais para o tempo máximo ou cuja informação já esteja disponível na página de Acesso à Informação ou outras páginas institucionais.",
-      "trecho_literal": "Segundo o artigo 16 do Decreto 1973/2013, que regulamento a LAI no âmbito do Poder Executivo estadual, não serão atendidos pedidos de acesso à informação: I - genéricos; II - cuja informação esteja disponível na página de “Acesso à Informação” ou outras páginas institucionais; III - desproporcionais para o tempo máximo.",
+      "afirmacao": "Não são atendidos pedidos de acesso à informação genéricos, desproporcionais para o tempo máximo de processamento da resposta ou cuja informação já esteja no Portal Transparência ou em outros sites institucionais.",
+      "trecho_literal": "Art. 18 Não serão atendidos pedidos de acesso à informação: I - genéricos; II - cuja informação esteja disponível no Portal Transparência ou em outros sites institucionais; III - desproporcionais para o tempo máximo de processamento da resposta;",
       "documento_id": "SEP10-DOC-010",
       "localizacao": {
-        "pagina": 1,
-        "artigo": null,
+        "pagina": null,
+        "artigo": "Art. 18",
         "paragrafo": null,
-        "inciso": null,
-        "secao": "EXCEÇÕES"
+        "inciso": "I a III",
+        "secao": null
       },
-      "confianca": "media",
-      "observacao": "Ressalva de vigência: o documento cita o Decreto nº 1.973/2013, anterior ao Decreto nº 806/2021."
+      "confianca": "alta",
+      "observacao": "O art. 18 traz outras hipóteses além destas."
     },
     {
       "id": "SEP10-FATO-029",
@@ -986,7 +988,7 @@
         "secao": "SIC e e-SIC"
       },
       "confianca": "alta",
-      "observacao": null
+      "observacao": "Endereço citado no relatório de 2024; conferir se ainda é o atual."
     },
     {
       "id": "SEP10-FATO-031",
@@ -1392,7 +1394,7 @@
       "tipo": "telefone",
       "endereco_ou_url": "162 / 0800-65 3838",
       "horario": null,
-      "documento_id": "SEP10-DOC-010"
+      "documento_id": null
     },
     {
       "nome": "Consulta de Requerimentos Previdenciários (AgendamentoPrev / MTPrev)",

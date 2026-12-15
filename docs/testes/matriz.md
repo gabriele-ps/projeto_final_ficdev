@@ -545,3 +545,13 @@ Testes em `tests/unit/test_api_workflow_fontes.py` (sem LLM real).
 | Índice único para o chat e o Workflow, montado uma vez e refeito se falhar | `test_criar_app_usa_o_mesmo_acervo_no_chat_e_no_workflow`, `test_acervo_indexado_uma_vez_mesmo_com_consultas_simultaneas`, `test_falha_na_indexacao_nao_fica_guardada_nem_repete_o_que_ja_foi_pago` | Passou | 2026-12-15 |
 | OpenAI fora ou acervo ilegível: o pedido segue para a revisão | `test_falha_da_busca_nao_trava_o_pedido` | Passou | 2026-12-15 |
 | Sem chave, só as regras | `test_workflow_padrao_sem_chave_usa_so_regras` | Passou | 2026-12-15 |
+
+## Issue #14: curadoria do acervo (Fase F0)
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Todos os lotes validados | `python scripts/validar_acervo.py`: 11 lotes, 0 erros, 1 aviso | Passou | 2026-12-15 |
+| Links novos baixam e os trechos conferem | Carga completa em banco vazio: 305 de 340 trechos confirmados (antes, 201) | Passou | 2026-12-15 |
+| JSON com HTML nos textos é lido sem tags | `tests/unit/test_acervo_extracao.py::test_json_limpa_o_html_de_dentro_dos_textos`, `::test_json_sem_tag_conhecida_fica_como_esta` | Passou | 2026-12-15 |
+| Gabarito da IA igual ao acervo | `tests/unit/test_ia_avaliacao.py::test_gabarito_versionado_igual_ao_gerado_do_acervo` | Passou | 2026-12-15 |
+| Relatório de lacunas por serviço e pedido de complemento | `docs/dados/lacunas-acervo.md` | Feito | 2026-12-15 |

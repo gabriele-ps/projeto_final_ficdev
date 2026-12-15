@@ -41,10 +41,10 @@
       "tipo": "instrucao_normativa",
       "numero_ato": "IN nº 1/2023",
       "formato": "HTML",
-      "url": "https://normativa.mt.gov.br/instrucao-normativa-sad-mt-1-2023-dispoe-sobre-a-criacao-da-pasta-funcional-digital-pfd-dos-servidores-publicos-no-ambito-da-administracao-direta-autarquica-e-fundacional-do-poder-executivo-do-estado-de-mato-grosso-e-da-outras-providencias",
+      "url": "https://app1.sefaz.mt.gov.br/Sistema/Legislacao/legislacaotribut.nsf/5edf9c5193c58088032567580038916b/8dda7fed3177f8d0042589420054500f?OpenDocument",
       "url_arquivo": null,
       "data_publicacao": null,
-      "data_acesso": "2026-12-13",
+      "data_acesso": "2026-12-15",
       "versao": "Texto publicado no portal Normativa MT",
       "vigencia": {
         "situacao": "vigente",
@@ -70,11 +70,11 @@
       "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
       "tipo": "carta_servicos",
       "numero_ato": null,
-      "formato": "HTML",
+      "formato": "PDF",
       "url": "https://portal.mt.gov.br/catalog/solicitar-aproveitamento-de-tempo-de-servico-anterior-no-estado-de-mato-grosso",
-      "url_arquivo": null,
+      "url_arquivo": "https://portal.mt.gov.br/v1/catalog/solicitar-aproveitamento-de-tempo-de-servico-anterior-no-estado-de-mato-grosso/pdf",
       "data_publicacao": null,
-      "data_acesso": "2026-12-13",
+      "data_acesso": "2026-12-15",
       "versao": "Página vigente do catálogo oficial",
       "vigencia": {
         "situacao": "vigente",
@@ -135,9 +135,9 @@
       "numero_ato": "Decreto nº 1.599/2025",
       "formato": "PDF",
       "url": "https://www.seplag.mt.gov.br/documents/d/asset-library-76706404/sema-decreto-n-1-599-2025-de-06-08-2025-pdf",
-      "url_arquivo": "https://www.sema.mt.gov.br/transparencia/index.php/documentos/159/Regimento-Interno/7476/Decreto-n-1599-2025-de-06-08-2025-Regimento-Interno.pdf",
+      "url_arquivo": null,
       "data_publicacao": "2025-08-06",
-      "data_acesso": "2026-12-13",
+      "data_acesso": "2026-12-15",
       "versao": "Texto original",
       "vigencia": {
         "situacao": "vigente",
@@ -336,27 +336,30 @@
     },
     {
       "id": "SEP06-DOC-012",
-      "titulo": "Extrato do Diário Oficial publicado pela JUCEMAT (Consolidação da IN nº 15/2022/SEPLAG até a IN nº 019/2023/SEPLAG)",
-      "orgao": "Junta Comercial do Estado de Mato Grosso (JUCEMAT)",
-      "tipo": "outro",
-      "numero_ato": null,
-      "formato": "PDF",
-      "url": "https://ns1.jucemat.mt.gov.br/uploads/contract_document/contract_document/482/TERMO_ADITIVO_APOSTILAMENTO_%2B_EXTRATO_DOE.pdf",
-      "url_arquivo": "https://ns1.jucemat.mt.gov.br/uploads/contract_document/contract_document/482/TERMO_ADITIVO_APOSTILAMENTO_%2B_EXTRATO_DOE.pdf",
-      "data_publicacao": null,
-      "data_acesso": "2026-12-13",
-      "versao": "Extrato oficial do DOE arquivado pela JUCEMAT",
+      "titulo": "Instrução Normativa nº 15/2022/SEPLAG, de 15 de dezembro de 2022 — Avaliação Anual de Desempenho dos servidores públicos civis do Poder Executivo",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
+      "tipo": "instrucao_normativa",
+      "numero_ato": "IN nº 15/2022/SEPLAG",
+      "formato": "HTML",
+      "url": "https://app1.sefaz.mt.gov.br/Sistema/Legislacao/legislacaotribut.nsf/07fa81bed2760c6b84256710004d3940/8b044c04da43f3ce0425891a0047e7f1?OpenDocument",
+      "url_arquivo": null,
+      "data_publicacao": "2022-12-15",
+      "data_acesso": "2026-12-15",
+      "versao": "Consolidada até a Portaria Conjunta nº 67/2024, na base de legislação da SEFAZ-MT",
       "vigencia": {
-        "situacao": "vigente",
-        "inicio": null,
+        "situacao": "alterado",
+        "inicio": "2022-12-15",
         "fim": null,
-        "alterado_por": [],
-        "observacao": "Comprova a vigência da IN nº 15/2022/SEPLAG (15/12/2022) consolidada até a IN nº 019/2023/SEPLAG (23/11/2023)."
+        "alterado_por": [
+          "Instrução Normativa nº 19/2023",
+          "Portaria Conjunta nº 67/2024"
+        ],
+        "observacao": null
       },
       "servicos_relacionados": [
         "SEP06"
       ],
-      "finalidade": "Confirmar a vigência e a compilação normativa da Instrução Normativa nº 15/2022/SEPLAG com as alterações da Instrução Normativa nº 019/2023/SEPLAG.",
+      "finalidade": "Regras da Avaliação Anual de Desempenho dos servidores civis do Poder Executivo.",
       "publico_alvo": [
         "servidor_ativo"
       ],
@@ -400,11 +403,11 @@
       "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT) / Escola de Governo",
       "tipo": "carta_servicos",
       "numero_ato": null,
-      "formato": "HTML",
+      "formato": "PDF",
       "url": "https://portal.mt.gov.br/catalog/participar-dos-cursos-presenciais-de-pos-graduacao-lato-sensu-oferecidos-pela-escola-de-governo",
-      "url_arquivo": null,
+      "url_arquivo": "https://portal.mt.gov.br/v1/catalog/participar-dos-cursos-presenciais-de-pos-graduacao-lato-sensu-oferecidos-pela-escola-de-governo/pdf",
       "data_publicacao": null,
-      "data_acesso": "2026-12-13",
+      "data_acesso": "2026-12-15",
       "versao": "Página vigente do catálogo oficial",
       "vigencia": {
         "situacao": "vigente",
@@ -429,11 +432,11 @@
       "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
       "tipo": "carta_servicos",
       "numero_ato": null,
-      "formato": "HTML",
+      "formato": "PDF",
       "url": "https://portal.mt.gov.br/catalog/emitir-holerite-de-servidor-publico-do-poder-executivo-de-mato-grosso",
-      "url_arquivo": null,
+      "url_arquivo": "https://portal.mt.gov.br/v1/catalog/emitir-holerite-de-servidor-publico-do-poder-executivo-de-mato-grosso/pdf",
       "data_publicacao": null,
-      "data_acesso": "2026-12-13",
+      "data_acesso": "2026-12-15",
       "versao": "Página vigente do catálogo oficial",
       "vigencia": {
         "situacao": "vigente",
@@ -767,18 +770,18 @@
       "id": "SEP06-FATO-019",
       "servico": "SEP06",
       "tipo_fato": "base_legal",
-      "afirmacao": "A Instrução Normativa nº 15/2022/SEPLAG, de 15 de dezembro de 2022, encontra-se consolidada com as alterações e acréscimos da Instrução Normativa nº 019/2023/SEPLAG, de 23 de novembro de 2023.",
-      "trecho_literal": "Instrução Normativa nº 15/2022/SEPLAG, de 15 de dezembro de 2022, consolidada até a Instrução Normativa nº 019/2023/. SEPLAG, de 23 de novembro de 2023.",
+      "afirmacao": "A Instrução Normativa nº 15/2022/SEPLAG estabelece diretrizes, orientações e procedimentos da Avaliação Anual de Desempenho dos servidores públicos civis do Poder Executivo de Mato Grosso.",
+      "trecho_literal": "Estabelece diretrizes, orientações e procedimentos a serem adotados na realização da Avaliação Anual de Desempenho dos servidores públicos civis do Poder Executivo do Estado de Mato Grosso, e dá outras providências.",
       "documento_id": "SEP06-DOC-012",
       "localizacao": {
         "pagina": null,
         "artigo": null,
         "paragrafo": null,
         "inciso": null,
-        "secao": "Preâmbulo de portaria no extrato do DOE"
+        "secao": "Ementa da Instrução Normativa nº 15/2022/SEPLAG"
       },
       "confianca": "alta",
-      "observacao": "O texto integral de ambas as instruções normativas consta como lacuna."
+      "observacao": "Na base da SEFAZ-MT, consta como alterada pela IN nº 19/2023 e pela Portaria Conjunta nº 67/2024."
     },
     {
       "id": "SEP06-FATO-020",
@@ -955,7 +958,7 @@
   "faq": [
     {
       "pergunta": "Qual norma regulamenta a Avaliação Anual de Desempenho dos servidores civis do Poder Executivo de Mato Grosso?",
-      "resposta_curta": "A Avaliação Anual de Desempenho é regulamentada pelo Decreto nº 1.303, de 03 de março de 2022, e operacionalizada pela Instrução Normativa nº 15/2022/SEPLAG, consolidada até a Instrução Normativa nº 019/2023/SEPLAG.",
+      "resposta_curta": "A Avaliação Anual de Desempenho é regulamentada pelo Decreto nº 1.303, de 03 de março de 2022, e operacionalizada pela Instrução Normativa nº 15/2022/SEPLAG.",
       "fatos_ids": [
         "SEP06-FATO-015",
         "SEP06-FATO-019"
@@ -1009,7 +1012,7 @@
         "SEP06-FATO-015",
         "SEP06-FATO-019"
       ],
-      "resposta_esperada": "Informar que a Avaliação Anual de Desempenho é regida pelo Decreto nº 1.303, de 03/03/2022, e pela IN nº 15/2022/SEPLAG consolidada até a IN nº 019/2023/SEPLAG."
+      "resposta_esperada": "Informar que a Avaliação Anual de Desempenho é regida pelo Decreto nº 1.303, de 03/03/2022, e pela IN nº 15/2022/SEPLAG."
     },
     {
       "pergunta": "Onde eu falo na SEPLAG sobre tempo de serviço anterior e carreira? Qual o telefone e e-mail?",
@@ -1189,7 +1192,7 @@
       "sugestao": "Consultar as edições originais no portal do IOMAT (iomat.mt.gov.br) e a seção de legislação do portal da SEPLAG-MT."
     },
     {
-      "descricao": "Textos integrais da Instrução Normativa nº 15/2022/SEPLAG (15/12/2022) e da Instrução Normativa nº 019/2023/SEPLAG (23/11/2023).",
+      "descricao": "Texto integral da Instrução Normativa nº 019/2023/SEPLAG (23/11/2023).",
       "motivo": "nao_localizado",
       "sugestao": "Buscar as publicações originais no IOMAT por data (15/12/2022 e 23/11/2023) ou consultar a Secretaria Adjunta de Gestão de Pessoas da SEPLAG-MT."
     },
