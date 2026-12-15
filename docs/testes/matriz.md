@@ -56,7 +56,8 @@ Testes em `tests/unit/test_dados_ficticios.py` e, com banco, `tests/integration/
 | Transições iguais às do domínio (revisão do PR #88) | `test_transicoes_iguais_as_do_dominio` | Passou | 2026-12-13 |
 | Serviços e prazos lidos do catálogo, sem fonte inventada (revisão do PR #88) | `test_mudar_o_catalogo_muda_os_servicos_e_os_prazos`, `test_prazo_da_pendencia_vem_do_catalogo_sem_fonte_inventada` | Passou | 2026-12-13 |
 | `eh_cpf_ficticio()` e marca nas perguntas e pendências (revisão do PR #88) | `test_reconhece_cpf_ficticio`, `test_todo_cpf_gerado_e_reconhecido`, `test_textos_marcados_e_sem_senha` | Passou | 2026-12-13 |
-| Carga nas regras novas do banco: títulos cifrados, complementações, resposta que não nasce aprovada | `test_titulos_e_complementacoes_entram_marcados_como_sem_cifra`, `test_versoes_da_resposta_terminam_na_situacao_gerada`, `test_pedidos_de_complementacao_batem_com_o_historico` | Passou (10 testes de integração) | 2026-12-13 |
+| Carga nas regras novas do banco: títulos cifrados, complementações, resposta que não nasce aprovada | `test_titulos_e_complementacoes_entram_com_o_cifrador_da_api`, `test_versoes_da_resposta_terminam_na_situacao_gerada`, `test_pedidos_de_complementacao_batem_com_o_historico` | Passou (10 testes de integração) | 2026-12-13 |
+| A API lê os dados fictícios: mesa, pedidos, conversas e complementações (#235) | `tests/integration/test_ficticios_na_api.py` | Passou (4 testes de integração) | 2026-12-15 |
 
 ## Issue #13: validador do acervo (Fase F0)
 
@@ -569,6 +570,21 @@ Testes em `tests/unit/test_api_workflow_fontes.py` (sem LLM real).
 | Índice único para o chat e o Workflow, montado uma vez e refeito se falhar | `test_criar_app_usa_o_mesmo_acervo_no_chat_e_no_workflow`, `test_acervo_indexado_uma_vez_mesmo_com_consultas_simultaneas`, `test_falha_na_indexacao_nao_fica_guardada_nem_repete_o_que_ja_foi_pago` | Passou | 2026-12-15 |
 | OpenAI fora ou acervo ilegível: o pedido segue para a revisão | `test_falha_da_busca_nao_trava_o_pedido` | Passou | 2026-12-15 |
 | Sem chave, só as regras | `test_workflow_padrao_sem_chave_usa_so_regras` | Passou | 2026-12-15 |
+
+## Issue #229: contas da demonstração (Fase F4)
+
+Script `scripts/preparar_demo.py`. Testes em `tests/integration/test_preparar_demo.py`.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| As três contas entram pela API, com os papéis e os aceites em dia | `test_contas_entram_na_api_com_os_papeis` | Passou | 2026-12-15 |
+| Repetir não duplica contas nem encerra sessões | `test_repetir_nao_duplica_nem_encerra_sessao` | Passou | 2026-12-15 |
+| Senha nova troca a antiga, tira o bloqueio e encerra as sessões | `test_senha_nova_troca_desbloqueia_e_encerra_sessoes` | Passou | 2026-12-15 |
+| Conta pendente é ativada e papel retirado volta; conta desativada é recusada | `test_conta_pendente_e_ativada_e_papel_retirado_volta`, `test_conta_desativada_nao_e_reativada` | Passou | 2026-12-15 |
+| Recusa, sem gravar, outro ambiente, banco remoto, `JWT_SEGREDO` ausente ou curto e senha fraca | `test_recusa_sem_gravar` (8 casos), `test_sem_terminal_e_sem_variavel_recusa` | Passou | 2026-12-15 |
+| Banco fora do ar e CPF da demo em outra conta: mensagem clara, sem traceback | `test_banco_fora_do_ar_sai_com_mensagem`, `test_cpf_da_demo_em_outra_conta_recusa` | Passou | 2026-12-15 |
+| O dashboard mostra os dados fictícios e a T5 | `test_painel_mostra_os_dados_ficticios` | Passou | 2026-12-15 |
+| A senha não aparece na saída; contas só com dados fictícios | `test_contas_entram_na_api_com_os_papeis`, `test_contas_sao_ficticias` | Passou | 2026-12-15 |
 
 ### Relatório gerencial com as portas reais (#234)
 
