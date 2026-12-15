@@ -62,7 +62,7 @@ docker compose --env-file .env -f infra/docker-compose.yml up -d db   # Postgres
 python scripts/migrate.py                               # aplica as migrações
 ```
 
-**Porta 5432 ocupada?** (Postgres do sistema) Ponha `POSTGRES_PORTA_HOST=5433` no seu `.env` e suba com `docker compose --env-file .env -f infra/docker-compose.yml up -d db` (sem o `--env-file`, o compose lê `infra/.env`, não o `.env` da raiz; também funciona prefixar a variável no comando). Ajuste a porta no `DATABASE_URL` do seu `.env` (`...@localhost:5433/seplag`).
+**Porta 5432 ocupada?** (Postgres do sistema) Ponha `POSTGRES_PORTA_HOST=5433` no seu `.env` e suba com `docker compose --env-file .env -f infra/docker-compose.yml up -d db` (sem o `--env-file`, o compose lê `infra/.env`, não o `.env` da raiz; também funciona prefixar a variável no comando). Ajuste a porta no `DATABASE_URL` do seu `.env` (`...@127.0.0.1:5433/seplag`; use `127.0.0.1`, porque no Windows `localhost` deixa a API lenta, #247).
 
 No `.env`, preencha pelo menos `OPENAI_API_KEY` (a chave compartilhada que a Gabriele passar **por mensagem privada**, nunca pelo GitHub). **Nunca** commite o `.env`: ele está no `.gitignore` e o CI barra segredos.
 

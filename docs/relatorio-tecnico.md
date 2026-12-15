@@ -61,7 +61,7 @@ Avaliação do RAG com o gabarito reduzido (20 perguntas, 2 por serviço SEP01�
 - limite de chamadas, timeout por tentativa (30 s), prazo total (60 s) e no máximo 2 retentativas por chamada;
 - o LLM da minuta gerencial recebe só os números já calculados, nunca as tabelas inteiras.
 
-**Metas (RNF-QUA-04):** até US$ 0,005 por pergunta de chat e até US$ 0,03 por solicitação processada. Custo médio medido na demo **(pendente: demo de 16/12)**.
+**Metas (RNF-QUA-04):** até US$ 0,005 por pergunta de chat e até US$ 0,03 por solicitação processada. No ensaio de 15/12, com a API real, o custo médio foi de US$ 0,0004 por pergunta (5 perguntas), e a única solicitação processada, com PDF, custou US$ 0,0008. Preparar o acervo custou US$ 0,0004 e se repete a cada início da API. A amostra é pequena; a medição da demo de 16/12 ainda será incluída.
 
 **Hospedagem:** zero. A entrega roda localmente com Docker Compose; o deploy (Vercel + Neon + Streamlit Cloud) ficou fora do escopo (#10, ADR-009).
 
@@ -87,7 +87,7 @@ Por causa das duas primeiras linhas, a API recusa subir a autenticação em `pre
 
 ### 4.2 Limitações técnicas
 
-- **Acervo:** só o que foi levantado e autorizado na curadoria. Muitos documentos entram só com trechos literais. Perguntas sobre normas não indexadas recebem "não encontrei", e isso é intencional.
+- **Acervo:** só o que foi levantado em `data/acervo/gemini/`. O chat trata todos esses documentos como autorizados, menos os revogados. A autorização documento a documento existe no banco, mas a tela de curadoria ficou fora do MVP (#78), então nenhum está autorizado lá (#245). Muitos documentos entram só com trechos literais. Perguntas sobre normas não indexadas recebem "não encontrei", e isso é intencional.
 - **Índice do RAG:** a tabela `rag.chunk` (pgvector + texto em português) já existe no banco (#170), mas a API ainda monta o índice em memória (`RepositorioChunksMemoria`), uma vez a cada início, no primeiro uso. O chat e o Workflow compartilham esse índice (#217). Ligar o indexador à tabela fica para depois da entrega.
 - **Minuta individual:** cita as fontes do acervo encontradas para a descrição do pedido (#217). Sem fonte que responda, com a busca fora do ar ou sem `OPENAI_API_KEY`, sai um texto fixo e o pedido vai para análise humana. Se só a redação falhar ou citar fonte inexistente, o texto fixo traz o trecho da primeira fonte.
 - **Retomada do Workflow:** com banco, o checkpoint fica cifrado em `app.processamento_etapa`; sem banco, em memória. A API só dispara o Workflow ao criar ou complementar a solicitação. Não há job diário nem rota de reprocessamento no MVP, então uma execução que parou no meio ou com erro não é retomada sozinha.

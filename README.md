@@ -45,7 +45,7 @@ uvicorn seplag_ia.api.main:app --reload --env-file .env           # http://local
 API_URL=http://localhost:8000 streamlit run web/Inicio.py         # http://localhost:8501
 ```
 
-- **`.env` local:** `DATABASE_URL=postgresql+psycopg://seplag:seplag@localhost:5432/seplag` (credenciais só de desenvolvimento do `infra/docker-compose.yml`). Defina também o `JWT_SEGREDO`: sem ele, a chave HMAC muda a cada reinício da API e as contas gravadas no Postgres deixam de ser encontradas. Escreva valores sem espaços (ou entre aspas simples), porque o `source .env` executa o arquivo no shell.
+- **`.env` local:** `DATABASE_URL=postgresql+psycopg://seplag:seplag@127.0.0.1:5432/seplag` (credenciais só de desenvolvimento do `infra/docker-compose.yml`). Use `127.0.0.1`, não `localhost`: no Windows, `localhost` atrasa cada conexão em cerca de 2 s, e as telas passam do tempo de espera (#247). Defina também o `JWT_SEGREDO`: sem ele, a chave HMAC muda a cada reinício da API e as contas gravadas no Postgres deixam de ser encontradas. Escreva valores sem espaços (ou entre aspas simples), porque o `source .env` executa o arquivo no shell.
 - **Contas da demo:** o protótipo não envia e-mail, então a conta criada pela web fica `pendente` e não entra. Use as do `preparar_demo.py`, que só roda em `desenvolvimento` (o padrão), com banco local e o mesmo `JWT_SEGREDO` da API. A senha segue a regra do cadastro (12 caracteres ou mais, com maiúscula, minúscula, número e símbolo, sem partes do nome ou do e-mail) e vale para as três. Para não digitar, defina `SENHA_DEMO` no ambiente. Rodar de novo não duplica contas; com outra senha, troca a senha das três. O script também atualiza os números do dashboard: rode de novo para o painel mostrar o que foi criado depois.
 
   | Login | Papéis | Uso na demo |
@@ -87,7 +87,7 @@ Problema comum: **porta 5432 já ocupada** (PostgreSQL instalado no sistema, por
 docker compose --env-file .env -f infra/docker-compose.yml up -d db
 # 2) ou, sem .env, exporte/prefixe a variável no shell:
 POSTGRES_PORTA_HOST=5433 docker compose -f infra/docker-compose.yml up -d db
-export DATABASE_URL=postgresql+psycopg://seplag:seplag@localhost:5433/seplag
+export DATABASE_URL=postgresql+psycopg://seplag:seplag@127.0.0.1:5433/seplag
 python scripts/migrate.py
 ```
 
