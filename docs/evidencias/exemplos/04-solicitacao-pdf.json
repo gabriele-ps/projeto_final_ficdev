@@ -1,0 +1,150 @@
+{
+  "exemplo": {
+    "gerado_em": "2026-12-15T11:45:42-04:00",
+    "modo": "real",
+    "modelos": [
+      "text-embedding-3-small",
+      "gpt-5.6-luna"
+    ],
+    "prompts": [
+      "classificacao_solicitacao@0.1.0",
+      "minuta_individual@0.1.0"
+    ],
+    "custo_usd": 0.00083316,
+    "dados": "fictícios"
+  },
+  "dicionario": {
+    "schema_version": "1.0",
+    "protocolo": "SEPLAG-2026-000001",
+    "categoria": "SEP07",
+    "dados_extraidos": {
+      "tipo_licenca": {
+        "valor": "tratamento da própria saúde",
+        "origem": {
+          "arquivo_id": null,
+          "pagina": null,
+          "linha": null,
+          "celula": null,
+          "trecho": "Solicito orientação sobre licença para tratamento da minha saúde, por 10 dias. O atestado está no anexo. Preciso ir à perícia presencialmente"
+        }
+      },
+      "matricula": {
+        "valor": "123456",
+        "origem": {
+          "arquivo_id": "81040d90-558d-4959-a5c6-0c40a122a71f",
+          "pagina": 1,
+          "linha": null,
+          "celula": null,
+          "trecho": "CUMENTO FICTÍCIO, SEM VALIDADE)\nPaciente: Servidor [NOME]\nMatrícula: [MATRICULA]\nAtesto, para fins de licença para tratamento de saúde, que o paciente"
+        }
+      },
+      "mes_referencia": {
+        "valor": "12/2026",
+        "origem": {
+          "arquivo_id": "81040d90-558d-4959-a5c6-0c40a122a71f",
+          "pagina": 1,
+          "linha": null,
+          "celula": null,
+          "trecho": "e o paciente precisa\nde afastamento do trabalho por 10 dias, a partir de 14/12/2026.\nCID: informado em documento próprio.\nCuiabá, 14 de dezembro de 2026.\nMédic"
+        }
+      }
+    },
+    "verificacoes": [
+      {
+        "regra": "RN02:matricula",
+        "situacao": "atende",
+        "detalhe": ""
+      },
+      {
+        "regra": "RN02:tipo_licenca",
+        "situacao": "atende",
+        "detalhe": ""
+      },
+      {
+        "regra": "RN02:anexos",
+        "situacao": "nao_verificado",
+        "detalhe": "conferência de anexos obrigatórios pelo revisor"
+      }
+    ],
+    "fontes": [
+      {
+        "indice": 1,
+        "documento_id": "SEP07-DOC-009",
+        "chunk_id": "SEP07-DOC-009-c0001",
+        "titulo": "Solicitar Licença para Tratamento da Própria Saúde",
+        "url": "https://portal.mt.gov.br/catalog/solicitar-licenca-para-tratamento-da-propria-saude",
+        "trecho": "[O que é este serviço?] Licença concedida ao servidor, com período igual ou superior a 4 (quatro) dias, para tratamento de sua saúde, sem prejuízo da remuneração, mediante atestado ou laudo médico com o Código CID.\n[Etapas] Atestados iguais ou inferiores a 15 dias - Acessar a Plataforma Digital da Perícia Médica, preencher o formulário e inserir o atestado médico, exames médicos (se houver) e encaminhamento.\n[Etapas] Passo 3 - Acompanhar a publicação do ato em Diário Oficial, através do site www.iomat.mt.gov.br, que deverá ocorrer em até 7 dias úteis, após envio dos documentos ou avaliação médica.",
+        "pagina": null,
+        "data_acesso": "2026-12-15",
+        "revogado": false
+      },
+      {
+        "indice": 2,
+        "documento_id": "SEP07-DOC-008",
+        "chunk_id": "SEP07-DOC-008-c0001",
+        "titulo": "Instrução Normativa MTPREV — Avaliação Médica Pericial Previdenciária",
+        "url": "https://iomat.mt.gov.br/legislacao/diario_oficial/download/36775",
+        "trecho": "[I] I - Quando o servidor atingir o prazo de 24 (vinte e quatro) meses de licença para tratamento de saúde.\n[Art. 8º] Art. 8º O servidor público civil será aposentado e o militar será reformado, por incapacidade permanente para o trabalho quando for insusceptível de readaptação.\n[Seção XI, Art. 33, p. 7] Art. 33 O pedido de reconsideração da avaliação médica pericial será admitido no prazo de até 15 (quinze) dias contados da publicação no Diário Oficial do Estado ou da ciência do resultado.\n[Seção XII, §3º, p. 8] §3º Não será permitido o uso dessa modalidade para avaliação pericial no ingresso de servidores efetivos.\n[Seção XII, §4º, p. 8] §4º É expressamente proibido ao perito ou ao periciando a gravação ou filmagem da perícia médica com uso da teleavaliação.",
+        "pagina": null,
+        "data_acesso": "2026-12-13",
+        "revogado": false
+      },
+      {
+        "indice": 3,
+        "documento_id": "SEP07-DOC-009",
+        "chunk_id": "SEP07-DOC-009-c0002",
+        "titulo": "Solicitar Licença para Tratamento da Própria Saúde",
+        "url": "https://portal.mt.gov.br/catalog/solicitar-licenca-para-tratamento-da-propria-saude",
+        "trecho": "[Quem pode utilizar este serviço?] Ocupantes de cargos exclusivamente comissionados da administração publica estadual - para as licenças de até 15 (quinze) dias, o período maior que 15 (quinze) dias é concedido pelo INSS - Instituto Nacional de Seguridade Social e estagiários para licenças até 15 dias.\n[Prioridade de Atendimento] Atestados de 4 a 15 dias: por ordem de inserção na Plataforma Digital. Atestados iguais ou superiores a 16 dias: por ordem de agendamento.",
+        "pagina": null,
+        "data_acesso": "2026-12-15",
+        "revogado": false
+      },
+      {
+        "indice": 4,
+        "documento_id": "SEP02-DOC-005",
+        "chunk_id": "SEP02-DOC-005-c0001",
+        "titulo": "Lei Complementar nº 128, de 11 de julho de 2003 — Dispõe sobre a criação da Coordenadoria Geral de Perícia Médica, no âmbito da Secretaria de Estado de Administração e dá outras providências",
+        "url": "https://app1.sefaz.mt.gov.br/Sistema/legislacao/LeiComplEstadual.nsf/9733a1d3f5bb1ab384256710004d4754/09480c73a3d01cbb04256d67004ba525?OpenDocument",
+        "trecho": "[Ementa] Dispõe sobre a criação da Coordenadoria Geral de Perícia Médica, no âmbito da Secretaria de Estado de Administração e dá outras providências.\n[Art. 2º, II, alínea 'a'] a) perícia médica para fins de posse e exercício em cargo, emprego ou função pública da administração direta, autárquica e fundacional do Estado de Mato Grosso;\n[Art. 3º] Art. 3º Os benefícios previstos no artigo anterior, bem como qualquer outro que venha a ser criado e que pressuponha a avaliação da saúde do servidor ou de seu dependente, somente poderão ser concedidos se forem precedidos de perícia médica.",
+        "pagina": null,
+        "data_acesso": "2026-12-12",
+        "revogado": false
+      },
+      {
+        "indice": 5,
+        "documento_id": "SEP07-DOC-006",
+        "chunk_id": "SEP07-DOC-006-c0001",
+        "titulo": "Instrução Normativa nº 004/2024/SEPLAG — Regulamenta os procedimentos para os servidores públicos apresentarem os atestados médicos e altera a Instrução Normativa nº 016/2023/SEPLAG",
+        "url": "https://www.indea.mt.gov.br/documents/d/indea/in04-24-atestados-e-afastamentos-pdf",
+        "trecho": "[Preâmbulo, p. 1] CONSIDERANDO o disposto no Decreto nº 550, de 26 de outubro de 2023, que dispõe sobre as competências para realização de Perícias Médicas no âmbito da\n[Art. 3º, II, p. 2] II - acima de 15 (quinze) dias consecutivos, deverá ser submetido à avaliação pelo Instituto",
+        "pagina": null,
+        "data_acesso": "2026-12-13",
+        "revogado": false
+      }
+    ],
+    "pendencias": [],
+    "alertas": [],
+    "resultado_proposto": "orientacao_fornecida",
+    "minuta_resposta": "Olá,\n\nPara licença de 10 dias, acesse a Plataforma Digital da Perícia Médica.  \nPreencha o formulário e insira o atestado médico, além de exames e encaminhamento, se houver, conforme orientação [1].  \nO trecho disponível não informa se é necessária perícia presencial.  \nApós o envio, acompanhe a publicação do ato no Diário Oficial pelo site www.iomat.mt.gov.br [1].  \nA publicação deverá ocorrer em até 7 dias úteis após o envio dos documentos ou a avaliação médica [1].\n\nAtenciosamente,  \nAssistente Virtual SEPLAG-MT (protótipo acadêmico)",
+    "campos_publicos": [
+      "protocolo",
+      "categoria",
+      "minuta_resposta",
+      "fontes",
+      "pendencias"
+    ],
+    "versao": 1,
+    "situacao": "aguardando_revisao",
+    "revisao": null,
+    "execucao": {
+      "execucao_id": "33b497ab-32ae-46a6-911a-9d984732d366",
+      "modelo": "gpt-5.6-luna",
+      "prompt_versao": "minuta_individual@0.1.0",
+      "tokens_entrada": 2194,
+      "tokens_saida": 328,
+      "custo_usd": 0.0008324,
+      "latencia_ms": 4851
+    }
+  }
+}

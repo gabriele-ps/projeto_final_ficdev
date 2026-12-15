@@ -112,7 +112,10 @@ def criar_app(
     app.state.dashboard = dashboard.preparar_dashboard(app.state.solicitacoes, fonte_dashboard)
     app.state.conversas = conversas.preparar_conversas(config, servico_conversas, app.state.solicitacoes)
     app.state.assistente = conversas.preparar_assistente(
-        servico_chat, banco=conversas.banco_das_conversas(app.state.conversas), acervo=acervo
+        servico_chat,
+        banco=conversas.banco_das_conversas(app.state.conversas),
+        acervo=acervo,
+        andamento=app.state.solicitacoes,
     )
 
     registrar_tratadores(app)

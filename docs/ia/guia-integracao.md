@@ -250,7 +250,7 @@ A ferramenta nunca devolve minuta (nem a aprovada), dicionário, descrição, an
 | `LIMITE_EXCEDIDO` | mais de 3 consultas na mesma mensagem | "consulte um protocolo por vez" |
 | `FALHA_EXTERNA` | o domínio ou o banco falharam | indisponibilidade temporária |
 
-**Ligação no chat:** depois do merge do #155 e do #163, a IA registra a T3 no `ServicoChat` (ou no `MotorAgno`, quando houver). O Núcleo só precisa passar o `ServicoSolicitacoes` e o `usuario_id` do token na montagem por mensagem.
+**Ligação no chat (#219):** feita. `AssistenteChat` (`api/conversas.py`) cria a T3 a cada mensagem, com o `ServicoSolicitacoes` e o `usuario_id` do token, e a passa em `EntradaChat.andamento`. O `ServicoChat` decide por regra quando usá-la e monta o texto por código (`docs/ia/agente-chat.md`).
 
 ---
 

@@ -594,6 +594,17 @@ Testes em `tests/unit/test_api_workflow_fontes.py` (sem LLM real).
 | Gabarito da IA igual ao acervo | `tests/unit/test_ia_avaliacao.py::test_gabarito_versionado_igual_ao_gerado_do_acervo` | Passou | 2026-12-15 |
 | Relatório de lacunas por serviço e pedido de complemento | `docs/dados/lacunas-acervo.md` | Feito | 2026-12-15 |
 
+## Issue #55: contato institucional no guardrail do chat (correção)
+
+Testes em `tests/unit/test_ia_guardrails.py` (sem LLM).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Contato de órgão passa, com a pergunta do roteiro da demo e variações | `test_contato_institucional_nao_e_dado_de_terceiro` (13 casos) | Passou | 2026-12-15 |
+| O contato de órgão não libera o dado de uma pessoa na mesma mensagem | `test_contato_institucional_nao_libera_o_dado_de_uma_pessoa` (10 casos) | Passou | 2026-12-15 |
+| Pedidos de dado de terceiro continuam bloqueados | `test_pedido_de_dado_de_terceiro_bloqueado` | Passou | 2026-12-15 |
+| Nenhuma pergunta do gabarito é bloqueada | `test_nenhuma_pergunta_do_gabarito_e_bloqueada` | Passou | 2026-12-15 |
+
 ## Issue #229: contas da demonstração (Fase F4)
 
 Script `scripts/preparar_demo.py`. Testes em `tests/integration/test_preparar_demo.py`.
@@ -620,6 +631,18 @@ Script `scripts/preparar_demo.py`. Testes em `tests/integration/test_preparar_de
 | Edição humana: Metadados do código não contam como número inventado; título falso no meio do texto não esconde número | `test_validar_texto_humano_ignora_os_metadados`, `test_sem_metadados`, `test_titulo_metadados_no_meio_nao_esconde_numero_inventado` | Passou | 2026-12-15 |
 | Sem chave (ou `LLM_*` inválida), sem redator: 503 | `test_criar_redator_depende_da_chave` | Passou | 2026-12-15 |
 
+## Issue #64: gerador de exemplos da IA (Fase F4)
+
+Script `scripts/gerar_exemplos_ia.py`. Testes em `tests/unit/test_gerar_exemplos_ia.py` (`ClienteFalso`, sem rede). Exemplos reais em `docs/evidencias/exemplos/`, gerados em 15/12/2026 por US$ 0,009467 no total, sem avisos.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Todos os arquivos saem com data, prompt, modelo e custo | `test_gera_todos_os_arquivos_com_data_prompt_modelo_e_custo`, `test_custo_de_cada_exemplo_soma_tudo_menos_a_indexacao` | Passou | 2026-12-15 |
+| Chat cita, recusa e bloqueia; guardrails sem LLM e sem chave | `test_chat_cita_recusa_e_bloqueia`, `test_sem_chave_so_os_guardrails_rodam` | Passou | 2026-12-15 |
+| Pedido com PDF para em `aguardando_revisao`, e o dicionário segue o contrato | `test_solicitacao_para_na_revisao_humana_e_o_dicionario_segue_o_contrato`, `test_pdf_ficticio_tem_todo_o_texto` | Passou | 2026-12-15 |
+| Números da minuta conferidos; inventado aparece e gera aviso | `test_minuta_gerencial_confere_os_numeros`, `test_numero_inventado_aparece_na_conferencia_e_gera_aviso` | Passou | 2026-12-15 |
+| Ensaio não entra na pasta de evidências | `test_ensaio_marca_os_arquivos_e_nao_grava_na_pasta_de_evidencias` | Passou | 2026-12-15 |
+
 ## Issue #218: chamadas ao LLM em `audit.chamada_llm` pela API (Fase F4)
 
 Testes em `tests/unit/test_api_auditoria_llm.py` e `tests/integration/test_api_auditoria_llm_banco.py` (LLM falso; Postgres real).
@@ -633,6 +656,20 @@ Testes em `tests/unit/test_api_auditoria_llm.py` e `tests/integration/test_api_a
 | Falha fecha a execução com `erro` (custo `NULL` se o da chamada que falhou é desconhecido); execução morta vira `interrompida` | `test_chat_com_falha_fecha_a_execucao_com_erro`, `test_agno_quebrado_fecha_a_execucao`, `test_execucao_morta_vira_interrompida_na_proxima` | Passou | 2026-12-15 |
 | Indexação do acervo na primeira busca fica avulsa, fora do custo do pedido | `test_indexacao_do_acervo_fica_fora_do_custo_do_pedido` | Passou | 2026-12-15 |
 | Custo desconhecido nunca vira 0; execução encerrada não muda | `test_custo_desconhecido_nao_vira_zero`, `test_execucao_encerrada_nao_muda` | Passou | 2026-12-15 |
+
+## Issue #219: andamento dos protocolos no chat da API (Fase F4)
+
+Testes em `tests/unit/test_api_chat_andamento.py` (domínio em memória e T3 reais; LLM falso).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Lista só os pedidos de quem perguntou; usuário vem do token | `test_lista_so_os_pedidos_de_quem_perguntou`, `test_usuario_dito_no_texto_nao_troca_o_do_token` | Passou | 2026-12-15 |
+| Protocolo alheio = inexistente | `test_protocolo_alheio_e_inexistente_dao_a_mesma_resposta` | Passou | 2026-12-15 |
+| Nunca mostra estado interno, minuta nem descrição | `test_ia_ferramenta_andamento.py::test_nunca_revela_minuta_nem_dados_internos`, `test_estado_interno_aparece_so_como_em_analise`, `test_respondida_indica_a_pagina_e_nao_mostra_a_resposta` | Passou | 2026-12-15 |
+| Pendências e prazo da complementação | `test_complementacao_mostra_pendencias_e_prazo` | Passou | 2026-12-15 |
+| Perguntas gerais seguem para o acervo (inclui todas as perguntas de `data/` e do gabarito) | `test_pergunta_geral_continua_indo_ao_acervo`, `test_nenhuma_pergunta_do_acervo_e_desviada` | Passou | 2026-12-15 |
+| Com banco, a execução conta as consultas ao andamento em `passos`, sem chamada ao LLM | `test_andamento_conta_como_passo_na_auditoria` | Passou | 2026-12-15 |
+| Limite de 3 por mensagem; sistema fora não inventa situação | `test_consulta_no_maximo_tres_protocolos_por_mensagem`, `test_sistema_fora_nao_inventa_situacao` | Passou | 2026-12-15 |
 
 ## Issue #222: origem da resposta do chat (Fase F4)
 

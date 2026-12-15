@@ -66,6 +66,8 @@ from seplag_ia.dominio.permissoes import Permissao
 from seplag_ia.dominio.processamento_postgres import ProcessamentoPostgres
 from seplag_ia.dominio.solicitacoes import ServicoSolicitacoes
 from seplag_ia.ia.agente import EntradaChat, MensagemConversa, ResultadoChat
+from seplag_ia.ia.ferramentas import ConsultarAndamento
+from seplag_ia.ia.ferramentas.andamento import FonteAndamento
 from seplag_ia.ia.llm import ErroLLM, carregar_configuracao_llm, na_execucao, registrador_padrao
 from seplag_ia.ia.rag import AcervoCompartilhado
 from seplag_ia.ia.workflow import ExecucaoAgente, codigo_erro_execucao
@@ -114,6 +116,8 @@ class AssistenteChat:
         fabrica: monta o ``ServicoChat`` sob demanda (uma vez; falha → 503 e nova tentativa depois).
         registrar_execucao: auditoria de cada resposta em ``audit.execucao_agente`` (``None`` = sem
             banco, só log). Falha nela nunca derruba a resposta.
+        andamento: solicitações que a T3 ``consultar_andamento`` lê (``ServicoSolicitacoes``);
+            ``None`` = o chat não consulta andamento (#219).
     """
 
     def __init__(
@@ -121,12 +125,14 @@ class AssistenteChat:
         servico: ServicoChatIA | None = None,
         fabrica: Callable[[], ServicoChatIA] | None = None,
         registrar_execucao: RegistrarExecucao | None = None,
+        andamento: FonteAndamento | None = None,
     ) -> None:
         if servico is None and fabrica is None:
             raise ValueError("Informe o serviço de chat ou a fábrica.")
         self._servico = servico
         self._fabrica = fabrica
         self._registrar_execucao = registrar_execucao
+        self._andamento = andamento
         self._trava = threading.Lock()
 
     def _obter(self) -> ServicoChatIA:
@@ -159,6 +165,7 @@ class AssistenteChat:
             ],
             resumo=turno.resumo,
             gerar_titulo=turno.gerar_titulo,
+            andamento=self._consulta_andamento(turno),
         )
         try:
             r = self._responder_com_auditoria(servico, entrada, turno.mensagem_id)
@@ -187,6 +194,13 @@ class AssistenteChat:
             resumo_atualizado=r.resumo_atualizado,
             bloqueada_por_guardrail=r.bloqueada_por_guardrail,
         )
+
+    def _consulta_andamento(self, turno: TurnoChat) -> ConsultarAndamento | None:
+        """T3 desta mensagem, presa ao usuário **do token** (``turno.usuario_id``), nunca ao texto (RN11)."""
+        if self._andamento is None:
+            return None
+        do_usuario = [m.texto for m in turno.historico if m.papel == "usuario"]
+        return ConsultarAndamento(self._andamento, turno.usuario_id, [*do_usuario, turno.texto])
 
     def _responder_com_auditoria(
         self, servico: ServicoChatIA, entrada: EntradaChat, mensagem_id: UUID
@@ -230,9 +244,11 @@ class AssistenteChat:
                 tipo = erro.tipo if isinstance(erro, ErroLLM) else type(erro).__name__
                 gravar("erro", em_curso.custo_usd(), codigo_erro_execucao(f"chat.{tipo}"))
                 raise
-            # passos = ferramentas usadas; o motor atual só tem a busca, e ela é quem pede o embedding
+            # passos = ferramentas usadas: a busca (é ela quem pede o embedding) e a T3 do andamento
             buscas = sum(c.operacao == "embeddings" for c in em_curso.registros)
-            gravar("concluida", em_curso.custo_usd(r.registros), passos=buscas)
+            t3 = entrada.andamento
+            consultas = t3.chamadas if isinstance(t3, ConsultarAndamento) else 0
+            gravar("concluida", em_curso.custo_usd(r.registros), passos=buscas + consultas)
             return r
 
 
@@ -260,16 +276,17 @@ def preparar_assistente(
     fabrica: Callable[[], ServicoChatIA] | None = None,
     banco: Banco | None = None,
     acervo: AcervoCompartilhado | None = None,
+    andamento: FonteAndamento | None = None,
 ) -> AssistenteChat | None:
     """Assistente da API: o injetado; senão, montado na 1ª mensagem se houver ``OPENAI_API_KEY``.
 
     Sem os dois, ``None``: o envio de mensagem responde 503. ``banco`` (o das conversas) liga a
     auditoria em ``audit.execucao_agente`` e ``audit.chamada_llm``; sem ele, só o log. ``acervo`` é
-    o índice compartilhado com o Workflow.
+    o índice compartilhado com o Workflow. ``andamento`` liga a T3 (#219).
     """
     registrar = ProcessamentoPostgres(banco).registrar_execucao if banco is not None else None
     if servico_chat is not None:
-        return AssistenteChat(servico_chat, registrar_execucao=registrar)
+        return AssistenteChat(servico_chat, registrar_execucao=registrar, andamento=andamento)
     try:
         api_key = carregar_configuracao_llm(ambiente).api_key
     except ValueError as erro:  # LLM_* inválida: só o chat fica indisponível, não a API inteira
@@ -277,7 +294,7 @@ def preparar_assistente(
         return None
     if api_key is not None:
         fabrica = fabrica or partial(montar_servico_chat_padrao, banco, acervo)
-        return AssistenteChat(fabrica=fabrica, registrar_execucao=registrar)
+        return AssistenteChat(fabrica=fabrica, registrar_execucao=registrar, andamento=andamento)
     log.warning("assistente_indisponivel", extra={"dados": {"motivo": "OPENAI_API_KEY ausente"}})
     return None
 

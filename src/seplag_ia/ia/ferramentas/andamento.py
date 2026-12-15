@@ -42,8 +42,14 @@ from seplag_ia.dominio.solicitacoes_modelos import DetalhePublico, PaginaResumos
 LOGGER = logging.getLogger("seplag_ia.ia.ferramentas")
 
 PROTOCOLO = re.compile(r"SEPLAG-\d{4}-\d{6}")
+_ESCRITO = re.compile(r"(?<![A-Z0-9])SEPLAG[ \-‐‑–—]{0,3}(\d{4})[ \-‐‑–—]{1,3}(\d{6})(?!\d)")
 MAX_CHAMADAS_POR_MENSAGEM = 3
 MAX_LISTADOS = 5
+
+
+def citar_protocolos(texto: str) -> list[str]:
+    """Protocolos escritos no texto, no formato canônico (aceita minúsculas, espaço e travessão)."""
+    return [f"SEPLAG-{ano}-{numero}" for ano, numero in _ESCRITO.findall(texto.upper())]
 
 
 class CodigoErroFerramenta(StrEnum):
@@ -151,9 +157,14 @@ class ConsultarAndamento:
     def __init__(self, fonte: FonteAndamento, usuario_id: UUID, mensagens_usuario: Sequence[str]) -> None:
         self._fonte = fonte
         self._usuario_id = usuario_id
-        self._citados = {p for m in mensagens_usuario for p in PROTOCOLO.findall(m.upper())}
+        self._citados = {p for m in mensagens_usuario for p in citar_protocolos(m)}
         self._listados: set[str] = set()
         self._chamadas = 0
+
+    @property
+    def chamadas(self) -> int:
+        """Consultas feitas nesta mensagem (vai para ``passos`` da auditoria)."""
+        return self._chamadas
 
     def __call__(self, protocolo: str | None = None) -> Andamento | ListaAndamento:
         """Consulta o andamento. Raises: :class:`ErroFerramenta`."""

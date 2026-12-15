@@ -1,6 +1,6 @@
 # Documentação final: Inteligência Artificial (rascunho, #64)
 
-> **Rascunho em 14/12/2026.** Reflete os PRs do Squad IA em revisão (#153, #154, #155, #158, #159, #161, #162, #163 e #165). Os números da avaliação real entram depois de `python scripts/avaliar.py --real`. Os exemplos de respostas e minutas vão para `docs/evidencias/exemplos/` depois da demo.
+> **Rascunho em 14/12/2026.** Reflete os PRs do Squad IA em revisão (#153, #154, #155, #158, #159, #161, #162, #163 e #165). Os números da avaliação real entram depois de `python scripts/avaliar.py --real`. Os exemplos de respostas e minutas ficam em `docs/evidencias/exemplos/` e são gerados por `python scripts/gerar_exemplos_ia.py`, com `OPENAI_API_KEY` no ambiente. O ensaio sem custo é `--falso --destino <pasta>`.
 
 ## 1. Visão geral
 
@@ -80,6 +80,7 @@ flowchart LR
 ### 2.5 Ferramenta `consultar_andamento` (T3)
 - O usuário é sempre o do token. Protocolo de outra pessoa e protocolo inexistente recebem o mesmo `NAO_ENCONTRADO`.
 - Mostra só a situação pública (ADR-006), sem minuta nem dados internos, e com o texto mascarado.
+- O chat da API usa a T3 quando a mensagem traz um protocolo ou pergunta pelos pedidos da própria pessoa (#219). A decisão e o texto são do código, sem LLM.
 - Barreira G2: o protocolo precisa ter sido citado pelo usuário. O limite é de 3 consultas por mensagem, contra enumeração.
 
 ### 2.6 Minuta gerencial (`ia/relatorio`)
