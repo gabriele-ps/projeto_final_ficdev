@@ -569,3 +569,14 @@ Testes em `tests/unit/test_api_workflow_fontes.py` (sem LLM real).
 | Índice único para o chat e o Workflow, montado uma vez e refeito se falhar | `test_criar_app_usa_o_mesmo_acervo_no_chat_e_no_workflow`, `test_acervo_indexado_uma_vez_mesmo_com_consultas_simultaneas`, `test_falha_na_indexacao_nao_fica_guardada_nem_repete_o_que_ja_foi_pago` | Passou | 2026-12-15 |
 | OpenAI fora ou acervo ilegível: o pedido segue para a revisão | `test_falha_da_busca_nao_trava_o_pedido` | Passou | 2026-12-15 |
 | Sem chave, só as regras | `test_workflow_padrao_sem_chave_usa_so_regras` | Passou | 2026-12-15 |
+
+### Relatório gerencial com as portas reais (#234)
+
+| Cenário | Teste | Resultado | Data |
+|---|---|---|---|
+| Gerar, editar e aprovar pela API com a gold real e LLM falso | `test_gerar_editar_e_aprovar_com_as_portas_reais` | Passou | 2026-12-15 |
+| Snapshot do relatório com o mesmo hash do painel | `test_snapshot_do_relatorio_tem_o_hash_do_painel` | Passou | 2026-12-15 |
+| Minuta da IA copiada para a versão; cliente montado uma vez | `test_gerar_copia_a_minuta_da_ia_e_monta_o_cliente_uma_vez` | Passou | 2026-12-15 |
+| Número inventado nas duas tentativas sai com alerta | `test_gerar_com_numero_inventado_duas_vezes_sai_com_alerta` | Passou | 2026-12-15 |
+| Edição humana: Metadados não contam como número inventado | `test_validar_texto_humano_ignora_os_metadados`, `test_sem_metadados` | Passou | 2026-12-15 |
+| Sem chave (ou `LLM_*` inválida), sem redator: 503 | `test_criar_redator_depende_da_chave` | Passou | 2026-12-15 |

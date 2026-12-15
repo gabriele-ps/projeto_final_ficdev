@@ -19,10 +19,12 @@ Código: `src/seplag_ia/dominio/relatorios*.py` (domínio, memória e Postgres) 
 - Aprovar o relatório não aprova solicitações (RN09): o serviço não toca em `app.solicitacao`.
 - Persistência: a mesma das solicitações (memória sem `DATABASE_URL`, Postgres com ela).
 
-## Como ligar as portas reais
+## Portas reais (#234)
 
-Hoje a API sobe **sem** fonte e sem redator: fila, consulta, decisão e exportação funcionam; gerar, regerar e editar respondem 503. Os testes usam as portas falsas de `tests/unit/apoio_relatorios.py`.
+`criar_servico_relatorios` (`src/seplag_ia/api/relatorios.py`) liga as duas portas na API:
 
-- **Snapshot (#112, Squad Dados):** quando `gold.snapshot_indicadores(jsonb)` estiver na `develop`, criar um adaptador `FonteSnapshot` que roda `SELECT gold.snapshot_indicadores(%s::jsonb) AS s` com `filtros.como_json()` numa transação do `Banco` e devolve `Snapshot(conteudo=s, versao_dados=s["versao_dados"])`. Erro `invalid_parameter_value` vira `DadosInvalidos` (422).
-- **Minuta (#162, Squad IA):** adaptador `RedatorMinuta` com `gerar = gerar_minuta_gerencial(snapshot.conteudo, cliente, filtros=filtros.como_json())`, copiando `texto_markdown`, `alertas`, `indicadores_usados`, `modelo` e `prompt_versao`; e `validar = numeros_fora_do_snapshot(texto, snapshot.conteudo, filtros.como_json())` → `("numero_fora_do_snapshot",)` se houver número fora.
-- Ligar os dois em `criar_servico_relatorios` (`src/seplag_ia/api/relatorios.py`): `ServicoRelatorios(fabrica, fonte, redator)`.
+- **Snapshot:** `FonteSnapshotPostgres` (`dominio/dashboard_postgres.py`) roda `gold.snapshot_indicadores(filtros)` na mesma transação `REPEATABLE READ READ ONLY` do painel, então o relatório e o dashboard mostram o mesmo `versao_dados`. Filtro recusado pelo banco vira 422. Só existe com Postgres: em memória não há gold, e gerar responde 503.
+- **Minuta:** `RedatorMinutaIA` (`ia/relatorio/redator.py`) chama `gerar_minuta_gerencial` com o snapshot e os filtros e copia texto, alertas, indicadores usados, modelo e versão do prompt. O cliente da OpenAI é montado na primeira geração. Na edição humana, `validar` roda o validador de números sem chamar o LLM e ignora a seção `## Metadados`, que o código escreve (hash, datas e nome do modelo).
+- **Sem `OPENAI_API_KEY`** (ou com `LLM_*` inválida), não há redator: gerar, regerar e editar respondem 503 com "A geração do relatório ainda não está disponível neste ambiente", e o log registra `relatorio_sem_redator`. Fila, consulta, decisão e exportação continuam funcionando.
+
+Os testes do domínio usam as portas falsas de `tests/unit/apoio_relatorios.py`. As portas reais têm testes em `tests/unit/test_relatorio_portas_reais.py` e `tests/integration/test_relatorio_portas_reais_postgres.py` (gold real e LLM falso).
