@@ -930,6 +930,7 @@ def test_colunas_que_a_aplicacao_pode_alterar(conn: psycopg.Connection) -> None:
         " processando_ate processando_execucao_id responsavel_id situacao versao",
         "app.processamento_etapa": "chave_entrada concluida_em erro_codigo execucao_id saida_cifrado status",
         "audit.execucao_agente": "concluido_em custo_usd erro passos status",
+        "rag.chunk": "ativo",
         "silver.documento": "autorizado autorizado_em autorizado_por versao_autorizada_id",
     }
 

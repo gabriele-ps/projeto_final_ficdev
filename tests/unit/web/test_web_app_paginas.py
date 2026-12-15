@@ -135,10 +135,15 @@ def test_nome_no_menu_vai_escapado():
     assert "\\*\\*Ana\\*\\*" in legenda and "\\[x\\]" in legenda
 
 
+# Título da tela pronta (h1) quando ele não é o nome da página no menu.
+TITULO_NA_TELA = {"Assistente virtual": TELAS_PRONTAS["paginas/cidadao_assistente.py"]}
+
+
 @pytest.mark.parametrize("perfil", PERFIS)
 def test_pagina_inicial_por_perfil_d4(perfil):
     at = abrir(perfil)
-    assert [t.value for t in at.title] == [PAGINA_INICIAL_D4[perfil]]
+    inicial = PAGINA_INICIAL_D4[perfil]
+    assert [t.value for t in at.title] == [TITULO_NA_TELA.get(inicial, inicial)]
 
 
 def test_moldura_antes_do_login():
@@ -324,4 +329,4 @@ def test_entrada_automatica_aceita_as_tres_visoes(monkeypatch, visao, papel, tit
     at = AppTest.from_file(INICIO, default_timeout=TEMPO_LIMITE).run()
     assert not at.exception
     assert at.session_state["sessao_usuario"]["papeis"] == [papel]
-    assert [t.value for t in at.title] == [titulo]
+    assert [t.value for t in at.title] == [TITULO_NA_TELA.get(titulo, titulo)]

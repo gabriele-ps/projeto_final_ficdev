@@ -164,11 +164,17 @@ def test_criar_cliente_escolhe_pelo_ambiente():
 
 
 def test_mock_descricao_e_a_do_catalogo_do_dominio_e_sem_perguntas_inventadas():
+    """Perguntas de exemplo do MOCK (S08, #66): só as do acervo de pesquisa com `respondivel: true`."""
     dominio = json.loads((RAIZ / "config" / "dominio" / "servicos.json").read_text(encoding="utf-8"))
     descricoes = {s["codigo"]: s["descricao"] for s in dominio["servicos"]}
     for servico in ClienteMock().listar_servicos():
         assert servico["descricao"] == descricoes[servico["codigo"]]
-        assert servico["perguntas_exemplo"] == []
+        acervo = json.loads(
+            (RAIZ / "data" / "acervo" / "gemini" / f"{servico['codigo']}.json").read_text(encoding="utf-8")
+        )
+        respondiveis = {q["pergunta"] for q in acervo["perguntas_exemplo"] if q.get("respondivel") is True}
+        assert 1 <= len(servico["perguntas_exemplo"]) <= 2, servico["codigo"]
+        assert set(servico["perguntas_exemplo"]) <= respondiveis, servico["codigo"]
 
 
 @pytest.mark.parametrize(

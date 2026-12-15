@@ -58,6 +58,25 @@ com protocolo próprio (abrir o de outro perfil dá 404). Protocolos criados com
 `SEPLAG-AAAA-000500`. Documentos enviados ficam só na memória da sessão (`mock_estado`); a mesma
 `Idempotency-Key` com o mesmo corpo devolve a solicitação já criada, como na API.
 
+Para ver o Dashboard (E05, #70) como gestor:
+
+```bash
+MOCK=1 MOCK_ENTRAR_COMO=gestor streamlit run web/Inicio.py
+```
+
+A API ainda não tem as rotas `GET /v1/dashboard/*`; no MOCK, `painel_mock.py` gera solicitações e
+conversas FICTÍCIAS dos últimos 180 dias (determinísticas por data, textos em
+`web/mock/painel.json`) e devolve o `ResumoDashboard` e cada `Visualizacao` com os filtros do
+contrato. Os totais batem entre si (indicador "Solicitações" = soma de G1 = G2 = G3 = T2). A página
+só apresenta o que vem do cliente: não calcula indicador.
+
+O Assistente (S08–S12, #66) funciona no MOCK com um acervo FICTÍCIO (`web/mock/assistente.json`): pergunta
+com "posse" ou "licença" recebe uma resposta fictícia com fonte (a de licença traz uma norma revogada); qualquer
+outra pergunta recebe o "não encontrei" da S11, com a oferta de pedido formal. A resposta chega em pedaços, como o
+SSE da API (`ClienteMock.PAUSA_STREAMING_S`). O cidadão começa com uma conversa de exemplo e uma arquivada. As
+`perguntas_exemplo` do catálogo do MOCK (`web/mock/servicos.json`) são copiadas do acervo pesquisado
+(`data/acervo/gemini/SEP*.json`, só as `respondivel: true`, até 2 por serviço); um teste confere que nenhuma foi
+inventada. A conversa vazia mostra a 1ª de cada serviço em cartões (até 6).
 Para ver a fila da equipe (E02) e a mesa de revisão (E03, `?protocolo=`; #68 e #69):
 
 ```bash
@@ -103,16 +122,36 @@ Testes: `pytest tests/unit/web -q` (AppTest, sem navegador e sem rede).
 | `componentes/termos.py` | Termo e política vigentes de `GET /v1/termos/vigentes` (lidos uma vez por sessão): versões do aceite (S02, S07) e leitura (link `https` ou texto em expansor). |
 | `componentes/visual.py`, `situacao.py`, `formulario.py`, `graficos.py` | Componentes base do design system (#19). |
 | `componentes/solicitacoes.py` | Regras puras de S13–S17 (#67): filtros, paginação, datas em Cuiabá, rótulo da pendência, corpo do pedido e da complementação. |
+| `componentes/painel.py`, `graficos_painel.py` | Dashboard (#70): formatação dos valores da API, CSV seguro (`;`, vírgula decimal, sem injeção de fórmula), espec de cada gráfico por código e gráficos Altair (cor, traço e forma por série). |
+| `painel_mock.py` | Gerador FICTÍCIO das views gold para o `ClienteMock` (só o MOCK usa; a página nunca importa). |
 | `componentes/fila.py` | Regras puras de E02/E03 (#68): modo leitura, filtro de prazo, rótulos de alerta, resultado proposto, verificações e tabela de dados extraídos (tudo escapado). |
 | `componentes/revisao.py` | Regras puras da mesa (#69): ações por situação e permissão, limites dos formulários, corpos da API, diff com `difflib`, tabela de versões (tudo escapado). |
 | `componentes/mesa.py` | Mesa E03/E04 (#69): colunas, abas (Minuta, Fontes, Dicionário, Versões e diferenças, Histórico), editor, barra de decisão e diálogos. |
 | `componentes/pedido.py`, `documentos.py` | Peças de tela de S13–S17: nome do serviço, situação, campo dinâmico do serviço; envio e lista de documentos. |
+| `componentes/chat.py` | Regras puras do Assistente (#66): escape do texto do LLM, perguntas de exemplo (uma por serviço, até 6), ordem das conversas, linha da fonte, leitura dos eventos do streaming e dados da S13 vinda do chat. |
 | `estilo/` | Tokens, preferências e CSS do design system. |
 
 Regras: a web não importa `seplag_ia` nem fala com o banco ou com a OpenAI; tokens ficam só em
 `st.session_state` (nunca na URL nem em log); conteúdo de usuário ou de documento é mostrado com
-`st.text`, nunca com `st.markdown`. Exceção: `TermoVigente.texto_markdown`, que a API publica para
-ser mostrado formatado (vai para `st.markdown`, sem HTML).
+`st.text`, nunca com `st.markdown`. Exceções: `TermoVigente.texto_markdown`, que a API publica para
+ser mostrado formatado (vai para `st.markdown`, sem HTML), e os balões do chat, que vão para
+`st.markdown` depois de `componentes.chat.texto_seguro` (todo o Markdown escapado; só as quebras de
+linha ficam). Os únicos links de uma resposta são os das fontes, montados pela web com URL `https` segura.
+
+## Assistente (S08–S12, #66)
+
+- Streaming: `ClienteHttp.mensagens_enviar` pede `Accept: text/event-stream` e lê os eventos `EventoChat` do
+  contrato (`inicio`, `delta`…, `citacoes`, `fim`, ou `erro`); a página mostra "Pensando…" até o 1º pedaço e
+  usa `st.write_stream`. Com "Esperar a resposta completa para exibir" (S20), a resposta aparece inteira.
+- Página em duas colunas: painel "Conversas" (~1/4; "Nova conversa", lista, opções da conversa aberta e
+  arquivadas recolhidas) e o chat. No celular o painel desce para baixo do chat (CSS em `estilo/portal.css`).
+- Sem pílulas de assunto: o serviço do cartão da S01 (ou as `tags` da conversa aberta) fica em `chat_servico` e
+  vai nas `tags` da conversa e da mensagem.
+- A conversa aberta fica em `?conversa=<id>` (só o id). As mensagens são relidas da API depois de cada
+  resposta; o que o evento `fim` traz e a `Mensagem` não guarda (oferta, serviço sugerido) fica em `chat_extras`.
+- "Abrir solicitação formal" chama `pedido.preencher_nova_pelo_chat`: a S13 abre do zero com o serviço
+  sugerido (ou o serviço da conversa) e a última pergunta como descrição, e manda `conversa_id` no pedido.
+- Sair da conta apaga tudo o que começa com `chat_` na sessão (`sessao.limpar_chat`).
 
 ## Como funciona a navegação
 

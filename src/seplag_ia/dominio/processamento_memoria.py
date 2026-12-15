@@ -1,0 +1,49 @@
+"""Armazenamento do processamento automático em memória (#179): testes e demo local.
+
+Mesmo comportamento de :mod:`seplag_ia.dominio.processamento_postgres`: o conteúdo do anexo só
+sai se ele estiver vinculado à solicitação pedida, e cada execução do Workflow vira uma linha
+(só metadados) em :attr:`ProcessamentoEmMemoria.execucoes`, a imagem de ``audit.execucao_agente``.
+"""
+
+from __future__ import annotations
+
+import threading
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+from uuid import UUID
+
+from seplag_ia.dominio.processamento import SituacaoExtracao
+from seplag_ia.dominio.solicitacoes_memoria import PersistenciaSolicitacoesEmMemoria
+
+if TYPE_CHECKING:
+    from seplag_ia.ia.workflow.portas import ExecucaoAgente
+
+
+@dataclass(frozen=True, slots=True)
+class LinhaExecucao:
+    """O que o Postgres guardaria em ``audit.execucao_agente``."""
+
+    execucao: ExecucaoAgente
+    correlation_id: str | None
+
+
+class ProcessamentoEmMemoria:
+    """Implementa :class:`~seplag_ia.dominio.processamento.ArmazenamentoProcessamento` em memória."""
+
+    def __init__(self, persistencia: PersistenciaSolicitacoesEmMemoria) -> None:
+        self._persistencia = persistencia
+        self._trava = threading.Lock()
+        self.execucoes: dict[UUID, LinhaExecucao] = {}
+
+    def conteudo_anexo(self, solicitacao_id: UUID, anexo_id: UUID) -> bytes | None:
+        anexo = self._persistencia.obter_anexo(anexo_id)
+        if anexo is None or anexo.solicitacao_id != solicitacao_id:
+            return None
+        return self._persistencia.conteudo(anexo_id)
+
+    def marcar_extracao(self, anexo_id: UUID, situacao: SituacaoExtracao) -> None:
+        self._persistencia.marcar_extracao(anexo_id, situacao)
+
+    def registrar_execucao(self, execucao: ExecucaoAgente, correlation_id: str | None) -> None:
+        with self._trava:
+            self.execucoes.setdefault(execucao.id, LinhaExecucao(execucao, correlation_id))

@@ -15,7 +15,7 @@ Guia para quem vai ler ou gravar nas tabelas dos schemas `app` e `audit` (e em `
 | `..1806__dados_papel_aplicacao` | papel `seplag_app` e os direitos dele |
 | `V202612141000__dados_controle_processamento` | trava e checkpoint do processamento automático da solicitação (#148) |
 
-As tabelas de `rag`, `silver`, `gold`, `quarentena` e `qualidade` virão com as issues de cada camada.
+Outras camadas: acervo (`silver`, `quarentena`) e índice da busca (`rag`) em [`acervo.md`](acervo.md), gold em [`gold.md`](gold.md) e [`metricas.md`](metricas.md), e qualidade em [`qualidade.md`](qualidade.md).
 
 ## O que o banco faz sozinho
 
@@ -47,7 +47,7 @@ Tabela nova que a API use precisa de `GRANT` na própria migração, e schema no
 
 ## O que fica com a aplicação
 
-- **Histórico:** grave `app.historico_situacao` na mesma transação da mudança de situação. O banco não grava por você, porque não conhece o ator nem o motivo. Ele só recusa transições inválidas.
+- **Histórico:** grave `app.historico_situacao` na mesma transação da mudança de situação, **inclusive o registro inicial** (de nulo para `recebida`) ao criar a solicitação. A regra DQ08 da qualidade falha quando o último histórico difere da situação. O banco não grava por você, porque não conhece o ator nem o motivo. Ele só recusa transições inválidas.
 - **Gravar auditoria:** siga esta ordem, na mesma transação.
   1. `SELECT pg_advisory_xact_lock(7300000002)`. Sem a trava, duas transações leem o mesmo último evento e uma delas falha.
   2. Leia o último evento, calcule o próximo e faça o `INSERT`.
@@ -89,6 +89,19 @@ Contas com solicitações não são apagadas: anule os campos pessoais de `app.u
 - **Resposta:** o conteúdo só pode virar `{"removido": true}`, e só pelo dono do banco. A função que a API chamará vem com a #49.
 - **Processamento automático:** apague as linhas de `app.processamento_etapa` das solicitações da conta. O banco só limpa as saídas em situação final, e uma solicitação com erro pode ter texto de anexo guardado.
 - **Anexos:** excluir uma conversa não apaga os anexos dela. Apague antes as linhas de `app.anexo` sem solicitação e, depois, os arquivos de `bronze.arquivo` que ficaram sem uso.
+
+## Travas do banco (advisory locks)
+
+Cada trava precisa de um número próprio: dois processos com o mesmo número bloqueiam um ao outro. Para uma trava nova, use `73000000` + o número da issue.
+
+| Número | Quem usa |
+|---|---|
+| 7300000001 | `scripts/migrate.py` |
+| 7300000002 | gravação em `audit.evento` |
+| 7300000003 | pipeline do acervo |
+| 7300000043 | carga dos dados fictícios |
+| 7300000045 | `gold.carregar()` |
+| 7300000047 | `qualidade.avaliar()` |
 
 ## Limitações conhecidas
 

@@ -50,9 +50,11 @@ A indexação é idempotente: rodar de novo com o mesmo acervo não chama o LLM.
 | `historico` | lista de `MensagemConversa(papel, texto)` | últimas mensagens da conversa |
 | `resumo` | str ou None | o `resumo_atualizado` gravado antes |
 | `gerar_titulo` | bool | `True` na 1ª mensagem da conversa |
+| `anexos` | lista de `AnexoChat(nome_arquivo, tipo)`, até 10 | anexos já validados pela API (#177): **só nome e tipo**, nunca o conteúdo. Com anexo, a resposta ganha um aviso fixo que cita o nome mascarado, não diz que leu o arquivo e convida a abrir a solicitação formal; `oferta_solicitacao = true`. O nome não vai ao LLM. Detalhes em `docs/ia/ferramentas.md` §7.8. |
 
 ```python
-from seplag_ia.ia.agente import EntradaChat
+from seplag_ia.ia.agente import AnexoChat, EntradaChat
+from seplag_ia.ia.extracao.modelos import TipoArquivo
 
 r = servico_chat.responder(
     EntradaChat(
@@ -62,6 +64,7 @@ r = servico_chat.responder(
         historico=[],
         resumo=None,
         gerar_titulo=True,
+        anexos=[AnexoChat(nome_arquivo="holerite-marco.pdf", tipo=TipoArquivo.PDF)],  # opcional
     )
 )
 ```
@@ -191,7 +194,7 @@ Dispare depois do `POST /v1/solicitacoes` (em segundo plano, fora da requisiçã
 
 **O que a Experiência mostra (#69, mesa de revisão):** o `DicionarioResposta` com os dados extraídos e suas origens, as pendências, as fontes citadas, a minuta editável e os alertas internos (`classificacao_divergente`, `anexo_ilegivel`, `linhas_duplicadas`, `paginas_nao_processadas`). O solicitante só vê a resposta depois da aprovação humana.
 
-O checkpoint do Workflow fica em memória no MVP (decisão da #160). O estado da solicitação já persiste pelo domínio.
+O checkpoint do Workflow fica em `app.processamento_etapa` (`CheckpointPostgres`) quando a API tem banco, e em memória (`CheckpointMemoria`) nos testes e na demo local. A ligação com a API está em `docs/ia/workflow.md`, seção "O que o Núcleo implementa e liga" (#179).
 
 ---
 

@@ -38,6 +38,9 @@ class DadosSolicitacao:
     campos: Mapping[str, object] = field(default_factory=dict)
     anexos: Sequence[AnexoParaProcessar] = ()
     campos_obrigatorios: Sequence[str] | None = None
+    complementacoes: Sequence[str] = ()
+    """Texto das complementações respondidas (#188), já decifrado, do pedido mais antigo para o
+    mais novo. É conteúdo do solicitante: a IA o delimita como não confiável (regra 6)."""
 
 
 # Os mesmos CHECKs de audit.execucao_agente (V202612121804): o banco recusaria outra coisa.
