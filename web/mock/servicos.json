@@ -4,7 +4,10 @@
     "nome": "Concursos públicos",
     "tag": "Concursos",
     "descricao": "Tire dúvidas sobre concursos públicos do Estado e peça informações que não encontrar aqui.",
-    "perguntas_exemplo": [],
+    "perguntas_exemplo": [
+      "Onde eu acompanho as convocações e retificações dos concursos do governo de MT?",
+      "Sou PcD, meu nome sai numa lista separada no resultado final do concurso de MT?"
+    ],
     "tipo_atendimento": "Orientação (RAG) + solicitação de informação",
     "aceita_solicitacao_formal": true,
     "campos_obrigatorios": [],
@@ -16,7 +19,10 @@
     "nome": "Posse em cargo público",
     "tag": "Posse",
     "descricao": "Tire dúvidas sobre as etapas e os documentos da posse em cargo público.",
-    "perguntas_exemplo": [],
+    "perguntas_exemplo": [
+      "Passei no concurso do Estado, preciso gastar dinheiro autenticando meus documentos em cartório pra posse?",
+      "Se eu comparecer no dia da posse faltando um certificado, posso entregar depois?"
+    ],
     "tipo_atendimento": "Orientação + checklist de documentos",
     "aceita_solicitacao_formal": false,
     "campos_obrigatorios": [],
@@ -28,7 +34,10 @@
     "nome": "Remuneração",
     "tag": "Remuneração",
     "descricao": "Tire dúvidas sobre remuneração e tabelas remuneratórias.",
-    "perguntas_exemplo": [],
+    "perguntas_exemplo": [
+      "oi, qual a senha pra entrar no holerite pela primeira vez?",
+      "minha matrícula tem 10 números e o portal não aceita, entrei em 2005"
+    ],
     "tipo_atendimento": "Orientação + consulta a tabelas remuneratórias do acervo",
     "aceita_solicitacao_formal": false,
     "campos_obrigatorios": [],
@@ -40,7 +49,10 @@
     "nome": "Holerite",
     "tag": "Holerite",
     "descricao": "Tire dúvidas sobre onde consultar o holerite. O assistente não emite holerite.",
-    "perguntas_exemplo": [],
+    "perguntas_exemplo": [
+      "Onde eu tiro meu holerite de servidor do estado pela internet?",
+      "Como faço pra pegar o contracheque no aplicativo MT Cidadão?"
+    ],
     "tipo_atendimento": "Orientação de canal (não emite holerite)",
     "aceita_solicitacao_formal": false,
     "campos_obrigatorios": [],
@@ -52,7 +64,10 @@
     "nome": "Rendimentos",
     "tag": "Rendimentos",
     "descricao": "Tire dúvidas sobre onde obter o comprovante de rendimentos. O assistente não emite o comprovante.",
-    "perguntas_exemplo": [],
+    "perguntas_exemplo": [
+      "Onde eu baixo o meu informe de rendimentos pra declarar o Imposto de Renda do Estado?",
+      "Entrei no Estado antes de 2008 e minha matrícula antiga não entra no Portal do Servidor, o que eu faço?"
+    ],
     "tipo_atendimento": "Orientação de canal",
     "aceita_solicitacao_formal": false,
     "campos_obrigatorios": [],
@@ -64,7 +79,10 @@
     "nome": "Progressão funcional",
     "tag": "Progressão",
     "descricao": "Tire dúvidas sobre progressão na carreira e registre um pedido de análise. O assistente não concede progressão.",
-    "perguntas_exemplo": [],
+    "perguntas_exemplo": [
+      "Qual decreto vale hoje pra avaliação anual de desempenho dos servidores do Estado?",
+      "Onde eu falo na SEPLAG sobre tempo de serviço anterior e carreira? Qual o telefone e e-mail?"
+    ],
     "tipo_atendimento": "Orientação + solicitação formal de análise",
     "aceita_solicitacao_formal": true,
     "campos_obrigatorios": [],
@@ -76,7 +94,10 @@
     "nome": "Licenças",
     "tag": "Licenças",
     "descricao": "Tire dúvidas sobre licenças e registre uma solicitação com anexos. O assistente não concede licença.",
-    "perguntas_exemplo": [],
+    "perguntas_exemplo": [
+      "Peguei um atestado de 10 dias com CID, preciso ir presencialmente na perícia da SEPLAG?",
+      "Onde eu vejo se minha licença médica foi aprovada e em quanto tempo sai?"
+    ],
     "tipo_atendimento": "Orientação + solicitação formal (com anexos)",
     "aceita_solicitacao_formal": true,
     "campos_obrigatorios": [],
@@ -88,7 +109,10 @@
     "nome": "Consignação",
     "tag": "Consignação",
     "descricao": "Tire dúvidas sobre consignação. O assistente não calcula nem emite margem consignável.",
-    "perguntas_exemplo": [],
+    "perguntas_exemplo": [
+      "Onde eu vejo quanto ainda tenho de margem consignável esse mês?",
+      "Qual decreto estadual regulamenta o consignado dos servidores de MT hoje?"
+    ],
     "tipo_atendimento": "Orientação de canal",
     "aceita_solicitacao_formal": false,
     "campos_obrigatorios": [],
@@ -100,7 +124,10 @@
     "nome": "Atualização cadastral",
     "tag": "Cadastro",
     "descricao": "Registre um pedido sobre atualização cadastral, com anexos. O assistente não altera o cadastro funcional.",
-    "perguntas_exemplo": [],
+    "perguntas_exemplo": [
+      "Até que dia eu tenho que fazer o recadastramento obrigatório de 2026?",
+      "Sou aposentado do Estado, preciso entrar no site da SEPLAG pra me recadastrar?"
+    ],
     "tipo_atendimento": "Solicitação formal (com anexos)",
     "aceita_solicitacao_formal": true,
     "campos_obrigatorios": [],
@@ -112,7 +139,10 @@
     "nome": "Andamento de requerimentos",
     "tag": "Andamento",
     "descricao": "Acompanhe as solicitações que você abriu neste assistente.",
-    "perguntas_exemplo": [],
+    "perguntas_exemplo": [
+      "Consigo consultar meu processo no protocolo da SEPLAG só usando meu nome ou CPF?",
+      "Qual o site do SIGADOC pra acessar pelo computador e pelo celular?"
+    ],
     "tipo_atendimento": "Ferramenta que consulta os protocolos do próprio usuário",
     "aceita_solicitacao_formal": false,
     "campos_obrigatorios": [],
@@ -124,7 +154,10 @@
     "nome": "Sobre a SEPLAG, canais, LGPD",
     "tag": "Geral",
     "descricao": "Tire dúvidas gerais sobre a SEPLAG, os canais de atendimento e a proteção dos seus dados.",
-    "perguntas_exemplo": [],
+    "perguntas_exemplo": [
+      "Onde fica a sede da SEPLAG em Cuiabá e que horas funciona?",
+      "Entrei no Estado antes de 2008 e minha matrícula não entra no Portal do Servidor, o que eu faço?"
+    ],
     "tipo_atendimento": "Orientação",
     "aceita_solicitacao_formal": false,
     "campos_obrigatorios": [],

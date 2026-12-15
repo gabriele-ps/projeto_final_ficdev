@@ -1,0 +1,101 @@
+{
+  "_aviso": "Dados FICTÍCIOS do modo de teste (MOCK=1). Não são informação institucional da SEPLAG-MT: os documentos, trechos e endereços abaixo não existem.",
+  "respostas": [
+    {
+      "palavras": ["posse", "nomeacao", "nomeado"],
+      "servico": "SEP02",
+      "texto": "Esta é uma resposta FICTÍCIA do modo de teste. Ela mostra como o assistente responde: cada informação vem de um trecho de documento do acervo e leva o número da fonte entre colchetes [1].\n\nCom a API ligada, o texto e as fontes vêm dos documentos oficiais.",
+      "citacoes": [
+        {
+          "indice": 1,
+          "documento_id": "MOCK-SEP02-DOC-001",
+          "chunk_id": "MOCK-SEP02-DOC-001-c1",
+          "titulo": "Documento fictício de exemplo sobre posse",
+          "url": "https://example.org/acervo-ficticio/posse",
+          "trecho": "Trecho FICTÍCIO do modo de teste, usado só para mostrar como a citação aparece.",
+          "pagina": 2,
+          "data_acesso": "2026-12-12",
+          "revogado": false
+        }
+      ]
+    },
+    {
+      "palavras": ["licenca", "licencas", "capacitacao"],
+      "servico": "SEP07",
+      "texto": "Esta é uma resposta FICTÍCIA do modo de teste, com duas fontes [1] [2]. A segunda fonte mostra o aviso de norma revogada, que aparece quando o documento só vale como contexto histórico.",
+      "citacoes": [
+        {
+          "indice": 1,
+          "documento_id": "MOCK-SEP07-DOC-001",
+          "titulo": "Documento fictício de exemplo sobre licenças",
+          "url": "https://example.org/acervo-ficticio/licencas",
+          "trecho": "Trecho FICTÍCIO do modo de teste sobre licenças.",
+          "pagina": null,
+          "data_acesso": "2026-12-12"
+        },
+        {
+          "indice": 2,
+          "documento_id": "MOCK-SEP07-DOC-002",
+          "titulo": "Norma fictícia revogada (contexto histórico)",
+          "url": "https://example.org/acervo-ficticio/norma-revogada",
+          "trecho": "Trecho FICTÍCIO de uma norma revogada.",
+          "pagina": 5,
+          "data_acesso": "2026-12-12",
+          "revogado": true
+        }
+      ]
+    }
+  ],
+  "nao_encontrei": "Não encontrei isso nas fontes oficiais que consulto. Para não passar uma informação errada, posso registrar seu pedido para a equipe da SEPLAG-MT analisar.",
+  "conversas": {
+    "solicitante": [
+      {
+        "id": "6f1c2a3b-4d5e-4f60-8a71-0b2c3d4e5f61",
+        "titulo": "Exemplo fictício: dúvida sobre posse",
+        "tags": ["SEP02"],
+        "fixada": false,
+        "arquivada": false,
+        "criada_em": "2026-12-10T13:00:00Z",
+        "atualizada_em": "2026-12-10T13:01:00Z",
+        "mensagens": [
+          {
+            "id": "7a2d3e4f-5a6b-4c7d-8e9f-1a2b3c4d5e01",
+            "papel": "usuario",
+            "conteudo": "Exemplo fictício: quais documentos levo para a posse?",
+            "tags": ["SEP02"],
+            "criada_em": "2026-12-10T13:00:00Z"
+          },
+          {
+            "id": "7a2d3e4f-5a6b-4c7d-8e9f-1a2b3c4d5e02",
+            "papel": "assistente",
+            "conteudo": "Esta é uma resposta FICTÍCIA do modo de teste, guardada no histórico [1].",
+            "citacoes": [
+              {
+                "indice": 1,
+                "documento_id": "MOCK-SEP02-DOC-001",
+                "titulo": "Documento fictício de exemplo sobre posse",
+                "url": "https://example.org/acervo-ficticio/posse",
+                "trecho": "Trecho FICTÍCIO do modo de teste, usado só para mostrar como a citação aparece.",
+                "pagina": 2,
+                "data_acesso": "2026-12-10"
+              }
+            ],
+            "teve_evidencia": true,
+            "feedback": null,
+            "criada_em": "2026-12-10T13:01:00Z"
+          }
+        ]
+      },
+      {
+        "id": "6f1c2a3b-4d5e-4f60-8a71-0b2c3d4e5f62",
+        "titulo": "Exemplo fictício: consignação",
+        "tags": ["SEP08"],
+        "fixada": false,
+        "arquivada": true,
+        "criada_em": "2026-12-08T10:00:00Z",
+        "atualizada_em": "2026-12-08T10:00:00Z",
+        "mensagens": []
+      }
+    ]
+  }
+}

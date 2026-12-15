@@ -202,6 +202,22 @@ class PaginaMensagens:
 
 
 # --------------------------------------------------------------------------- turno do chat
+def sem_trocas_bloqueadas(mensagens: Sequence[RegistroMensagem]) -> list[RegistroMensagem]:
+    """Tira a resposta bloqueada pelo guardrail e a pergunta do usuário que a originou.
+
+    As duas são gravadas juntas (``concluir_turno``), com a pergunta logo antes da resposta. A
+    pergunta bloqueada pode ser um ataque (injeção de prompt) e não pode voltar ao LLM (#55, B1).
+    """
+    mantidas: list[RegistroMensagem] = []
+    for m in mensagens:
+        if m.papel == "assistente" and m.bloqueada_por_guardrail:
+            if mantidas and mantidas[-1].papel == "usuario":
+                mantidas.pop()
+            continue
+        mantidas.append(m)
+    return mantidas
+
+
 @dataclass(frozen=True, slots=True)
 class MensagemHistorico:
     """Mensagem já gravada, em claro, para a memória do assistente."""
@@ -377,7 +393,9 @@ class ServicoConversas:
         """Confere limite, dono e anexos e monta a entrada do assistente (nada é gravado aqui).
 
         Tags: as da mensagem; sem elas, as da conversa (até 3). O histórico vem inteiro, porque a
-        memória do assistente decide quando resumir pelo total de mensagens.
+        memória do assistente decide quando resumir pelo total de mensagens, **menos** as trocas
+        bloqueadas pelo guardrail (#55): a resposta com ``bloqueada_por_guardrail`` e a pergunta
+        dela nunca voltam ao LLM, nem no contexto do RAG nem no resumo.
 
         Raises:
             MuitasRequisicoes: mais de 20 mensagens no último minuto.
@@ -388,7 +406,8 @@ class ServicoConversas:
         anexos = tuple(self._anexo_do_dono(usuario_id, aid) for aid in _unicos(anexo_ids))
         mensagens, _ = self.repositorio.mensagens(usuario_id, conversa_id, None, 0)
         historico = tuple(
-            MensagemHistorico(m.papel, self.cifrador.decifrar(m.conteudo_cifrado)) for m in mensagens
+            MensagemHistorico(m.papel, self.cifrador.decifrar(m.conteudo_cifrado))
+            for m in sem_trocas_bloqueadas(mensagens)
         )
         return TurnoChat(
             usuario_id=usuario_id,
