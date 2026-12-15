@@ -228,7 +228,8 @@ def _erro_ao_gerar(erro: ErroApi) -> None:
         st.error(MSG_GERAR_5XX, icon=":material/error:")
         if erro.codigo_suporte:
             st.caption(
-                f"Código para suporte: {escapar_markdown(erro.codigo_suporte)}. Informe este código em Ajuda."
+                f"Código para suporte: {escapar_markdown(erro.codigo_suporte)}. "
+                "Informe este código à equipe do projeto."
             )
     else:
         st.error(texto_do_erro(erro), icon=":material/error:")
