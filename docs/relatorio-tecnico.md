@@ -23,6 +23,22 @@ Rastreabilidade de cada requisito até a evidência: `docs/testes/matriz.md`.
 | Banco | PostgreSQL 16 + pgvector (operacional `app`/`audit`, acervo `rag`, analítico `gold`) | ADR-001, ADR-004 |
 | Execução | Docker Compose local (o deploy não é exigido pelo PDF) | ADR-009 (substitui o ADR-002) |
 
+### 1.1 Acervo: como as fontes foram levantadas
+
+O chatbot só responde sobre a SEPLAG com trecho de documento oficial e citação. O acervo cobre 11 lotes (`GERAL` e `SEP01` a `SEP10`) e foi montado em três etapas:
+
+1. **Pesquisa (Gemini, modelo Hydrogen, com Deep Research).** Uma sessão por lote, para evitar respostas cortadas ou misturadas. Cada sessão gerou um relatório de pesquisa com as fontes oficiais do serviço (leis, decretos, instruções normativas, portais e cartas de serviço), com link, vigência e trechos. Os relatórios estão em `docs/referencias/pesquisa-gemini/`.
+2. **Estruturação (Gemini, modelo Neon).** Cada relatório virou um JSON no formato do contrato `contracts/schemas/acervo_gemini.v1.json`, com o prompt de `docs/prompts/gemini-pesquisa-fontes.md`. Para cada documento, o JSON traz título, órgão, tipo, URL, data de acesso e vigência. Para cada fato, traz o `trecho_literal` e onde ele está (artigo, seção ou página). O resultado fica em `data/acervo/gemini/<LOTE>.json`.
+3. **Conferência automática e curadoria.** O Gemini pode inventar link ou trecho, então nada entra só porque ele disse. O `scripts/validar_acervo.py` roda no CI e confere o formato e os IDs (11 lotes, 0 erros). O pipeline de ingestão baixa cada documento, guarda o hash e extrai o texto. Depois procura cada `trecho_literal` no texto baixado. O fato só fica verificado com semelhança `pg_trgm` ≥ 0,8 e com os mesmos números (prazos e valores) do documento (`docs/dados/acervo.md`). Os links que não baixavam foram trocados na curadoria de 15/12/2026 (`docs/dados/curadoria-fontes.md`).
+
+| Situação em 15/12/2026 | Resultado |
+|---|---|
+| Documentos com texto extraído | 150 de 160 |
+| Trechos encontrados no documento oficial | 305 de 340 (90%) |
+| Norma revogada retirada das respostas | 1 (`SEP06-DOC-008`, LC 66/1999) |
+
+**Limites.** No MVP, a busca do chat usa os trechos literais dos lotes e trata todos os documentos como autorizados. Por isso, um dos 35 trechos não confirmados ainda pode aparecer numa resposta, sempre com a citação da fonte. A lista desses trechos, com o motivo e a prioridade de cada um, está em `docs/dados/lacunas-acervo.md`, junto com um pedido de complemento pronto para rodar no Gemini. A conferência automática ajuda o curador, mas não substitui a leitura dele: ela não percebe, por exemplo, uma negação perdida. As fontes da SEFAZ-MT e da Câmara servem para consulta, e só o Diário Oficial tem valor legal.
+
 ## 2. Qualidade e testes
 
 | Medida | Resultado (14/12/2026) | Meta |
