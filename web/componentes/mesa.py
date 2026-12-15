@@ -51,7 +51,6 @@ from componentes.revisao import (
     COMPLEMENTAR,
     CORRIGIR,
     FRASE_OBRIGATORIOS,
-    JUSTIFICATIVA_MAXIMA,
     MENSAGEM_MAXIMA,
     MINUTA_MAXIMA,
     MOTIVO_CPF_MAXIMO,
@@ -71,18 +70,22 @@ from componentes.revisao import (
     SUCESSO,
     acoes_disponiveis,
     campos_alterados,
-    contar_linhas,
     diff_texto,
-    erro_justificativa,
     erro_motivo_cpf,
     frase_campos,
-    frase_contagem,
     linhas_versoes,
-    mensagens_422,
     montar_edicao,
     montar_pendencias,
     pode_editar,
     texto_execucao,
+)
+from componentes.revisao_comum import (
+    JUSTIFICATIVA_MAXIMA,
+    botoes_dialogo,
+    contar_linhas,
+    erro_justificativa,
+    frase_contagem,
+    mensagens_422,
 )
 from componentes.solicitacoes import ROTULO_PENDENCIA, data_br, data_hora_br, tamanho_legivel, url_publicavel
 from componentes.texto import escapar_markdown
@@ -173,11 +176,8 @@ def _cancelar() -> None:
 
 
 def _botoes_dialogo(confirmar: str, chave: str) -> bool:
-    """Cancelar ANTES de confirmar no DOM (D8); Esc fecha sem fazer nada."""
-    with st.container(horizontal=True):
-        if st.button("Cancelar", key=f"{PREFIXO_DIALOGO}cancelar"):
-            _cancelar()
-        return st.button(confirmar, key=f"{PREFIXO_DIALOGO}{chave}", type="primary")
+    """`botoes_dialogo` com o prefixo e a limpeza dos diálogos desta tela."""
+    return botoes_dialogo(confirmar, chave, prefixo=PREFIXO_DIALOGO, ao_cancelar=_cancelar)
 
 
 # ------------------------------------------------------------------ diálogos (E04)

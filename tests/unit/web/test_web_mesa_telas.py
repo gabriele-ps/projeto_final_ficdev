@@ -15,7 +15,6 @@ from componentes.revisao import (
     MSG_409_DECISAO,
     MSG_409_EDICAO,
     MSG_EDITE_NA_MINUTA,
-    MSG_JUSTIFICATIVA_CURTA,
     MSG_MINUTA_VAZIA,
     MSG_MOTIVO_CPF_CURTO,
     MSG_NADA_A_DECIDIR,
@@ -23,6 +22,7 @@ from componentes.revisao import (
     MSG_VERSOES_IGUAIS,
     SUCESSO,
 )
+from componentes.revisao_comum import MSG_JUSTIFICATIVA_CURTA
 from componentes.texto import escapar_markdown
 from streamlit.testing.v1 import AppTest
 

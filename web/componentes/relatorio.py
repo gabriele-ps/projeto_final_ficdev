@@ -36,8 +36,6 @@ SITUACOES_EDITAVEIS = frozenset({"aguardando_revisao", "em_correcao"})
 SITUACOES_REGERAVEIS = frozenset({"reprovado", "em_correcao"})
 ALERTA_NUMERO_FORA = "numero_fora_do_snapshot"
 
-JUSTIFICATIVA_MINIMA = 5
-JUSTIFICATIVA_MAXIMA = 2000
 TEXTO_MAXIMO = 50000  # o contrato não limita; teto da web para o editor
 
 # Fluxos §6.4: ícone + texto (a cor é só reforço).
@@ -76,8 +74,6 @@ MSG_BLOQUEIO_NUMEROS = (
 MSG_SEGREGACAO = "Peça a outra pessoa com perfil de gestor para aprovar."
 MSG_SALVAR_CONFERE = "Ao salvar, a conferência dos números roda de novo."
 MSG_TEXTO_VAZIO = "Escreva o texto do relatório."
-MSG_JUSTIFICATIVA_CURTA = "Escreva pelo menos 5 caracteres."
-MSG_JUSTIFICATIVA_LONGA = "Use até 2000 caracteres."
 MSG_VERSOES_IGUAIS = "Escolha duas versões diferentes."
 MSG_UMA_VERSAO = "Só há uma versão. Ainda não há o que comparar."
 MSG_SEM_DIFERENCA = "As duas versões têm o mesmo texto."
@@ -285,17 +281,6 @@ def motivo_bloqueio_aprovar(
     return None
 
 
-# TODO(#203): unificar com componentes/revisao.py
-def erro_justificativa(texto: str | None) -> str | None:
-    """5 a 2000 caracteres sem contar espaços nas pontas (`DecisaoEntrada.justificativa`)."""
-    tamanho = len((texto or "").strip())
-    if tamanho < JUSTIFICATIVA_MINIMA:
-        return MSG_JUSTIFICATIVA_CURTA
-    if tamanho > JUSTIFICATIVA_MAXIMA:
-        return MSG_JUSTIFICATIVA_LONGA
-    return None
-
-
 def erro_periodo(inicio: date | None, fim: date | None) -> str | None:
     """Período do diálogo de geração: os dois obrigatórios e fim ≥ início."""
     if inicio is None or fim is None:
@@ -303,13 +288,6 @@ def erro_periodo(inicio: date | None, fim: date | None) -> str | None:
     if fim < inicio:
         return MSG_PERIODO_INVERTIDO
     return None
-
-
-# TODO(#203): unificar com componentes/revisao.py
-def mensagens_422(erros: Sequence[Mapping[str, Any]] | None, padrao: str) -> str:
-    """Mensagens do 422 da API (escapadas, sem repetir) ou o texto padrão escapado."""
-    mensagens = [escapar_markdown(str(e.get("mensagem", ""))) for e in erros or [] if e.get("mensagem")]
-    return " ".join(dict.fromkeys(mensagens)) or escapar_markdown(padrao)
 
 
 # ------------------------------------------------------------------ texto e diff
@@ -326,23 +304,6 @@ def secoes_texto(texto: str) -> list[tuple[str | None, str]]:
             secoes[-1][1].append(linha)
     saida = [(titulo, "\n".join(corpo).strip("\n")) for titulo, corpo in secoes]
     return [(titulo, corpo) for titulo, corpo in saida if titulo is not None or corpo.strip()]
-
-
-# TODO(#203): unificar com componentes/revisao.py
-def contar_linhas(diff: str | None) -> tuple[int, int]:
-    """(adicionadas, removidas) de um diff unificado, sem as linhas de cabeçalho `---`/`+++`."""
-    linhas = (diff or "").splitlines()
-    if len(linhas) >= 2 and linhas[0].startswith("--- ") and linhas[1].startswith("+++ "):
-        linhas = linhas[2:]
-    return sum(1 for x in linhas if x.startswith("+")), sum(1 for x in linhas if x.startswith("-"))
-
-
-# TODO(#203): unificar com componentes/revisao.py
-def frase_contagem(adicionadas: int, removidas: int) -> str:
-    """ "3 linhas adicionadas, 1 removida" (AC-19), antes do diff."""
-    mais = "1 linha adicionada" if adicionadas == 1 else f"{adicionadas} linhas adicionadas"
-    menos = "1 removida" if removidas == 1 else f"{removidas} removidas"
-    return f"{mais}, {menos}"
 
 
 def _rotulo_campo(campo: str) -> str:

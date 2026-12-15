@@ -3,6 +3,7 @@
 Uso:
     python scripts/preparar_demo.py                      # pede a senha, sem mostrar
     SENHA_DEMO='...' python scripts/preparar_demo.py     # sem perguntar
+    python scripts/preparar_demo.py --autorizar-acervo   # também autoriza o acervo (#245)
 
 O protótipo não envia e-mail, então nenhuma conta criada pela web sai de `pendente`, e não há tela para dar
 papéis à equipe. Este script usa o mesmo cadastro da API e confirma o código na hora.
@@ -17,6 +18,12 @@ São duas pessoas na equipe porque quem edita a minuta não pode aprová-la (RN1
 No fim, atualiza a gold (`gold.carregar`) e mede a qualidade (`qualidade.avaliar`): nada mais as chama no
 protótipo, e sem isso o dashboard fica zerado. Rode de novo para o painel mostrar o que foi criado depois.
 
+Com --autorizar-acervo, quem roda o comando autoriza em lote, pela conta equipe.demo (que recebe o papel
+curador_acervo), os documentos com versão ativa, não revogados e com todos os trechos citados conferidos nela.
+Cada autorização vira um evento na auditoria. É uma simplificação do protótipo: ninguém lê documento por
+documento, porque a tela de curadoria (#78) ficou fora do MVP. Rode depois do ingerir_acervo.py. Sem a opção,
+nenhum documento muda.
+
 Pode ser repetido: não duplica contas, completa os papéis que faltam e, se a senha mudou, troca a senha,
 encerra as sessões e tira o bloqueio por tentativas erradas.
 
@@ -29,12 +36,14 @@ Saída: um JSON por linha. Códigos de saída: 0 ok, 1 erro no banco, 2 erro de 
 
 from __future__ import annotations
 
+import argparse
 import getpass
 import json
 import os
 import sys
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from datetime import UTC, datetime
 
 import psycopg
 
@@ -45,9 +54,12 @@ from seplag_ia.core.seguranca.senhas import gerar_hash, problemas_senha, verific
 from seplag_ia.core.seguranca.tokens import ChaveJwtAusente
 from seplag_ia.dados.ficticios.carga import CargaRecusada, validar_destino
 from seplag_ia.dados.ficticios.cpf import completar_cpf
+from seplag_ia.dados.pipelines.acervo.carga import CHAVE_LOCK
+from seplag_ia.dominio.auditoria import novo_evento
 from seplag_ia.dominio.autenticacao import VERSOES_VIGENTES, NotificadorMemoria, ServicoAutenticacao, Usuario
 from seplag_ia.dominio.autenticacao_postgres import RepositorioAutenticacaoPostgres
 from seplag_ia.dominio.permissoes import Papel
+from seplag_ia.dominio.repositorios_postgres import inserir_evento, ultimo_evento
 
 
 class DemoRecusada(Exception):
@@ -84,6 +96,25 @@ CONTAS = (
         (Papel.SOLICITANTE, Papel.REVISOR, Papel.GESTOR),
     ),
 )
+
+
+EMAIL_CURADORIA = "equipe.demo@exemplo.invalid"
+"""Conta que fica em ``autorizado_por`` com ``--autorizar-acervo``."""
+
+# O motivo de cada documento ficar de fora; nulo quando ele pode ser autorizado. Sem trecho, não há o que
+# conferir, e o chat também não usa o documento.
+_AVALIAR_ACERVO = """
+    SELECT d.id, v.id AS versao_id,
+           d.autorizado AND d.versao_autorizada_id = v.id AS ja_autorizado,
+           CASE WHEN d.situacao = 'revogado' THEN 'revogados'
+                WHEN v.id IS NULL THEN 'sem_versao_ativa'
+                WHEN NOT coalesce((SELECT bool_and(f.verificado AND f.versao_id IS NOT DISTINCT FROM v.id)
+                                   FROM silver.fato f WHERE f.documento_id = d.id), false)
+                THEN 'trecho_nao_conferido' END AS fora
+    FROM silver.documento d
+    LEFT JOIN silver.documento_versao v ON v.documento_id = d.id AND v.ativa
+    ORDER BY d.id
+"""
 
 
 def conferir_senha(senha: str) -> None:
@@ -175,6 +206,65 @@ def _ajustar(repo: RepositorioAutenticacaoPostgres, usuario: Usuario, conta: Con
     return trocar
 
 
+def autorizar_acervo(servico: ServicoAutenticacao) -> dict[str, int]:
+    """Autoriza em lote, em nome da conta :data:`EMAIL_CURADORIA`, o acervo que passou na conferência.
+
+    Ficam de fora revogados, documentos sem versão ativa e os que têm algum trecho não conferido nela (ou
+    nenhum trecho). Quem já está autorizado na versão ativa não muda, e nada é desautorizado.
+
+    Returns:
+        Quantos foram autorizados agora, quantos já estavam e quantos ficaram de fora, por motivo.
+
+    Raises:
+        DemoRecusada: o acervo não foi carregado, ou a carga está rodando.
+    """
+    repo = servico.repo
+    assert isinstance(repo, RepositorioAutenticacaoPostgres)
+    curador = repo.usuario_por_email(EMAIL_CURADORIA)
+    assert curador is not None
+    contagens = dict.fromkeys(
+        ("autorizados_agora", "ja_autorizados", "revogados", "sem_versao_ativa", "trecho_nao_conferido"), 0
+    )
+    with repo.banco.transacao() as conn:
+        # A mesma trava do pipeline: ele poderia trocar a versão entre a conferência e a gravação.
+        trava = conn.execute("SELECT pg_try_advisory_xact_lock(%s) AS obtida", (CHAVE_LOCK,)).fetchone()
+        assert trava is not None
+        if not trava["obtida"]:
+            raise DemoRecusada("o ingerir_acervo.py está rodando: espere terminar e rode de novo")
+        documentos = conn.execute(_AVALIAR_ACERVO).fetchall()
+        if not documentos:
+            raise DemoRecusada("não há acervo no banco: rode python scripts/ingerir_acervo.py antes")
+        conn.execute(
+            "INSERT INTO app.usuario_papel (usuario_id, papel) VALUES (%s, %s) ON CONFLICT DO NOTHING",
+            (curador.id, Papel.CURADOR_ACERVO.value),
+        )
+        for doc in documentos:
+            if doc["fora"] or doc["ja_autorizado"]:
+                contagens[doc["fora"] or "ja_autorizados"] += 1
+                continue
+            conn.execute(
+                "UPDATE silver.documento SET autorizado = true, autorizado_por = %s, autorizado_em = now(),"
+                " versao_autorizada_id = %s WHERE id = %s",
+                (curador.id, doc["versao_id"], doc["id"]),
+            )
+            inserir_evento(
+                conn,
+                novo_evento(
+                    ultimo_evento(conn),
+                    tipo="acervo.fonte_autorizada",
+                    entidade="documento",
+                    entidade_id=doc["id"],
+                    ator_id=str(curador.id),
+                    ator_papel=Papel.CURADOR_ACERVO.value,
+                    dados={"versao_id": str(doc["versao_id"]), "em_lote": True},
+                    correlation_id=None,
+                    ocorrido_em=datetime.now(UTC).isoformat(),
+                ),
+            )
+            contagens["autorizados_agora"] += 1
+    return contagens
+
+
 def atualizar_painel(servico: ServicoAutenticacao) -> dict[str, int]:
     """Atualiza a gold e a tabela de qualidade (T5). Devolve quantas solicitações e conversas entraram."""
     assert isinstance(servico.repo, RepositorioAutenticacaoPostgres)
@@ -203,8 +293,15 @@ def _relatar(evento: str, **dados: object) -> None:
     print(json.dumps({"evento": evento, **dados}, ensure_ascii=False))
 
 
-def main(ambiente: Mapping[str, str] | None = None) -> int:
-    """Prepara as contas e o painel e devolve o código de saída."""
+def main(ambiente: Mapping[str, str] | None = None, argumentos: Sequence[str] = ()) -> int:
+    """Prepara as contas, o acervo (só com a opção) e o painel e devolve o código de saída."""
+    leitor = argparse.ArgumentParser(description="Prepara as contas e o painel da demonstração.")
+    leitor.add_argument(
+        "--autorizar-acervo",
+        action="store_true",
+        help="autoriza em lote, em nome da conta equipe.demo, os documentos com os trechos conferidos",
+    )
+    opcoes = leitor.parse_args(argumentos)
     env = os.environ if ambiente is None else ambiente
     try:
         servico = montar_servico(env)
@@ -213,6 +310,8 @@ def main(ambiente: Mapping[str, str] | None = None) -> int:
         for conta in CONTAS:
             resultado = preparar_conta(servico, conta, senha)
             _relatar(resultado, email=conta.email, papeis=[p.value for p in conta.papeis])
+        if opcoes.autorizar_acervo:
+            _relatar("acervo_autorizado", conta=EMAIL_CURADORIA, **autorizar_acervo(servico))
         _relatar("painel_atualizado", **atualizar_painel(servico))
     except DemoRecusada as erro:
         _relatar("erro", motivo=str(erro))
@@ -229,4 +328,4 @@ def main(ambiente: Mapping[str, str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(argumentos=sys.argv[1:]))

@@ -7,8 +7,6 @@ from componentes.revisao import (
     CODIGOS_COMPLEMENTACAO,
     COMPLEMENTAR,
     CORRIGIR,
-    MSG_JUSTIFICATIVA_CURTA,
-    MSG_JUSTIFICATIVA_LONGA,
     MSG_MOTIVO_CPF_CURTO,
     MSG_PENDENCIA_SEM_DETALHE,
     MSG_SEM_PENDENCIA,
@@ -19,19 +17,16 @@ from componentes.revisao import (
     SUCESSO,
     acoes_disponiveis,
     campos_alterados,
-    contar_linhas,
     diff_texto,
-    erro_justificativa,
     erro_motivo_cpf,
     frase_campos,
-    frase_contagem,
     linhas_versoes,
-    mensagens_422,
     montar_edicao,
     montar_pendencias,
     pode_editar,
     texto_execucao,
 )
+from componentes.revisao_comum import contar_linhas
 from componentes.texto import escapar_markdown
 
 EDITA = {"fila:ver", "minuta:editar"}
@@ -83,21 +78,6 @@ def test_pode_editar(situacao, permissoes, esperado):
     assert pode_editar(situacao, permissoes) is esperado
 
 
-@pytest.mark.parametrize(
-    ("texto", "esperado"),
-    [
-        (None, MSG_JUSTIFICATIVA_CURTA),
-        ("", MSG_JUSTIFICATIVA_CURTA),
-        ("  abcd  ", MSG_JUSTIFICATIVA_CURTA),
-        ("abcde", None),
-        ("x" * 2000, None),
-        ("x" * 2001, MSG_JUSTIFICATIVA_LONGA),
-    ],
-)
-def test_justificativa_de_5_a_2000(texto, esperado):
-    assert erro_justificativa(texto) == esperado
-
-
 def test_motivo_do_cpf_de_10_a_500():
     assert erro_motivo_cpf("  123456789  ") == MSG_MOTIVO_CPF_CURTO
     assert erro_motivo_cpf("1234567890") is None
@@ -135,18 +115,6 @@ def test_diff_texto_e_contagem():
     assert contar_linhas(diff) == (2, 1)
     assert diff_texto("igual", "igual", 1, 2) == ""
     assert contar_linhas("") == (0, 0) and contar_linhas(None) == (0, 0)
-
-
-@pytest.mark.parametrize(
-    ("adicionadas", "removidas", "esperado"),
-    [
-        (1, 1, "1 linha adicionada, 1 removida"),
-        (3, 0, "3 linhas adicionadas, 0 removidas"),
-        (0, 2, "0 linhas adicionadas, 2 removidas"),
-    ],
-)
-def test_frase_contagem(adicionadas, removidas, esperado):
-    assert frase_contagem(adicionadas, removidas) == esperado
 
 
 def test_campos_alterados_ignora_os_que_mudam_sempre():
@@ -195,12 +163,6 @@ def test_texto_execucao():
     assert texto_execucao({"modelo": MALICIOSO, "prompt_versao": "v2"}) == (
         f"Modelo: {escapar_markdown(MALICIOSO)} · Prompt: v2"
     )
-
-
-def test_mensagens_422():
-    erros = [{"campo": "a", "mensagem": MALICIOSO}, {"campo": "b", "mensagem": MALICIOSO}, {"campo": "c"}]
-    assert mensagens_422(erros, "padrão") == escapar_markdown(MALICIOSO)
-    assert mensagens_422(None, "Dados inválidos.") == escapar_markdown("Dados inválidos.")
 
 
 def test_todas_as_acoes_tem_mensagem_de_sucesso():

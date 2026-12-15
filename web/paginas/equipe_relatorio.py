@@ -55,7 +55,6 @@ from componentes.relatorio import (
     ETAPAS_GERACAO,
     EXPORTAR,
     FRASE_OBRIGATORIOS,
-    JUSTIFICATIVA_MAXIMA,
     MSG_409_DECISAO,
     MSG_409_EDICAO,
     MSG_409_EXPORTAR,
@@ -93,17 +92,13 @@ from componentes.relatorio import (
     TITULO,
     acoes_disponiveis,
     alerta_numeros,
-    contar_linhas,
-    erro_justificativa,
     erro_periodo,
     frase_aprovado,
     frase_campos,
-    frase_contagem,
     frase_ultima_decisao,
     linha_cartao,
     linhas_indicadores,
     linhas_versoes,
-    mensagens_422,
     metadados,
     motivo_bloqueio_aprovar,
     nome_arquivo,
@@ -115,6 +110,14 @@ from componentes.relatorio import (
     texto_situacoes,
     titulo_relatorio,
     visualizacoes_do_snapshot,
+)
+from componentes.revisao_comum import (
+    JUSTIFICATIVA_MAXIMA,
+    botoes_dialogo,
+    contar_linhas,
+    erro_justificativa,
+    frase_contagem,
+    mensagens_422,
 )
 from componentes.situacao import rotulo_situacao
 from componentes.texto import escapar_markdown
@@ -174,13 +177,9 @@ def _cancelar() -> None:
     st.rerun()
 
 
-# TODO(#203): unificar com componentes/revisao.py
 def _botoes_dialogo(confirmar: str, chave: str) -> bool:
-    """Cancelar ANTES de confirmar no DOM; Esc fecha sem fazer nada."""
-    with st.container(horizontal=True):
-        if st.button("Cancelar", key=f"{PREFIXO_DIALOGO}cancelar"):
-            _cancelar()
-        return st.button(confirmar, key=f"{PREFIXO_DIALOGO}{chave}", type="primary")
+    """`botoes_dialogo` com o prefixo e a limpeza dos diálogos desta tela."""
+    return botoes_dialogo(confirmar, chave, prefixo=PREFIXO_DIALOGO, ao_cancelar=_cancelar)
 
 
 def _nomes_servicos() -> dict[str, str]:
