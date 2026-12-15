@@ -325,7 +325,7 @@ def exemplo_chat_guardrails(ctx: Contexto) -> None:
 # ------------------------------------------------------------------ solicitação
 def pdf_ficticio() -> bytes:
     """Atestado fictício em PDF com texto (a leitura não precisa de OCR)."""
-    with pymupdf.open() as doc:
+    with pymupdf.Document() as doc:
         doc.new_page().insert_textbox((50, 50, 550, 700), TEXTO_ATESTADO, fontsize=11)
         return doc.tobytes()
 
