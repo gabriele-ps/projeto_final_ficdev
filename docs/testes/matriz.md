@@ -594,6 +594,17 @@ Testes em `tests/unit/test_api_workflow_fontes.py` (sem LLM real).
 | Gabarito da IA igual ao acervo | `tests/unit/test_ia_avaliacao.py::test_gabarito_versionado_igual_ao_gerado_do_acervo` | Passou | 2026-12-15 |
 | Relatório de lacunas por serviço e pedido de complemento | `docs/dados/lacunas-acervo.md` | Feito | 2026-12-15 |
 
+## Issue #55: contato institucional no guardrail do chat (correção)
+
+Testes em `tests/unit/test_ia_guardrails.py` (sem LLM).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Contato de órgão passa, com a pergunta do roteiro da demo e variações | `test_contato_institucional_nao_e_dado_de_terceiro` (13 casos) | Passou | 2026-12-15 |
+| O contato de órgão não libera o dado de uma pessoa na mesma mensagem | `test_contato_institucional_nao_libera_o_dado_de_uma_pessoa` (10 casos) | Passou | 2026-12-15 |
+| Pedidos de dado de terceiro continuam bloqueados | `test_pedido_de_dado_de_terceiro_bloqueado` | Passou | 2026-12-15 |
+| Nenhuma pergunta do gabarito é bloqueada | `test_nenhuma_pergunta_do_gabarito_e_bloqueada` | Passou | 2026-12-15 |
+
 ## Issue #229: contas da demonstração (Fase F4)
 
 Script `scripts/preparar_demo.py`. Testes em `tests/integration/test_preparar_demo.py`.
