@@ -251,7 +251,7 @@ def autorizar_acervo(servico: ServicoAutenticacao) -> dict[str, int]:
                 conn,
                 novo_evento(
                     ultimo_evento(conn),
-                    tipo="acervo.autorizacao",
+                    tipo="acervo.fonte_autorizada",
                     entidade="documento",
                     entidade_id=doc["id"],
                     ator_id=str(curador.id),
@@ -299,7 +299,7 @@ def main(ambiente: Mapping[str, str] | None = None, argumentos: Sequence[str] = 
     leitor.add_argument(
         "--autorizar-acervo",
         action="store_true",
-        help="autoriza em lote, em seu nome, os documentos do acervo com os trechos conferidos",
+        help="autoriza em lote, em nome da conta equipe.demo, os documentos com os trechos conferidos",
     )
     opcoes = leitor.parse_args(argumentos)
     env = os.environ if ambiente is None else ambiente

@@ -342,7 +342,7 @@ def test_sem_a_opcao_nenhum_documento_muda(env: dict[str, str], capsys: pytest.C
 def test_autoriza_so_o_que_passou_na_conferencia(
     env: dict[str, str], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    eventos = "SELECT count(*) FROM audit.evento WHERE tipo = 'acervo.autorizacao'"
+    eventos = "SELECT count(*) FROM audit.evento WHERE tipo = 'acervo.fonte_autorizada'"
     antes = _consultar(env, eventos)[0][0]
     assert demo.main(env, AUTORIZAR) == 0
     assert [linha[0] for linha in _consultar(env, AUTORIZADOS)] == ENTRAM
@@ -370,7 +370,7 @@ def test_autoriza_so_o_que_passou_na_conferencia(
     assert _consultar(
         env,
         "SELECT entidade_id, ator_id, ator_papel, dados ->> 'em_lote' FROM audit.evento"
-        " WHERE tipo = 'acervo.autorizacao' ORDER BY sequencia DESC LIMIT 4",
+        " WHERE tipo = 'acervo.fonte_autorizada' ORDER BY sequencia DESC LIMIT 4",
     ) == [(doc, equipe[0][0], "curador_acervo", "true") for doc in reversed(ENTRAM)]
     assert _consultar(env, "SELECT audit.verificar_cadeia()") == [(None,)]
     # Três documentos em vigor bastam para o serviço contar. O de situação desconhecida não conta.

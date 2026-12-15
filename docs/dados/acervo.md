@@ -207,9 +207,9 @@ Sem a tela de curadoria, nenhum documento seria autorizado, e a cobertura do ace
 | Com algum trecho não conferido na versão ativa, ou sem trecho | 19 |
 | **Autorizados** | **129 de 160** |
 
-Cada autorização gera um evento `acervo.autorizacao` na auditoria. Rodar de novo só autoriza o que ainda falta, e nada é desautorizado. O comando recusa rodar durante o `ingerir_acervo.py`. Se a carga retirar uma autorização porque o documento mudou, rodar com a opção o autoriza de novo.
+Cada autorização gera um evento `acervo.fonte_autorizada` na auditoria. Rodar de novo só autoriza o que ainda falta, e nada é desautorizado. Por isso, a contagem dos que ficaram de fora pode incluir um documento autorizado antes, se um trecho dele mudou depois. O comando recusa rodar durante o `ingerir_acervo.py`. Se a carga retirar uma autorização porque o documento mudou, rodar com a opção o autoriza de novo.
 
-Efeito no dashboard: a DQ03 (mesmo arquivo em documentos diferentes) passa a ter o que medir e mostra 40 casos em 129 (68,99%). Em geral é a mesma lei em vários lotes, o que a regra já prevê.
+Efeito no dashboard: a DQ03 (mesmo arquivo em documentos diferentes) passa a ter o que medir e mostra 40 casos em 129 (68,99% conformes). Em geral é a mesma lei em vários lotes, o que a regra já prevê.
 
 ## O que fazer com a quarentena?
 
