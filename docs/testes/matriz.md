@@ -329,6 +329,17 @@ Documentos: [`docs/lgpd/`](../lgpd/inventario.md). Testes em `tests/integration/
 | Resposta só é removida de conta anonimizada, sem pedido em andamento, e só pela função do banco | `test_resposta_de_conta_ativa_nao_pode_ser_removida`, `test_remover_respostas_recusa_solicitacao_em_andamento`, `test_so_a_aplicacao_pode_remover_respostas` | Passou | 2026-12-13 |
 | Gold sem dado pessoal direto | `test_gold.py::test_gold_nao_tem_valor_pessoal`, `test_gold_so_tem_as_colunas_previstas` | Passou | 2026-12-13 |
 
+## Issue #50: desempenho do banco (Fase F3)
+
+Guia e medições: [`docs/dados/desempenho.md`](../dados/desempenho.md). Testes em `tests/integration/test_desempenho.py`.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| EXPLAIN das consultas críticas: fila e KPIs | `scripts/medir_desempenho.py`, `test_toda_consulta_critica_roda_com_o_papel_da_api`, `test_volume_e_coerente_*` | Passou | 2026-12-13 |
+| EXPLAIN das consultas críticas: RAG | Depende das tabelas `rag.*` (#52) | Pendente | |
+| Índices ajustados | `test_tela_usa_o_indice_e_traz_linhas` (9 consultas), `test_indice_de_execucoes_comeca_pelo_identificador`, `test_jit_desligado_so_onde_a_compilacao_pesa` | Passou | 2026-12-13 |
+| Refresh concorrente: não há view materializada; a leitura segue durante a carga | `test_painel_continua_respondendo_durante_a_carga` | Passou | 2026-12-13 |
+
 ## Issue #44: regras de negócio e campos por serviço (Fase F1)
 
 Os testes estão em `tests/unit/test_regras_negocio.py`.
@@ -521,3 +532,16 @@ Migração `V202612150100__dados_qualidade_revisao.sql`. Testes em `tests/integr
 | DQ11 (prazo hoje, ontem, nulo; outras situações ignoradas) | `test_dq11_prazo_hoje_passa`, `test_dq11_prazo_de_ontem_falha`, `test_dq11_prazo_nulo_falha`, `test_dq11_outras_situacoes_sao_ignoradas` | Passou | 2026-12-14 |
 | DQ12 (180 dias passa, 181 falha) | `test_dq12_acesso_ha_180_dias_passa_e_ha_181_falha` | Passou | 2026-12-14 |
 | Lote fictício: DQ13 sem falso positivo com a data de referência do dia | `avaliar()` em banco descartável, seeds 3, 5, 8 e 9: DQ13 100% ou sem registros | Passou | 2026-12-14 |
+
+## Issue #217: fontes do acervo no Workflow da API (Fase F4)
+
+Testes em `tests/unit/test_api_workflow_fontes.py` (sem LLM real).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Dicionário com fontes e minuta citando `[n]`; CPF não vai ao LLM | `test_minuta_sai_com_citacao_do_acervo` | Passou | 2026-12-15 |
+| Só fontes do serviço, vigentes e autorizadas; `GERAL` busca em tudo | `test_fontes_so_do_servico_vigentes_e_autorizadas`, `test_servico_geral_busca_em_todo_o_acervo` | Passou | 2026-12-15 |
+| Sem evidência → `encaminhar_humano` (RN06) | `test_sem_evidencia_encaminha_humano_sem_fontes`, `test_minuta_sem_citacao_vale_como_sem_evidencia` | Passou | 2026-12-15 |
+| Índice único para o chat e o Workflow, montado uma vez e refeito se falhar | `test_criar_app_usa_o_mesmo_acervo_no_chat_e_no_workflow`, `test_acervo_indexado_uma_vez_mesmo_com_consultas_simultaneas`, `test_falha_na_indexacao_nao_fica_guardada_nem_repete_o_que_ja_foi_pago` | Passou | 2026-12-15 |
+| OpenAI fora ou acervo ilegível: o pedido segue para a revisão | `test_falha_da_busca_nao_trava_o_pedido` | Passou | 2026-12-15 |
+| Sem chave, só as regras | `test_workflow_padrao_sem_chave_usa_so_regras` | Passou | 2026-12-15 |

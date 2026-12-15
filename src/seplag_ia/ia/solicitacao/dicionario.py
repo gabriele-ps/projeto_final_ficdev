@@ -14,7 +14,9 @@ Regras (o LLM nunca decide estado, aprovação nem pendência; ADR-003):
     * sem fonte vigente e sem pendência pública → ``encaminhar_humano`` + ``FUNDAMENTACAO_INSUFICIENTE``
       (interna, nunca publicada);
     * a minuta só cita ``[n]`` que existam em ``fontes``; se o LLM falhar ou citar fonte inexistente,
-      usa o modelo de texto determinístico (sem inventar nada).
+      usa o modelo de texto determinístico (sem inventar nada);
+    * minuta do LLM sem nenhum ``[n]`` e sem pendência pública = os trechos não respondem ao pedido:
+      vale a regra de "sem fonte" (texto fixo, ``encaminhar_humano``, ``fontes`` vazia).
 
 Complementações (#188): o texto que o solicitante enviou ao responder um pedido de complementação
 entra na classificação, na extração de campos (antes da descrição, da mais nova para a mais
@@ -60,6 +62,10 @@ from seplag_ia.ia.solicitacao.regras import (
 LOGGER = logging.getLogger("seplag_ia.ia.solicitacao")
 _CITACAO = re.compile(r"\[(\d+)\]")
 CAMPOS_PUBLICOS_PADRAO = ("protocolo", "categoria", "minuta_resposta", "fontes", "pendencias")
+_SEM_FUNDAMENTO = Pendencia(
+    codigo=CodigoPendencia.FUNDAMENTACAO_INSUFICIENTE,
+    descricao="Nenhuma fonte vigente do acervo fundamenta a resposta; revisor deve analisar.",
+)
 ASSINATURA = "Atenciosamente,\nAssistente Virtual SEPLAG-MT (protótipo acadêmico)"
 NOMES_SERVICO = {
     "SEP01": "concursos públicos", "SEP02": "posse em cargo público", "SEP03": "remuneração",
@@ -250,21 +256,21 @@ def gerar_dicionario(entrada: EntradaDicionario, cliente: ClienteLLM | None = No
         resultado = ResultadoProposto.ORIENTACAO_FORNECIDA
     else:
         resultado = ResultadoProposto.ENCAMINHAR_HUMANO
-        pendencias.append(
-            Pendencia(
-                codigo=CodigoPendencia.FUNDAMENTACAO_INSUFICIENTE,
-                descricao="Nenhuma fonte vigente do acervo fundamenta a resposta; revisor deve analisar.",
-            )
-        )
+        pendencias.append(_SEM_FUNDAMENTO)
 
+    fontes = list(entrada.fontes)
     minuta: str | None = None
     if cliente is not None and entrada.fontes:
         minuta, registro = _minuta_llm(cliente, entrada, pendencias, campos)
         if registro is not None:
             registros.append(registro)
+        if minuta is not None and not pendencias and not _CITACAO.search(minuta):
+            LOGGER.info("minuta_sem_citacao", extra={"dados": {"fontes": len(fontes)}})
+            minuta, fontes, resultado = None, [], ResultadoProposto.ENCAMINHAR_HUMANO
+            pendencias.append(_SEM_FUNDAMENTO)
     minuta_por_llm = minuta is not None
     if minuta is None:
-        minuta = _minuta_modelo(entrada.servico, pendencias, entrada.fontes)
+        minuta = _minuta_modelo(entrada.servico, pendencias, fontes)
 
     execucao = None
     if registros:
@@ -279,7 +285,7 @@ def gerar_dicionario(entrada: EntradaDicionario, cliente: ClienteLLM | None = No
         categoria=entrada.servico,
         dados_extraidos=dict(campos),
         verificacoes=verificacoes,
-        fontes=list(entrada.fontes),
+        fontes=fontes,
         pendencias=pendencias,
         alertas=_alertas(entrada, classificacao),
         resultado_proposto=resultado,

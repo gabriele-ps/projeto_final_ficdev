@@ -232,7 +232,7 @@ def test_erro_num_bloco_nao_derruba_os_outros(monkeypatch):
     assert [e.value for e in at.error] == ["Não conseguimos carregar este gráfico."]
     assert any(b.label == "Tentar de novo" for b in at.button)
     assert len(graficos(at)) == 5
-    assert "Código para suporte: abcdef12. Informe este código em Ajuda." in legendas(at)
+    assert "Código para suporte: abcdef12. Informe este código à equipe do projeto." in legendas(at)
 
 
 def test_erro_no_resumo_mantem_graficos_e_tabelas(monkeypatch):

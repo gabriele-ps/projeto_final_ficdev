@@ -17,6 +17,8 @@ Limitações conhecidas e aceitas:
 
 from __future__ import annotations
 
+from functools import partial
+
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -34,6 +36,7 @@ from seplag_ia.dominio.conversas import ServicoConversas
 from seplag_ia.dominio.relatorios import ServicoRelatorios
 from seplag_ia.dominio.revisao import ServicoRevisao
 from seplag_ia.dominio.solicitacoes import ServicoSolicitacoes
+from seplag_ia.ia.rag import AcervoCompartilhado
 
 PREFIXO_V1 = "/v1"
 
@@ -84,12 +87,19 @@ def criar_app(
     app.state.autenticacao = auth.preparar_autenticacao(config, autenticacao)
     app.state.solicitacoes = solicitacoes.preparar_solicitacoes(config, servico_solicitacoes)
     app.state.revisao = revisao.preparar_revisao(config, app.state.solicitacoes, servico_revisao)
+    acervo = AcervoCompartilhado()  # um só índice para o chat e o Workflow; indexa no primeiro uso
     app.state.processamento = processamento.preparar_processamento(
-        config, app.state.solicitacoes, app.state.revisao, disparo_processamento
+        config,
+        app.state.solicitacoes,
+        app.state.revisao,
+        disparo_processamento,
+        fabrica=partial(processamento.montar_workflow_padrao, acervo=acervo),
     )
     app.state.relatorios = relatorios.preparar_relatorios(config, app.state.solicitacoes, servico_relatorios)
     app.state.conversas = conversas.preparar_conversas(config, servico_conversas, app.state.solicitacoes)
-    app.state.assistente = conversas.preparar_assistente(servico_chat)
+    app.state.assistente = conversas.preparar_assistente(
+        servico_chat, fabrica=partial(conversas.montar_servico_chat_padrao, acervo)
+    )
 
     registrar_tratadores(app)
     app.include_router(saude.router)

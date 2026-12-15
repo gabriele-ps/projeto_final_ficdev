@@ -27,7 +27,7 @@ Os códigos AC-nn são os achados da revisão dos wireframes.
 | 14 | **Textos nativos em inglês têm rótulo em português** (AC-24) | `st.file_uploader`, `st.audio_input`, `st.date_input`, menus do `st.dataframe`: rótulo em português logo acima dizendo o que fazer. | 3.1.2 (parcial) | limitação aceita · `[tela]` |
 | 15 | **Texto grande, alto contraste, reflow e preferências** (AC-17, AC-18) | Camadas S20 (`montar_css`): 125% e 150%, alto contraste manual ou por `prefers-contrast`; reflow sem rolagem horizontal a 400%; escolhas em `st.session_state` + `st.query_params`; rascunho de formulário preservado; voz e resposta completa desligadas por padrão. | 1.4.4, 1.4.10, 1.4.12, 2.2.1 · eMAG 3.9 | `[ok]` CSS · `[verificar]` a 400% · persistência na conta `[L12, #84]` |
 
-Itens de apoio já previstos nas telas: "Ajuda" em todas as páginas (AC-25), diálogos com o cancelar antes do confirmar e Esc fecha (regra 6), linguagem simples (RNF-UX-02, regra 9).
+Itens de apoio já previstos nas telas: diálogos com o cancelar antes do confirmar e Esc fecha (regra 6), linguagem simples (RNF-UX-02, regra 9). A página "Ajuda" (AC-25, S21) saiu da interface por decisão da #201.
 
 ## 2. Matriz WCAG 2.2 AA e eMAG 3.1
 

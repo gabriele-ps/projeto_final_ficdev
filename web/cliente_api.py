@@ -193,29 +193,6 @@ class Servico(TypedDict):
     canais_oficiais: NotRequired[list[CanalOficial]]
 
 
-class Notificacao(TypedDict):
-    """Schema `Notificacao`."""
-
-    id: str
-    tipo: str
-    titulo: str
-    criada_em: str
-    lida: bool
-    texto: NotRequired[str]
-    protocolo: NotRequired[str | None]
-    relatorio_id: NotRequired[str | None]  # em `relatorio_pronto_revisao` (1.3.0)
-
-
-class PaginaNotificacoes(TypedDict):
-    """Resposta 200 de `GET /v1/notificacoes` (`Paginacao` + `nao_lidas`)."""
-
-    itens: list[Notificacao]
-    total: int
-    pagina: int
-    por_pagina: int
-    nao_lidas: int
-
-
 # -- solicitações e anexos (RF01, RF02, RF19). O solicitante só recebe a `SituacaoPublica` (ADR-006).
 SituacaoPublica = Literal[
     "recebida",
@@ -909,16 +886,6 @@ class ClienteApi(Protocol):
         """`GET /v1/termos/vigentes` (`publico`): versão e texto/endereço dos dois documentos LGPD."""
         ...
 
-    def listar_notificacoes(
-        self, nao_lidas: bool = False, pagina: int = 1, por_pagina: int = 20
-    ) -> PaginaNotificacoes:
-        """`GET /v1/notificacoes` (`conta:propria`)."""
-        ...
-
-    def contar_notificacoes_nao_lidas(self) -> int:
-        """Número do sino: campo `nao_lidas` de `GET /v1/notificacoes?nao_lidas=true&por_pagina=1`."""
-        ...
-
     # -- entrada (S02–S07). Rotas públicas: sem token e sem renovação no 401.
     def auth_cadastrar(
         self, nome: str, cpf: str, email: str, senha: str, aceite_termos: AceiteTermos
@@ -1428,17 +1395,6 @@ class ClienteHttp:
     def catalogo_termos_vigentes(self) -> list[TermoVigente]:
         """`GET /v1/termos/vigentes` (público, sem token)."""
         return self._requisitar("GET", "/v1/termos/vigentes", autenticado=False)
-
-    def listar_notificacoes(
-        self, nao_lidas: bool = False, pagina: int = 1, por_pagina: int = 20
-    ) -> PaginaNotificacoes:
-        """`GET /v1/notificacoes`."""
-        params = {"nao_lidas": str(nao_lidas).lower(), "pagina": pagina, "por_pagina": por_pagina}
-        return self._requisitar("GET", "/v1/notificacoes", params=params)
-
-    def contar_notificacoes_nao_lidas(self) -> int:
-        """Número do sino."""
-        return int(self.listar_notificacoes(nao_lidas=True, por_pagina=1)["nao_lidas"])
 
     # -- entrada (rotas públicas: `autenticado=False`, então um 401 não tenta renovar token)
     def _publica(self, caminho: str, corpo: Mapping[str, Any]) -> Any:
@@ -2075,30 +2031,6 @@ class ClienteMock:
         """Termos FICTÍCIOS de `web/mock/termos_vigentes.json` (versões = `VERSOES_VIGENTES`)."""
         self._registrar()
         return _mock("termos_vigentes.json")
-
-    def listar_notificacoes(
-        self, nao_lidas: bool = False, pagina: int = 1, por_pagina: int = 20
-    ) -> PaginaNotificacoes:
-        """Notificações fictícias: as de solicitante para todos e as de equipe para quem tem `fila:ver`."""
-        perfil = self._perfil()
-        dados = _mock("notificacoes.json")
-        todas: list[Notificacao] = dados["solicitante"]
-        if "fila:ver" in _mock("usuarios.json")[perfil]["permissoes"]:
-            todas = todas + dados["equipe"]
-        todas.sort(key=lambda n: n["criada_em"], reverse=True)
-        filtradas = [n for n in todas if not n["lida"]] if nao_lidas else todas
-        inicio = (pagina - 1) * por_pagina
-        return {
-            "itens": filtradas[inicio : inicio + por_pagina],
-            "total": len(filtradas),
-            "pagina": pagina,
-            "por_pagina": por_pagina,
-            "nao_lidas": sum(1 for n in todas if not n["lida"]),
-        }
-
-    def contar_notificacoes_nao_lidas(self) -> int:
-        """Número do sino."""
-        return self.listar_notificacoes(nao_lidas=True, por_pagina=1)["nao_lidas"]
 
     def auth_cadastrar(
         self, nome: str, cpf: str, email: str, senha: str, aceite_termos: AceiteTermos

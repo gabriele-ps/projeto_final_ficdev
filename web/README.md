@@ -124,7 +124,7 @@ Testes: `pytest tests/unit/web -q` (AppTest, sem navegador e sem rede).
 | `Inicio.py` | Ponto de entrada: preferências e CSS, `st.navigation` (escondido), barra lateral, página atual ou estado de bloqueio, aviso de protótipo. |
 | `cliente_api.py` | **Único** ponto de acesso à API (`httpx`), com `MOCK=1`, renovação do token serializada por sessão (lê os tokens do `session_state` a cada chamada; só 400/401/422 no refresh encerram a sessão), `X-Correlation-ID` e erros RFC 7807 em `ErroApi`. |
 | `mock/*.json` | Dados fictícios no formato do `contracts/openapi.yaml` (os testes validam). |
-| `paginas/` | Uma página por arquivo (`publico_*`, `cidadao_*`, `equipe_*`, `gestao_*`, `conta_*`, `ajuda`). |
+| `paginas/` | Uma página por arquivo (`publico_*`, `cidadao_*`, `equipe_*`, `gestao_*`). |
 | `componentes/navegacao.py` | Mapa página × permissão × seção (fluxos §3). Python puro. |
 | `componentes/layout.py` | Barra lateral na ordem D5, mensagens do topo, estados (sem permissão, erro, em construção). |
 | `componentes/acessibilidade.py` | Painel S20 (tamanho do texto, alto contraste, voz, resposta completa) e persistência na URL. |
@@ -177,7 +177,8 @@ linha ficam). Os únicos links de uma resposta são os das fontes, montados pela
   assistente para o solicitante, Boas-vindas antes do login.
 - Entrada em etapas de uma página (D3): Criar conta (S02 → S03) e Entrar (S04 → S05, S06 em
   paralelo). Com `aceites_pendentes` não vazio depois do login, a única página é Entrar, que mostra a
-  S07; o menu, o sino e a Ajuda somem até o aceite, e "Sair" continua disponível.
+  S07; o menu some até o aceite, e "Sair" continua disponível. Notificações, Meus dados e Ajuda
+  saíram da interface (#201).
 
 ## Formulários (wireframes §1.4 e §1.5)
 
