@@ -28,9 +28,10 @@ import logging
 import re
 import threading
 from collections.abc import Callable, Iterator, Mapping
-from datetime import date, datetime
+from datetime import UTC, date, datetime
+from functools import partial
 from typing import Annotated, Any, Literal, Protocol, get_args
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Body, Depends, Query, Request, Response, status
 from fastapi.concurrency import run_in_threadpool
@@ -41,8 +42,9 @@ from seplag_ia.api.auth import UsuarioAutenticado
 from seplag_ia.api.erros import corpo_problema
 from seplag_ia.api.permissoes import exige
 from seplag_ia.api.solicitacoes import AnexoSaida, CodigoServico
-from seplag_ia.core.banco import banco_da_configuracao
+from seplag_ia.core.banco import Banco, banco_da_configuracao
 from seplag_ia.core.config import AMBIENTES_PUBLICADOS, Configuracao
+from seplag_ia.core.correlacao import correlation_id_atual
 from seplag_ia.core.erros import ErroDominio, NaoEncontrado, ServicoIndisponivel
 from seplag_ia.core.seguranca.cifragem import CifradorDeTeste
 from seplag_ia.dominio.conversas import (
@@ -61,11 +63,14 @@ from seplag_ia.dominio.conversas import (
 from seplag_ia.dominio.conversas_memoria import RepositorioConversasEmMemoria
 from seplag_ia.dominio.conversas_postgres import RepositorioConversasPostgres
 from seplag_ia.dominio.permissoes import Permissao
+from seplag_ia.dominio.processamento_postgres import ProcessamentoPostgres
 from seplag_ia.dominio.solicitacoes import ServicoSolicitacoes
 from seplag_ia.ia.agente import EntradaChat, MensagemConversa, ResultadoChat
 from seplag_ia.ia.ferramentas import ConsultarAndamento
 from seplag_ia.ia.ferramentas.andamento import FonteAndamento
-from seplag_ia.ia.llm import ErroLLM, carregar_configuracao_llm
+from seplag_ia.ia.llm import ErroLLM, carregar_configuracao_llm, na_execucao, registrador_padrao
+from seplag_ia.ia.rag import AcervoCompartilhado
+from seplag_ia.ia.workflow import ExecucaoAgente, codigo_erro_execucao
 
 log = logging.getLogger("seplag_ia.api.conversas")
 
@@ -97,6 +102,9 @@ def _citacao_do_rag(c: Any) -> CitacaoRegistro:
     )
 
 
+RegistrarExecucao = Callable[[ExecucaoAgente, str | None], None]
+"""Grava a linha de ``audit.execucao_agente`` (``ProcessamentoPostgres.registrar_execucao``)."""
+
 _CODIGOS_SERVICO = frozenset(get_args(CodigoServico))  # a IA só pode sugerir código do contrato
 
 
@@ -106,6 +114,8 @@ class AssistenteChat:
     Args:
         servico: ``ServicoChat`` pronto (testes ou montagem explícita).
         fabrica: monta o ``ServicoChat`` sob demanda (uma vez; falha → 503 e nova tentativa depois).
+        registrar_execucao: auditoria de cada resposta em ``audit.execucao_agente`` (``None`` = sem
+            banco, só log). Falha nela nunca derruba a resposta.
         andamento: solicitações que a T3 ``consultar_andamento`` lê (``ServicoSolicitacoes``);
             ``None`` = o chat não consulta andamento (#219).
     """
@@ -114,12 +124,14 @@ class AssistenteChat:
         self,
         servico: ServicoChatIA | None = None,
         fabrica: Callable[[], ServicoChatIA] | None = None,
+        registrar_execucao: RegistrarExecucao | None = None,
         andamento: FonteAndamento | None = None,
     ) -> None:
         if servico is None and fabrica is None:
             raise ValueError("Informe o serviço de chat ou a fábrica.")
         self._servico = servico
         self._fabrica = fabrica
+        self._registrar_execucao = registrar_execucao
         self._andamento = andamento
         self._trava = threading.Lock()
 
@@ -156,7 +168,7 @@ class AssistenteChat:
             andamento=self._consulta_andamento(turno),
         )
         try:
-            r = servico.responder(entrada)
+            r = self._responder_com_auditoria(servico, entrada, turno.mensagem_id)
         except ErroLLM as erro:
             log.warning("assistente_falhou", extra={"dados": {"erro": erro.tipo}})
             raise ServicoIndisponivel(MSG_ASSISTENTE_INDISPONIVEL) from None
@@ -190,47 +202,99 @@ class AssistenteChat:
         do_usuario = [m.texto for m in turno.historico if m.papel == "usuario"]
         return ConsultarAndamento(self._andamento, turno.usuario_id, [*do_usuario, turno.texto])
 
+    def _responder_com_auditoria(
+        self, servico: ServicoChatIA, entrada: EntradaChat, mensagem_id: UUID
+    ) -> ResultadoChat:
+        """Responde dentro de uma execução ``chat`` (``alvo_id`` = mensagem da resposta, #218).
 
-def montar_servico_chat_padrao() -> ServicoChatIA:  # pragma: no cover - chama a OpenAI de verdade
-    """Monta o ``ServicoChat`` como em ``docs/ia/guia-integracao.md`` §1 (acervo Gemini em memória)."""
+        A linha é aberta antes da IA para as chamadas em ``audit.chamada_llm`` apontarem para ela;
+        é por esse vínculo que a gold soma o custo do chat.
+        """
+        if self._registrar_execucao is None:
+            return servico.responder(entrada)
+        iniciado_em = datetime.now(UTC)
+
+        def gravar(
+            status: str, custo_usd: float | None = None, erro: str | None = None, passos: int = 0
+        ) -> None:
+            assert self._registrar_execucao is not None
+            try:
+                self._registrar_execucao(
+                    ExecucaoAgente(
+                        id=em_curso.id,
+                        alvo="chat",
+                        alvo_id=mensagem_id,
+                        status=status,
+                        passos=passos,
+                        custo_usd=custo_usd,
+                        erro=erro,
+                        iniciado_em=iniciado_em,
+                        concluido_em=None if status == "em_andamento" else datetime.now(UTC),
+                    ),
+                    correlation_id_atual.get(),
+                )
+            except Exception as falha:  # banco fora: a resposta sai do mesmo jeito
+                log.warning("falha_auditoria_chat", extra={"dados": {"erro_tipo": type(falha).__name__}})
+
+        with na_execucao(uuid4()) as em_curso:
+            gravar("em_andamento")
+            try:
+                r = servico.responder(entrada)
+            except Exception as erro:
+                tipo = erro.tipo if isinstance(erro, ErroLLM) else type(erro).__name__
+                gravar("erro", em_curso.custo_usd(), codigo_erro_execucao(f"chat.{tipo}"))
+                raise
+            # passos = ferramentas usadas: a busca (é ela quem pede o embedding) e a T3 do andamento
+            buscas = sum(c.operacao == "embeddings" for c in em_curso.registros)
+            t3 = entrada.andamento
+            consultas = t3.chamadas if isinstance(t3, ConsultarAndamento) else 0
+            gravar("concluida", em_curso.custo_usd(r.registros), passos=buscas + consultas)
+            return r
+
+
+def montar_servico_chat_padrao(  # pragma: no cover - chama a OpenAI de verdade
+    banco: Banco | None = None,
+    acervo: AcervoCompartilhado | None = None,
+) -> ServicoChatIA:
+    """Monta o ``ServicoChat`` como em ``docs/ia/guia-integracao.md`` §1.
+
+    ``banco``: grava as chamadas em ``audit.chamada_llm``; sem ele, só no log (#218).
+    ``acervo``: índice em memória compartilhado com o Workflow (#217; padrão: um só do chat).
+    """
     from seplag_ia.dominio.catalogo import carregar_catalogo
     from seplag_ia.ia.agente import MotorRag, ServicoChat
-    from seplag_ia.ia.llm import ClienteOpenAI, RegistradorLog
-    from seplag_ia.ia.rag import (
-        MAX_TOKENS_ACERVO_GEMINI,
-        BuscadorMemoria,
-        Indexador,
-        RepositorioChunksMemoria,
-        carregar_acervo_gemini,
-    )
+    from seplag_ia.ia.llm import ClienteOpenAI
 
-    cliente = ClienteOpenAI(carregar_configuracao_llm(), registrador=RegistradorLog())
-    repo = RepositorioChunksMemoria()
-    Indexador(cliente, repo, max_tokens=MAX_TOKENS_ACERVO_GEMINI).indexar(
-        carregar_acervo_gemini(autorizar=True)
-    )
-    return ServicoChat(MotorRag(BuscadorMemoria(repo, cliente), cliente), cliente, carregar_catalogo())
+    cliente = ClienteOpenAI(carregar_configuracao_llm(), registrador=registrador_padrao(banco))
+    buscador = (acervo or AcervoCompartilhado()).buscador(cliente)
+    return ServicoChat(MotorRag(buscador, cliente), cliente, carregar_catalogo())
 
 
 def preparar_assistente(
     servico_chat: ServicoChatIA | None = None,
     ambiente: Mapping[str, str] | None = None,
-    fabrica: Callable[[], ServicoChatIA] = montar_servico_chat_padrao,
+    fabrica: Callable[[], ServicoChatIA] | None = None,
+    banco: Banco | None = None,
+    acervo: AcervoCompartilhado | None = None,
     andamento: FonteAndamento | None = None,
 ) -> AssistenteChat | None:
     """Assistente da API: o injetado; senão, montado na 1ª mensagem se houver ``OPENAI_API_KEY``.
 
-    Sem os dois, ``None``: o envio de mensagem responde 503. ``andamento`` liga a T3 (#219).
+    Sem os dois, ``None``: o envio de mensagem responde 503. ``banco`` (o das conversas) liga a
+    auditoria em ``audit.execucao_agente`` e ``audit.chamada_llm``; sem ele, só o log. ``acervo`` é
+    o índice compartilhado com o Workflow. ``andamento`` liga a T3 (#219).
     """
+    registrar = ProcessamentoPostgres(banco).registrar_execucao if banco is not None else None
     if servico_chat is not None:
-        return AssistenteChat(servico_chat, andamento=andamento)
+        return AssistenteChat(servico_chat, registrar_execucao=registrar, andamento=andamento)
     try:
         api_key = carregar_configuracao_llm(ambiente).api_key
     except ValueError as erro:  # LLM_* inválida: só o chat fica indisponível, não a API inteira
         log.error("assistente_indisponivel", extra={"dados": {"motivo": type(erro).__name__}})
         return None
     if api_key is not None:
-        return AssistenteChat(fabrica=fabrica, andamento=andamento)
+        fabrica = fabrica or partial(montar_servico_chat_padrao, banco, acervo)
+        return AssistenteChat(fabrica=fabrica, registrar_execucao=registrar, andamento=andamento)
     log.warning("assistente_indisponivel", extra={"dados": {"motivo": "OPENAI_API_KEY ausente"}})
     return None
 
@@ -253,6 +317,12 @@ def preparar_conversas(
         log.error("conversas_indisponiveis", extra={"dados": {"ambiente": config.ambiente}})
         return None
     return servico
+
+
+def banco_das_conversas(servico: ServicoConversas | None) -> Banco | None:
+    """Banco em que as conversas são gravadas, ou ``None`` (memória ou conversas indisponíveis)."""
+    repositorio = servico.repositorio if servico is not None else None
+    return repositorio.banco if isinstance(repositorio, RepositorioConversasPostgres) else None
 
 
 def criar_servico_padrao(config: Configuracao, anexos: ConsultaAnexos | None = None) -> ServicoConversas:

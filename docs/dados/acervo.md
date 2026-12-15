@@ -6,6 +6,20 @@ Etapas, em ordem: validação, download, extração, carga, verificação dos tr
 
 ## Como indexar o acervo?
 
+Indexar é deixar um documento pronto para o assistente pesquisar e citar. São sete passos:
+
+| Passo | Quem faz | Como | Situação em 15/12/2026 |
+|---|---|---|---|
+| 1. Pesquisar as fontes e salvar o lote | Pessoa, com o Gemini | Item 1 abaixo | 11 lotes entregues (#130); a curadoria continua na #14 |
+| 2. Validar o lote | `validar_acervo.py` | Item 2 | Pronto |
+| 3. Preparar o banco | `migrate.py` | Item 3 | Pronto |
+| 4. Baixar, extrair o texto e conferir os trechos | `ingerir_acervo.py` | Item 4 | Pronto |
+| 5. Tratar o que falhou | Squad Dados e curador | [Quarentena](#o-que-fazer-com-a-quarentena) | Pronto |
+| 6. Autorizar cada documento | Curador | [Autorização](#como-autorizar-um-documento) | O banco está pronto; a rota da API e a tela ficaram fora do MVP (#78) |
+| 7. Dividir em trechos e gerar os vetores da busca | Squad IA | [Gravar e buscar no índice](#como-gravar-e-buscar-no-índice-rag) | **Parcial:** o indexador (#52) e a tabela `rag.chunk` (#152) existem, mas ainda não estão ligados |
+
+No MVP, o assistente não usa o resultado dos passos 3 a 6: a API monta um índice em memória com os trechos literais dos lotes do Gemini, tratados como autorizados. Ligar o texto integral do banco à busca fica para depois da entrega ([relatório técnico](../relatorio-tecnico.md), §4.2). Os itens abaixo detalham os passos 1 a 4.
+
 1. Salve o JSON do Gemini em `data/acervo/gemini/<LOTE>.json` (ex.: `SEP03.json`). O prompt está em [`docs/prompts/gemini-pesquisa-fontes.md`](../prompts/gemini-pesquisa-fontes.md).
 2. Valide:
 
@@ -37,6 +51,8 @@ Rodar de novo é seguro: lote com o mesmo SHA-256 não é gravado outra vez, e a
 | `0` | Execução concluída, sem pendências |
 | `1` | Concluída com pendências na quarentena, erro durante a execução, ou outra execução em andamento |
 | `2` | Uso incorreto (argumentos) ou ambiente (`DATABASE_URL` ausente, arquivo inexistente, banco inacessível ou migração não aplicada) |
+
+**Confira antes de autorizar:** a saída deve ser `0`. Se for `1`, veja o `status` da execução: só siga com `concluida_com_pendencias` e cada pendência da quarentena entendida. Se for `erro`, ou se outra execução estava em andamento, resolva e rode de novo. Depois da autorização, rode a [consulta de leitura](#como-o-squad-ia-lê-o-texto) sem a linha do filtro por serviço: ela deve devolver as páginas do documento. Se ele não aparecer, não está pronto para a busca.
 
 O resultado fica em `silver.execucao_pipeline` (`status`: `concluida`, `concluida_com_pendencias` ou `erro`; contagens em `resumo`). O `id` da execução aparece como `id_execucao` nas demais tabelas.
 
@@ -212,6 +228,7 @@ Quando o problema deixa de ocorrer em uma nova execução, o pipeline preenche `
 
 ## Limitações
 
+- **Página que só carrega com JavaScript:** o pipeline lê o HTML sem executar scripts. Na primeira ingestão real, 16 páginas de `portal.mt.gov.br` renderam só o texto "Pular para o conteúdo principal", e entraram como `extraido`. Desde a correção da #42, páginas com menos de 100 letras e números vão para a quarentena (`pouco_texto`). Uma página com pouco mais que isso ainda passa: antes de autorizar, o curador deve abrir o texto guardado. Veja os números nas [evidências da #51](../evidencias/F4/51-documentacao-dados.md#acervo-real).
 - **PDF digitalizado (sem texto):** a versão fica com `status_extracao = 'aguarda_ocr'` e não tem páginas. Ela não entra na leitura do Squad IA nem na verificação dos fatos, até existir o OCR do Squad IA (#56). Para listar:
 
   ```sql
@@ -226,7 +243,8 @@ Quando o problema deixa de ocorrer em uma nova execução, o pipeline preenche `
 - **Extrator melhorado:** versão já extraída não é relida quando o extrator muda; só quando o arquivo muda.
 - **PDF digitalizado com carimbo em texto:** se o carimbo tiver 30 letras ou números, o arquivo passa como legível. O curador deve abrir o texto antes de autorizar.
 - **PDF com fonte sem tabela de caracteres:** abre normal na tela, mas o texto não pode ser lido e o arquivo fica em `aguarda_ocr`. Aconteceu com o `SEP05-DOC-004`.
-- **PDF só com a capa:** passa, porque a capa tem texto. Aconteceu com o `GERAL-DOC-011`. O curador deve recusar.
+- **PDF só com a capa:** passa, porque a capa tem texto. Aconteceu com a cartilha que ocupava o `GERAL-DOC-011` até a curadoria da #14. O curador deve recusar.
+- **JSON com HTML nos textos:** as tags e os códigos como `&ccedil;` são convertidos em texto (`json-texto@2`). Isso só acontece no texto que tem alguma tag comum, como `<p>` ou `<br>`; nos demais, nada muda, nem `a < b` nem `<protocolo>`.
 - **PDF com parte das páginas em imagem:** só entram as páginas com texto, e a numeração pula as outras.
 - **Numeração automática:** "Art. 1º" ou "I -" gerados por lista do Word, do ODT ou do HTML não estão no texto do arquivo e se perdem na extração.
 - **Autorização é manual:** nada do que o pipeline faz libera documento para a busca.

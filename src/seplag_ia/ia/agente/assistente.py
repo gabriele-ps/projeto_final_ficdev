@@ -57,7 +57,7 @@ from seplag_ia.ia.agente.memoria import (
 )
 from seplag_ia.ia.extracao.modelos import TipoArquivo
 from seplag_ia.ia.guardrails import avaliar_entrada
-from seplag_ia.ia.llm.registro import RegistroExecucao
+from seplag_ia.ia.llm.registro import RegistroExecucao, execucao_atual
 from seplag_ia.ia.llm.tipos import ClienteLLM, ErroLLM
 from seplag_ia.ia.rag.busca import BuscadorMemoria
 from seplag_ia.ia.rag.resposta import CitacaoRag, RespostaRag, responder_com_acervo
@@ -227,7 +227,8 @@ class ServicoChat:
 
         Título e resumo são melhores esforços: uma falha neles não derruba a resposta.
         """
-        execucao_id = uuid4()
+        em_curso = execucao_atual.get()  # a API abre a execução antes, para a auditoria (#218)
+        execucao_id = em_curso.id if em_curso is not None else uuid4()
         decisao = avaliar_entrada(entrada.texto, tags=entrada.tags)
         if decisao.bloquear:  # §7.6: não é erro; nada vai ao LLM (nem título, nem resumo)
             assert decisao.mensagem is not None and decisao.motivo is not None

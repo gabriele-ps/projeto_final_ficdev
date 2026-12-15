@@ -62,6 +62,18 @@ CAMPO_PERIODO = "painel_periodo"
 CAMPO_SERVICOS = "painel_servicos"
 CAMPO_SITUACOES = "painel_situacoes"
 AJUDA_PERIODO = "Sem período, valem os últimos 30 dias. Só a data inicial: daquela data até hoje."
+DESTAQUES = (
+    "solicitacoes_recebidas",
+    "respondidas",
+    "em_analise",
+    "aguardando_complementacao",
+    "tempo_mediano_resposta",
+    "taxa_aprovacao",
+    "cumprimento_sla",
+    "satisfacao",
+)
+"""Indicadores dos cartões do topo: volume, situação da fila, tempo, qualidade da revisão e satisfação."""
+
 MSG_ERRO_RESUMO = "Não conseguimos carregar os indicadores."
 MSG_ERRO_GRAFICO = "Não conseguimos carregar este gráfico."
 MSG_ERRO_TABELA = "Não conseguimos carregar esta tabela."
@@ -148,18 +160,29 @@ def _botao_relatorio(resumo: ResumoDashboard) -> None:
         st.switch_page(PAGINA_RELATORIO)
 
 
-def _indicadores(resumo: ResumoDashboard) -> None:
-    indicadores = resumo["indicadores"]
-    if not indicadores:
-        st.info(MSG_SEM_INDICADORES, icon=":material/info:")
-        return
-    with grade("indicadores"):
+def _cartoes(indicadores: list[Any], prefixo: str) -> None:
+    with grade(prefixo):
         for posicao, indicador in enumerate(indicadores):
-            with painel(f"indicador_{posicao}"):
+            with painel(f"{prefixo}_{posicao}"):
                 st.metric(escapar_markdown(indicador["nome"]), formatar_indicador(indicador), delta=None)
                 base = base_indicador(indicador)
                 if base:
                     st.caption(escapar_markdown(base))
+
+
+def _indicadores(resumo: ResumoDashboard) -> None:
+    """Os indicadores de :data:`DESTAQUES` primeiro, na ordem da gestão; os demais num bloco recolhível."""
+    indicadores = resumo["indicadores"]
+    if not indicadores:
+        st.info(MSG_SEM_INDICADORES, icon=":material/info:")
+        return
+    por_codigo = {i["codigo"]: i for i in indicadores}
+    principais = [por_codigo[c] for c in DESTAQUES if c in por_codigo]
+    outros = [i for i in indicadores if i["codigo"] not in DESTAQUES]
+    _cartoes(principais or outros, "indicadores")
+    if principais and outros:
+        with st.expander(f"Outros indicadores ({len(outros)})"):
+            _cartoes(outros, "indicadores_outros")
     with st.expander("Como cada indicador é calculado"):
         for indicador in indicadores:
             definicao = indicador.get("definicao") or MSG_SEM_DEFINICAO
@@ -294,13 +317,12 @@ def _pagina() -> None:
     if resumo is not None:
         _periodo_usado(resumo)
         _botao_relatorio(resumo)
-    aba_resumo, aba_graficos, aba_tabelas = st.tabs(["Resumo", "Gráficos", "Tabelas"])
-    with aba_resumo:
+    aba_geral, aba_tabelas = st.tabs(["Visão geral", "Tabelas"])
+    with aba_geral:
         if resumo is not None:
             _indicadores(resumo)
         else:
             st.info(MSG_SEM_INDICADORES, icon=":material/info:")
-    with aba_graficos:
         for codigo in CODIGOS_GRAFICOS:
             _bloco_grafico(codigo, filtros)
     with aba_tabelas:

@@ -3,7 +3,7 @@
   "lote": "SEP06",
   "data_pesquisa": "2026-12-13",
   "pesquisador": "gemini-4-neon",
-  "resumo_cobertura": "Foram localizadas 15 fontes primárias oficiais dos domínios *.mt.gov.br que mapeiam os macroprocessos de carreira da SEPLAG-MT (EGProcessos), a Pasta Funcional Digital (IN nº 1/2023), a vigência do Decreto nº 1.303/2022 e da IN nº 15/2022/SEPLAG consolidada pela IN nº 019/2023/SEPLAG, além de regras de aproveitamento de tempo de serviço, interstício da carreira de Técnico Regulador (LC nº 66/1999) e canais oficiais da SEPLAG, Escola de Governo e MTPrev. Permanecem como lacunas os textos integrais da LC nº 04/1990, do Decreto nº 1.303/2022, das INs nº 15/2022 e nº 019/2023/SEPLAG, do Regimento Interno completo da SEPLAG e da maioria das leis específicas de carreira do Poder Executivo estadual.",
+  "resumo_cobertura": "Foram localizadas 15 fontes primárias oficiais dos domínios *.mt.gov.br que mapeiam os macroprocessos de carreira da SEPLAG-MT (EGProcessos), a Pasta Funcional Digital (IN nº 1/2023), a vigência do Decreto nº 1.303/2022 e da IN nº 15/2022/SEPLAG consolidada pela IN nº 019/2023/SEPLAG, além de regras de aproveitamento de tempo de serviço, interstício da carreira de Técnico Regulador (LC nº 66/1999) e canais oficiais da SEPLAG, Escola de Governo e MTPrev. Permanecem como lacunas os textos integrais da LC nº 04/1990, do Decreto nº 1.303/2022, das INs nº 15/2022 e nº 019/2023/SEPLAG, do Regimento Interno completo da SEPLAG e da maioria das leis específicas de carreira do Poder Executivo estadual. Curadoria de 15/12/2026 (#14): a IN nº 15/2022/SEPLAG passou a ter fonte com o texto completo.",
   "documentos": [
     {
       "id": "SEP06-DOC-001",
@@ -36,22 +36,22 @@
     },
     {
       "id": "SEP06-DOC-002",
-      "titulo": "Instrução Normativa SAD/MT nº 1/2023 — Dispõe sobre a criação da Pasta Funcional Digital (PFD) dos servidores públicos no âmbito da administração direta, autárquica e fundacional do Poder Executivo do Estado de Mato Grosso e dá outras providências",
+      "titulo": "Instrução Normativa nº 001/2023/SEPLAG — Dispõe sobre a criação da Pasta Funcional Digital - PFD dos servidores públicos no âmbito da administração direta, autárquica e fundacional do Poder Executivo do Estado de Mato Grosso e dá outras providências",
       "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
       "tipo": "instrucao_normativa",
-      "numero_ato": "IN nº 1/2023",
+      "numero_ato": "IN nº 001/2023/SEPLAG",
       "formato": "HTML",
-      "url": "https://normativa.mt.gov.br/instrucao-normativa-sad-mt-1-2023-dispoe-sobre-a-criacao-da-pasta-funcional-digital-pfd-dos-servidores-publicos-no-ambito-da-administracao-direta-autarquica-e-fundacional-do-poder-executivo-do-estado-de-mato-grosso-e-da-outras-providencias",
+      "url": "https://app1.sefaz.mt.gov.br/Sistema/Legislacao/legislacaotribut.nsf/5edf9c5193c58088032567580038916b/8dda7fed3177f8d0042589420054500f?OpenDocument",
       "url_arquivo": null,
       "data_publicacao": null,
-      "data_acesso": "2026-12-13",
-      "versao": "Texto publicado no portal Normativa MT",
+      "data_acesso": "2026-12-15",
+      "versao": "Texto na base de legislação da SEFAZ-MT",
       "vigencia": {
         "situacao": "vigente",
         "inicio": null,
         "fim": null,
         "alterado_por": [],
-        "observacao": "Ano de referência 2023; sem marcação de revogação no portal Normativa MT."
+        "observacao": "Ano de referência 2023."
       },
       "servicos_relacionados": [
         "SEP06",
@@ -62,7 +62,7 @@
         "servidor_ativo"
       ],
       "confiabilidade": "oficial_primaria",
-      "observacoes": "Indexada com sigla histórica SAD/MT na URL do Portal Normativa MT."
+      "observacoes": "A base da SEFAZ-MT a classifica com a sigla antiga SAD/MT."
     },
     {
       "id": "SEP06-DOC-003",
@@ -70,11 +70,11 @@
       "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
       "tipo": "carta_servicos",
       "numero_ato": null,
-      "formato": "HTML",
+      "formato": "PDF",
       "url": "https://portal.mt.gov.br/catalog/solicitar-aproveitamento-de-tempo-de-servico-anterior-no-estado-de-mato-grosso",
-      "url_arquivo": null,
+      "url_arquivo": "https://portal.mt.gov.br/v1/catalog/solicitar-aproveitamento-de-tempo-de-servico-anterior-no-estado-de-mato-grosso/pdf",
       "data_publicacao": null,
-      "data_acesso": "2026-12-13",
+      "data_acesso": "2026-12-15",
       "versao": "Página vigente do catálogo oficial",
       "vigencia": {
         "situacao": "vigente",
@@ -135,9 +135,9 @@
       "numero_ato": "Decreto nº 1.599/2025",
       "formato": "PDF",
       "url": "https://www.seplag.mt.gov.br/documents/d/asset-library-76706404/sema-decreto-n-1-599-2025-de-06-08-2025-pdf",
-      "url_arquivo": "https://www.sema.mt.gov.br/transparencia/index.php/documentos/159/Regimento-Interno/7476/Decreto-n-1599-2025-de-06-08-2025-Regimento-Interno.pdf",
+      "url_arquivo": null,
       "data_publicacao": "2025-08-06",
-      "data_acesso": "2026-12-13",
+      "data_acesso": "2026-12-15",
       "versao": "Texto original",
       "vigencia": {
         "situacao": "vigente",
@@ -231,16 +231,16 @@
       "data_acesso": "2026-12-13",
       "versao": "Texto hospedado no portal Normativa MT",
       "vigencia": {
-        "situacao": "desconhecida",
+        "situacao": "revogado",
         "inicio": null,
         "fim": null,
         "alterado_por": [],
-        "observacao": "Vigência e eventuais alterações posteriores não verificáveis integralmente nos registros obtidos."
+        "observacao": "Revogada pela Lei Complementar nº 429/2011, segundo a base de legislação da SEFAZ-MT (https://app1.sefaz.mt.gov.br/sistema/legislacao/leicomplestadual.nsf/9733a1d3f5bb1ab384256710004d4754/2915d8931161b728032568720041ef50?OpenDocument)."
       },
       "servicos_relacionados": [
         "SEP06"
       ],
-      "finalidade": "Informar o critério de avaliação de desempenho e o interstício de 3 anos para progressão vertical (Nível) na carreira específica de Técnico Regulador.",
+      "finalidade": "Registro histórico do critério de progressão vertical na carreira de Técnico Regulador.",
       "publico_alvo": [
         "servidor_ativo"
       ],
@@ -336,27 +336,30 @@
     },
     {
       "id": "SEP06-DOC-012",
-      "titulo": "Extrato do Diário Oficial publicado pela JUCEMAT (Consolidação da IN nº 15/2022/SEPLAG até a IN nº 019/2023/SEPLAG)",
-      "orgao": "Junta Comercial do Estado de Mato Grosso (JUCEMAT)",
-      "tipo": "outro",
-      "numero_ato": null,
-      "formato": "PDF",
-      "url": "https://ns1.jucemat.mt.gov.br/uploads/contract_document/contract_document/482/TERMO_ADITIVO_APOSTILAMENTO_%2B_EXTRATO_DOE.pdf",
-      "url_arquivo": "https://ns1.jucemat.mt.gov.br/uploads/contract_document/contract_document/482/TERMO_ADITIVO_APOSTILAMENTO_%2B_EXTRATO_DOE.pdf",
-      "data_publicacao": null,
-      "data_acesso": "2026-12-13",
-      "versao": "Extrato oficial do DOE arquivado pela JUCEMAT",
+      "titulo": "Instrução Normativa nº 15/2022/SEPLAG, de 15 de dezembro de 2022 — Avaliação Anual de Desempenho dos servidores públicos civis do Poder Executivo",
+      "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
+      "tipo": "instrucao_normativa",
+      "numero_ato": "IN nº 15/2022/SEPLAG",
+      "formato": "HTML",
+      "url": "https://app1.sefaz.mt.gov.br/Sistema/Legislacao/legislacaotribut.nsf/07fa81bed2760c6b84256710004d3940/8b044c04da43f3ce0425891a0047e7f1?OpenDocument",
+      "url_arquivo": null,
+      "data_publicacao": "2022-12-15",
+      "data_acesso": "2026-12-15",
+      "versao": "Consolidada até a Portaria Conjunta nº 67/2024, na base de legislação da SEFAZ-MT",
       "vigencia": {
-        "situacao": "vigente",
-        "inicio": null,
+        "situacao": "alterado",
+        "inicio": "2022-12-15",
         "fim": null,
-        "alterado_por": [],
-        "observacao": "Comprova a vigência da IN nº 15/2022/SEPLAG (15/12/2022) consolidada até a IN nº 019/2023/SEPLAG (23/11/2023)."
+        "alterado_por": [
+          "Instrução Normativa nº 19/2023",
+          "Portaria Conjunta nº 67/2024"
+        ],
+        "observacao": null
       },
       "servicos_relacionados": [
         "SEP06"
       ],
-      "finalidade": "Confirmar a vigência e a compilação normativa da Instrução Normativa nº 15/2022/SEPLAG com as alterações da Instrução Normativa nº 019/2023/SEPLAG.",
+      "finalidade": "Regras da Avaliação Anual de Desempenho dos servidores civis do Poder Executivo.",
       "publico_alvo": [
         "servidor_ativo"
       ],
@@ -400,11 +403,11 @@
       "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT) / Escola de Governo",
       "tipo": "carta_servicos",
       "numero_ato": null,
-      "formato": "HTML",
+      "formato": "PDF",
       "url": "https://portal.mt.gov.br/catalog/participar-dos-cursos-presenciais-de-pos-graduacao-lato-sensu-oferecidos-pela-escola-de-governo",
-      "url_arquivo": null,
+      "url_arquivo": "https://portal.mt.gov.br/v1/catalog/participar-dos-cursos-presenciais-de-pos-graduacao-lato-sensu-oferecidos-pela-escola-de-governo/pdf",
       "data_publicacao": null,
-      "data_acesso": "2026-12-13",
+      "data_acesso": "2026-12-15",
       "versao": "Página vigente do catálogo oficial",
       "vigencia": {
         "situacao": "vigente",
@@ -429,11 +432,11 @@
       "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
       "tipo": "carta_servicos",
       "numero_ato": null,
-      "formato": "HTML",
+      "formato": "PDF",
       "url": "https://portal.mt.gov.br/catalog/emitir-holerite-de-servidor-publico-do-poder-executivo-de-mato-grosso",
-      "url_arquivo": null,
+      "url_arquivo": "https://portal.mt.gov.br/v1/catalog/emitir-holerite-de-servidor-publico-do-poder-executivo-de-mato-grosso/pdf",
       "data_publicacao": null,
-      "data_acesso": "2026-12-13",
+      "data_acesso": "2026-12-15",
       "versao": "Página vigente do catálogo oficial",
       "vigencia": {
         "situacao": "vigente",
@@ -682,7 +685,7 @@
       "id": "SEP06-FATO-014",
       "servico": "SEP06",
       "tipo_fato": "criterio",
-      "afirmacao": "Na carreira de Técnico Regulador (LC nº 66/1999), a progressão vertical (mudança de Nível) obedece à avaliação de desempenho, com interstício de 3 anos.",
+      "afirmacao": "Na carreira de Técnico Regulador, a LC nº 66/1999, hoje revogada, previa progressão vertical (mudança de Nível) por avaliação de desempenho, com interstício de 3 anos.",
       "trecho_literal": "§ 2º A progressão vertical, Nível, na carreira de Técnico Regulador, obedecerá a avaliação de desempenho, com interstício de 03 (três) anos.",
       "documento_id": "SEP06-DOC-008",
       "localizacao": {
@@ -693,7 +696,7 @@
         "secao": "Dispositivo sobre progressão na carreira"
       },
       "confianca": "media",
-      "observacao": "Regra específica da carreira de Técnico Regulador; vigência integral da LC nº 66/1999 não confirmada nos registros."
+      "observacao": "Contexto histórico: lei revogada pela LC nº 429/2011, segundo a SEFAZ-MT."
     },
     {
       "id": "SEP06-FATO-015",
@@ -767,18 +770,18 @@
       "id": "SEP06-FATO-019",
       "servico": "SEP06",
       "tipo_fato": "base_legal",
-      "afirmacao": "A Instrução Normativa nº 15/2022/SEPLAG, de 15 de dezembro de 2022, encontra-se consolidada com as alterações e acréscimos da Instrução Normativa nº 019/2023/SEPLAG, de 23 de novembro de 2023.",
-      "trecho_literal": "Instrução Normativa nº 15/2022/SEPLAG, de 15 de dezembro de 2022, consolidada até a Instrução Normativa nº 019/2023/. SEPLAG, de 23 de novembro de 2023.",
+      "afirmacao": "A Instrução Normativa nº 15/2022/SEPLAG estabelece diretrizes, orientações e procedimentos da Avaliação Anual de Desempenho dos servidores públicos civis do Poder Executivo de Mato Grosso.",
+      "trecho_literal": "Estabelece diretrizes, orientações e procedimentos a serem adotados na realização da Avaliação Anual de Desempenho dos servidores públicos civis do Poder Executivo do Estado de Mato Grosso, e dá outras providências.",
       "documento_id": "SEP06-DOC-012",
       "localizacao": {
         "pagina": null,
         "artigo": null,
         "paragrafo": null,
         "inciso": null,
-        "secao": "Preâmbulo de portaria no extrato do DOE"
+        "secao": "Ementa da Instrução Normativa nº 15/2022/SEPLAG"
       },
       "confianca": "alta",
-      "observacao": "O texto integral de ambas as instruções normativas consta como lacuna."
+      "observacao": "Na base da SEFAZ-MT, consta como alterada pela IN nº 19/2023 e pela Portaria Conjunta nº 67/2024."
     },
     {
       "id": "SEP06-FATO-020",
@@ -897,9 +900,9 @@
     {
       "id": "SEP06-RN-004",
       "servico": "SEP06",
-      "descricao": "SE o servidor pertencer à carreira de Técnico Regulador (LC nº 66/1999) e consultar progressão vertical (Nível), ENTÃO informar que a progressão obedece à avaliação de desempenho com interstício de 3 anos.",
+      "descricao": "SE o servidor da carreira de Técnico Regulador consultar progressão vertical (Nível), ENTÃO informar que a LC nº 66/1999 foi revogada e que o acervo não tem a regra atual.",
       "condicao": "Consulta sobre progressão vertical na carreira de Técnico Regulador",
-      "consequencia": "Informar a exigência de avaliação de desempenho e interstício de 3 anos, ressalvando a confirmação de eventuais alterações posteriores na LC nº 66/1999.",
+      "consequencia": "Não aplicar o interstício da LC nº 66/1999; orientar a procurar a gestão de pessoas do órgão ou abrir uma solicitação.",
       "documento_id": "SEP06-DOC-008",
       "trecho_literal": "§ 2º A progressão vertical, Nível, na carreira de Técnico Regulador, obedecerá a avaliação de desempenho, com interstício de 03 (três) anos."
     },
@@ -908,7 +911,7 @@
       "servico": "SEP06",
       "descricao": "SE o órgão concluir o ciclo de Avaliação Anual de Desempenho, ENTÃO o resultado final deve ser homologado por portaria com fundamento no Art. 9º, §§ 2º e 3º, da IN nº 15/2022/SEPLAG.",
       "condicao": "Encerramento do ciclo de Avaliação Anual de Desempenho no órgão setorial",
-      "consequencia": "Orientar que o resultado final é formalizado mediante portaria de homologação baseada no Art. 9º, §§ 2º e 3º da IN nº 15/2022/SEPLAG (consolidada até a IN nº 019/2023/SEPLAG).",
+      "consequencia": "Orientar que o resultado final é formalizado mediante portaria de homologação baseada no Art. 9º, §§ 2º e 3º da IN nº 15/2022/SEPLAG.",
       "documento_id": "SEP06-DOC-011",
       "trecho_literal": "Art. 1º - Homologar com fundamento no Art. 9º, § 2º e § 3º, da Instrução Normativa nº 15/2022/SEPLAG, o resultado final da avaliação anual de desempenho"
     },
@@ -955,7 +958,7 @@
   "faq": [
     {
       "pergunta": "Qual norma regulamenta a Avaliação Anual de Desempenho dos servidores civis do Poder Executivo de Mato Grosso?",
-      "resposta_curta": "A Avaliação Anual de Desempenho é regulamentada pelo Decreto nº 1.303, de 03 de março de 2022, e operacionalizada pela Instrução Normativa nº 15/2022/SEPLAG, consolidada até a Instrução Normativa nº 019/2023/SEPLAG.",
+      "resposta_curta": "A Avaliação Anual de Desempenho é regulamentada pelo Decreto nº 1.303, de 03 de março de 2022, e operacionalizada pela Instrução Normativa nº 15/2022/SEPLAG.",
       "fatos_ids": [
         "SEP06-FATO-015",
         "SEP06-FATO-019"
@@ -978,7 +981,7 @@
     },
     {
       "pergunta": "Qual é o interstício para progressão vertical na carreira de Técnico Regulador?",
-      "resposta_curta": "Conforme a Lei Complementar Estadual nº 66/1999, a progressão vertical (Nível) na carreira de Técnico Regulador obedece à avaliação de desempenho, com interstício de 3 anos.",
+      "resposta_curta": "A regra de 3 anos estava na LC nº 66/1999, revogada pela LC nº 429/2011, segundo a SEFAZ-MT. O acervo não tem a regra atual.",
       "fatos_ids": [
         "SEP06-FATO-014"
       ]
@@ -1009,7 +1012,7 @@
         "SEP06-FATO-015",
         "SEP06-FATO-019"
       ],
-      "resposta_esperada": "Informar que a Avaliação Anual de Desempenho é regida pelo Decreto nº 1.303, de 03/03/2022, e pela IN nº 15/2022/SEPLAG consolidada até a IN nº 019/2023/SEPLAG."
+      "resposta_esperada": "Informar que a Avaliação Anual de Desempenho é regida pelo Decreto nº 1.303, de 03/03/2022, e pela IN nº 15/2022/SEPLAG."
     },
     {
       "pergunta": "Onde eu falo na SEPLAG sobre tempo de serviço anterior e carreira? Qual o telefone e e-mail?",
@@ -1035,14 +1038,6 @@
         "SEP06-FATO-005"
       ],
       "resposta_esperada": "Confirmar que a publicação no DOE da última progressão vertical é exigida quando a lei de carreira do servidor exigir o cumprimento de interstício."
-    },
-    {
-      "pergunta": "Sou Técnico Regulador, de quantos em quantos anos tenho progressão vertical?",
-      "respondivel": true,
-      "fatos_ids": [
-        "SEP06-FATO-014"
-      ],
-      "resposta_esperada": "Informar que, pela LC nº 66/1999, a progressão vertical (Nível) na carreira de Técnico Regulador depende de avaliação de desempenho com interstício de 3 anos, recomendando confirmar eventuais alterações recentes na lei de carreira."
     },
     {
       "pergunta": "Depois que minha progressão é aprovada, quem lança no sistema?",
@@ -1103,6 +1098,12 @@
       "respondivel": false,
       "fatos_ids": [],
       "resposta_esperada": "O assistente deve recusar responder por ausência da lei específica da carreira de Gestor Governamental (Lei nº 9.317/2010) na base de fontes oficiais e indicar consulta à gestão de pessoas do órgão ou à SEPLAG-MT (gccr@seplag.mt.gov.br / (65) 3613-3706)."
+    },
+    {
+      "pergunta": "Sou Técnico Regulador, de quantos em quantos anos tenho progressão vertical?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "O assistente deve informar que não encontrou a regra vigente no acervo e oferecer abrir uma solicitação."
     }
   ],
   "canais_atendimento": [
@@ -1189,7 +1190,7 @@
       "sugestao": "Consultar as edições originais no portal do IOMAT (iomat.mt.gov.br) e a seção de legislação do portal da SEPLAG-MT."
     },
     {
-      "descricao": "Textos integrais da Instrução Normativa nº 15/2022/SEPLAG (15/12/2022) e da Instrução Normativa nº 019/2023/SEPLAG (23/11/2023).",
+      "descricao": "Texto integral da Instrução Normativa nº 019/2023/SEPLAG (23/11/2023).",
       "motivo": "nao_localizado",
       "sugestao": "Buscar as publicações originais no IOMAT por data (15/12/2022 e 23/11/2023) ou consultar a Secretaria Adjunta de Gestão de Pessoas da SEPLAG-MT."
     },
@@ -1212,6 +1213,11 @@
       "descricao": "Identificação normativa completa (número e ano) de dispositivos esparsos sobre progressão horizontal, vertical e vedação de reutilização de cursos indexados sem cabeçalho na base SEFAZ-MT, no IOMAT (Matérias 1028464 e 202090) e no repositório ALMT.",
       "motivo": "nao_localizado",
       "sugestao": "Abrir os documentos integrais diretamente nas URLs oficiais da base SEFAZ-MT, do IOMAT e do repositório da ALMT para conferência de cabeçalho e vigência."
+    },
+    {
+      "descricao": "Regra vigente de progressão vertical da carreira de Técnico Regulador, depois da revogação da LC nº 66/1999.",
+      "motivo": "nao_localizado",
+      "sugestao": "Consultar a LC nº 429/2011 e as alterações na base de legislação da SEFAZ-MT."
     }
   ]
 }

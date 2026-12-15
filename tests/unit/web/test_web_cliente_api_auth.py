@@ -391,3 +391,32 @@ def test_http_consentimentos_com_token():
     ]
     assert json.loads(pedidos[0].content) == ACEITE
     assert all(p.headers["Authorization"] == "Bearer token-de-acesso-ficticio" for p in pedidos)
+
+
+@pytest.mark.parametrize(
+    ("email", "perfil", "permissao"),
+    [
+        ("analista.ficticia@exemplo.gov.br", "revisor", "minuta:aprovar"),
+        ("atendente.ficticia@exemplo.gov.br", "atendente", "fila:ver"),
+        ("gestor.ficticia@exemplo.gov.br", "gestor", "dashboard:ver"),
+        ("curador.ficticio@exemplo.gov.br", "curador_acervo", "acervo:gerenciar"),
+        ("auditor.ficticio@exemplo.gov.br", "auditor", "auditoria:ver"),
+        ("admin.ficticio@exemplo.gov.br", "admin", "admin:gerenciar"),
+    ],
+)
+def test_contas_da_equipe_entram_pela_pagina_com_o_perfil_delas(mock, email, perfil, permissao):
+    """#215: login + 2FA com a conta fictícia da equipe dá a sessão do perfil, sem atalho."""
+    resposta = mock.auth_login(email, SENHA)
+    tokens = mock.auth_verificar_2fa(resposta["desafio"]["desafio_id"], CODIGO)
+    usuario = com_sessao(mock, tokens).auth_eu()
+    assert perfil in usuario["papeis"]
+    assert permissao in usuario["permissoes"]
+    assert not usuario["aceites_pendentes"]
+
+
+def test_cpfs_das_contas_ficticias_sao_unicos_e_validos():
+    from componentes.cpf import cpf_valido
+
+    cpfs = [c["cpf"] for c in ClienteMock.CONTAS_FICTICIAS]
+    assert len(set(cpfs)) == len(cpfs)
+    assert all(cpf_valido(c) for c in cpfs)

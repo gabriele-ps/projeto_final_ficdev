@@ -1,6 +1,6 @@
 # Checklist da entrega (PDF §11) e rastreabilidade dos requisitos
 
-Situação em 14/12/2026. Legenda: **OK** = já está em `develop`; **PR #N** = pronto, aguardando merge; **FALTA** = ainda não existe (issue indicada).
+Situação em 15/12/2026. Legenda: **OK** = já está em `develop`; **PR #N** = pronto, aguardando merge; **FALTA** = ainda não existe (issue indicada).
 Atualize esta página a cada merge até a entrega de 17/12/2026. O detalhe por critério de aceite fica em [`docs/testes/matriz.md`](testes/matriz.md).
 
 ## 1. Entregáveis do PDF §11 (docs/01 §12)
@@ -17,7 +17,7 @@ Atualize esta página a cada merge até a entrega de 17/12/2026. O detalhe por c
 | Dicionário de dados, glossário e linhagem | `docs/dados/dicionario.md` (gerado de `COMMENT ON` por `scripts/gerar_dicionario.py`), `docs/dados/glossario.md`, `docs/dados/linhagem.md`; testes `test_governanca`, `test_gerar_dicionario` | OK (#117) |
 | Acervo e instruções de indexação | `data/acervo/`, `docs/dados/acervo.md`, `docs/ia/rag.md` | OK (tabela `rag.chunk`: #170; a API ainda monta o índice em memória, ver relatório técnico §4.2) |
 | Arquitetura | `docs/02-arquitetura-e-fluxogramas.md`, `docs/adr/` | OK |
-| Agente: quadro PEAS | resumo em `docs/02-arquitetura-e-fluxogramas.md`; `docs/ia/agente-peas.md` | FALTA (#64) |
+| Agente: quadro PEAS | resumo em `docs/02-arquitetura-e-fluxogramas.md`; `docs/ia/agente-peas.md` | OK (#64) |
 | Matriz de testes e evidências | `docs/testes/matriz.md`, `docs/evidencias/`, esta página | OK |
 | Exemplos de dashboard, minutas, decisões e respostas | `docs/evidencias/exemplos/`, `docs/dados/exemplos-kpis.md` | FALTA (demo de 16/12; KPIs no PR #137) |
 | Logs e relatório técnico (limitações, custos, riscos) | `docs/relatorio-tecnico.md` (#199) | OK (custos reais após a demo) |
@@ -34,11 +34,12 @@ Atualize esta página a cada merge até a entrega de 17/12/2026. O detalhe por c
 | RF04 Persistência | `db/migrations/`, repositórios `*_postgres.py` | `test_migrate`, `test_repositorios_selecao`; isolamento por usuário: `test_api_conformidade_rbac`, [`F1/27`](evidencias/F1/27-rbac.md) | OK (RLS fora do MVP, ver relatório técnico) |
 | RF05 RAG | `ia/rag/` | `test_ia_rag_busca`, `test_ia_rag_indexador`; [avaliação real](evidencias/avaliacao/2026-12-14-real-v0.2.0.md) | OK (tabela do índice: #170; prompt 0.2.0: #187) |
 | RF06 Chatbot | `dominio/conversas.py`, `api/conversas.py`, `ia/agente/` | `test_dominio_conversas`, `test_api_conversas`, `test_ia_agente_chat`, `test_ia_ferramenta_andamento` | OK (guardrails: #181; telas: #175) |
-| RF07 Dashboard | `db/migrations/V202612130900__dados_gold.sql` (#109), `docs/dados/gold.md` | views de KPI e snapshot com testes no #112; telas, filtros e CSV com testes no #198 | OK (views: #112; tabela T5: #111; telas: #198) |
+| RF07 Dashboard | `db/migrations/V202612130900__dados_gold.sql` (#109), `docs/dados/gold.md` | views de KPI e snapshot com testes no #112; telas, filtros e CSV com testes no #198 | OK (views: #112; tabela T5: #111; telas: #198; rotas `/v1/dashboard`: #232) |
 | RF08 Minuta gerencial | `ia/relatorio/`, `dominio/relatorios.py`, `api/relatorios.py` | `test_ia_relatorio_minuta`, `test_dominio_relatorios` | OK (snapshot real: #112) |
-| RF09 Revisão humana | `dominio/revisao.py`, `api/revisao.py` | `test_dominio_revisao`, `test_api_ressalvas_revisao` | OK (fila da equipe: #176; mesa de revisão: #183) |
+| RF09 Revisão humana | `dominio/revisao.py`, `api/revisao.py` | `test_dominio_revisao`, `test_api_ressalvas_revisao` | OK (fila da equipe: #176; mesa de revisão: #183; atribuição, diff na API e reprocessamento fora do MVP, ver relatório técnico §4.2) |
 | RF10 Dicionário e entrega | `contracts/schemas/`, `dominio/situacao_publica.py`, `dominio/maquina_estados.py` | `test_contrato_dicionario_resposta`, `test_dominio_situacao_publica`, `test_dominio_maquina_estados`; [`F1/82`](evidencias/F1/82-contrato-dicionario-resposta.md), [`F1/29`](evidencias/F1/29-maquina-estados.md) | OK |
-| RF11 Agente coordenador | `ia/workflow/`, `ia/agente/`, `ia/ferramentas/`; `docs/ia/workflow.md`, `docs/ia/ferramentas.md` | `test_ia_workflow_processar`, `test_ia_ferramenta_andamento` | OK (PEAS: FALTA, #64) |
+| RF11 Agente coordenador | `ia/workflow/`, `ia/agente/`, `ia/ferramentas/`; `docs/ia/workflow.md`, `docs/ia/ferramentas.md` | `test_ia_workflow_processar`, `test_ia_ferramenta_andamento`, `test_api_workflow_fontes`; quadro PEAS: [`agente-peas.md`](ia/agente-peas.md) | OK (PEAS: #64; buscador do acervo no Workflow: #220) |
 | RF12 Auditoria e falhas | `dominio/auditoria.py`, `ia/llm/` (`RegistradorPostgres`) | `test_dominio_auditoria`, `test_ia_registro_postgres`, `test_ia_llm_openai` | OK |
-| RNF Segurança e LGPD | `dominio/autenticacao.py`, `core/privacidade.py`, `dominio/permissoes.py` | `test_seguranca_cpf_senhas`, `test_seguranca_tokens`, `test_privacidade`, `test_api_conformidade_rbac`; [`F1/26`](evidencias/F1/26-auth.md), [`F1/27`](evidencias/F1/27-rbac.md) | OK (retenção e titular: PR #118) |
+| RNF Segurança e LGPD | `dominio/autenticacao.py`, `core/privacidade.py`, `dominio/permissoes.py` | `test_seguranca_cpf_senhas`, `test_seguranca_tokens`, `test_privacidade`, `test_api_conformidade_rbac`, `test_lgpd`, `test_retencao`; [`F1/26`](evidencias/F1/26-auth.md), [`F1/27`](evidencias/F1/27-rbac.md); documentos em `docs/lgpd/` | OK (retenção e exclusão a pedido do titular: #118; retenção dos resultados de qualidade: #212) |
 | RNF Qualidade | CI com ruff, pytest, cobertura e segredos; regras de qualidade de dados em `db/migrations/V202612131000__dados_qualidade.sql`, `docs/dados/qualidade.md` | [`F1/22`](evidencias/F1/22-cobertura.md), `test_ci_workflow`, `test_qualidade` | OK (regras de DQ: #111) |
+| RNF Desempenho | `db/migrations/V202612131400__dados_desempenho.sql`, `scripts/medir_desempenho.py`, `docs/dados/desempenho.md` | `test_desempenho` | OK (#120) |

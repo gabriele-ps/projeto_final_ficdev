@@ -2,7 +2,7 @@
 
 Nomes e ordem do menu da equipe seguem o protótipo aprovado (#124): "Assistente virtual",
 "Fila de atendimento", "Dashboard", "Relatórios gerenciais"; para a equipe, Equipe SEPLAG e Gestão
-vêm antes de "Meus atendimentos".
+vêm antes de "Meus atendimentos". A seção Conta (Notificações, Meus dados) e a Ajuda saíram (#201).
 
 Não é gerada do código da web, para os testes pegarem qualquer divergência entre o registro de
 páginas (`web/componentes/navegacao.py`) e o documento. Usada por `test_web_navegacao.py` e
@@ -30,10 +30,6 @@ MAPA_FLUXOS: dict[str, dict[str, set[str]]] = {
         "Auditoria": {"auditor", "admin"},
         "Administração": {"admin"},
     },
-    "Conta": {
-        "Notificações": TODOS,
-        "Meus dados": TODOS,
-    },
 }
 
 PAGINA_INICIAL_D4 = {
@@ -57,6 +53,7 @@ TELAS_PRONTAS: dict[str, str] = {
     "paginas/cidadao_solicitacoes.py": "Minhas solicitações",
     "paginas/cidadao_nova_solicitacao.py": "Nova solicitação",
     "paginas/equipe_painel.py": "Dashboard",
+    "paginas/equipe_relatorio.py": "Relatórios gerenciais",
     "paginas/cidadao_assistente.py": "Assistente SEPLAG",
     "paginas/equipe_fila.py": "Fila de atendimento",
 }
@@ -69,7 +66,7 @@ def menu_esperado(perfil: str) -> dict[str, list[str]]:
         for secao, paginas in MAPA_FLUXOS.items()
     }
     equipe = bool(por_secao["Equipe SEPLAG"] or por_secao["Gestão"])
-    ordem = ("Equipe SEPLAG", "Gestão", "Atendimento", "Conta") if equipe else tuple(MAPA_FLUXOS)
+    ordem = ("Equipe SEPLAG", "Gestão", "Atendimento") if equipe else tuple(MAPA_FLUXOS)
     esperado: dict[str, list[str]] = {}
     for secao in ordem:
         if por_secao[secao]:

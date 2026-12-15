@@ -161,6 +161,11 @@ class ConsultarAndamento:
         self._listados: set[str] = set()
         self._chamadas = 0
 
+    @property
+    def chamadas(self) -> int:
+        """Consultas feitas nesta mensagem (vai para ``passos`` da auditoria)."""
+        return self._chamadas
+
     def __call__(self, protocolo: str | None = None) -> Andamento | ListaAndamento:
         """Consulta o andamento. Raises: :class:`ErroFerramenta`."""
         self._chamadas += 1

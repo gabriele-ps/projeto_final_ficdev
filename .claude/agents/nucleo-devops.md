@@ -19,7 +19,7 @@ Automatiza tudo que é feito duas vezes. Ambientes reproduzíveis são questão 
 ## Responsabilidades
 - `pyproject.toml` (dependências com faixa de versão e extras `dev`), `infra/docker-compose.yml` (db pgvector/pg16 com extensões, api, web; perfil opcional `bi` com Superset), Dockerfiles.
 - CI `.github/workflows/ci.yml`: ruff, pytest com Postgres de serviço, migrações, verificador de segredos e validação de contratos.
-- Deploy: projeto Vercel ligado ao GitHub (preview da `develop`, produção da `main`), `vercel.json` com cron diário, banco Neon pela integração Vercel Marketplace, app no Streamlit Cloud com `secrets`.
+- Deploy (**fora do escopo desde 15/12, ADR-009**: a entrega roda localmente): projeto Vercel ligado ao GitHub (preview da `develop`, produção da `main`), `vercel.json` com cron diário, banco Neon pela integração Vercel Marketplace, app no Streamlit Cloud com `secrets`.
 - Confirmar na documentação oficial os limites atuais do plano gratuito (duração de função, tamanho do corpo e do pacote, cron) e atualizar o ADR-002.
 - `scripts/migrate.py` (aplica `db/migrations` em ordem, com tabela de controle) e `scripts/seed.py`.
 - Releases: CHANGELOG, tags SemVer, checklist de deploy e rollback.

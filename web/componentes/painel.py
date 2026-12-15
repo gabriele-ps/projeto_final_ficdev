@@ -215,6 +215,17 @@ class EspecGrafico:
 
 # O contrato não diz o papel de cada coluna; a web fixa por código (handoff ao Núcleo/Dados).
 ESPEC_GRAFICOS: dict[str, EspecGrafico] = {
+    # Nomes das colunas das funções gold, que a API devolve sem alias (#195).
+    "G1": EspecGrafico("dia", ("quantidade",), unidade="solicitações"),
+    "G2": EspecGrafico("servico_nome", ("quantidade",), unidade="solicitações"),
+    "G3": EspecGrafico("semana", ("quantidade",), serie_por="situacao_nome", unidade="solicitações"),
+    "G4": EspecGrafico("servico_nome", ("mediana_horas", "p90_horas"), unidade="h"),
+    "G5": EspecGrafico("semana", ("aprovadas", "reprovadas"), unidade="minutas"),
+    "G6": EspecGrafico("servico_nome", ("quantidade",), unidade="perguntas"),
+}
+
+ESPEC_GRAFICOS_MOCK: dict[str, EspecGrafico] = {
+    # Nomes do modo de teste (`web/mock/painel.json`) e do snapshot convertido no relatório.
     "G1": EspecGrafico("data", ("recebidas",), unidade="solicitações"),
     "G2": EspecGrafico("servico", ("quantidade",), unidade="solicitações"),
     "G3": EspecGrafico("semana", ("quantidade",), serie_por="situacao", unidade="solicitações"),
@@ -226,12 +237,16 @@ ESPEC_GRAFICOS: dict[str, EspecGrafico] = {
 
 def espec_valida(visualizacao: Mapping[str, Any]) -> EspecGrafico | None:
     """Espec do gráfico se a resposta tem as colunas esperadas; None = mostrar só a tabela."""
-    espec = ESPEC_GRAFICOS.get(str(visualizacao.get("codigo")))
-    if espec is None:
-        return None
+    codigo = str(visualizacao.get("codigo"))
     nomes = {c["nome"] for c in visualizacao["colunas"]}
-    necessarias = {espec.x, *espec.series} | ({espec.serie_por} if espec.serie_por else set())
-    return espec if necessarias <= nomes else None
+    for especs in (ESPEC_GRAFICOS, ESPEC_GRAFICOS_MOCK):
+        espec = especs.get(codigo)
+        if espec is None:
+            continue
+        necessarias = {espec.x, *espec.series} | ({espec.serie_por} if espec.serie_por else set())
+        if necessarias <= nomes:
+            return espec
+    return None
 
 
 def registros(visualizacao: Mapping[str, Any]) -> list[dict[str, Any]]:

@@ -71,11 +71,11 @@ flowchart LR
   - campos extraídos, com prioridade formulário > dado estruturado > texto livre;
   - pendências (`CAMPO_AUSENTE`, `DOC_ILEGIVEL`, `DESCRICAO_INSUFICIENTE` e a interna `FUNDAMENTACAO_INSUFICIENTE`);
   - fontes do acervo;
-  - minuta em linguagem simples. Se a minuta citar uma fonte inexistente, é trocada por um modelo determinístico.
+  - minuta em linguagem simples. Se a minuta citar uma fonte inexistente, é trocada por um modelo determinístico. Se não citar nenhuma, o pedido vai para análise humana, sem fontes.
 - **Workflow `ProcessarSolicitacao` (Agno):**
-  - Etapas: `extrair` → `gerar_dicionario` → `encaminhar`, com checkpoint no `session_state`.
+  - Etapas: `extrair` → `gerar_dicionario` → `encaminhar`, com checkpoint cifrado em `app.processamento_etapa`.
   - Limites: prazo de 240 s e até 20 chamadas, com novas tentativas só em falha transitória.
-  - Toda transição pede ao domínio pela `PortaSolicitacao`. O checkpoint fica em memória no MVP (#160).
+  - Toda transição pede ao domínio pela `PortaSolicitacao`. Sem banco, o checkpoint fica em memória.
 
 ### 2.5 Ferramenta `consultar_andamento` (T3)
 - O usuário é sempre o do token. Protocolo de outra pessoa e protocolo inexistente recebem o mesmo `NAO_ENCONTRADO`.
@@ -131,7 +131,7 @@ Escopo reduzido do MVP (docs/05 §3), em `docs/ia/avaliacao.md`:
 ## 6. Limites conhecidos
 
 - **Acervo:** só o que o Gemini levantou e a curadoria autorizou. Muitos documentos entram só com os trechos literais, não com o texto integral. Perguntas sobre prazos e valores exatos de normas não indexadas recebem "não encontrei", e isso é intencional.
-- **RAG em memória no MVP:** a persistência em `rag.chunk` (Postgres) está na #152, e o checkpoint do Workflow está em memória (#160).
+- **RAG em memória no MVP:** a persistência em `rag.chunk` (Postgres) está na #152.
 - **Streaming:** o chat devolve a resposta inteira, e a API envia num só `delta`.
 - **Agno:** o chat usa o `MotorRag` determinístico. O `MotorAgno`, com as ferramentas registradas, fica para depois do adaptador de custo e auditoria (#17).
 - **OCR e transcrição:** a qualidade depende do arquivo. Uma página sem texto além do limite de 20 gera o alerta `paginas_nao_processadas`.

@@ -16,6 +16,7 @@ import pytest
 
 from seplag_ia.core.banco import Banco
 from seplag_ia.core.seguranca.cifragem import CifradorDeTeste
+from seplag_ia.dominio.processamento_postgres import ProcessamentoPostgres
 from seplag_ia.ia.workflow import CheckpointPostgres, ExecucaoAgente
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "unit"))
@@ -93,16 +94,10 @@ def test_workflow_ponta_a_ponta_com_trava_checkpoint_e_auditoria(
     porta.dados = unit.replace(porta.dados, solicitacao_id=sid)
     gravadas: list[ExecucaoAgente] = []
 
-    def registrar(execucao: ExecucaoAgente) -> None:  # como a porta do Núcleo grava, coluna a coluna
-        with banco_app.transacao() as conn:
-            conn.execute(
-                "INSERT INTO audit.execucao_agente"
-                " (id, alvo, alvo_id, status, passos, custo_usd, erro, iniciado_em, concluido_em)"
-                " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
-                (execucao.id, execucao.alvo, execucao.alvo_id, execucao.status, execucao.passos,
-                 execucao.custo_usd, execucao.erro, execucao.iniciado_em, execucao.concluido_em),
-            )  # fmt: skip
-        gravadas.append(execucao)
+    def registrar(execucao: ExecucaoAgente) -> None:
+        ProcessamentoPostgres(banco_app).registrar_execucao(execucao, None)
+        if execucao.status != "em_andamento":
+            gravadas.append(execucao)
 
     porta.registrar_execucao = registrar  # type: ignore[method-assign]
     r1 = unit.wf(porta, checkpoint=ck, buscar_fontes=unit.falhar_busca).executar(sid)

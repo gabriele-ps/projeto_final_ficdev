@@ -17,9 +17,13 @@ from fastapi.testclient import TestClient
 from test_api_solicitacoes import forcar_situacao
 from test_dominio_processamento import Cenario
 
+from seplag_ia.api.conversas import AssistenteChat
 from seplag_ia.api.main import PREFIXO_V1, criar_app
 from seplag_ia.core.config import carregar_configuracao
+from seplag_ia.core.seguranca.cifragem import CifradorDeTeste
 from seplag_ia.dominio.catalogo import carregar_catalogo
+from seplag_ia.dominio.conversas import ServicoConversas
+from seplag_ia.dominio.conversas_memoria import RepositorioConversasEmMemoria
 from seplag_ia.dominio.estados import SituacaoSolicitacao
 from seplag_ia.dominio.situacao_publica import SituacaoPublica
 from seplag_ia.dominio.solicitacoes import EntradaSolicitacao
@@ -37,6 +41,7 @@ from seplag_ia.ia.agente.andamento_chat import (
 from seplag_ia.ia.ferramentas import Andamento, CodigoErroFerramenta, ErroFerramenta, ListaAndamento
 from seplag_ia.ia.llm import ClienteFalso
 from seplag_ia.ia.rag.resposta import RespostaRag
+from seplag_ia.ia.workflow import ExecucaoAgente
 
 CONV = PREFIXO_V1 + "/conversas"
 DESCRICAO = "Relato reservado: CPF 529.982.247-25"
@@ -119,6 +124,24 @@ def test_protocolo_alheio_e_inexistente_dao_a_mesma_resposta(amb: Ambiente) -> N
     assert alheio["texto"].replace(p_bruno, "X") == inexistente["texto"].replace(NAO_HA, "X")
     for resposta in (alheio, inexistente):
         assert resposta["teve_evidencia"] is False and "Recebida" not in resposta["texto"]
+
+
+def test_andamento_conta_como_passo_na_auditoria(amb: Ambiente) -> None:
+    uid, _ = amb.pessoa()
+    protocolo = amb.pedido(uid)
+    gravadas: list[ExecucaoAgente] = []
+    assistente = AssistenteChat(
+        ServicoChat(amb.motor, amb.llm, carregar_catalogo()),
+        registrar_execucao=lambda execucao, _cid: gravadas.append(execucao),
+        andamento=amb.solicitacoes,
+    )
+    conversas = ServicoConversas(RepositorioConversasEmMemoria(), CifradorDeTeste())
+    turno = conversas.preparar_turno(uid, conversas.criar(uid).id, "Como está meu pedido?")
+    assert protocolo in assistente.responder(turno).texto
+    assert [(e.status, e.passos, e.custo_usd) for e in gravadas] == [
+        ("em_andamento", 0, None),
+        ("concluida", 1, 0.0),
+    ]
 
 
 def test_usuario_dito_no_texto_nao_troca_o_do_token(amb: Ambiente) -> None:

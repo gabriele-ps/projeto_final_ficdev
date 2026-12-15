@@ -331,9 +331,13 @@ class _LeitorHtml(HTMLParser):
 def _html(conteudo: bytes) -> _Paginas:
     meta = re.search(rb"<meta[^>]{0,300}?charset\s*=\s*[\"']?\s*([\w.:-]+)", conteudo[:4096], re.I)
     declarado = meta[1].decode("ascii", "ignore") if meta else ""
+    yield 1, _texto_de_html(_decodificar(conteudo, declarado))
+
+
+def _texto_de_html(html: str) -> str:
     leitor = _LeitorHtml()
-    leitor.feed(_escapar_inacabados(_decodificar(conteudo, declarado)))
-    yield 1, leitor.resultado()
+    leitor.feed(_escapar_inacabados(html))
+    return leitor.resultado()
 
 
 def _escapar_inacabados(html: str) -> str:
@@ -599,6 +603,13 @@ def _csv(conteudo: bytes) -> _Paginas:
     yield 1, _linhas_de_valores(csv.reader(io.StringIO(texto, newline=""), delimiter=separador), [0, 0])
 
 
+# APIs de portais guardam o texto já formatado em HTML. Só tags de texto conhecidas contam:
+# "a < b" e "<protocolo>" ficam como foram escritos.
+_TAG_EM_JSON = re.compile(
+    r"</?(?:p|br|div|span|ul|ol|li|strong|b|em|i|u|a|h[1-6]|table|tr|td|th)(?:\s[^<>]*)?/?>", re.I
+)
+
+
 def _json(conteudo: bytes) -> _Paginas:
     # parse_* devolve str para manter os números como foram escritos (1234.50).
     dados = json.loads(_decodificar(conteudo), parse_float=str, parse_int=str)
@@ -618,6 +629,8 @@ def _json(conteudo: bytes) -> _Paginas:
                 saida.append("")  # separa os registros de uma lista
         else:
             escalar = {None: "", True: "true", False: "false"}.get(valor, valor)
+            if _TAG_EM_JSON.search(escalar):
+                escalar = _texto_de_html(escalar)
             saida.append(f"{rotulo} {escalar}" if chave else f"{recuo}{escalar}")
 
     visitar(dados, "", 0)
@@ -631,5 +644,5 @@ _EXTRATORES: dict[str, tuple[str, Callable[[bytes], _Paginas]]] = {
     MIME_ODT: ("odt-xml@1", _odt),
     MIME_XLSX: ("xlsx-openpyxl@1", _xlsx),
     MIME_CSV: ("csv-texto@1", _csv),
-    MIME_JSON: ("json-texto@1", _json),
+    MIME_JSON: ("json-texto@2", _json),
 }

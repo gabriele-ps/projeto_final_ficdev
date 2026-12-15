@@ -104,7 +104,7 @@ Exemplo **sem evidência** (RN06): a decisão é do código, não do modelo.
 **O que a API faz com a saída**
 1. Grava a mensagem do assistente com `texto`, `citacoes` e `teve_evidencia`. O `teve_evidencia` alimenta o G6 e a T4 da gold.
 2. Se vier `titulo_sugerido`, grava como título da conversa. Se vier `resumo_atualizado`, grava como resumo (já vem mascarado).
-3. Grava cada item de `registros` em `audit.execucao_agente`, com o `execucao_id`.
+3. Com banco, abre e fecha uma linha em `audit.execucao_agente` por resposta. Cada chamada ao LLM vai para `audit.chamada_llm` pelo `RegistradorPostgres`, ligada a ela (#218). Não é preciso gravar `registros`.
 4. Envia ao front os eventos SSE `inicio`, `delta` (o `texto`; por enquanto inteiro, num só delta), `citacoes` e `fim`.
 
 **Erros**
@@ -183,7 +183,7 @@ Dispare depois do `POST /v1/solicitacoes` (em segundo plano, fora da requisiçã
 
 **Erros e como aparecem**
 - **Anexo ilegível ou de formato inválido:** não derruba nada. O anexo fica `situacao_extracao = erro`, e o dicionário ganha a pendência `DOC_ILEGIVEL` e o alerta interno `anexo_ilegivel`.
-- **Falha transitória** (OpenAI fora, tempo esgotado): até 2 novas tentativas, com espera de 0,5 s e depois 1 s.
+- **Falha transitória na extração** (OpenAI fora, tempo esgotado): até 2 novas tentativas, com espera de 0,5 s e depois 1 s. Se quem falhar for a busca no acervo, o pedido segue sem fontes para a revisão (#217).
 - **Faltou dado obrigatório:** pendência `CAMPO_AUSENTE`, com o resultado `complementacao_necessaria`.
 - **Descrição curta (menos de 20 caracteres):** pendência `DESCRICAO_INSUFICIENTE`.
 - **Sem fonte no acervo:** resultado `encaminhar_humano`, com a pendência interna `FUNDAMENTACAO_INSUFICIENTE` (o solicitante não a vê).
