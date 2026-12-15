@@ -559,6 +559,18 @@ Migração `V202612150100__dados_qualidade_revisao.sql`. Testes em `tests/integr
 | DQ12 (180 dias passa, 181 falha) | `test_dq12_acesso_ha_180_dias_passa_e_ha_181_falha` | Passou | 2026-12-14 |
 | Lote fictício: DQ13 sem falso positivo com a data de referência do dia | `avaliar()` em banco descartável, seeds 3, 5, 8 e 9: DQ13 100% ou sem registros | Passou | 2026-12-14 |
 
+## Issue #151: ajustes do banco da revisão do #86 (itens 2 a 4)
+
+Migração `V202612150200__dados_ajustes_revisao_86.sql`. Testes em `tests/integration/test_ajustes_151.py`; lista de colunas em `tests/integration/test_migracoes_base.py`. O item 1 (código de erro com letra no início) espera o contrato do Núcleo.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Banco recusa desafio fictício com `usado_em` (no `INSERT` e no `UPDATE`); o real continua consumível | `test_desafio_ficticio_nao_pode_ser_consumido` | Passou | 2026-12-14 |
+| `seplag_app` sem `UPDATE` em `ficticio`, `usuario_id`, `finalidade`, `criado_em` e `id` | `test_aplicacao_nao_muda_marca_destinatario_nem_finalidade` (5 casos), `test_aplicacao_tem_update_so_por_coluna_em_otp` | Passou | 2026-12-14 |
+| As atualizações do repositório da autenticação continuam permitidas | `test_aplicacao_altera_as_colunas_que_o_repositorio_usa`, `test_colunas_que_a_aplicacao_pode_alterar`, `tests/integration/test_repositorio_autenticacao.py` | Passou | 2026-12-14 |
+| Vírgula no comentário de `app.validar_situacao_relatorio()` | `test_comentarios_corrigidos` | Passou | 2026-12-14 |
+| Retenção apaga o fictício 1 dia depois de `expira_em`; o real segue 90 dias; repetir não apaga mais | `test_retencao_apaga_ficticio_um_dia_depois_de_expirar`, `test_codigos_por_email_vencem_em_90_dias` | Passou | 2026-12-14 |
+
 ## Issue #217: fontes do acervo no Workflow da API (Fase F4)
 
 Testes em `tests/unit/test_api_workflow_fontes.py` (sem LLM real).

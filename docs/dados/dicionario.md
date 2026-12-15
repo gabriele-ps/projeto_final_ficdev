@@ -216,7 +216,7 @@ Desafios de código de 6 dígitos por e-mail (RF14, RF15, RNF-SEG-03)
 |---|---|---|---|---|
 | `id` | `uuid` |  | PK | desafio_id da API |
 | `usuario_id` | `uuid` | sim | FK → app.usuario | Destinatário; NULL = desafio fictício, sem destinatário (#115) |
-| `ficticio` | `boolean` |  |  | Desafio que nunca confere, para a resposta da API não revelar se a conta existe (#143) |
+| `ficticio` | `boolean` |  |  | Desafio que nunca confere, para a resposta da API não revelar se a conta existe (#143). Nunca é consumido, a aplicação não muda esta marca e a retenção o apaga 1 dia depois de expira_em |
 | `finalidade` | `text` |  |  | Para que serve o código. Valores: `confirmar_email`, `2fa`, `recuperacao_senha`, `troca_email` |
 | `codigo_hmac` | `text` |  |  | HMAC do código. O código nunca é gravado. No desafio fictício, hexadecimal aleatório de 64 caracteres |
 | `tentativas` | `integer` |  |  | Tentativas erradas do código atual. O limite de 5 é do domínio |
@@ -496,7 +496,7 @@ Perfis atribuídos a cada usuário
 | `recusar_saida_de_solicitacao_encerrada()` | `trigger` | Trigger: grava a etapa sem a saída quando a solicitação já terminou |
 | `remover_respostas_do_titular(p_usuario_id uuid)` | `integer` | Troca por {"removido": true} o conteúdo das respostas de uma conta já anonimizada e devolve quantas mudou |
 | `validar_alteracao_solicitacao()` | `trigger` | Trigger: recusa transição fora de app.transicao_permitida e mudança nos dados que identificam a solicitação |
-| `validar_situacao_relatorio()` | `trigger` | Trigger: exige a situação inicial aguardando_revisao, recusa transição fora de app.transicao_relatorio_permitida mudança de conteúdo sem nova revisão e aprovação sem texto |
+| `validar_situacao_relatorio()` | `trigger` | Trigger: exige a situação inicial aguardando_revisao, recusa transição fora de app.transicao_relatorio_permitida, mudança de conteúdo sem nova revisão e aprovação sem texto |
 | `validar_versao_relatorio()` | `trigger` | Trigger: recusa versão nova em relatório aprovado |
 
 ## `bronze`
