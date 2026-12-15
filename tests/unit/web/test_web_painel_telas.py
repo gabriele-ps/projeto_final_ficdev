@@ -107,12 +107,11 @@ def test_so_quem_gera_relatorio_ve_o_botao():
 def test_gerar_relatorio_leva_os_filtros_efetivos():
     at = abrir("gestor", filtros(servicos=("SEP01",)))
     botao(at, "Gerar relatório com estes filtros").click().run()
-    assert at.session_state["relatorio_filtros_iniciais"] == {
-        "inicio": "2026-11-15",
-        "fim": "2026-12-14",
-        "servicos": ["SEP01"],
-    }
+    # A tela de relatório (#71) consome os filtros uma vez e abre o diálogo de geração preenchido.
+    assert "relatorio_filtros_iniciais" not in at.session_state
     assert [t.value for t in at.title] == ["Relatórios gerenciais"]
+    assert at.date_input(key="rel_dlg_periodo").value == (date(2026, 11, 15), date(2026, 12, 14))
+    assert at.multiselect(key="rel_dlg_servicos").value == ["SEP01"]
 
 
 # ------------------------------------------------------------------ cabeçalho e indicadores

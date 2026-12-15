@@ -70,6 +70,18 @@ conversas FICTÍCIAS dos últimos 180 dias (determinísticas por data, textos em
 contrato. Os totais batem entre si (indicador "Solicitações" = soma de G1 = G2 = G3 = T2). A página
 só apresenta o que vem do cliente: não calcula indicador.
 
+Os Relatórios gerenciais (E06/E07, #71) também são do gestor (`relatorio:gerar` e
+`relatorio:aprovar`). No MOCK, `relatorio_mock.py` imita as regras do domínio (idempotência,
+versões com 409 `versao-desatualizada`, decisões com justificativa, bloqueio da aprovação com
+número fora do snapshot, regeração, exportação só em Markdown do aprovado e a situação
+`substituida` das versões antigas não decididas) e começa com três
+relatórios FICTÍCIOS: um aguardando revisão com duas versões, um com o alerta de número e um
+aprovado. O snapshot sai do mesmo gerador do dashboard e a minuta é um texto-modelo (sem LLM).
+A RN10 no MOCK (403 `segregacao-de-funcoes` quando quem editou a versão atual tenta aprová-la) é
+o **comportamento-alvo, pendente em #202**: a API real ainda não recusa essa aprovação
+(divergência registrada na #71). A tela desabilita "Aprovar" por `pode_aprovar` quando a API
+mandar o campo e, até lá, pelo nome de quem editou.
+
 O Assistente (S08–S12, #66) funciona no MOCK com um acervo FICTÍCIO (`web/mock/assistente.json`): pergunta
 com "posse" ou "licença" recebe uma resposta fictícia com fonte (a de licença traz uma norma revogada); qualquer
 outra pergunta recebe o "não encontrei" da S11, com a oferta de pedido formal. A resposta chega em pedaços, como o
@@ -124,6 +136,8 @@ Testes: `pytest tests/unit/web -q` (AppTest, sem navegador e sem rede).
 | `componentes/solicitacoes.py` | Regras puras de S13–S17 (#67): filtros, paginação, datas em Cuiabá, rótulo da pendência, corpo do pedido e da complementação. |
 | `componentes/painel.py`, `graficos_painel.py` | Dashboard (#70): formatação dos valores da API, CSV seguro (`;`, vírgula decimal, sem injeção de fórmula), espec de cada gráfico por código e gráficos Altair (cor, traço e forma por série). |
 | `painel_mock.py` | Gerador FICTÍCIO das views gold para o `ClienteMock` (só o MOCK usa; a página nunca importa). |
+| `componentes/relatorio.py` | Relatório gerencial (#71): rótulos da situação, ações por situação e permissão, motivo do Aprovar desabilitado, justificativa, seções do texto, diff e gráficos a partir do snapshot. Python puro. |
+| `relatorio_mock.py` | Relatórios FICTÍCIOS e regras do domínio imitadas para o `ClienteMock` (só o MOCK usa). |
 | `componentes/fila.py` | Regras puras de E02/E03 (#68): modo leitura, filtro de prazo, rótulos de alerta, resultado proposto, verificações e tabela de dados extraídos (tudo escapado). |
 | `componentes/revisao.py` | Regras puras da mesa (#69): ações por situação e permissão, limites dos formulários, corpos da API, diff com `difflib`, tabela de versões (tudo escapado). |
 | `componentes/mesa.py` | Mesa E03/E04 (#69): colunas, abas (Minuta, Fontes, Dicionário, Versões e diferenças, Histórico), editor, barra de decisão e diálogos. |
