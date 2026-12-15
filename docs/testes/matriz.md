@@ -581,4 +581,6 @@ Script `scripts/preparar_demo.py`. Testes em `tests/integration/test_preparar_de
 | Senha nova troca a antiga, tira o bloqueio e encerra as sessões | `test_senha_nova_troca_desbloqueia_e_encerra_sessoes` | Passou | 2026-12-15 |
 | Conta pendente é ativada e papel retirado volta; conta desativada é recusada | `test_conta_pendente_e_ativada_e_papel_retirado_volta`, `test_conta_desativada_nao_e_reativada` | Passou | 2026-12-15 |
 | Recusa, sem gravar, outro ambiente, banco remoto, `JWT_SEGREDO` ausente ou curto e senha fraca | `test_recusa_sem_gravar` (8 casos), `test_sem_terminal_e_sem_variavel_recusa` | Passou | 2026-12-15 |
+| Banco fora do ar e CPF da demo em outra conta: mensagem clara, sem traceback | `test_banco_fora_do_ar_sai_com_mensagem`, `test_cpf_da_demo_em_outra_conta_recusa` | Passou | 2026-12-15 |
+| O dashboard mostra os dados fictícios e a T5 | `test_painel_mostra_os_dados_ficticios` | Passou | 2026-12-15 |
 | A senha não aparece na saída; contas só com dados fictícios | `test_contas_entram_na_api_com_os_papeis`, `test_contas_sao_ficticias` | Passou | 2026-12-15 |

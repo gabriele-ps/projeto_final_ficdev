@@ -7,6 +7,7 @@ import json
 import os
 import sys
 from collections.abc import Iterator
+from datetime import date
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -18,7 +19,10 @@ from psycopg.conninfo import conninfo_to_dict
 from seplag_ia.api.main import criar_app
 from seplag_ia.core.banco import normalizar_url
 from seplag_ia.core.config import carregar_configuracao
-from seplag_ia.dados.ficticios.cpf import eh_cpf_ficticio
+from seplag_ia.dados.ficticios.carga import carregar
+from seplag_ia.dados.ficticios.cpf import completar_cpf, eh_cpf_ficticio
+from seplag_ia.dados.ficticios.gerador import gerar
+from seplag_ia.dados.ficticios.parametros import Parametros
 
 pytestmark = pytest.mark.integration
 
@@ -48,7 +52,7 @@ def env(url_repositorios: str) -> Iterator[dict[str, str]]:
         "SENHA_DEMO": SENHA,
     }
     with psycopg.connect(url_repositorios) as conn:
-        conn.execute("TRUNCATE app.usuario CASCADE")
+        conn.execute("TRUNCATE app.usuario, qualidade.execucao CASCADE")
 
 
 def _consultar(env: dict[str, str], consulta: str, *valores: object) -> list[tuple]:
@@ -93,7 +97,7 @@ def test_repetir_nao_duplica_nem_encerra_sessao(
     antes = _consultar(env, "SELECT id, senha_hash FROM app.usuario ORDER BY id")
     capsys.readouterr()
     assert demo.main(env) == 0
-    assert [e["evento"] for e in _eventos(capsys)] == ["ja_existia"] * 3
+    assert [e["evento"] for e in _eventos(capsys)] == ["ja_existia"] * 3 + ["painel_atualizado"]
     assert _consultar(env, "SELECT id, senha_hash FROM app.usuario ORDER BY id") == antes
     assert cliente.get("/v1/auth/eu", headers=cabecalho).status_code == 200
 
@@ -109,7 +113,7 @@ def test_senha_nova_troca_desbloqueia_e_encerra_sessoes(
     )
     capsys.readouterr()
     assert demo.main({**env, "SENHA_DEMO": OUTRA_SENHA}) == 0
-    assert [e["evento"] for e in _eventos(capsys)] == ["senha_trocada"] * 3
+    assert [e["evento"] for e in _eventos(capsys)] == ["senha_trocada"] * 3 + ["painel_atualizado"]
     assert cliente.get("/v1/auth/eu", headers=cabecalho).status_code == 401
     assert _entrar(env, EQUIPE, OUTRA_SENHA)[1] == 200
     assert _entrar(env, EQUIPE, SENHA)[1] == 401
@@ -176,6 +180,52 @@ def test_banco_sem_migracoes_da_a_dica(env: dict[str, str], capsys: pytest.Captu
     env["DATABASE_URL"] = _url("postgres")
     assert demo.main(env) == 1
     assert "migrate.py" in capsys.readouterr().out
+
+
+def test_banco_fora_do_ar_sai_com_mensagem(env: dict[str, str], capsys: pytest.CaptureFixture[str]) -> None:
+    partes = urlsplit(env["DATABASE_URL"])
+    env["DATABASE_URL"] = partes._replace(netloc=f"{partes.username}:senha@127.0.0.1:1").geturl()
+    assert demo.main(env) == 1
+    saida = capsys.readouterr()
+    assert "Docker" in saida.out
+    assert "senha@" not in saida.out + saida.err
+
+
+@pytest.mark.parametrize("email_ja_existe", [False, True])
+def test_cpf_da_demo_em_outra_conta_recusa(
+    env: dict[str, str], capsys: pytest.CaptureFixture[str], email_ja_existe: bool
+) -> None:
+    conta = demo.CONTAS[0]
+    cadastros = [("outra.pessoa@exemplo.invalid", conta.cpf)]
+    if email_ja_existe:
+        cadastros.append((conta.email, completar_cpf("999000009")))
+    for email, cpf in cadastros:
+        demo.montar_servico(env).cadastrar(
+            nome="Pessoa Fictícia",
+            cpf=cpf,
+            email=email,
+            senha=SENHA,
+            termo_uso_versao="1.0",
+            politica_privacidade_versao="1.0",
+        )
+    assert demo.main(env) == 2
+    assert "já está em outra conta" in capsys.readouterr().out
+
+
+def test_painel_mostra_os_dados_ficticios(env: dict[str, str], capsys: pytest.CaptureFixture[str]) -> None:
+    """Sem o script, a gold fica vazia e o dashboard, zerado."""
+    lote = gerar(Parametros(data_referencia=date.today(), solicitacoes=30, conversas=10, solicitantes=8))
+    with psycopg.connect(normalizar_url(env["DATABASE_URL"])) as conn:
+        carregar(lote, conn)
+    assert demo.main(env) == 0
+    painel = [e for e in _eventos(capsys) if e["evento"] == "painel_atualizado"]
+    assert len(painel) == 1 and painel[0]["solicitacoes"] == 30
+    cliente, _, cabecalho = _entrar(env, EQUIPE)
+    resumo = cliente.get("/v1/dashboard/resumo", headers=cabecalho)
+    assert resumo.status_code == 200
+    assert _consultar(env, "SELECT count(*) > 0 FROM qualidade.vw_t5 WHERE medido_em IS NOT NULL") == [
+        (True,)
+    ]
 
 
 def test_contas_sao_ficticias() -> None:

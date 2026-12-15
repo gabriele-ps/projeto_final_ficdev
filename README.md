@@ -38,7 +38,7 @@ python scripts/migrate.py                       # lê o DATABASE_URL do .env
 set -a && source .env && set +a                 # os dois scripts abaixo leem só do ambiente
 python scripts/gerar_dados_ficticios.py --data-referencia 2026-12-17 --carregar   # dados FICTÍCIOS reprodutíveis (seed 43)
 python scripts/ingerir_acervo.py                                                   # grava os lotes de data/acervo/gemini/ no banco (carga e quarentena)
-python scripts/preparar_demo.py                                                    # contas FICTÍCIAS já ativas; pede a senha
+python scripts/preparar_demo.py                                                    # contas FICTÍCIAS já ativas (pede a senha) e números do painel
 
 # 3) API e web (dois terminais)
 uvicorn seplag_ia.api.main:app --reload --env-file .env           # http://localhost:8000/health
@@ -46,12 +46,12 @@ API_URL=http://localhost:8000 streamlit run web/Inicio.py         # http://local
 ```
 
 - **`.env` local:** `DATABASE_URL=postgresql+psycopg://seplag:seplag@localhost:5432/seplag` (credenciais só de desenvolvimento do `infra/docker-compose.yml`). Defina também o `JWT_SEGREDO`: sem ele, a chave HMAC muda a cada reinício da API e as contas gravadas no Postgres deixam de ser encontradas. Escreva valores sem espaços (ou entre aspas simples), porque o `source .env` executa o arquivo no shell.
-- **Contas da demo:** o protótipo não envia e-mail, então a conta criada pela web fica `pendente` e não entra. Use as do `preparar_demo.py`, que só roda com `AMBIENTE=desenvolvimento`, banco local e o mesmo `JWT_SEGREDO` da API. A senha segue a regra do cadastro (12 caracteres ou mais, com maiúscula, minúscula, número e símbolo, sem partes do nome ou do e-mail) e vale para as três. Para não digitar, defina `SENHA_DEMO` no ambiente. Rodar de novo não duplica contas; com outra senha, troca a senha das três.
+- **Contas da demo:** o protótipo não envia e-mail, então a conta criada pela web fica `pendente` e não entra. Use as do `preparar_demo.py`, que só roda em `desenvolvimento` (o padrão), com banco local e o mesmo `JWT_SEGREDO` da API. A senha segue a regra do cadastro (12 caracteres ou mais, com maiúscula, minúscula, número e símbolo, sem partes do nome ou do e-mail) e vale para as três. Para não digitar, defina `SENHA_DEMO` no ambiente. Rodar de novo não duplica contas; com outra senha, troca a senha das três. O script também atualiza os números do dashboard: rode de novo para o painel mostrar o que foi criado depois.
 
   | Login | Papéis | Uso na demo |
   |---|---|---|
   | `cidadao.demo@exemplo.invalid` | solicitante | chat, solicitação e anexo |
-  | `equipe.demo@exemplo.invalid` | atendente, revisor e gestor | fila, edição da minuta, dashboard e relatório |
+  | `equipe.demo@exemplo.invalid` | atendente, revisor e gestor | fila, edição da minuta e dashboard. Gerar relatório ainda responde 503 (#234) |
   | `aprovacao.demo@exemplo.invalid` | revisor e gestor | aprovação: quem edita a minuta não pode aprová-la (RN10) |
 
 - **Acervo no chat:** neste protótipo, a API indexa os mesmos JSON de `data/acervo/gemini/` em memória ao montar o chat, gerando os embeddings na OpenAI. O `ingerir_acervo.py` alimenta as camadas do banco (bronze/silver, quarentena) usadas pela curadoria e pela governança.

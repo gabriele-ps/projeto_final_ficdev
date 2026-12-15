@@ -1,4 +1,4 @@
-"""Cria as contas fictícias da demonstração, já ativas (#229).
+"""Cria as contas fictícias da demonstração, já ativas, e atualiza os números do painel (#229).
 
 Uso:
     python scripts/preparar_demo.py                      # pede a senha, sem mostrar
@@ -13,6 +13,9 @@ Contas (a mesma senha para as três):
     aprovacao.demo@exemplo.invalid  revisor e gestor
 
 São duas pessoas na equipe porque quem edita a minuta não pode aprová-la (RN10).
+
+No fim, atualiza a gold (`gold.carregar`) e mede a qualidade (`qualidade.avaliar`): nada mais as chama no
+protótipo, e sem isso o dashboard fica zerado. Rode de novo para o painel mostrar o que foi criado depois.
 
 Pode ser repetido: não duplica contas, completa os papéis que faltam e, se a senha mudou, troca a senha,
 encerra as sessões e tira o bloqueio por tentativas erradas.
@@ -37,6 +40,7 @@ import psycopg
 
 from seplag_ia.api.auth import criar_servico_padrao
 from seplag_ia.core.config import carregar_configuracao
+from seplag_ia.core.erros import ServicoIndisponivel
 from seplag_ia.core.seguranca.senhas import gerar_hash, problemas_senha, verificar_senha
 from seplag_ia.core.seguranca.tokens import ChaveJwtAusente
 from seplag_ia.dados.ficticios.carga import CargaRecusada, validar_destino
@@ -128,7 +132,8 @@ def preparar_conta(servico: ServicoAutenticacao, conta: Conta, senha: str) -> st
     repo, notificador = servico.repo, servico.notificador
     assert isinstance(repo, RepositorioAutenticacaoPostgres) and isinstance(notificador, NotificadorMemoria)
     existente = repo.usuario_por_email(conta.email)
-    if existente is None and repo.usuario_por_cpf(conta.cpf) is not None:
+    dono_do_cpf = repo.usuario_por_cpf(conta.cpf)
+    if dono_do_cpf is not None and (existente is None or dono_do_cpf.id != existente.id):
         raise DemoRecusada(f"o CPF fictício de {conta.email} já está em outra conta")
     if existente is not None and existente.status not in ("pendente", "ativo"):
         raise DemoRecusada(f"a conta {conta.email} está com status {existente.status!r}")
@@ -145,13 +150,11 @@ def preparar_conta(servico: ServicoAutenticacao, conta: Conta, senha: str) -> st
     usuario = repo.usuario_por_email(conta.email)
     assert usuario is not None
     trocou = _ajustar(repo, usuario, conta, senha)
-    if trocou:
-        servico.revogar_todas_as_sessoes(usuario.id)
     return "criada" if existente is None else "senha_trocada" if trocou else "ja_existia"
 
 
 def _ajustar(repo: RepositorioAutenticacaoPostgres, usuario: Usuario, conta: Conta, senha: str) -> bool:
-    """Completa os papéis, tira o bloqueio e troca a senha se for outra. Diz se trocou."""
+    """Completa os papéis e tira o bloqueio. Senha diferente: troca e encerra as sessões. Diz se trocou."""
     trocar = not verificar_senha(senha, usuario.senha_hash)
     with repo.banco.transacao() as conn:
         conn.execute(
@@ -159,12 +162,30 @@ def _ajustar(repo: RepositorioAutenticacaoPostgres, usuario: Usuario, conta: Con
             " senha_hash = coalesce(%s, senha_hash) WHERE id = %s",
             (gerar_hash(senha) if trocar else None, usuario.id),
         )
+        if trocar:
+            conn.execute(
+                "UPDATE app.sessao SET revogado_em = now() WHERE usuario_id = %s AND revogado_em IS NULL",
+                (usuario.id,),
+            )
         for papel in conta.papeis:
             conn.execute(
                 "INSERT INTO app.usuario_papel (usuario_id, papel) VALUES (%s, %s) ON CONFLICT DO NOTHING",
                 (usuario.id, papel.value),
             )
     return trocar
+
+
+def atualizar_painel(servico: ServicoAutenticacao) -> dict[str, int]:
+    """Atualiza a gold e a tabela de qualidade (T5). Devolve quantas solicitações e conversas entraram."""
+    assert isinstance(servico.repo, RepositorioAutenticacaoPostgres)
+    with servico.repo.banco.transacao() as conn:
+        linha = conn.execute("SELECT gold.carregar() AS contagens").fetchone()
+        conn.execute("SELECT qualidade.avaliar()")
+    assert linha is not None
+    return {
+        "solicitacoes": linha["contagens"]["fato_solicitacao"],
+        "perguntas_do_chat": linha["contagens"]["fato_interacao_chat"],
+    }
 
 
 def _ler_senha(ambiente: Mapping[str, str]) -> str:
@@ -183,7 +204,7 @@ def _relatar(evento: str, **dados: object) -> None:
 
 
 def main(ambiente: Mapping[str, str] | None = None) -> int:
-    """Prepara as contas e devolve o código de saída."""
+    """Prepara as contas e o painel e devolve o código de saída."""
     env = os.environ if ambiente is None else ambiente
     try:
         servico = montar_servico(env)
@@ -192,9 +213,13 @@ def main(ambiente: Mapping[str, str] | None = None) -> int:
         for conta in CONTAS:
             resultado = preparar_conta(servico, conta, senha)
             _relatar(resultado, email=conta.email, papeis=[p.value for p in conta.papeis])
+        _relatar("painel_atualizado", **atualizar_painel(servico))
     except DemoRecusada as erro:
         _relatar("erro", motivo=str(erro))
         return 2
+    except ServicoIndisponivel:
+        _relatar("erro", motivo="banco fora do ar, ou usuário e senha recusados", dica="confira o Docker")
+        return 1
     except psycopg.Error as erro:
         # Só o tipo e o código: a mensagem do driver pode trazer dados da conexão.
         dica = "rode python scripts/migrate.py" if erro.sqlstate in ("42P01", "3F000", "22023") else None
