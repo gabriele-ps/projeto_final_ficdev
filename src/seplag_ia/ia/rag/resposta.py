@@ -24,7 +24,7 @@ from seplag_ia.ia.carregador_prompts import carregar_prompt
 from seplag_ia.ia.delimitador import delimitar_nao_confiavel
 from seplag_ia.ia.llm.registro import RegistroExecucao
 from seplag_ia.ia.llm.tipos import ClienteLLM, Mensagem, Parte, TrechoAcervo
-from seplag_ia.ia.rag.busca import BuscadorMemoria, Encontrado
+from seplag_ia.ia.rag.busca import BuscadorMemoria, Encontrado, expandir_consulta
 
 MENSAGEM_NAO_ENCONTREI = (
     "Não encontrei essa informação no acervo. Posso abrir uma solicitação para a equipe da "
@@ -131,11 +131,12 @@ def responder_com_acervo(
     Erros: :class:`~seplag_ia.ia.llm.tipos.ErroLLM` se a busca ou o modelo falharem (o chamador
     decide a mensagem de indisponibilidade).
     """
-    resultado = buscador.buscar(pergunta, servicos=servicos, k=k)
+    consulta = expandir_consulta(pergunta)  # "capacitação" acha "qualificação profissional" (#255)
+    resultado = buscador.buscar(consulta, servicos=servicos, k=k)
     if not resultado.encontrado:
         return _nao_encontrei("sem_evidencia")
 
-    mensagens, prompt_versao = montar_mensagens(pergunta, resultado.encontrados, contexto_conversa)
+    mensagens, prompt_versao = montar_mensagens(consulta, resultado.encontrados, contexto_conversa)
     resposta = cliente.completar(mensagens, prompt_versao=prompt_versao)
     texto = resposta.texto.strip()
     if MARCA_NAO_ENCONTREI in texto:

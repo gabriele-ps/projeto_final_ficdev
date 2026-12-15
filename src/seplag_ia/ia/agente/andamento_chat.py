@@ -113,8 +113,8 @@ def _nome_servico(codigo: str, catalogo: Catalogo) -> str:
 
 def _texto_andamento(a: Andamento, catalogo: Catalogo) -> str:
     linhas = [
-        f"**{a.protocolo}** ({_nome_servico(a.servico, catalogo)})",
-        f"Situação: **{ROTULOS_SITUACAO[a.situacao]}**. {DESCRICOES_PUBLICAS[a.situacao]}",
+        f"{a.protocolo} ({_nome_servico(a.servico, catalogo)})",
+        f"Situação: {ROTULOS_SITUACAO[a.situacao]}. {DESCRICOES_PUBLICAS[a.situacao]}",
     ]
     if a.situacao is SituacaoPublica.AGUARDANDO_COMPLEMENTACAO:
         linhas += [f"- {p.descricao}" for p in a.pendencias]
@@ -127,7 +127,7 @@ def _texto_andamento(a: Andamento, catalogo: Catalogo) -> str:
 
 def _texto_lista(lista: ListaAndamento, catalogo: Catalogo) -> str:
     itens = [
-        f"- **{r.protocolo}** ({_nome_servico(r.servico, catalogo)}): {ROTULOS_SITUACAO[r.situacao]}"
+        f"- {r.protocolo} ({_nome_servico(r.servico, catalogo)}): {ROTULOS_SITUACAO[r.situacao]}"
         + (f", prazo até {_dia(r.prazo)}" if r.prazo else "")
         for r in lista.protocolos
     ]

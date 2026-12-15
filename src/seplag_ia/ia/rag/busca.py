@@ -35,6 +35,10 @@ K_RRF = 60
 LIMIAR_SIMILARIDADE_PADRAO = 0.35
 LIMIAR_COBERTURA_PADRAO = 0.6
 TAMANHO_RADICAL = 6
+# Termos do dia a dia que o acervo escreve de outro jeito: a consulta ganha o termo oficial entre
+# parênteses (vale para o embedding, a busca textual e o prompt). Ex.: a LC 04/1990 chama de
+# "licença para qualificação profissional" o que o servidor pede como "capacitação" (#255).
+SINONIMOS_CONSULTA = ((re.compile(r"\bcapacita[cç][aã]o\b", re.IGNORECASE), "qualificação profissional"),)
 
 _PALAVRAS_VAZIAS = frozenset(
     {
@@ -105,6 +109,19 @@ def termos(texto: str) -> list[str]:
         for palavra in re.findall(r"[a-z0-9]+", sem_acento)
         if len(palavra) >= 3 and palavra not in _PALAVRAS_VAZIAS
     ]
+
+
+def expandir_consulta(pergunta: str) -> str:
+    """``pergunta`` com o termo oficial do acervo ao lado do termo comum (``SINONIMOS_CONSULTA``).
+
+    Sem termo comum, devolve a pergunta igual. Não repete o termo oficial que já está nela.
+    """
+    extras = [
+        oficial
+        for padrao, oficial in SINONIMOS_CONSULTA
+        if padrao.search(pergunta) and oficial.lower() not in pergunta.lower()
+    ]
+    return f"{pergunta} ({'; '.join(extras)})" if extras else pergunta
 
 
 def cosseno(a: Sequence[float], b: Sequence[float]) -> float:

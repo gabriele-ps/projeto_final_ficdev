@@ -26,6 +26,7 @@ TIPOS_LICENCA = {
     "saude": "tratamento da própria saúde",
     "familia": "doença em pessoa da família",
     "qualificacao": "qualificação profissional",
+    "capacitacao": "qualificação profissional",  # nome comum; o acervo usa o da LC 04/1990 (#255)
     "mandato": "mandato classista/eletivo",
     "maternidade": "licença-maternidade",
     "paternidade": "licença-paternidade",

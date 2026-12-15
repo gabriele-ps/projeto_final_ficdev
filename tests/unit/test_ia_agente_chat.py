@@ -53,6 +53,7 @@ def test_identifica_se_como_assistente_virtual_sem_chamar_llm(buscador, pergunta
     r = servico.responder(_entrada(pergunta))
     assert r.texto == APRESENTACAO and "assistente" in r.texto.lower() and "não uma pessoa" in r.texto
     assert chat.chamadas == [] and not r.oferta_solicitacao
+    assert r.teve_evidencia  # #261: apresentação fixa (RN13) não é "sem fonte" nem conta no G6
 
 
 def test_resposta_com_acervo_citacao_e_titulo(buscador):

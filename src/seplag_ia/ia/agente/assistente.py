@@ -249,7 +249,8 @@ class ServicoChat:
         consulta = entrada.andamento if not identidade and pede_andamento(entrada.texto) else None
 
         if identidade:
-            texto, citacoes, evidencia, oferta = APRESENTACAO, [], False, False
+            # texto fixo por código (RN13): não é falta de evidência nem conta no G6 (#261)
+            texto, citacoes, evidencia, oferta = APRESENTACAO, [], True, False
         elif consulta is not None:
             texto, evidencia, oferta = responder_andamento(entrada.texto, consulta, self._catalogo)
             citacoes = []  # a fonte é o sistema, não o acervo

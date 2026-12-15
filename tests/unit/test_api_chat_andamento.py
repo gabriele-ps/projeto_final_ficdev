@@ -197,7 +197,7 @@ def test_protocolo_com_espaco_ou_travessao_e_encontrado(amb: Ambiente, escrito: 
     uid, h = amb.pessoa()
     protocolo = amb.pedido(uid)
     assert protocolo == "SEPLAG-2026-000001"
-    assert f"**{protocolo}**" in amb.perguntar(h, f"Veja o {escrito}")["texto"]
+    assert f"{protocolo} (" in amb.perguntar(h, f"Veja o {escrito}")["texto"]
 
 
 def test_pergunta_de_como_proceder_com_protocolo_ganha_o_convite(amb: Ambiente) -> None:
@@ -360,3 +360,10 @@ def test_sistema_fora_nao_inventa_situacao(texto: str) -> None:
 
 def test_sem_a_ferramenta_a_pergunta_vai_ao_acervo() -> None:
     assert _servico("Como está meu pedido?", None).texto == "do acervo"
+
+
+def test_andamento_sem_negrito_markdown(amb: Ambiente) -> None:
+    """#261: a web escapa o Markdown; `**` apareceria literal para o cidadão."""
+    pessoa, h = amb.pessoa()
+    amb.pedido(pessoa)
+    assert "**" not in amb.perguntar(h, "Como está meu pedido?")["texto"]

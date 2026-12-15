@@ -206,3 +206,37 @@ def test_revogar_e_reindexar_tira_o_trecho_da_busca(ambiente):
     desautorizado = _doc(DOCS[1].documento_id, DOCS[1].texto, autorizado=False)
     Indexador(cliente, repo).indexar([desautorizado])
     assert "SEP07-DOC-002" not in _ids(buscador.buscar("licença tratamento de saúde perícia", k=10))
+
+
+# ------------------------------------------------------------------ sinônimos da consulta (#255)
+
+
+def test_expandir_consulta_poe_o_termo_do_acervo():
+    from seplag_ia.ia.rag.busca import expandir_consulta
+
+    assert (
+        expandir_consulta("Licença para Capacitação?")
+        == "Licença para Capacitação? (qualificação profissional)"
+    )
+    assert (
+        expandir_consulta("licença para capacitacao")
+        == "licença para capacitacao (qualificação profissional)"
+    )
+    assert (
+        expandir_consulta("capacitação ou qualificação profissional?")
+        == "capacitação ou qualificação profissional?"
+    )
+    assert expandir_consulta("Como pedir férias?") == "Como pedir férias?"
+
+
+def test_capacitacao_acha_trecho_que_so_fala_em_qualificacao_profissional():
+    repo, cliente = RepositorioChunksMemoria(), FalsoBow()
+    doc = _doc("SEP07-DOC-010", "Art. 107 A licença para qualificação profissional exige plano de estudos.")
+    Indexador(cliente, repo).indexar([doc])
+    buscador = BuscadorMemoria(repo, cliente)
+    chat = ClienteFalso(["A licença para qualificação profissional exige plano de estudos [1]."])
+    resp = responder_com_acervo(
+        "Quais documentos para licença para capacitação?", buscador=buscador, cliente=chat
+    )
+    assert resp.encontrado and resp.citacoes[0].documento_id == "SEP07-DOC-010"
+    assert "(qualificação profissional)" in chat.chamadas[0].mensagens[1].conteudo
