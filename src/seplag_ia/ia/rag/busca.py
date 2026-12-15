@@ -38,7 +38,13 @@ TAMANHO_RADICAL = 6
 # Termos do dia a dia que o acervo escreve de outro jeito: a consulta ganha o termo oficial entre
 # parênteses (vale para o embedding, a busca textual e o prompt). Ex.: a LC 04/1990 chama de
 # "licença para qualificação profissional" o que o servidor pede como "capacitação" (#255).
-SINONIMOS_CONSULTA = ((re.compile(r"\bcapacita[cç][aã]o\b", re.IGNORECASE), "qualificação profissional"),)
+# Só com "licença" na pergunta: "cursos de capacitação" continua buscando "capacitação".
+SINONIMOS_CONSULTA = (
+    (
+        re.compile(r"\blicen[cç]a\b.*\bcapacita[cç][aã]o\b", re.IGNORECASE | re.DOTALL),
+        "qualificação profissional",
+    ),
+)
 
 _PALAVRAS_VAZIAS = frozenset(
     {
