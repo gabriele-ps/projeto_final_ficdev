@@ -521,3 +521,16 @@ Migração `V202612150100__dados_qualidade_revisao.sql`. Testes em `tests/integr
 | DQ11 (prazo hoje, ontem, nulo; outras situações ignoradas) | `test_dq11_prazo_hoje_passa`, `test_dq11_prazo_de_ontem_falha`, `test_dq11_prazo_nulo_falha`, `test_dq11_outras_situacoes_sao_ignoradas` | Passou | 2026-12-14 |
 | DQ12 (180 dias passa, 181 falha) | `test_dq12_acesso_ha_180_dias_passa_e_ha_181_falha` | Passou | 2026-12-14 |
 | Lote fictício: DQ13 sem falso positivo com a data de referência do dia | `avaliar()` em banco descartável, seeds 3, 5, 8 e 9: DQ13 100% ou sem registros | Passou | 2026-12-14 |
+
+## Issue #219: andamento dos protocolos no chat da API (Fase F4)
+
+Testes em `tests/unit/test_api_chat_andamento.py` (domínio em memória e T3 reais; LLM falso).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Lista só os pedidos de quem perguntou; usuário vem do token | `test_lista_so_os_pedidos_de_quem_perguntou`, `test_usuario_dito_no_texto_nao_troca_o_do_token` | Passou | 2026-12-15 |
+| Protocolo alheio = inexistente | `test_protocolo_alheio_e_inexistente_dao_a_mesma_resposta` | Passou | 2026-12-15 |
+| Nunca mostra estado interno, minuta nem descrição | `test_estado_interno_aparece_so_como_em_analise`, `test_respondida_indica_a_pagina_e_nao_mostra_a_resposta` | Passou | 2026-12-15 |
+| Pendências e prazo da complementação | `test_complementacao_mostra_pendencias_e_prazo` | Passou | 2026-12-15 |
+| Perguntas gerais seguem para o acervo (inclui todas as perguntas de `data/` e do gabarito) | `test_pergunta_geral_continua_indo_ao_acervo`, `test_nenhuma_pergunta_do_acervo_e_desviada` | Passou | 2026-12-15 |
+| Limite de 3 por mensagem; sistema fora não inventa situação | `test_consulta_no_maximo_tres_protocolos_por_mensagem`, `test_sistema_fora_nao_inventa_situacao` | Passou | 2026-12-15 |

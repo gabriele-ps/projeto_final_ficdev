@@ -80,6 +80,7 @@ flowchart LR
 ### 2.5 Ferramenta `consultar_andamento` (T3)
 - O usuário é sempre o do token. Protocolo de outra pessoa e protocolo inexistente recebem o mesmo `NAO_ENCONTRADO`.
 - Mostra só a situação pública (ADR-006), sem minuta nem dados internos, e com o texto mascarado.
+- O chat da API usa a T3 quando a mensagem traz um protocolo ou pergunta pelos pedidos da própria pessoa (#219). A decisão e o texto são do código, sem LLM.
 - Barreira G2: o protocolo precisa ter sido citado pelo usuário. O limite é de 3 consultas por mensagem, contra enumeração.
 
 ### 2.6 Minuta gerencial (`ia/relatorio`)

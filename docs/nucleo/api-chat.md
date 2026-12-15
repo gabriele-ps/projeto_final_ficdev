@@ -25,6 +25,7 @@ Fora do MVP (`docs/05`): `conversas_atualizar` (renomear, fixar, arquivar) e `me
 - Qualquer outro `Accept`: `RespostaAssistente` em JSON; falha da IA → 503 `servico-indisponivel`.
 - Erros antes da resposta (401, 403, 404, 422, 429, 503) saem como `problem+json` nos dois casos.
 - **Anexos:** só do próprio usuário (de outro → 404). O assistente não lê o conteúdo e não recebe o arquivo; a resposta sai com `oferta_solicitacao = true`, e os anexos aparecem em `Mensagem.anexos` para a web pré-preencher a solicitação.
+- **Andamento (#219; RF19, RN11):** "como está meu pedido?" ou um protocolo na mensagem é respondido com a situação pública das solicitações do usuário logado. A API cria a ferramenta T3 por mensagem, com o `usuario_id` do token e o `ServicoSolicitacoes` (a mesma consulta do `GET /v1/solicitacoes`). Protocolo de outra pessoa = protocolo inexistente.
 - **Sem evidência (RN06):** a decisão vem da IA (`teve_evidencia = false`, `oferta_solicitacao = true`, `servico_sugerido` quando a tag aceita pedido formal).
 
 ## Montagem

@@ -90,7 +90,7 @@ Por causa das duas primeiras linhas, a API recusa subir a autenticação em `pre
 - **Acervo:** só o que foi levantado e autorizado na curadoria. Muitos documentos entram só com trechos literais. Perguntas sobre normas não indexadas recebem "não encontrei", e isso é intencional.
 - **Índice do RAG:** a tabela `rag.chunk` (pgvector + texto em português) já existe no banco (#170), mas a API ainda monta o índice em memória a cada início (`RepositorioChunksMemoria`). Ligar o indexador à tabela fica para depois da entrega.
 - **Checkpoint do Workflow** em memória (#160): se a API reiniciar no meio do processamento, a etapa é refeita. As etapas são idempotentes, então refazer não duplica nada.
-- **Chat:** usa o `MotorRag` determinístico, não o `agno.Agent` com ferramentas (spike #17 concluído; a troca fica para depois da entrega). A resposta chega inteira, sem streaming token a token.
+- **Chat:** usa o `MotorRag` determinístico, não o `agno.Agent` com ferramentas (spike #17 concluído; a troca fica para depois da entrega). O andamento dos pedidos do próprio usuário é respondido pela ferramenta `consultar_andamento` (#219), acionada por regra de código: uma frase fora dos padrões previstos vai para a busca no acervo, e o usuário pode escrever o número do protocolo. A resposta chega inteira, sem streaming token a token.
 - **OCR e transcrição:** a qualidade depende do arquivo. Documentos com mais de 20 páginas sem texto geram o alerta `paginas_nao_processadas` para o revisor.
 - **Classificação:** com baixa confiança, vale o serviço escolhido pelo cidadão, e a divergência vira alerta para o revisor.
 - **Upload:** até 4 MB por arquivo, limite herdado do desenho para a Vercel.

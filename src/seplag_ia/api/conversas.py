@@ -63,6 +63,8 @@ from seplag_ia.dominio.conversas_postgres import RepositorioConversasPostgres
 from seplag_ia.dominio.permissoes import Permissao
 from seplag_ia.dominio.solicitacoes import ServicoSolicitacoes
 from seplag_ia.ia.agente import EntradaChat, MensagemConversa, ResultadoChat
+from seplag_ia.ia.ferramentas import ConsultarAndamento
+from seplag_ia.ia.ferramentas.andamento import FonteAndamento
 from seplag_ia.ia.llm import ErroLLM, carregar_configuracao_llm
 
 log = logging.getLogger("seplag_ia.api.conversas")
@@ -104,15 +106,21 @@ class AssistenteChat:
     Args:
         servico: ``ServicoChat`` pronto (testes ou montagem explícita).
         fabrica: monta o ``ServicoChat`` sob demanda (uma vez; falha → 503 e nova tentativa depois).
+        andamento: solicitações que a T3 ``consultar_andamento`` lê (``ServicoSolicitacoes``);
+            ``None`` = o chat não consulta andamento (#219).
     """
 
     def __init__(
-        self, servico: ServicoChatIA | None = None, fabrica: Callable[[], ServicoChatIA] | None = None
+        self,
+        servico: ServicoChatIA | None = None,
+        fabrica: Callable[[], ServicoChatIA] | None = None,
+        andamento: FonteAndamento | None = None,
     ) -> None:
         if servico is None and fabrica is None:
             raise ValueError("Informe o serviço de chat ou a fábrica.")
         self._servico = servico
         self._fabrica = fabrica
+        self._andamento = andamento
         self._trava = threading.Lock()
 
     def _obter(self) -> ServicoChatIA:
@@ -145,6 +153,7 @@ class AssistenteChat:
             ],
             resumo=turno.resumo,
             gerar_titulo=turno.gerar_titulo,
+            andamento=self._consulta_andamento(turno),
         )
         try:
             r = servico.responder(entrada)
@@ -174,6 +183,13 @@ class AssistenteChat:
             bloqueada_por_guardrail=r.bloqueada_por_guardrail,
         )
 
+    def _consulta_andamento(self, turno: TurnoChat) -> ConsultarAndamento | None:
+        """T3 desta mensagem, presa ao usuário **do token** (``turno.usuario_id``), nunca ao texto (RN11)."""
+        if self._andamento is None:
+            return None
+        do_usuario = [m.texto for m in turno.historico if m.papel == "usuario"]
+        return ConsultarAndamento(self._andamento, turno.usuario_id, [*do_usuario, turno.texto])
+
 
 def montar_servico_chat_padrao() -> ServicoChatIA:  # pragma: no cover - chama a OpenAI de verdade
     """Monta o ``ServicoChat`` como em ``docs/ia/guia-integracao.md`` §1 (acervo Gemini em memória)."""
@@ -200,20 +216,21 @@ def preparar_assistente(
     servico_chat: ServicoChatIA | None = None,
     ambiente: Mapping[str, str] | None = None,
     fabrica: Callable[[], ServicoChatIA] = montar_servico_chat_padrao,
+    andamento: FonteAndamento | None = None,
 ) -> AssistenteChat | None:
     """Assistente da API: o injetado; senão, montado na 1ª mensagem se houver ``OPENAI_API_KEY``.
 
-    Sem os dois, ``None``: o envio de mensagem responde 503.
+    Sem os dois, ``None``: o envio de mensagem responde 503. ``andamento`` liga a T3 (#219).
     """
     if servico_chat is not None:
-        return AssistenteChat(servico_chat)
+        return AssistenteChat(servico_chat, andamento=andamento)
     try:
         api_key = carregar_configuracao_llm(ambiente).api_key
     except ValueError as erro:  # LLM_* inválida: só o chat fica indisponível, não a API inteira
         log.error("assistente_indisponivel", extra={"dados": {"motivo": type(erro).__name__}})
         return None
     if api_key is not None:
-        return AssistenteChat(fabrica=fabrica)
+        return AssistenteChat(fabrica=fabrica, andamento=andamento)
     log.warning("assistente_indisponivel", extra={"dados": {"motivo": "OPENAI_API_KEY ausente"}})
     return None
 
