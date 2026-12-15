@@ -35,9 +35,11 @@ Continuam no acervo por decisão do Squad Dados (15/12/2026), com a situação `
 | SEP07 Licenças | 31 de 31 | 7 |
 | SEP08 Consignação | 32 de 33 | 7 |
 | SEP09 Atualização cadastral | 28 de 35 | 7 |
-| SEP10 Andamento de requerimentos | 26 de 33 | 8 |
+| SEP10 Andamento de requerimentos | 26 de 33 | 6 |
 
-As lacunas da pesquisa estão descritas no campo `lacunas` de cada lote. Os textos do Decreto 1.427/2025, do Decreto 806/2021, dos Decretos 511 e 512/2020 e da LAI, citados ali como não localizados, agora têm fonte no acervo. Falta extrair deles os trechos novos.
+As lacunas da pesquisa estão descritas no campo `lacunas` de cada lote. O Decreto 1.427/2025, o Decreto 806/2021, os Decretos 511 e 512/2020, a IN 15/2022/SEPLAG e a LAI saíram da lista, porque o texto completo agora tem fonte. Falta extrair deles trechos novos.
+
+**Ordem dos recursos (pedido de informação):** o Decreto 806/2021, art. 25, leva o recurso direto ao Secretário-Controlador Geral. `SEP10-FATO-026` (MTPar) e `GERAL-FATO-029` citam antes a autoridade do órgão. O curador precisa confirmar qual vale.
 
 ## Trechos a conferir (35)
 

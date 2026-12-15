@@ -3,7 +3,7 @@
   "lote": "GERAL",
   "data_pesquisa": "2026-12-12",
   "pesquisador": "gemini-4-neon",
-  "resumo_cobertura": "Foram validadas 14 fontes oficiais federais e estaduais cobrindo a criação e competências centrais da SEPLAG-MT, estrutura organizacional básica de 2019, Carta de Serviços digital no Portal de Serviços de Mato Grosso (com 56 serviços catalogados e 6 fichas detalhadas), Portal do Servidor, Recadastramento 2026, Rede de Ouvidorias e LAI coordenados pela CGE-MT, além das leis federais de LAI, LGPD e Governo Digital. Ficaram pendentes de coleta integral o texto compilado da LC nº 612/2019, o Regimento Interno vigente (Decreto nº 1.490/2022 referenciado indiretamente), o texto articulado dos Decretos Estaduais nº 806/2021, nº 1.427/2025 e nº 1.428/2025, o conteúdo interno da Cartilha LGPD da CGE-MT, a Política de Privacidade dos portais estaduais e as 50 fichas restantes do catálogo de serviços.",
+  "resumo_cobertura": "Foram validadas 14 fontes oficiais federais e estaduais cobrindo a criação e competências centrais da SEPLAG-MT, estrutura organizacional básica de 2019, Carta de Serviços digital no Portal de Serviços de Mato Grosso (com 56 serviços catalogados e 6 fichas detalhadas), Portal do Servidor, Recadastramento 2026, Rede de Ouvidorias e LAI coordenados pela CGE-MT, além das leis federais de LAI, LGPD e Governo Digital. Ficaram pendentes de coleta integral o texto compilado da LC nº 612/2019, o Regimento Interno vigente (Decreto nº 1.490/2022 referenciado indiretamente), o texto articulado dos Decretos Estaduais nº 806/2021, nº 1.427/2025 e nº 1.428/2025, o conteúdo interno da Cartilha LGPD da CGE-MT, a Política de Privacidade dos portais estaduais e as 50 fichas restantes do catálogo de serviços. Curadoria de 15/12/2026 (#14): o lote passou a 20 documentos, com o texto do Decreto nº 1.427/2025.",
   "documentos": [
     {
       "id": "GERAL-DOC-001",
@@ -355,7 +355,7 @@
     {
       "id": "GERAL-DOC-012",
       "titulo": "Decreto nº 7.724, de 16 de maio de 2012 — Regulamenta a Lei nº 12.527, de 18 de novembro de 2011 (Lei de Acesso à Informação)",
-      "orgao": "Presidência da República / Congresso Nacional (Portal da Legislação - Planalto)",
+      "orgao": "Presidência da República",
       "tipo": "decreto",
       "numero_ato": "Decreto nº 7.724/2012",
       "formato": "HTML",
@@ -389,7 +389,7 @@
     {
       "id": "GERAL-DOC-013",
       "titulo": "Lei nº 13.709, de 14 de agosto de 2018 - Lei Geral de Proteção de Dados Pessoais (LGPD)",
-      "orgao": "Presidência da República / Congresso Nacional (Portal da Legislação - Planalto)",
+      "orgao": "Presidência da República / Congresso Nacional",
       "tipo": "lei",
       "numero_ato": "Lei nº 13.709/2018",
       "formato": "HTML",
@@ -426,7 +426,7 @@
     {
       "id": "GERAL-DOC-014",
       "titulo": "Lei nº 14.129, de 2021 - Lei do Governo Digital",
-      "orgao": "Presidência da República / Congresso Nacional (Portal da Legislação - Planalto)",
+      "orgao": "Presidência da República / Congresso Nacional",
       "tipo": "lei",
       "numero_ato": "Lei nº 14.129/2021",
       "formato": "HTML",
@@ -1514,7 +1514,7 @@
       "pergunta": "Qual o prazo estadual previsto no Decreto nº 1.427/2025 para o governo responder um pedido de correção de dados pessoais?",
       "respondivel": false,
       "fatos_ids": [],
-      "resposta_esperada": "O assistente deve informar que, embora conste a referência ao Decreto Estadual nº 1.427/2025 como regulamento da LGPD em Mato Grosso e o direito previsto no art. 18 da Lei nº 13.709/2018, o texto articulado completo do decreto estadual com prazos específicos não foi localizado na base, orientando consulta à CGE-MT (ouvidoria@cge.mt.gov.br) ou ao IOMAT."
+      "resposta_esperada": "O assistente deve informar que não encontrou no Decreto Estadual nº 1.427/2025 um prazo para responder a pedidos de correção de dados pessoais, orientando consulta à CGE-MT (ouvidoria@cge.mt.gov.br)."
     }
   ],
   "canais_atendimento": [
@@ -1522,7 +1522,7 @@
       "nome": "Sede Administrativa SEPLAG-MT (Complexo Paiaguás)",
       "tipo": "presencial",
       "endereco_ou_url": "Rua C, Bloco III, Complexo Paiaguás, Centro Político Administrativo (CPA), CEP 78049-005, Cuiabá - MT",
-      "horario": "8h às 17h",
+      "horario": null,
       "documento_id": "GERAL-DOC-017"
     },
     {
@@ -1629,7 +1629,7 @@
       "sugestao": "Buscar o Decreto Estadual nº 1.490/2022 e decretos de estrutura posteriores no IOMAT (iomat.mt.gov.br) e no portal seplag.mt.gov.br."
     },
     {
-      "descricao": "Texto integral dos Decretos Estaduais nº 1.427/2025 (LGPD no Poder Executivo Estadual) e nº 1.428/2025 (Política de Segurança da Informação), incluindo regras sobre Encarregado (DPO), comitês e prazos estaduais.",
+      "descricao": "Texto integral do Decreto Estadual nº 1.428/2025 (Política de Segurança da Informação).",
       "motivo": "nao_localizado",
       "sugestao": "Recuperar as edições do IOMAT de 30 de abril de 2025 (iomat.mt.gov.br) e a base normativa da CGE-MT."
     },
@@ -1639,7 +1639,7 @@
       "sugestao": "Baixar diretamente o PDF em https://conhecimento.cge.mt.gov.br/books/manuais/page/cartilha-lgpd/export/pdf e extrair a página de Política de Privacidade do portal.mt.gov.br."
     },
     {
-      "descricao": "Texto articulado completo do Decreto Estadual nº 806/2021 (LAI Estadual), Decreto nº 195/2019 e IN nº 01/2026/CGE sobre fluxos internos do SIC e classificação da informação.",
+      "descricao": "Decreto nº 195/2019 e IN nº 01/2026/CGE sobre fluxos internos do SIC e classificação da informação.",
       "motivo": "nao_localizado",
       "sugestao": "Coletar as publicações integrais no IOMAT (iomat.mt.gov.br) ou anexos na Base de Conhecimento da CGE-MT (conhecimento.cge.mt.gov.br)."
     },

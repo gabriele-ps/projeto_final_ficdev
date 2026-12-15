@@ -3,7 +3,7 @@
   "lote": "SEP06",
   "data_pesquisa": "2026-12-13",
   "pesquisador": "gemini-4-neon",
-  "resumo_cobertura": "Foram localizadas 15 fontes primárias oficiais dos domínios *.mt.gov.br que mapeiam os macroprocessos de carreira da SEPLAG-MT (EGProcessos), a Pasta Funcional Digital (IN nº 1/2023), a vigência do Decreto nº 1.303/2022 e da IN nº 15/2022/SEPLAG consolidada pela IN nº 019/2023/SEPLAG, além de regras de aproveitamento de tempo de serviço, interstício da carreira de Técnico Regulador (LC nº 66/1999) e canais oficiais da SEPLAG, Escola de Governo e MTPrev. Permanecem como lacunas os textos integrais da LC nº 04/1990, do Decreto nº 1.303/2022, das INs nº 15/2022 e nº 019/2023/SEPLAG, do Regimento Interno completo da SEPLAG e da maioria das leis específicas de carreira do Poder Executivo estadual.",
+  "resumo_cobertura": "Foram localizadas 15 fontes primárias oficiais dos domínios *.mt.gov.br que mapeiam os macroprocessos de carreira da SEPLAG-MT (EGProcessos), a Pasta Funcional Digital (IN nº 1/2023), a vigência do Decreto nº 1.303/2022 e da IN nº 15/2022/SEPLAG consolidada pela IN nº 019/2023/SEPLAG, além de regras de aproveitamento de tempo de serviço, interstício da carreira de Técnico Regulador (LC nº 66/1999) e canais oficiais da SEPLAG, Escola de Governo e MTPrev. Permanecem como lacunas os textos integrais da LC nº 04/1990, do Decreto nº 1.303/2022, das INs nº 15/2022 e nº 019/2023/SEPLAG, do Regimento Interno completo da SEPLAG e da maioria das leis específicas de carreira do Poder Executivo estadual. Curadoria de 15/12/2026 (#14): a IN nº 15/2022/SEPLAG passou a ter fonte com o texto completo.",
   "documentos": [
     {
       "id": "SEP06-DOC-001",
@@ -36,22 +36,22 @@
     },
     {
       "id": "SEP06-DOC-002",
-      "titulo": "Instrução Normativa SAD/MT nº 1/2023 — Dispõe sobre a criação da Pasta Funcional Digital (PFD) dos servidores públicos no âmbito da administração direta, autárquica e fundacional do Poder Executivo do Estado de Mato Grosso e dá outras providências",
+      "titulo": "Instrução Normativa nº 001/2023/SEPLAG — Dispõe sobre a criação da Pasta Funcional Digital - PFD dos servidores públicos no âmbito da administração direta, autárquica e fundacional do Poder Executivo do Estado de Mato Grosso e dá outras providências",
       "orgao": "Secretaria de Estado de Planejamento e Gestão de Mato Grosso (SEPLAG-MT)",
       "tipo": "instrucao_normativa",
-      "numero_ato": "IN nº 1/2023",
+      "numero_ato": "IN nº 001/2023/SEPLAG",
       "formato": "HTML",
       "url": "https://app1.sefaz.mt.gov.br/Sistema/Legislacao/legislacaotribut.nsf/5edf9c5193c58088032567580038916b/8dda7fed3177f8d0042589420054500f?OpenDocument",
       "url_arquivo": null,
       "data_publicacao": null,
       "data_acesso": "2026-12-15",
-      "versao": "Texto publicado no portal Normativa MT",
+      "versao": "Texto na base de legislação da SEFAZ-MT",
       "vigencia": {
         "situacao": "vigente",
         "inicio": null,
         "fim": null,
         "alterado_por": [],
-        "observacao": "Ano de referência 2023; sem marcação de revogação no portal Normativa MT."
+        "observacao": "Ano de referência 2023."
       },
       "servicos_relacionados": [
         "SEP06",
@@ -62,7 +62,7 @@
         "servidor_ativo"
       ],
       "confiabilidade": "oficial_primaria",
-      "observacoes": "Indexada com sigla histórica SAD/MT na URL do Portal Normativa MT."
+      "observacoes": "A base da SEFAZ-MT a classifica com a sigla antiga SAD/MT."
     },
     {
       "id": "SEP06-DOC-003",
@@ -911,7 +911,7 @@
       "servico": "SEP06",
       "descricao": "SE o órgão concluir o ciclo de Avaliação Anual de Desempenho, ENTÃO o resultado final deve ser homologado por portaria com fundamento no Art. 9º, §§ 2º e 3º, da IN nº 15/2022/SEPLAG.",
       "condicao": "Encerramento do ciclo de Avaliação Anual de Desempenho no órgão setorial",
-      "consequencia": "Orientar que o resultado final é formalizado mediante portaria de homologação baseada no Art. 9º, §§ 2º e 3º da IN nº 15/2022/SEPLAG (consolidada até a IN nº 019/2023/SEPLAG).",
+      "consequencia": "Orientar que o resultado final é formalizado mediante portaria de homologação baseada no Art. 9º, §§ 2º e 3º da IN nº 15/2022/SEPLAG.",
       "documento_id": "SEP06-DOC-011",
       "trecho_literal": "Art. 1º - Homologar com fundamento no Art. 9º, § 2º e § 3º, da Instrução Normativa nº 15/2022/SEPLAG, o resultado final da avaliação anual de desempenho"
     },
