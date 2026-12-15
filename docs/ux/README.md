@@ -16,10 +16,10 @@ Documentos previstos (ainda não existem): `microtextos.md` (guia de tom de voz 
 
 Cada tela tem um código fixo, igual nos dois arquivos, nos testes e nas issues:
 
-- **`Sxx` — telas do solicitante** (público externo e uso pessoal da equipe): `S01`–`S07` entrada (boas-vindas, cadastro, login, 2FA, recuperar senha, aceite dos termos); `S08`–`S12` assistente (chat, resposta, áudio e anexos, sem evidência, gerenciar conversas); `S13`–`S17` solicitações (nova, protocolo, lista, detalhe, complementação); `S18`–`S20` conta (notificações, meus dados, acessibilidade); `S21` Ajuda (pública, todos os perfis).
+- **`Sxx` — telas do solicitante** (público externo e uso pessoal da equipe): `S01`–`S07` entrada (boas-vindas, cadastro, login, 2FA, recuperar senha, aceite dos termos); `S08`–`S12` assistente (chat, resposta, áudio e anexos, sem evidência, gerenciar conversas); `S13`–`S17` solicitações (nova, protocolo, lista, detalhe, complementação); `S18`–`S20` conta (notificações, meus dados, acessibilidade); `S21` Ajuda (pública, todos os perfis). S18, S19 e S21 saíram da interface por decisão da #201 (não são requisito dos PDFs do professor).
 - **`Exx` — telas da equipe SEPLAG** (usuários convidados): `E01` aceitar convite; `E02`–`E04` fila, mesa de revisão e decisões; `E05` painel de indicadores; `E06`–`E07` relatório gerencial; `E08` acervo; `E09` auditoria; `E10` administração.
 
-Cada tela indica o arquivo real do esqueleto da issue #20 (`web/paginas/publico_*`, `cidadao_*`, `equipe_*`, `gestao_*`, `conta_*` e `ajuda.py`). A S20 não é página: é o painel `web/componentes/acessibilidade.py`, na barra lateral de todas as páginas.
+Cada tela indica o arquivo real do esqueleto da issue #20 (`web/paginas/publico_*`, `cidadao_*`, `equipe_*`, `gestao_*`; os `conta_*` e `ajuda.py` saíram na #201). A S20 não é página: é o painel `web/componentes/acessibilidade.py`, na barra lateral de todas as páginas.
 
 Uma página do Streamlit pode reunir várias telas (por exemplo, "Minhas solicitações" tem S15, S16 e S17), porque o detalhe abre na mesma página da lista (decisão D2). O que aparece no menu depende das **permissões** da pessoa, não do nome do papel (decisão D1).
 

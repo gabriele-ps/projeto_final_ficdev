@@ -351,6 +351,7 @@ Evidências: [`docs/evidencias/F4/51-documentacao-dados.md`](../evidencias/F4/51
 | Exemplos de KPIs | `docs/dados/exemplos-kpis.md`, conferido com recálculo em pandas a partir dos arquivos do gerador | Passou | 2026-12-13 |
 | Evidências de qualidade | Medição do lote fictício, com e sem falhas plantadas (4 de 4 encontradas), e do acervo real (154 documentos) | Passou | 2026-12-13 |
 
+
 ## Issue #44: regras de negócio e campos por serviço (Fase F1)
 
 Os testes estão em `tests/unit/test_regras_negocio.py`.
@@ -543,3 +544,16 @@ Migração `V202612150100__dados_qualidade_revisao.sql`. Testes em `tests/integr
 | DQ11 (prazo hoje, ontem, nulo; outras situações ignoradas) | `test_dq11_prazo_hoje_passa`, `test_dq11_prazo_de_ontem_falha`, `test_dq11_prazo_nulo_falha`, `test_dq11_outras_situacoes_sao_ignoradas` | Passou | 2026-12-14 |
 | DQ12 (180 dias passa, 181 falha) | `test_dq12_acesso_ha_180_dias_passa_e_ha_181_falha` | Passou | 2026-12-14 |
 | Lote fictício: DQ13 sem falso positivo com a data de referência do dia | `avaliar()` em banco descartável, seeds 3, 5, 8 e 9: DQ13 100% ou sem registros | Passou | 2026-12-14 |
+
+## Issue #217: fontes do acervo no Workflow da API (Fase F4)
+
+Testes em `tests/unit/test_api_workflow_fontes.py` (sem LLM real).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Dicionário com fontes e minuta citando `[n]`; CPF não vai ao LLM | `test_minuta_sai_com_citacao_do_acervo` | Passou | 2026-12-15 |
+| Só fontes do serviço, vigentes e autorizadas; `GERAL` busca em tudo | `test_fontes_so_do_servico_vigentes_e_autorizadas`, `test_servico_geral_busca_em_todo_o_acervo` | Passou | 2026-12-15 |
+| Sem evidência → `encaminhar_humano` (RN06) | `test_sem_evidencia_encaminha_humano_sem_fontes`, `test_minuta_sem_citacao_vale_como_sem_evidencia` | Passou | 2026-12-15 |
+| Índice único para o chat e o Workflow, montado uma vez e refeito se falhar | `test_criar_app_usa_o_mesmo_acervo_no_chat_e_no_workflow`, `test_acervo_indexado_uma_vez_mesmo_com_consultas_simultaneas`, `test_falha_na_indexacao_nao_fica_guardada_nem_repete_o_que_ja_foi_pago` | Passou | 2026-12-15 |
+| OpenAI fora ou acervo ilegível: o pedido segue para a revisão | `test_falha_da_busca_nao_trava_o_pedido` | Passou | 2026-12-15 |
+| Sem chave, só as regras | `test_workflow_padrao_sem_chave_usa_so_regras` | Passou | 2026-12-15 |
