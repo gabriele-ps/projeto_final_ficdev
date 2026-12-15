@@ -1,6 +1,6 @@
 # Camada gold
 
-Modelo dimensional que alimenta o dashboard e o relatório gerencial ([`docs/01`](../01-requisitos-e-regras.md) §8). As views de indicadores vêm na #46 e devem ler só daqui. Tabelas e colunas: `db/migrations/V202612130900__dados_gold.sql`.
+Modelo dimensional que alimenta o dashboard e o relatório gerencial ([`docs/01`](../01-requisitos-e-regras.md) §8). Os indicadores leem só daqui e estão definidos em [`metricas.md`](metricas.md). Tabelas e colunas: `db/migrations/V202612130900__dados_gold.sql`.
 
 ## Como rodar
 
@@ -78,9 +78,9 @@ O `docs/02` §12 prevê copiar os eventos por trigger (CDC) para bronze e depois
 
 - **T4 sem o texto da pergunta.** As mensagens ficam cifradas, e a carga não tem a chave. A proposta, em que a API gravaria a pergunta já mascarada, espera decisão do Núcleo no PR #86.
 - **"Baixa confiança" (T4)** não existe na origem: só há `teve_evidencia`.
-- **"Conversa encerrada" não existe na origem.** A #46 precisa definir a regra, por exemplo um tempo sem mensagens, com `ocorrida_em`.
+- **"Conversa encerrada" não existe na origem.** Usamos 24 horas sem mensagem, um parâmetro da simulação ([`metricas.md`](metricas.md)).
 - **Duas colunas não podem ser refeitas do zero:** o canal das solicitações cuja conversa foi apagada e o prazo da decisão. Não apague as tabelas para "recarregar". E, se a conversa for apagada ou o prazo mudar antes da carga diária, vale o que a carga encontrar.
-- **Pseudônimo não é anonimato.** Quem lê `app` chega ao revisor e ao solicitante pelo protocolo, por `conversa_id` ou por `fato_revisao.id`. Dashboard e relatório devem expor só as views.
+- **Pseudônimo não é anonimato.** Quem lê `app` chega ao revisor e ao solicitante pelo protocolo, por `conversa_id` ou por `fato_revisao.id`. Dashboard e relatório devem expor só as funções de indicadores.
 - **O acervo é o atual:** não há histórico de cobertura.
 - **O calendário vai de 2020 a 2040.** Data fora disso interrompe a carga com erro de chave estrangeira, que informa a data. Até alguém corrigir a origem, o painel fica parado e conversa apagada continua na gold. Procure a data em `criado_em` (solicitação e mensagem), `ocorrido_em` (histórico) e `decidido_em` (revisão).
 - **Conversa sem mensagem** não existe na gold.

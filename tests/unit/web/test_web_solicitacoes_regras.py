@@ -125,6 +125,8 @@ def test_documentos_faltando():
         ("http://exemplo.gov.br/doc", False),
         ("javascript:alert(1)", False),
         ("https://exemplo.gov.br/a) [x](https://mal", False),
+        ("https://gov.br@mal.example/doc", False),  # usuário na URL disfarça o destino
+        ("https://usuario:senha@exemplo.gov.br/doc", False),
         (None, False),
     ],
 )

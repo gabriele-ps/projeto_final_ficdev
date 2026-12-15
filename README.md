@@ -9,7 +9,7 @@ Aplicação web com IA para orientar cidadãos e servidores sobre os serviços d
 | | |
 |---|---|
 | **Stack** | Python 3.12 · FastAPI · Streamlit · Agno · OpenAI · PostgreSQL 16 + pgvector · Docker |
-| **Hospedagem** | API na Vercel · Web no Streamlit Community Cloud · Banco no Neon |
+| **Execução** | Local, com Docker Compose (Postgres + pgvector), API em `:8000` e web em `:8501`. O PDF pede configuração reproduzível, não deploy (ver [`docs/05`](docs/05-plano-mvp-e-continuidade.md)) |
 | **Equipe** | Gabriele (Núcleo) · Leandro (Dados) · Adriano (IA) · Maria Luiza (Experiência) |
 
 ## Comece por aqui
@@ -20,13 +20,42 @@ Aplicação web com IA para orientar cidadãos e servidores sobre os serviços d
 5. [`docs/04-equipes-de-agentes.md`](docs/04-equipes-de-agentes.md): squads e agentes do Claude Code
 6. [`equipes/`](equipes/): playbook e prompt inicial de cada pessoa
 7. [`docs/testes/matriz.md`](docs/testes/matriz.md): matriz de testes; evidências em [`docs/evidencias/`](docs/evidencias/F0/06-ci-e-qualidade.md)
+8. [`docs/05-plano-mvp-e-continuidade.md`](docs/05-plano-mvp-e-continuidade.md): o que entra na entrega e o que ficou de fora
+
+## Rodar o protótipo completo
+
+Pré-requisitos: Python 3.12, Docker e uma chave da OpenAI (embeddings e respostas do chat, classificação e minutas). No Windows, use o WSL2 ([`docs/00`](docs/00-LEIA-PRIMEIRO.md)).
+
+```bash
+# 1) ambiente e dependências
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+cp .env.example .env        # preencha OPENAI_API_KEY, JWT_SEGREDO e DATABASE_URL (valor local abaixo)
+
+# 2) banco, migrações e dados
+docker compose --env-file .env -f infra/docker-compose.yml up -d db
+python scripts/migrate.py                       # lê o DATABASE_URL do .env
+set -a && source .env && set +a                 # os dois scripts abaixo leem só do ambiente
+python scripts/gerar_dados_ficticios.py --data-referencia 2026-12-17 --carregar   # dados FICTÍCIOS reprodutíveis (seed 43)
+python scripts/ingerir_acervo.py                                                   # grava os lotes de data/acervo/gemini/ no banco (carga e quarentena)
+
+# 3) API e web (dois terminais)
+uvicorn seplag_ia.api.main:app --reload --env-file .env           # http://localhost:8000/health
+API_URL=http://localhost:8000 streamlit run web/Inicio.py         # http://localhost:8501
+```
+
+- **`.env` local:** `DATABASE_URL=postgresql+psycopg://seplag:seplag@localhost:5432/seplag` (credenciais só de desenvolvimento do `infra/docker-compose.yml`). Defina também o `JWT_SEGREDO`: sem ele, a chave HMAC muda a cada reinício da API e as contas gravadas no Postgres deixam de ser encontradas. Escreva valores sem espaços (ou entre aspas simples), porque o `source .env` executa o arquivo no shell.
+- **Acervo no chat:** neste protótipo, a API indexa os mesmos JSON de `data/acervo/gemini/` em memória ao montar o chat, gerando os embeddings na OpenAI. O `ingerir_acervo.py` alimenta as camadas do banco (bronze/silver, quarentena) usadas pela curadoria e pela governança.
+- **Só a interface, sem banco e sem chave:** `MOCK=1 MOCK_ENTRAR_COMO=cidadao streamlit run web/Inicio.py` (ou `analista`, `gestor`). As telas usam os dados fictícios de `web/mock/`; detalhes em [`web/README.md`](web/README.md).
+- **Avaliação do RAG:** `python scripts/avaliar.py` (sem custo; `--real` usa a OpenAI) com o gabarito reduzido de `tests/eval/`. Resultados em [`docs/evidencias/avaliacao/`](docs/evidencias/avaliacao/).
+- Sem `DATABASE_URL`, em `desenvolvimento` a API guarda contas e solicitações em memória, e elas se perdem quando ela reinicia.
 
 ## Desenvolvimento local (Linux e Windows/WSL2)
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 pre-commit install          # ganchos de lint e segredos a cada commit
-cp .env.example .env        # preencha a OPENAI_API_KEY
+cp .env.example .env        # variáveis em "Rodar o protótipo completo"
 docker compose --env-file .env -f infra/docker-compose.yml up -d db   # Postgres 16 + pgvector (só em 127.0.0.1)
 python scripts/migrate.py                              # aplica db/migrations (idempotente)
 pytest -q && ruff check .
@@ -58,7 +87,7 @@ python scripts/migrate.py
 
 Regras das migrações (o `migrate.py` valida): squad `nucleo|dados|ia|experiencia`, data válida na versão, extensão `.sql` minúscula; cada arquivo roda **numa transação**, então **não use `BEGIN`/`COMMIT`/`ROLLBACK`/`START TRANSACTION`** (o arquivo é rejeitado) **nem `CREATE INDEX CONCURRENTLY`** e outros comandos que não rodam em transação (limitação: transação escondida dentro de `$$ ... $$` não é detectada pelo script, mas o Postgres a recusa). `--dry-run` e `--status` não criam a tabela de controle. Sem `DATABASE_URL` válida, o script sai com 2; erros do banco saem com 1 e log JSON, sem a senha. **Caracteres especiais na senha precisam de percent-encoding** (`@` → `%40`, `/` → `%2F`, `?` → `%3F`, `#` → `%23`); URL ambígua é recusada com exit 2 antes de conectar, sem repassar nenhum trecho dela. Timeouts inválidos também saem com 2. Limitação: `END;` (sinônimo de `COMMIT`) não é detectado. `MIGRATE_CONNECT_TIMEOUT` (padrão 30 s) e `MIGRATE_LOCK_TIMEOUT`/`--lock-timeout` (padrão 60 s) são ajustáveis.
 
-**Produção (Neon):** migre sempre com a URL **direta** (sem `-pooler` no host). O lock consultivo é de sessão e o PgBouncer em modo transação pode deixá-lo preso; o script emite um aviso se detectar `-pooler`.
+**Produção (Neon, fora do MVP, #10):** migre sempre com a URL **direta** (sem `-pooler` no host). O lock consultivo é de sessão e o PgBouncer em modo transação pode deixá-lo preso; o script emite um aviso se detectar `-pooler`.
 
 ## API (FastAPI)
 ```bash
@@ -68,17 +97,18 @@ curl -i -H "X-Correlation-ID: 0b8f3c2e-5d1a-4c6b-9e7f-112233445566" http://local
 ```
 - Variáveis: `AMBIENTE` (`desenvolvimento`, `teste`, `preview`, `producao`; em produção `/docs` fica desligado), `WEB_ORIGEM` (origens do CORS separadas por vírgula; padrão `http://localhost:8501`; `*` é recusado) e `NIVEL_LOG` (padrão `INFO`). O código não carrega `.env` sozinho: use `--env-file`.
 - Erros sempre em `application/problem+json` (RFC 7807) com `correlation_id`; o cabeçalho `X-Correlation-ID` (UUID) é aceito e devolvido em toda resposta. Logs em JSON, com CPF, e-mail e telefone mascarados.
-- Na Vercel, a entrada é `api/index.py` e o `vercel.json` reescreve todas as rotas para ela.
+- Deploy na Vercel (fora do MVP, #10; o código continua pronto): a entrada é `api/index.py` e o `vercel.json` reescreve todas as rotas para ela.
 - **`AMBIENTE` na Vercel é derivado do `VERCEL_ENV`** e não precisa ser configurado no painel: `production` → `producao`, `preview` → `preview` e `development` (`vercel dev`) → `desenvolvimento`. A API **não sobe** (`ErroConfiguracao`) se `AMBIENTE` estiver definido com valor diferente do derivado (ex.: `AMBIENTE=teste` num deploy de produção), se o `VERCEL_ENV` tiver valor desconhecido ou se houver `VERCEL` sem `VERCEL_ENV`. Fora da Vercel vale o `AMBIENTE` (padrão `desenvolvimento`).
 
 ### Autenticação (`/v1/auth`, issue #26)
-- Rotas: `POST /cadastro` (202), `POST /confirmar-email` (204), `POST /codigo/reenvio` (sempre 202; 429 antes de 60 s), `POST /login` (200, `etapa: "concluido"` até o 2FA da #36), `POST /refresh` (200), `POST /logout` (204) e `GET /eu` (200). Status e corpos seguem `contracts/openapi.yaml`.
-- `JWT_SEGREDO`: chave HS256 com no mínimo 32 bytes. Ela é **obrigatória** em `preview` e `producao`: `resolver_chave_jwt` falha sem ela ao montar o serviço de autenticação (hoje, nesses ambientes, a auth responde 503 antes disso, porque ainda não há persistência). Em `desenvolvimento` e `teste`, se faltar, a API usa uma chave temporária e avisa no log; os tokens deixam de valer quando a API reinicia. Para gerar uma chave: `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+- Rotas: `POST /cadastro` (202), `POST /confirmar-email` (204), `POST /codigo/reenvio` (sempre 202; 429 antes de 60 s), `POST /login` (200, `etapa: "concluido"`; o 2FA da #36 ficou fora do MVP), `POST /refresh` (200), `POST /logout` (204) e `GET /eu` (200). Status e corpos seguem `contracts/openapi.yaml`.
+- `JWT_SEGREDO`: chave HS256 com no mínimo 32 bytes. Ela é **obrigatória** em `preview` e `producao`: `resolver_chave_jwt` falha sem ela ao montar o serviço de autenticação. Em `desenvolvimento` e `teste`, se faltar, a API usa uma chave temporária e avisa no log; os tokens deixam de valer quando a API reinicia. Para gerar uma chave: `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
 - TTLs fixos da RNF-SEG-04: o access token (JWT) vale 15 min (`expires_in: 900`) e o refresh, que é opaco e de uso único, vale 7 dias (`refresh_expires_in: 604800`). Reusar um refresh já usado revoga a sessão inteira, e o logout revoga a sessão do claim `sid`.
 - Conta ainda não confirmada: um novo cadastro com o mesmo e-mail só reenvia o código. A senha nunca muda por um pedido sem autenticação, e quem esqueceu a senha antes de confirmar usa a recuperação (RF15). Durante o bloqueio por tentativas erradas, nem a senha certa entra, nem quando chega no meio de uma rajada.
 - Senha (RNF-SEG-01): pelo menos 12 caracteres, com maiúscula, minúscula, número e símbolo. Não pode ser uma senha comum nem conter o nome, o CPF ou o e-mail. O hash usa scrypt com n=2¹⁴, r=8, p=1 e salt de 16 bytes (RNF-SEG-02).
-- **Limitação atual:** contas e sessões ficam em memória e se perdem quando a API reinicia (a gravação no Postgres vem depois da #11). O código por e-mail não é enviado de verdade: o log registra apenas "código enviado", sem o código e sem o e-mail. Para ver o fluxo completo, rode os testes (`pytest tests/unit/test_api_auth.py`).
-- **Só em `desenvolvimento` e `teste`:** em `preview` e `producao`, se a autenticação estiver com o repositório em memória ou com o notificador de console, a API **sobe normalmente** (o `/health` segue no ar), mas `/v1/auth/*` e as rotas protegidas respondem **503** `servico-indisponivel` ("Autenticação indisponível: persistência não configurada."), e a inicialização registra o erro `autenticacao_indisponivel` no log. A autenticação volta quando o repositório Postgres (tabelas do PR #86) e o SMTP estiverem ligados.
+- **Persistência:** com `DATABASE_URL`, contas, sessões e refresh tokens ficam no Postgres (`autenticacao_postgres.py`, #164), com CPF e e-mail buscados por HMAC-SHA256 (chave derivada do `JWT_SEGREDO`). **Atenção:** hoje eles são gravados com o `CifradorDeTeste`, um embaralhamento reversível que **não é criptografia**; a cifragem real é a #37. Sem ela, em `desenvolvimento` e `teste`, ficam em memória.
+- **Limitação:** o protótipo não envia e-mail. O notificador de console registra apenas "código enviado", sem o código e sem o e-mail, e o 2FA ficou fora do MVP. Para ver o fluxo completo, rode os testes (`pytest tests/unit/test_api_auth.py`) ou use a web com `MOCK=1`.
+- **Só em `desenvolvimento` e `teste`:** em `preview` e `producao`, se a autenticação estiver com o repositório em memória ou com o notificador de console, a API **sobe normalmente** (o `/health` segue no ar), mas `/v1/auth/*` e as rotas protegidas respondem **503** `servico-indisponivel` ("Autenticação indisponível: persistência não configurada."), e a inicialização registra o erro `autenticacao_indisponivel` no log. Mesmo com `DATABASE_URL`, `preview` e `producao` respondem 503 enquanto o notificador for o de console (sem SMTP, RF21) e o cifrador for o de teste (#37). Por isso a entrega roda em `desenvolvimento`.
 - **Orientação para a web: serialize o refresh.** Dois `POST /v1/auth/refresh` com o mesmo token ao mesmo tempo contam como reuso (detecção de roubo) e **revogam a sessão**. A web deve fazer um refresh por vez, por exemplo com uma trava em `st.session_state`, e reaproveitar o resultado nas outras chamadas que receberam 401. O `refresh_token` tem no máximo 128 caracteres.
 
 ### Autorização (RBAC, issue #27)

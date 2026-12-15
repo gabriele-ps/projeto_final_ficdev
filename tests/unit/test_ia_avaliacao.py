@@ -195,3 +195,29 @@ def test_script_ponta_a_ponta_com_cliente_falso(tmp_path: Path, monkeypatch: pyt
     }
     assert dados["n_erros"] == 0
     assert dados["metricas"]["fidelidade_citacao"]["valor"] == 1.0  # citações do RAG sempre verificáveis
+    # motivo de cada resposta (#61, calibração): recusas somam no resumo por motivo
+    assert dados["prompt_rag"] == "rag_resposta@0.2.0" and "`rag_resposta@0.2.0`" in md
+    validos = {"respondida", "sem_evidencia", "modelo_nao_encontrou", "citacao_invalida"}
+    assert all(r["motivo"] in validos for r in dados["resultados"])
+    assert all((r["motivo"] == "respondida") == (not r["recusou"]) for r in dados["resultados"])
+    assert sum(dados["motivos_recusa"].values()) == sum(r["recusou"] for r in dados["resultados"])
+    assert "| Motivo |" in md and "**Recusas por motivo:**" in md
+
+
+def test_motivo_de_cada_recusa_no_relatorio() -> None:
+    gabarito = [item("a", True, ("D1",)), item("b", True, ("D1",)), item("c", False), item("d", False)]
+    motivos = {"a": "modelo_nao_encontrou", "b": "respondida", "c": "sem_evidencia", "d": None}
+
+    def responder(i: ItemGabarito) -> ResultadoPergunta:
+        if i.id == "d":
+            return ResultadoPergunta(id="d", documentos_recuperados=(), recusou=False, erro="timeout")
+        return ResultadoPergunta(
+            id=i.id, documentos_recuperados=("D1",), recusou=i.id != "b", motivo=motivos[i.id]
+        )
+
+    r = avaliar(gabarito, responder, TEXTOS, modo="real")
+    assert r.motivos_recusa == {"modelo_nao_encontrou": 1, "sem_evidencia": 1}  # erro não é recusa
+    md = r.como_markdown()
+    assert "| a | sim | sim | sim | modelo_nao_encontrou | 0 |  |" in md
+    assert "| d | não | — | não |  | 0 | timeout |" in md
+    assert json.loads(r.como_json())["resultados"][3]["motivo"] is None

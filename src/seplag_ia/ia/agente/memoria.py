@@ -12,6 +12,7 @@ confiável: vai ao modelo como texto comum dentro do contexto, nunca como instru
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from typing import Literal
 
@@ -39,14 +40,27 @@ class MensagemConversa(BaseModel):
     texto: str
 
 
+ABRE_NOME_ANEXO, FECHA_NOME_ANEXO = "“", "”"
+_NOME_ANEXO = re.compile(f"{ABRE_NOME_ANEXO}[^{FECHA_NOME_ANEXO}\n]*{FECHA_NOME_ANEXO}")
+
+
+def sem_nomes_de_anexo(texto: str) -> str:
+    """Tira do aviso de anexo (#177) o nome do arquivo, que é dado do usuário, antes de ir ao LLM."""
+    return _NOME_ANEXO.sub(f"{ABRE_NOME_ANEXO}arquivo{FECHA_NOME_ANEXO}", texto)
+
+
 def contexto_da_conversa(historico: Sequence[MensagemConversa], resumo: str | None) -> str | None:
-    """Resumo + janela, mascarados, em texto para o prompt (``None`` se não houver nada)."""
+    """Resumo + janela, mascarados, em texto para o prompt (``None`` se não houver nada).
+
+    Nas mensagens do assistente, o nome dos anexos citado no aviso fixo (#177) vira "arquivo".
+    """
     linhas: list[str] = []
     if resumo:
         linhas.append(f"Resumo até aqui: {mascarar(resumo)}")
     for m in historico[-JANELA:]:
         quem = "Pessoa" if m.papel == "user" else "Assistente"
-        linhas.append(f"{quem}: {mascarar(m.texto)}")
+        texto = m.texto if m.papel == "user" else sem_nomes_de_anexo(m.texto)
+        linhas.append(f"{quem}: {mascarar(texto)}")
     return "\n".join(linhas) or None
 
 
