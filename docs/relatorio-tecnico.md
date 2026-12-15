@@ -31,17 +31,17 @@ Rastreabilidade de cada requisito até a evidência: `docs/testes/matriz.md`.
 | Cobertura de `dominio/`, `core/` e `ia/` | 92% (7.829 linhas, 589 sem cobertura) | ≥ 80% |
 | Lint (`ruff check`) e verificador de segredos | sem erros no CI | — |
 
-Avaliação do RAG com o gabarito reduzido (20 perguntas, 2 por serviço SEP01–SEP10, metade sem resposta no acervo), rodada real de 14/12/2026 (`docs/evidencias/avaliacao/2026-12-14-real.md`):
+Avaliação do RAG com o gabarito reduzido (20 perguntas, 2 por serviço SEP01–SEP10, metade sem resposta no acervo), rodadas reais de 14/12/2026 (`docs/evidencias/avaliacao/2026-12-14-real-v0.2.0.md`, atual, e `2026-12-14-real.md`, prompt anterior):
 
-| Métrica | Resultado | Meta | Atingiu |
-|---|---|---|---|
-| hit@5 | 0,90 (9/10) | ≥ 0,85 | sim |
-| Fidelidade de citação | 1,00 (6/6) | ≥ 0,90 | sim |
-| Recusa correta (sem fonte → "não encontrei") | 1,00 (10/10) | ≥ 0,90 | sim |
-| Recusa indevida (informativa) | 0,40 (4/10) | — | — |
-| Erros técnicos | 0/20 | — | — |
+| Métrica | Resultado, prompt 0.2.0 | Meta | Atingiu | Antes, prompt 0.1.0 |
+|---|---|---|---|---|
+| hit@5 | 0,90 (9/10) | ≥ 0,85 | sim | 0,90 (9/10) |
+| Fidelidade de citação | 1,00 (8/8) | ≥ 0,90 | sim | 1,00 (6/6) |
+| Recusa correta (sem fonte → "não encontrei") | 1,00 (10/10) | ≥ 0,90 | sim | 1,00 (10/10) |
+| Recusa indevida (informativa) | 0,20 (2/10) | — | — | 0,40 (4/10) |
+| Erros técnicos | 0/20 | — | — | 0/20 |
 
-**Leitura honesta:** o assistente nunca inventou resposta sem fonte, mas recusou 4 das 10 perguntas que tinham resposta no acervo. Ele é conservador por projeto (regra "sem fonte, sem resposta"). A calibração da recusa está no PR #187 **(pendente: #187)**. Vinte perguntas servem para detectar regressão, não para conclusões estatísticas.
+**Leitura honesta:** o assistente nunca inventou resposta sem fonte. Com o prompt 0.1.0 ele recusou 4 das 10 perguntas que tinham resposta no acervo; o prompt `rag_resposta@0.2.0` (#187) passou a responder de forma direta ou parcial, sempre citando, e a recusa indevida caiu para 2 de 10, sem perder recusa correta nem fidelidade. As 2 que restam (SEP01-Q1 e SEP06-Q1) vêm de fontes específicas demais para a pergunta, e o sistema erra para o lado seguro (regra "sem fonte, sem resposta"). Vinte perguntas servem para detectar regressão, não para conclusões estatísticas.
 
 ## 3. Custos
 
@@ -88,7 +88,7 @@ Por causa das duas primeiras linhas, a API recusa subir a autenticação em `pre
 ### 4.2 Limitações técnicas
 
 - **Acervo:** só o que foi levantado e autorizado na curadoria. Muitos documentos entram só com trechos literais. Perguntas sobre normas não indexadas recebem "não encontrei", e isso é intencional.
-- **Índice do RAG:** a persistência em `rag.chunk` está no PR #170 **(pendente: #170)**. Até lá o índice é montado em memória a cada início da API.
+- **Índice do RAG:** a tabela `rag.chunk` (pgvector + texto em português) já existe no banco (#170), mas a API ainda monta o índice em memória a cada início (`RepositorioChunksMemoria`). Ligar o indexador à tabela fica para depois da entrega.
 - **Checkpoint do Workflow** em memória (#160): se a API reiniciar no meio do processamento, a etapa é refeita. As etapas são idempotentes, então refazer não duplica nada.
 - **Chat:** usa o `MotorRag` determinístico, não o `agno.Agent` com ferramentas (spike #17 concluído; a troca fica para depois da entrega). A resposta chega inteira, sem streaming token a token.
 - **OCR e transcrição:** a qualidade depende do arquivo. Documentos com mais de 20 páginas sem texto geram o alerta `paginas_nao_processadas` para o revisor.
@@ -100,7 +100,7 @@ Por causa das duas primeiras linhas, a API recusa subir a autenticação em `pre
 | Risco | Probabilidade | Impacto | Mitigação no protótipo |
 |---|---|---|---|
 | Resposta inventada (alucinação) sobre a SEPLAG | média | alto | só responde com trecho do acervo e citação verificada; sem fonte, "não encontrei" e oferta de abrir solicitação. Recusa correta de 1,00 na avaliação |
-| Prompt injection em documento ou mensagem | média | alto | conteúdo delimitado como não confiável, com nonce; guardrails de entrada **(pendente: #181)**; o código, não o modelo, decide citações, transições e números |
+| Prompt injection em documento ou mensagem | média | alto | conteúdo delimitado como não confiável, com nonce; guardrails de entrada (#181); o código, não o modelo, decide citações, transições e números |
 | LLM aprovar ou publicar sozinho | baixa | alto | a máquina de estados fica em `dominio/`; o agente não tem ferramenta de aprovação; só a versão aprovada por um revisor chega ao cidadão |
 | Vazamento de dado pessoal para o LLM | média | alto | `core.privacidade.mascarar()` antes de toda chamada externa (CPF, e-mail, telefone, matrícula e nomes de terceiros); logs só com metadados |
 | Vazamento entre usuários | baixa | alto | `usuario_id` sempre do token, nunca do corpo; testes de isolamento; RLS seria a segunda camada (cortada, #38) |
