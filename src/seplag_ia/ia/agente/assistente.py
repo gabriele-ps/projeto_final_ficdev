@@ -1,11 +1,13 @@
 """Serviço de chat (RF06, RF16, RN13; issue #54), consumido pela API da #30.
 
-Recorte do MVP de ``docs/ia/ferramentas.md`` §7 (sem streaming de eventos e T3
-``consultar_andamento`` (#60), que entra no PR dele):
+Recorte do MVP de ``docs/ia/ferramentas.md`` §7 (sem streaming de eventos):
 
 0. **Guardrail de entrada G1 (#55):** injeção de prompt, pedido de dado de terceiro ou tema fora do
    escopo → resposta educada fixa, ``bloqueada_por_guardrail = true``, sem chamar o LLM (§7.6).
 1. **Identificação (RN13):** pergunta sobre quem é o assistente → apresentação fixa, sem LLM.
+   **Andamento (#219):** mensagem com protocolo ou sobre os pedidos da própria pessoa → T3
+   ``consultar_andamento``, com o usuário do token, e texto fixo por código, sem LLM nem acervo
+   (:mod:`seplag_ia.ia.agente.andamento_chat`).
 2. **Ferramentas:** T2 ``consultar_servico`` nas tags escolhidas (sugere o serviço da solicitação
    formal só se ele estiver ativo e aceitar); T1 ``buscar_acervo``, via :class:`MotorAgente`, com
    as tags como filtro.
@@ -37,6 +39,12 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from seplag_ia.core.privacidade import mascarar
 from seplag_ia.dominio.catalogo import Catalogo
+from seplag_ia.ia.agente.andamento_chat import (
+    TITULO_ANDAMENTO,
+    FerramentaAndamento,
+    pede_andamento,
+    responder_andamento,
+)
 from seplag_ia.ia.agente.ferramentas import CodigoServico, ErroFerramenta, consultar_servico
 from seplag_ia.ia.agente.memoria import (
     ABRE_NOME_ANEXO,
@@ -49,7 +57,7 @@ from seplag_ia.ia.agente.memoria import (
 )
 from seplag_ia.ia.extracao.modelos import TipoArquivo
 from seplag_ia.ia.guardrails import avaliar_entrada
-from seplag_ia.ia.llm.registro import RegistroExecucao
+from seplag_ia.ia.llm.registro import RegistroExecucao, execucao_atual
 from seplag_ia.ia.llm.tipos import ClienteLLM, ErroLLM
 from seplag_ia.ia.rag.busca import BuscadorMemoria
 from seplag_ia.ia.rag.resposta import CitacaoRag, RespostaRag, responder_com_acervo
@@ -124,7 +132,7 @@ def aviso_anexos(anexos: Sequence[AnexoChat]) -> str:
 class EntradaChat(BaseModel):
     """O que a API passa ao serviço (recorte de ``EntradaChat`` do contrato §7.1)."""
 
-    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True, arbitrary_types_allowed=True)
 
     conversa_id: UUID
     texto: str = Field(min_length=1, max_length=4000, description="Original, sem mascarar")
@@ -138,6 +146,13 @@ class EntradaChat(BaseModel):
         default_factory=list,
         max_length=MAX_ANEXOS_CHAT,
         description="Só nome e tipo dos anexos já validados pela API; o conteúdo nunca chega ao chat",
+    )
+    andamento: FerramentaAndamento | None = Field(
+        default=None,
+        exclude=True,
+        repr=False,
+        description="T3 criada pela API para esta mensagem, com o usuario_id do token (RN11). "
+        "Sem ela, a pergunta segue para o acervo",
     )
 
 
@@ -212,7 +227,8 @@ class ServicoChat:
 
         Título e resumo são melhores esforços: uma falha neles não derruba a resposta.
         """
-        execucao_id = uuid4()
+        em_curso = execucao_atual.get()  # a API abre a execução antes, para a auditoria (#218)
+        execucao_id = em_curso.id if em_curso is not None else uuid4()
         decisao = avaliar_entrada(entrada.texto, tags=entrada.tags)
         if decisao.bloquear:  # §7.6: não é erro; nada vai ao LLM (nem título, nem resumo)
             assert decisao.mensagem is not None and decisao.motivo is not None
@@ -229,8 +245,14 @@ class ServicoChat:
         registros: list[RegistroExecucao] = []
         servicos_validos = self._servicos_das_tags(entrada.tags)
 
-        if pergunta_sobre_identidade(entrada.texto):
+        identidade = pergunta_sobre_identidade(entrada.texto)
+        consulta = entrada.andamento if not identidade and pede_andamento(entrada.texto) else None
+
+        if identidade:
             texto, citacoes, evidencia, oferta = APRESENTACAO, [], False, False
+        elif consulta is not None:
+            texto, evidencia, oferta = responder_andamento(entrada.texto, consulta, self._catalogo)
+            citacoes = []  # a fonte é o sistema, não o acervo
         else:
             contexto = contexto_da_conversa(entrada.historico, entrada.resumo)
             resposta = self._motor.responder(entrada.texto, servicos=entrada.tags, contexto_conversa=contexto)
@@ -243,7 +265,9 @@ class ServicoChat:
             texto, oferta = f"{texto}\n\n{aviso_anexos(entrada.anexos)}", True
 
         titulo = None
-        if entrada.gerar_titulo:
+        if entrada.gerar_titulo and consulta is not None:
+            titulo = TITULO_ANDAMENTO
+        elif entrada.gerar_titulo:
             titulo, registro = gerar_titulo(entrada.texto, self._cliente)
             if registro is not None:
                 registros.append(registro)

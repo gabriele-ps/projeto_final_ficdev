@@ -3,7 +3,7 @@
 Grava **só metadados**: o :class:`RegistroExecucao` não tem texto de prompt nem de resposta, e
 ``erro`` leva só o nome da classe. Custo desconhecido vira ``NULL``, nunca 0. O id da linha é o
 ``chamada_id`` da chamada, e ``execucao_id`` (opcional) liga a chamada à execução do agente ou do
-Workflow em ``audit.execucao_agente``.
+Workflow em ``audit.execucao_agente``: a do registrador ou, sem ela, a do bloco ``na_execucao``.
 
 **O banco nunca derruba a chamada ao LLM:** qualquer falha ao gravar (banco fora do ar, recusa
 de CHECK) loga só o tipo do erro e entrega o registro ao registrador de reserva
@@ -22,7 +22,7 @@ from uuid import UUID
 import psycopg
 
 from seplag_ia.core.banco import Banco
-from seplag_ia.ia.llm.registro import RegistradorExecucao, RegistradorLog, RegistroExecucao
+from seplag_ia.ia.llm.registro import RegistradorExecucao, RegistradorLog, RegistroExecucao, execucao_atual
 
 LOGGER = logging.getLogger("seplag_ia.ia.llm")
 
@@ -57,7 +57,8 @@ class RegistradorPostgres:
 
     Args:
         banco: transações curtas com o papel ``seplag_app`` (tem ``INSERT`` na tabela).
-        execucao_id: execução do agente/Workflow a que as chamadas pertencem (``None`` = avulsa).
+        execucao_id: execução do agente/Workflow a que as chamadas pertencem. ``None`` = a do
+            bloco ``na_execucao`` em curso; fora dele, a chamada é avulsa.
         reserva: recebe o registro quando o banco falha (padrão: :class:`RegistradorLog`).
     """
 
@@ -99,9 +100,13 @@ class RegistradorPostgres:
 
     def registrar(self, registro: RegistroExecucao) -> None:
         """Grava a linha; nunca levanta (falha vai para o log e para a reserva)."""
+        em_curso = execucao_atual.get()
+        if em_curso is not None:
+            em_curso.registros.append(registro)
+        execucao_id = self._execucao_id or (em_curso.id if em_curso is not None else None)
         try:
             try:
-                self._inserir(registro, self._execucao_id)
+                self._inserir(registro, execucao_id)
             except psycopg.errors.ForeignKeyViolation:
                 LOGGER.warning(
                     "chamada_llm_sem_execucao", extra={"dados": {"chamada_id": registro.chamada_id}}

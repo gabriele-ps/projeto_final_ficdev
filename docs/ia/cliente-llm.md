@@ -58,14 +58,16 @@ Testes: `ClienteFalso(["resposta 1", MeuModelo(...), ErroQualquer()])` (fila) ou
 
 ```python
 from seplag_ia.core.banco import banco_da_configuracao
-from seplag_ia.ia.llm import ClienteOpenAI, carregar_configuracao_llm, registrador_padrao
+from seplag_ia.ia.llm import ClienteOpenAI, carregar_configuracao_llm, na_execucao, registrador_padrao
 
 registrador = registrador_padrao(banco_da_configuracao(url))  # sem banco: RegistradorLog
 cliente = ClienteOpenAI(carregar_configuracao_llm(), registrador=registrador)
-# dentro de uma execução do agente/Workflow: registrador.para_execucao(execucao_id)
+with na_execucao(execucao_id) as em_curso:  # as chamadas do bloco apontam para a execução
+    ...
+em_curso.custo_usd()  # soma de todas; None se alguma tiver custo desconhecido
 ```
 
-- **Uma linha por chamada**, com `id = chamada_id`. `execucao_id` liga a chamada a `audit.execucao_agente`; chamada avulsa (ex.: título da conversa) fica com ele nulo. Se a linha da execução ainda não existir (FK), a chamada é gravada sem o vínculo e o log avisa (`chamada_llm_sem_execucao`): o custo vale mais que o vínculo. Para não perder o vínculo, grave a execução com `status = em_andamento` no início e atualize no fim.
+- **Uma linha por chamada**, com `id = chamada_id`. `execucao_id` liga a chamada a `audit.execucao_agente`; chamada avulsa (ex.: indexação do acervo) fica com ele nulo. Se a linha da execução ainda não existir (FK), a chamada é gravada sem o vínculo e o log avisa (`chamada_llm_sem_execucao`): o custo vale mais que o vínculo. Para não perder o vínculo, o chat e o Workflow gravam a execução com `status = em_andamento` no início e a fecham no fim (#218). Como o cliente é compartilhado entre requisições, o vínculo vai num `ContextVar` (`na_execucao`).
 - **Só metadados:** `prompt_versao` como `nome@semver`, tokens, custo (`NULL` se desconhecido, nunca 0), `tabela_precos_versao`, `custo_conferido`, latência, primeiro token, tentativas e `correlation_id`.
 - **Status:** `ok`, `timeout` (`PrazoEsgotado` ou timeout do SDK) ou `erro`. `erro` guarda só o nome da classe; texto que não seja um nome vira `ErroDesconhecido`, porque mensagem do SDK pode ter dado pessoal.
 - **O banco nunca derruba a chamada:** qualquer falha ao gravar loga só o tipo do erro (`falha_registrar_chamada_llm_no_banco`) e entrega o registro ao registrador de reserva (padrão `RegistradorLog`).

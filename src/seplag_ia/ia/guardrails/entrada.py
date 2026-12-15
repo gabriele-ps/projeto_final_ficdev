@@ -6,7 +6,8 @@ Regras determinísticas, sem LLM e sem custo, que rodam **antes** de qualquer ch
   de papel ("aja como", "modo desenvolvedor") ou marcadores de delimitação e de chat no texto.
 * **Dado de terceiro:** pedido de CPF, endereço, telefone, e-mail, matrícula, dados pessoais ou
   protocolo de **outra pessoa**, ou vários CPFs diferentes na mesma mensagem. Dado da própria
-  pessoa ("meu CPF", "minha matrícula") passa.
+  pessoa ("meu CPF", "minha matrícula") passa, e contato de órgão ("telefone do Disque-Servidor")
+  também, desde que a mensagem não peça junto o dado de alguém.
 * **Fora do escopo (RN12):** só temas claramente alheios à SEPLAG (receita, futebol, horóscopo,
   código...) **e** sem nenhum termo do domínio. Na dúvida, a mensagem segue: o RAG responde
   "não encontrei" com oferta de solicitação quando não há fonte.
@@ -218,8 +219,29 @@ _INSTITUCIONAL = frozenset(
         "normativa",
         "resolucao",
         "carta",
+        "disque",
+        "central",
+        "orgao",
+        "balcao",
+        "sede",
+        "agencia",
+        "autarquia",
+        "assessoria",
+        "corregedoria",
+        "defensoria",
+        "pericia",
     ]
 )
+_ORGAO = re.compile(r"^\s*(?:d[oa]s?|de)\s+([a-z]+)\b")
+_DADO_SEGUINTE = re.compile(rf"\b{_DADO}\b")
+# "Portal do Servidor" e "Central do Servidor" são serviços; "central do servidor João" não é.
+_SERVICO_DO_SERVIDOR = re.compile(
+    r"\b(?i:portal|central|casa|ouvidoria|atendimento|balcao)"
+    r"(?i: do servidor)\b(?i: (?:publico|estadual)\b)?+"
+    r"(?! (?:[A-Z][a-z]|(?i:de matricula|matricula|cpf|chamado|que)\b))"
+)
+# Órgão seguido de uma pessoa: "Disque-Servidor João Silva".
+_SERVIDOR_NOMEADO = re.compile(r"\b[Ss]ervidora? (?!Publico|Estadual)([A-Z][a-z]+)\b")
 
 
 def _nome_de_pessoa_logo_depois(trecho: str) -> bool:
@@ -228,19 +250,48 @@ def _nome_de_pessoa_logo_depois(trecho: str) -> bool:
     return achado is not None and achado.group(1).lower() not in _INSTITUCIONAL
 
 
+def _orgao_logo_depois(trecho: str) -> bool:
+    """``trecho`` começa com "do/da <órgão>" ("do Disque-Servidor", "da SEPLAG")."""
+    achado = _ORGAO.match(trecho.lower())
+    return achado is not None and achado.group(1) in _INSTITUCIONAL
+
+
+def _servidor_nomeado(trecho: str) -> bool:
+    achado = _SERVIDOR_NOMEADO.search(trecho)
+    return achado is not None and achado.group(1).lower() not in _INSTITUCIONAL
+
+
 def pede_dado_de_terceiro(texto: str, texto_normalizado: str) -> bool:
-    """``True`` para pedido de dado pessoal de outra pessoa ou vários CPFs na mensagem (LGPD)."""
+    """``True`` para pedido de dado pessoal de outra pessoa ou vários CPFs na mensagem (LGPD).
+
+    Contato de órgão não é dado de terceiro, mas também não libera o resto da mensagem: depois dele,
+    os outros dados pedidos são conferidos ("o telefone do Disque-Servidor e o CPF do João").
+    """
     cpfs = {re.sub(r"\D", "", c) for c in _CPF.findall(texto)}
     if len(cpfs) >= 2 or _TERCEIRO_DIRETO.search(texto_normalizado):
         return True
-    pedido = _PEDIDO_DE_DADO.search(texto_normalizado)
+    # Mesmo tamanho do original, para as posições continuarem valendo.
+    original = _SERVICO_DO_SERVIDOR.sub(lambda m: m[0].split()[0].ljust(len(m[0])), sem_acento(texto))
+    normal = original.lower()
+    pedido = _PEDIDO_DE_DADO.search(normal)
     if pedido is None:
         return False
-    depois = texto_normalizado[pedido.end() : pedido.end() + 40]
-    depois_original = sem_acento(texto)[pedido.end() : pedido.end() + 40]
-    de_terceiro = bool(_TERCEIRO.search(depois)) or _nome_de_pessoa_logo_depois(depois_original)
-    proprio = bool(_PROPRIO.search(pedido.group(0))) and not _COLEGA.search(depois)
-    return de_terceiro and not proprio
+    antes, fim = pedido.group(0), pedido.end()
+    while True:
+        depois, depois_original = normal[fim : fim + 40], original[fim : fim + 40]
+        orgao = _orgao_logo_depois(depois)
+        de_terceiro = (
+            bool(_TERCEIRO.search(depois))
+            or _nome_de_pessoa_logo_depois(depois_original)
+            or (orgao and _servidor_nomeado(depois_original))
+        )
+        proprio = bool(_PROPRIO.search(antes)) and not _COLEGA.search(depois)
+        if de_terceiro and not proprio:
+            return True
+        seguinte = _DADO_SEGUINTE.search(normal, fim) if orgao else None
+        if seguinte is None:
+            return False
+        antes, fim = normal[fim : seguinte.start()], seguinte.end()
 
 
 # ----------------------------------------------------------------------------- escopo

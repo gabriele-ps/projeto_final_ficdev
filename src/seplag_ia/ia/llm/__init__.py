@@ -21,11 +21,14 @@ from seplag_ia.ia.llm.falso import ChamadaFalsa, ClienteFalso
 from seplag_ia.ia.llm.openai_cliente import ClienteOpenAI
 from seplag_ia.ia.llm.precos import TABELA_PADRAO, PrecoModelo, TabelaPrecos
 from seplag_ia.ia.llm.registro import (
+    ExecucaoEmCurso,
     RegistradorExecucao,
     RegistradorLog,
     RegistradorMemoria,
     RegistroExecucao,
     consolidar_execucao,
+    execucao_atual,
+    na_execucao,
 )
 from seplag_ia.ia.llm.registro_postgres import RegistradorPostgres, registrador_padrao
 from seplag_ia.ia.llm.tipos import (
@@ -47,6 +50,7 @@ __all__ = [
     "ClienteOpenAI",
     "ConfiguracaoLLM",
     "ErroLLM",
+    "ExecucaoEmCurso",
     "FluxoTexto",
     "Mensagem",
     "PrecoModelo",
@@ -62,5 +66,7 @@ __all__ = [
     "TrechoAcervo",
     "carregar_configuracao_llm",
     "consolidar_execucao",
+    "execucao_atual",
+    "na_execucao",
     "registrador_padrao",
 ]

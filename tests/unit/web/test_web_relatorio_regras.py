@@ -6,7 +6,7 @@ Python puro, sem Streamlit. Dados FICTÍCIOS.
 from datetime import date
 
 import pytest
-from componentes.painel import ESPEC_GRAFICOS, espec_valida
+from componentes.painel import ESPEC_GRAFICOS_MOCK, espec_valida
 from componentes.relatorio import (
     APROVAR,
     CORRIGIR,
@@ -250,9 +250,9 @@ def test_visualizacoes_do_snapshot_no_formato_do_dashboard():
     assert (g1["titulo"], g1["tipo"]) == ("Solicitações recebidas por dia", "linha")
     assert [(c["nome"], c["tipo"]) for c in g1["colunas"]] == [("data", "data"), ("recebidas", "inteiro")]
     assert g1["linhas"] == [["2026-11-01", 3], ["2026-11-02", 5]]
-    assert espec_valida(g1) == ESPEC_GRAFICOS["G1"]
+    assert espec_valida(g1) == ESPEC_GRAFICOS_MOCK["G1"]
     assert [c["tipo"] for c in vis["G5"]["colunas"]] == ["data", "percentual", "percentual"]
-    assert espec_valida(vis["G5"]) == ESPEC_GRAFICOS["G5"]
+    assert espec_valida(vis["G5"]) == ESPEC_GRAFICOS_MOCK["G5"]
     assert vis["T5"]["tipo"] == "tabela"
     assert vis["T5"]["colunas"][-1]["tipo"] == "percentual"
     assert vis["G9"]["linhas"] == []  # formato inesperado: vira tabela vazia, sem erro

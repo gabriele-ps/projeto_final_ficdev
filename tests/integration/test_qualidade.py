@@ -127,14 +127,14 @@ def _aprovar(c: psycopg.Connection, solicitacao_id: uuid.UUID) -> None:
     )
 
 
-def _mensagem(c: psycopg.Connection, com_citacao: bool) -> uuid.UUID:
+def _mensagem(c: psycopg.Connection, com_citacao: bool, do_sistema: bool = False) -> uuid.UUID:
     conversa = c.execute(
         "INSERT INTO app.conversa (usuario_id) VALUES (%s) RETURNING id", (_usuario(c),)
     ).fetchone()[0]
     mensagem = c.execute(
-        "INSERT INTO app.mensagem (conversa_id, papel, conteudo_cifrado, teve_evidencia)"
-        " VALUES (%s, 'assistente', %s, true) RETURNING id",
-        (conversa, CIFRADO),
+        "INSERT INTO app.mensagem (conversa_id, papel, conteudo_cifrado, teve_evidencia, resposta_do_sistema)"
+        " VALUES (%s, 'assistente', %s, true, %s) RETURNING id",
+        (conversa, CIFRADO, do_sistema),
     ).fetchone()[0]
     if com_citacao:
         c.execute(
@@ -411,6 +411,29 @@ def test_ha_um_caso_por_regra_e_de_10_a_15_regras(conn: psycopg.Connection) -> N
     assert 10 <= len(codigos) <= 15
     dimensoes = {r[0] for r in conn.execute("SELECT dimensao FROM qualidade.regra")}
     assert dimensoes == {"completude", "unicidade", "validade", "consistencia", "atualidade"}
+
+
+def test_dq02_nao_avalia_resposta_do_sistema(conn: psycopg.Connection) -> None:
+    """Andamento de protocolo não tem citação porque a fonte é o sistema (#222)."""
+    _mensagem(conn, False, do_sistema=True)
+    assert _medir(conn, "DQ02") == (0, 0)
+    _mensagem(conn, False)
+    assert _medir(conn, "DQ02") == (1, 1)
+
+
+def test_aplicacao_grava_a_marca_e_nao_a_muda(conn: psycopg.Connection) -> None:
+    conn.execute("SET LOCAL ROLE seplag_app")
+    mensagem = _mensagem(conn, False, do_sistema=True)
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        conn.execute("UPDATE app.mensagem SET resposta_do_sistema = false WHERE id = %s", (mensagem,))
+
+
+def test_so_o_assistente_tem_resposta_do_sistema(conn: psycopg.Connection) -> None:
+    mensagem = _mensagem(conn, True)
+    with pytest.raises(psycopg.errors.CheckViolation, match="ck_mensagem_resposta_do_sistema"):
+        conn.execute(
+            "UPDATE app.mensagem SET papel = 'usuario', resposta_do_sistema = true WHERE id = %s", (mensagem,)
+        )
 
 
 @pytest.mark.parametrize("codigo", sorted(CASOS))

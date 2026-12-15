@@ -7,13 +7,16 @@ Operações: ``relatorios_listar``, ``relatorios_gerar``, ``relatorios_obter``,
 Aqui só há tradução HTTP ↔ domínio (:mod:`seplag_ia.dominio.relatorios`). Cada rota declara o
 ``x-permissao`` do contrato com ``exige``; o ``id`` do ator vem sempre do token.
 
-Persistência: a mesma das solicitações (memória sem ``DATABASE_URL``, Postgres com ela). Fonte do
-snapshot e redator da minuta são portas: até os PRs #112 (gold) e #162 (IA) entrarem, a geração,
-a regeração e a edição respondem 503 fora dos testes (ver ``docs/nucleo/relatorio-gerencial.md``).
+Persistência: a mesma das solicitações (memória sem ``DATABASE_URL``, Postgres com ela). Portas
+reais (#234): o snapshot vem de ``gold.snapshot_indicadores`` (só com Postgres) e a minuta, da IA
+(só com ``OPENAI_API_KEY``). Sem a chave, gerar, regerar e editar respondem 503; sem Postgres, só
+gerar responde 503 (ver ``docs/nucleo/relatorio-gerencial.md``).
 """
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Callable, Mapping
 from datetime import date
 from typing import Annotated, Any, Literal
 from uuid import UUID
@@ -29,6 +32,7 @@ from seplag_ia.api.revisao import DecisaoEntrada, VersaoResumoSaida
 from seplag_ia.api.solicitacoes import CodigoServico
 from seplag_ia.core.config import Configuracao
 from seplag_ia.core.erros import ErroValidacaoPublica, ServicoIndisponivel
+from seplag_ia.dominio.dashboard_postgres import FonteSnapshotPostgres
 from seplag_ia.dominio.estados import SituacaoRelatorio, SituacaoSolicitacao
 from seplag_ia.dominio.maquina_estados import Ator
 from seplag_ia.dominio.permissoes import Papel, Permissao
@@ -39,11 +43,15 @@ from seplag_ia.dominio.relatorios import (
     VersaoResumoRelatorio,
 )
 from seplag_ia.dominio.relatorios_memoria import ArmazenamentoRelatoriosEmMemoria
-from seplag_ia.dominio.relatorios_portas import FiltrosRelatorio, RelatorioRegistro
+from seplag_ia.dominio.relatorios_portas import FiltrosRelatorio, RedatorMinuta, RelatorioRegistro
 from seplag_ia.dominio.relatorios_postgres import UnidadeDeTrabalhoRelatoriosPostgres
 from seplag_ia.dominio.solicitacoes import ServicoSolicitacoes
 from seplag_ia.dominio.solicitacoes_memoria import PersistenciaSolicitacoesEmMemoria
 from seplag_ia.dominio.solicitacoes_postgres import PersistenciaSolicitacoesPostgres
+from seplag_ia.ia.llm import ClienteLLM, carregar_configuracao_llm
+from seplag_ia.ia.relatorio.redator import RedatorMinutaIA
+
+log = logging.getLogger("seplag_ia.api.relatorios")
 
 MSG_INDISPONIVEL = "Relatório gerencial indisponível: persistência não configurada."
 MSG_PERIODO = "O fim do período não pode ser antes do início."
@@ -52,21 +60,50 @@ _PREFERENCIA_PAPEL = (Papel.GESTOR, Papel.ADMIN, Papel.AUDITOR, Papel.REVISOR, P
 
 
 # --------------------------------------------------------------------------- serviço
-def criar_servico_relatorios(solicitacoes: ServicoSolicitacoes | None) -> ServicoRelatorios | None:
+def _cliente_openai() -> ClienteLLM:  # pragma: no cover - chama a OpenAI de verdade
+    from seplag_ia.ia.llm import ClienteOpenAI, RegistradorLog
+
+    return ClienteOpenAI(carregar_configuracao_llm(), registrador=RegistradorLog())
+
+
+def criar_redator(
+    ambiente: Mapping[str, str] | None = None, fabrica_cliente: Callable[[], ClienteLLM] = _cliente_openai
+) -> RedatorMinuta | None:
+    """Redator da IA se houver ``OPENAI_API_KEY``; senão ``None`` (gerar, regerar e editar → 503).
+
+    O cliente só é montado na primeira geração. ``LLM_*`` inválida também deixa só o relatório em 503.
+    """
+    try:
+        api_key = carregar_configuracao_llm(ambiente).api_key
+    except ValueError as erro:
+        log.error("relatorio_sem_redator", extra={"dados": {"motivo": type(erro).__name__}})
+        return None
+    if api_key is None:
+        log.warning("relatorio_sem_redator", extra={"dados": {"motivo": "OPENAI_API_KEY ausente"}})
+        return None
+    return RedatorMinutaIA(fabrica_cliente)
+
+
+def criar_servico_relatorios(
+    solicitacoes: ServicoSolicitacoes | None, redator: RedatorMinuta | None = None
+) -> ServicoRelatorios | None:
     """Relatórios sobre a **mesma** persistência das solicitações (memória ou Postgres).
 
-    Sem fonte de snapshot e sem redator reais (PRs #112 e #162 ainda fora da ``develop``): fila,
-    consulta, decisão e exportação funcionam; gerar, regerar e editar respondem 503.
+    Com Postgres, o snapshot vem de ``gold.snapshot_indicadores``; em memória não há gold, então
+    gerar responde 503. ``redator``: a minuta da IA (:func:`criar_redator`); ``None`` → 503 também
+    ao regerar e editar. Fila, consulta, decisão e exportação funcionam sempre.
     """
     if solicitacoes is None:
         return None
     repositorio = solicitacoes.repositorio
     if isinstance(repositorio, PersistenciaSolicitacoesPostgres):
         banco = repositorio.banco
-        return ServicoRelatorios(lambda: UnidadeDeTrabalhoRelatoriosPostgres(banco))
+        return ServicoRelatorios(
+            lambda: UnidadeDeTrabalhoRelatoriosPostgres(banco), FonteSnapshotPostgres(banco), redator
+        )
     if isinstance(repositorio, PersistenciaSolicitacoesEmMemoria):
         armazenamento = ArmazenamentoRelatoriosEmMemoria(repositorio.armazenamento)
-        return ServicoRelatorios(armazenamento.unidade_de_trabalho)
+        return ServicoRelatorios(armazenamento.unidade_de_trabalho, redator=redator)
     return None
 
 
@@ -77,7 +114,7 @@ def preparar_relatorios(
     del config  # a decisão de segurança já foi tomada em ``preparar_solicitacoes``
     if solicitacoes is None:
         return None
-    return servico or criar_servico_relatorios(solicitacoes)
+    return servico or criar_servico_relatorios(solicitacoes, criar_redator())
 
 
 def servico_relatorios(request: Request) -> ServicoRelatorios:

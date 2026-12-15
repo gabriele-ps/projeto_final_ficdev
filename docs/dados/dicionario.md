@@ -82,6 +82,25 @@ Conversas do chat. Retenção de 180 dias (RNF-LGPD-06)
 | `criado_em` | `timestamp with time zone` |  |  | Criação |
 | `atualizado_em` | `timestamp with time zone` |  |  | Última alteração. O repositório atualiza a conversa a cada mensagem |
 
+### `app.convite`
+
+Convites para a equipe da SEPLAG (RF23). Não há autocadastro de servidor interno
+
+| Coluna | Tipo | Pode faltar | Chave | Descrição |
+|---|---|---|---|---|
+| `id` | `uuid` |  | PK | Identificador |
+| `nome_cifrado` | `bytea` |  |  | Nome da pessoa convidada, cifrado |
+| `email_cifrado` | `bytea` |  |  | E-mail que recebe o convite, cifrado. A API mostra só mascarado |
+| `email_hmac` | `text` |  |  | HMAC-SHA256 do e-mail normalizado, igual ao de app.usuario |
+| `papeis` | `app.codigo_papel[]` |  |  | Perfis que a conta recebe no aceite. Nunca solicitante, e sem repetição |
+| `token_hash` | `text` |  | UK | SHA-256 do token do link. O token nunca é gravado. Reenviar troca o hash e invalida o link anterior |
+| `situacao` | `text` |  |  | Situação. Pendente com expira_em no passado já não vale, mesmo antes de a rotina diária marcar como expirado. Valores: `pendente`, `aceito`, `cancelado`, `expirado` |
+| `convidado_por` | `uuid` |  | FK → app.usuario | Quem convidou |
+| `usuario_id` | `uuid` | sim | FK → app.usuario | Conta ativada pelo aceite. Nulo nas outras situações |
+| `criado_em` | `timestamp with time zone` |  |  | Criação do convite |
+| `enviado_em` | `timestamp with time zone` |  |  | Último envio |
+| `expira_em` | `timestamp with time zone` |  |  | Fim da validade: no máximo 72 horas depois do último envio |
+
 ### `app.dicionario_resposta`
 
 Versões do DicionarioResposta de cada solicitação (RF10)
@@ -163,10 +182,11 @@ Mensagens das conversas
 | `conteudo_cifrado` | `bytea` |  |  | Texto da mensagem, cifrado (ver ADR de criptografia). Pode conter dado pessoal digitado pelo usuário |
 | `tags` | `text[]` |  |  | Serviços da pergunta |
 | `ordem` | `bigint` |  |  | Ordem de gravação. Use para ordenar: criado_em repete dentro da mesma transação |
-| `teve_evidencia` | `boolean` | sim |  | Se a resposta teve fonte no acervo. Nulo nas mensagens do usuário |
+| `teve_evidencia` | `boolean` | sim |  | Se a resposta teve fonte: no acervo ou, quando resposta_do_sistema, no próprio sistema. Nulo nas mensagens do usuário |
 | `oferta_solicitacao` | `boolean` |  |  | Se a resposta ofereceu abrir solicitação |
 | `bloqueada_por_guardrail` | `boolean` |  |  | Se um guardrail bloqueou a resposta |
 | `criado_em` | `timestamp with time zone` |  |  | Envio |
+| `resposta_do_sistema` | `boolean` |  |  | Se a resposta foi montada com dados do próprio sistema (ex.: andamento de protocolo), sem consultar o acervo. Fica fora da DQ02, do G6 e da T4 |
 
 ### `app.notificacao`
 
@@ -197,7 +217,7 @@ Desafios de código de 6 dígitos por e-mail (RF14, RF15, RNF-SEG-03)
 |---|---|---|---|---|
 | `id` | `uuid` |  | PK | desafio_id da API |
 | `usuario_id` | `uuid` | sim | FK → app.usuario | Destinatário; NULL = desafio fictício, sem destinatário (#115) |
-| `ficticio` | `boolean` |  |  | Desafio que nunca confere, para a resposta da API não revelar se a conta existe (#143) |
+| `ficticio` | `boolean` |  |  | Desafio que nunca confere, para a resposta da API não revelar se a conta existe (#143). Nunca é consumido, a aplicação não muda esta marca e a retenção o apaga 1 dia depois de expira_em |
 | `finalidade` | `text` |  |  | Para que serve o código. Valores: `confirmar_email`, `2fa`, `recuperacao_senha`, `troca_email` |
 | `codigo_hmac` | `text` |  |  | HMAC do código. O código nunca é gravado. No desafio fictício, hexadecimal aleatório de 64 caracteres |
 | `tentativas` | `integer` |  |  | Tentativas erradas do código atual. O limite de 5 é do domínio |
@@ -240,6 +260,28 @@ Pedidos de complementação e respostas do solicitante (RN02, RF19). Grave na me
 | `resposta_cifrado` | `bytea` | sim |  | Texto do solicitante (ComplementacaoEntrada.texto), cifrado (ver ADR de criptografia). Nulo se ele só mandou campos ou anexos |
 | `respondido_em` | `timestamp with time zone` | sim |  | Quando o solicitante complementou |
 
+### `app.preferencia_acessibilidade`
+
+Preferências de acessibilidade (RF27). Podem sugerir uma deficiência: não usar no painel, em log, na auditoria nem em tela da equipe
+
+| Coluna | Tipo | Pode faltar | Chave | Descrição |
+|---|---|---|---|---|
+| `usuario_id` | `uuid` |  | FK → app.usuario, PK | Dono. Sem linha: valem os padrões |
+| `tamanho_texto` | `text` |  |  | Tamanho do texto. Valores: `normal`, `grande`, `muito_grande` |
+| `alto_contraste` | `boolean` | sim |  | Alto contraste. Nulo: segue o sistema da pessoa |
+| `leitura_automatica` | `boolean` |  |  | Ouvir cada resposta automaticamente |
+| `resposta_completa` | `boolean` |  |  | Mostrar a resposta só quando estiver completa |
+
+### `app.preferencia_notificacao`
+
+Escolhas de e-mail por evento (RF21). Evento sem linha: envia
+
+| Coluna | Tipo | Pode faltar | Chave | Descrição |
+|---|---|---|---|---|
+| `usuario_id` | `uuid` |  | FK → app.usuario, PK | Dono da escolha |
+| `tipo` | `text` |  | PK | Evento, com os valores de app.notificacao.tipo. Valores: `codigo_2fa`, `solicitacao_recebida`, `complementacao_pedida`, `complementacao_prazo_d2`, `resposta_aprovada`, `minuta_sla_d2`, `minuta_sla_vencida`, `relatorio_pronto_revisao`, `solicitacao_cancelada_decurso` |
+| `enviar_email` | `boolean` |  |  | Se o evento vai por e-mail. O código de acesso não pode ser desligado |
+
 ### `app.processamento_etapa`
 
 Resultado de cada etapa do processamento automático, para retomar de onde parou sem refazer
@@ -254,7 +296,7 @@ Resultado de cada etapa do processamento automático, para retomar de onde parou
 | `status` | `text` |  |  | Resultado. Valores: `concluida`, `erro` |
 | `saida_cifrado` | `bytea` | sim |  | Saída da etapa, cifrada (ver ADR de criptografia): pode ter texto de anexo. O banco apaga quando a solicitação termina |
 | `erro_codigo` | `text` | sim |  | Só o código do erro, nunca a mensagem |
-| `execucao_id` | `uuid` |  |  | Execução que gravou. Sem chave estrangeira: a linha em audit.execucao_agente é gravada no fim |
+| `execucao_id` | `uuid` |  |  | Execução que gravou. Sem chave estrangeira: a gravação da linha em audit.execucao_agente pode falhar sem parar o processamento |
 | `concluida_em` | `timestamp with time zone` |  |  | Fim da etapa |
 
 ### `app.protocolo_sequencia`
@@ -277,6 +319,18 @@ Refresh tokens de cada sessão. Cada uso gera outro (rotação)
 | `criado_em` | `timestamp with time zone` |  |  | Emissão |
 | `expira_em` | `timestamp with time zone` |  |  | Validade (7 dias) |
 | `usado_em` | `timestamp with time zone` | sim |  | Quando foi trocado por outro. Consumo: UPDATE ... WHERE usado_em IS NULL |
+
+### `app.relato_acessibilidade`
+
+Problemas de acessibilidade enviados pela tela Ajuda (RF27). Não guardar conta, sessão nem IP
+
+| Coluna | Tipo | Pode faltar | Chave | Descrição |
+|---|---|---|---|---|
+| `id` | `uuid` |  | PK | Identificador (relato_id da API) |
+| `recebido_em` | `timestamp with time zone` |  |  | Recebimento |
+| `texto_cifrado` | `bytea` |  |  | O que aconteceu. Mascarado pela aplicação e depois cifrado |
+| `pagina` | `text` |  |  | Código da tela, como S08 ou E04 |
+| `codigo_suporte` | `uuid` | sim |  | correlation_id do erro, só se a pessoa marcar a opção. Pode levar à conta pela auditoria, então é anulado em 90 dias |
 
 ### `app.relatorio_gerencial`
 
@@ -365,7 +419,7 @@ Solicitações formais (RF01)
 | `criado_em` | `timestamp with time zone` |  |  | Recebimento |
 | `atualizado_em` | `timestamp with time zone` |  |  | Última alteração |
 | `processando_ate` | `timestamp with time zone` | sim |  | Até quando uma execução tem a solicitação só para ela. Nulo ou vencido = livre. Só quem pegou libera |
-| `processando_execucao_id` | `uuid` | sim |  | Última execução que pegou a solicitação. Sem chave estrangeira: a linha em audit.execucao_agente é gravada no fim |
+| `processando_execucao_id` | `uuid` | sim |  | Última execução que pegou a solicitação. Sem chave estrangeira: a trava é pega antes de a linha em audit.execucao_agente abrir, e a gravação dela pode falhar |
 
 ### `app.transicao_permitida`
 
@@ -435,6 +489,7 @@ Perfis atribuídos a cada usuário
 | Função | Devolve | Descrição |
 |---|---|---|
 | `apagar_saidas_do_processamento()` | `trigger` | Trigger: apaga as saídas das etapas quando a solicitação chega a uma situação final |
+| `conferir_convite()` | `trigger` | Trigger: convite começa pendente, só é aceito ou cancelado dentro da validade e não muda depois de encerrado |
 | `definir_atualizado_em()` | `trigger` | Trigger: mantém atualizado_em em cada UPDATE |
 | `preparar_solicitacao()` | `trigger` | Trigger: gera o protocolo e exige a situação inicial recebida |
 | `proteger_dicionario()` | `trigger` | Trigger: versão do dicionário não nasce aprovada, só é aprovada a partir de aguardando_revisao e não muda de conteúdo |
@@ -442,7 +497,7 @@ Perfis atribuídos a cada usuário
 | `recusar_saida_de_solicitacao_encerrada()` | `trigger` | Trigger: grava a etapa sem a saída quando a solicitação já terminou |
 | `remover_respostas_do_titular(p_usuario_id uuid)` | `integer` | Troca por {"removido": true} o conteúdo das respostas de uma conta já anonimizada e devolve quantas mudou |
 | `validar_alteracao_solicitacao()` | `trigger` | Trigger: recusa transição fora de app.transicao_permitida e mudança nos dados que identificam a solicitação |
-| `validar_situacao_relatorio()` | `trigger` | Trigger: exige a situação inicial aguardando_revisao, recusa transição fora de app.transicao_relatorio_permitida mudança de conteúdo sem nova revisão e aprovação sem texto |
+| `validar_situacao_relatorio()` | `trigger` | Trigger: exige a situação inicial aguardando_revisao, recusa transição fora de app.transicao_relatorio_permitida, mudança de conteúdo sem nova revisão e aprovação sem texto |
 | `validar_versao_relatorio()` | `trigger` | Trigger: recusa versão nova em relatório aprovado |
 
 ## `bronze`
@@ -777,7 +832,7 @@ Uma linha por pergunta do chat com a resposta. Mensagens seguidas do usuário co
 | `data` | `date` |  | FK → gold.dim_tempo | Dia da última mensagem da interação (America/Cuiaba) |
 | `ocorrida_em` | `timestamp with time zone` |  |  | Horário da última mensagem da interação |
 | `servicos` | `text[]` |  |  | Serviços da pergunta; sem eles, os da conversa; sem nenhum, NAO_INFORMADO. Pode ter mais de um: a soma por serviço passa do total |
-| `teve_evidencia` | `boolean` | sim |  | Se a resposta teve fonte no acervo. Nulo sem resposta ou com resposta bloqueada por guardrail |
+| `teve_evidencia` | `boolean` | sim |  | Se a resposta teve fonte no acervo. Nulo sem resposta, com resposta bloqueada por guardrail ou com resposta do sistema (ex.: andamento de protocolo) |
 | `avaliacao` | `text` | sim |  | positivo ou negativo. Nula sem feedback |
 | `conversa_com_solicitacao` | `boolean` |  |  | Se a conversa gerou solicitação. Repete em todas as linhas da conversa |
 | `custo_usd` | `numeric(14,8)` |  |  | Custo conhecido das chamadas de IA ligadas às mensagens, em dólares |
@@ -957,7 +1012,7 @@ Chamadas a modelos de IA, com consumo e custo. Só metadados, nunca o texto envi
 | Coluna | Tipo | Pode faltar | Chave | Descrição |
 |---|---|---|---|---|
 | `id` | `uuid` |  | PK | Identificador desta chamada (chamada_id no cliente LLM) |
-| `execucao_id` | `uuid` | sim | FK → audit.execucao_agente | Execução do agente, que reúne várias chamadas. Nula em chamada avulsa (ex.: título da conversa) |
+| `execucao_id` | `uuid` | sim | FK → audit.execucao_agente | Execução do agente, que reúne várias chamadas. O título da conversa fica na execução da mensagem que o gerou. Nula em chamada avulsa ou se a execução não foi gravada |
 | `operacao` | `text` |  |  | Tipo de chamada: completar, completar_estruturado, transmitir, embeddings, ocr (visão) ou transcricao (áudio). Valores: `completar`, `completar_estruturado`, `transmitir`, `embeddings`, `ocr`, `transcricao` |
 | `modelo` | `text` |  |  | Modelo usado |
 | `prompt_versao` | `text` | sim |  | Prompt e versão, no formato nome@1.2.3 |
@@ -996,20 +1051,20 @@ Eventos de auditoria. Só aceita INSERT, por trigger e porque o papel seplag_app
 
 ### `audit.execucao_agente`
 
-Execuções do agente e do workflow (RF12)
+Execuções do agente e do workflow (RF12). A linha abre no início, em_andamento, e é fechada no fim com status, custo e erro
 
 | Coluna | Tipo | Pode faltar | Chave | Descrição |
 |---|---|---|---|---|
 | `id` | `uuid` |  | PK | Identificador |
 | `alvo` | `text` |  |  | Tipo da execução (TipoExecucaoAgente no contrato). Valores: `chat`, `processar_solicitacao`, `relatorio_gerencial` |
 | `alvo_id` | `uuid` | sim |  | O que foi processado: id da mensagem (chat), da solicitação ou do relatório, conforme alvo |
-| `status` | `text` |  |  | Andamento. interrompida: encerrada no meio (tempo limite da hospedagem, deploy ou queda). Valores: `em_andamento`, `concluida`, `erro`, `interrompida` |
+| `status` | `text` |  |  | Andamento. em_andamento: aberta e ainda não fechada. interrompida: encerrada no meio (tempo limite da hospedagem, deploy ou queda). Se o processo morrer, a linha só vira interrompida quando outra execução do mesmo alvo começa; no chat, continua em_andamento. Valores: `em_andamento`, `concluida`, `erro`, `interrompida` |
 | `passos` | `integer` |  |  | Etapas executadas |
-| `custo_usd` | `numeric(14,8)` | sim |  | Custo total em dólares. Nulo se o custo de alguma chamada for desconhecido |
+| `custo_usd` | `numeric(14,8)` | sim |  | Custo total em dólares. Nulo se o custo de alguma chamada for desconhecido, enquanto em_andamento ou se a execução foi interrompida |
 | `erro` | `text` | sim |  | Código do erro. Anulado pela retenção ou pela anonimização do titular |
 | `correlation_id` | `text` | sim |  | Liga a execução aos logs da requisição |
 | `iniciado_em` | `timestamp with time zone` |  |  | Início |
-| `concluido_em` | `timestamp with time zone` | sim |  | Fim |
+| `concluido_em` | `timestamp with time zone` | sim |  | Fim. Nulo enquanto em_andamento |
 
 ### Funções de `audit`
 

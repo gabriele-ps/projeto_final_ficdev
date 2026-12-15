@@ -1,6 +1,6 @@
 # Métricas do dashboard e do relatório
 
-Definição de cada número de [`docs/01`](../01-requisitos-e-regras.md) §8. Código: `db/migrations/V202612131100__dados_kpis.sql`. Origem dos dados: [`gold.md`](gold.md).
+Definição de cada número de [`docs/01`](../01-requisitos-e-regras.md) §8. Código: `db/migrations/V202612131100__dados_kpis.sql`. Origem dos dados: [`gold.md`](gold.md). Saídas com números: [`exemplos-kpis.md`](exemplos-kpis.md).
 
 ## Como consultar
 
@@ -47,7 +47,7 @@ Nulo ou lista vazia quer dizer "todos". O padrão de 30 dias do contrato é apli
 | G3 | Contagem de protocolos | Combinação sem solicitação não aparece |
 | G4 | Mediana e percentil 90 (com interpolação) das horas corridas entre o recebimento e a primeira ida a `respondida` | Não respondida fica fora. Período recente tende a mostrar tempos menores, porque as demoradas ainda não terminaram |
 | G5 | Aprovadas / (aprovadas + reprovadas) | Pedido de correção não entra. Cada decisão conta, mesmo que a solicitação tenha várias. Semana sem decisão: contagens zero e taxa nula |
-| G6 | Interações com `teve_evidencia = false` | Pergunta sem resposta, ou com resposta bloqueada por guardrail, fica fora. Mensagens seguidas do usuário são uma pergunta |
+| G6 | Interações com `teve_evidencia = false` | Pergunta sem resposta, com resposta bloqueada por guardrail ou com resposta do sistema (andamento de protocolo, #222) fica fora. Mensagens seguidas do usuário são uma pergunta |
 
 ## Tabelas
 
@@ -70,7 +70,7 @@ Nulo ou lista vazia quer dizer "todos". O padrão de 30 dias do contrato é apli
 
 **Atenção em T1 e T3:** o período filtra pelo recebimento. Com os 30 dias padrão da API, uma pendência de dois meses atrás não aparece. A tela deve deixar isso claro ou pedir um período maior.
 
-**T5:** não entra no snapshot. A #47 já entrou: a API deverá ler `qualidade.vw_t5`, que traz a última execução e não aceita filtros. A rota ainda não existe (Núcleo, #195), e `qualidade.avaliar()` ainda não é chamado por nenhuma rotina (Núcleo, #10). Sem execução, a view mostra `nao_executada`. Para entrar no snapshot, é preciso outra migração. Regras e limites: [`qualidade.md`](qualidade.md).
+**T5:** não entra no snapshot. A #47 já entrou: a API lê `qualidade.vw_t5` (rota da #195), que traz a última execução e não aceita filtros. Nenhuma rotina chama `qualidade.avaliar()` ainda: rode-o à mão antes da demo. O `versao_dados` da T5 é o do snapshot só com o período e **não cobre** a `vw_t5`: uma nova execução das regras não muda o hash. Sem execução, a view mostra `nao_executada`. Para entrar no snapshot, é preciso outra migração. Regras e limites: [`qualidade.md`](qualidade.md).
 
 ## Indicadores
 
@@ -97,11 +97,47 @@ Nulo ou lista vazia quer dizer "todos". O padrão de 30 dias do contrato é apli
 - **Documento válido:** autorizado, com situação `vigente` ou `alterado` e dentro da vigência no dia da última carga. `revogado` e `desconhecida` não contam.
 - **Atendimento:** cada solicitação e cada conversa. Conversa que virou solicitação conta como dois, porque a gold não guarda o vínculo. Com filtro de situação, só as solicitações entram.
 
+## Contrato das colunas
+
+Os nomes das colunas devolvidas por `gold.kpi_*`, `gold.tab_*` e pela view `qualidade.vw_t5` são o contrato do painel. A API devolve as colunas **sem renomear**, e a web usa esses mesmos nomes. Nas tabelas acima, `servico` e `situacao` são códigos; para exibir, use `servico_nome` e `situacao_nome`. Duas exceções: na T5, `situacao` é o resultado da regra (`avaliada`, `sem_registros`, `erro` ou `nao_executada`), e na T6, `vigencia` já é um texto para exibir (`vigente`, `alterado`, `revogado` ou `desconhecida`).
+
+Tipos de cada coluna em `Visualizacao`:
+
+| No banco | No contrato |
+|---|---|
+| `bigint`, `integer` | `inteiro` |
+| `numeric` | `decimal` |
+| `date` | `data` |
+| `timestamptz` | `data_hora` |
+| `text` | `texto` |
+
+Exceção: `percentual`, `taxa_aprovacao` e `conformidade_pct` são do tipo `percentual`, de 0 a 100.
+
+## Cartões do resumo do dashboard
+
+A tela mostra quatro cartões. O contrato `ResumoDashboard` não tem campo para eles: só `filtros`, `versao_dados`, `gerado_em` e `indicadores`. Só `solicitacoes_recebidas` existe em `gold.indicadores`. Os outros três chegam como **itens a mais em `indicadores`**, montados pela API a partir da G3 do mesmo snapshot. Cada item usa `codigo` igual ao nome do cartão, `nome` com o rótulo da tabela (o schema `Indicador` exige), `unidade` `contagem`, `valor` igual à soma, `numerador` e `denominador` nulos (o schema permite) e `definicao` com o texto abaixo. Não há campo novo no contrato.
+
+| Cartão (`codigo`) | Rótulo (`nome`) | De onde vem | Situações | Definição (`definicao`) |
+|---|---|---|---|---|
+| `solicitacoes_recebidas` | o de `gold.indicadores` | `gold.indicadores` | Todas | O texto de `gold.indicadores.definicao` |
+| `respondidas` | Respondidas | Soma da G3 | `respondida` | Solicitações recebidas no período cuja situação atual é `respondida` |
+| `em_analise` | Em análise | Soma da G3 | `em_processamento`, `erro_processamento`, `aguardando_revisao`, `em_correcao`, `aprovada` e `reprovada` | Solicitações recebidas no período cuja situação atual é uma de: em processamento, erro de processamento, aguardando revisão, em correção, aprovada ou reprovada |
+| `aguardando_complementacao` | Aguardando complementação | Soma da G3 | `aguardando_complementacao` | Solicitações recebidas no período cuja situação atual é `aguardando_complementacao` |
+
+`recebida`, `cancelada` e `cancelada_por_decurso` não entram em nenhum cartão. Por isso a soma dos três cartões da G3 pode ser menor que `solicitacoes_recebidas`. O indicador de resolução sem escalonamento se chama `resolucao_sem_escalonamento`.
+
+**Não confunda:** o cartão `em_analise` (6 situações) é diferente da coluna `em_analise` da T3, que conta só `aguardando_revisao` e `em_correcao`, por revisor.
+
+## Decisões sobre filtros e situações
+
+- **Filtros das visualizações do chat:** G6, T4, T6, resolução sem escalonamento, satisfação e perguntas sem evidência usam **período e serviço**. Situação não se aplica, e o banco já a ignora. A T5 **não aceita filtros**: mostra a última execução das regras. A API ignora os filtros recebidos, sem recusar com 422, porque a view não os aceita. Em `Visualizacao.filtros`, que exige `inicio` e `fim`, devolve o período efetivo da requisição, sem `servicos` e sem `situacoes`. A `definicao` da T5 deve dizer que nenhum filtro foi aplicado.
+- **G3 sem agrupar:** a G3 mantém as **11 situações**. Só aparecem as que têm solicitação no período. Se for preciso agrupar em até 8, o agrupamento será definido aqui e feito no banco, depois do MVP.
+
 ## `versao_dados` nas rotas do dashboard
 
 `/v1/dashboard/resumo` e `/v1/dashboard/visualizacoes/{codigo}` devolvem `versao_dados`, que só o snapshot calcula.
 
-- **Resumo:** uma chamada a `gold.snapshot_indicadores(filtros)` basta. Ela já traz `filtros`, `indicadores`, `versao_dados` e `gerado_em`.
+- **Resumo:** uma chamada a `gold.snapshot_indicadores(filtros)` basta. Ela já traz `filtros`, `indicadores`, `versao_dados` e `gerado_em`. Os 3 cartões a mais saem de `visualizacoes.G3` do mesmo retorno, então o `versao_dados` continua valendo.
 - **Visualização:** consulte a função e o snapshot com os mesmos filtros, na mesma transação `REPEATABLE READ`. Sem isso, uma carga entre as duas consultas deixaria os dados com o hash de outra versão.
 
 ```sql

@@ -70,7 +70,8 @@ class PortaFalsa:
         self.dados = replace(self.dados, situacao=para)
 
     def registrar_execucao(self, execucao: ExecucaoAgente) -> None:
-        self.execucoes.append(execucao)
+        # uma linha por id, como o ON CONFLICT do Postgres: aberta no início, fechada no fim
+        self.execucoes = [e for e in self.execucoes if e.id != execucao.id] + [execucao]
 
     def voltar_para_processamento(self, **mudancas: Any) -> None:
         """O que a API faz antes de disparar de novo (complementação, reprocessamento, nova tentativa)."""

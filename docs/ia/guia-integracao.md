@@ -104,7 +104,7 @@ Exemplo **sem evidência** (RN06): a decisão é do código, não do modelo.
 **O que a API faz com a saída**
 1. Grava a mensagem do assistente com `texto`, `citacoes` e `teve_evidencia`. O `teve_evidencia` alimenta o G6 e a T4 da gold.
 2. Se vier `titulo_sugerido`, grava como título da conversa. Se vier `resumo_atualizado`, grava como resumo (já vem mascarado).
-3. Grava cada item de `registros` em `audit.execucao_agente`, com o `execucao_id`.
+3. Com banco, abre e fecha uma linha em `audit.execucao_agente` por resposta. Cada chamada ao LLM vai para `audit.chamada_llm` pelo `RegistradorPostgres`, ligada a ela (#218). Não é preciso gravar `registros`.
 4. Envia ao front os eventos SSE `inicio`, `delta` (o `texto`; por enquanto inteiro, num só delta), `citacoes` e `fim`.
 
 **Erros**
@@ -250,7 +250,7 @@ A ferramenta nunca devolve minuta (nem a aprovada), dicionário, descrição, an
 | `LIMITE_EXCEDIDO` | mais de 3 consultas na mesma mensagem | "consulte um protocolo por vez" |
 | `FALHA_EXTERNA` | o domínio ou o banco falharam | indisponibilidade temporária |
 
-**Ligação no chat:** depois do merge do #155 e do #163, a IA registra a T3 no `ServicoChat` (ou no `MotorAgno`, quando houver). O Núcleo só precisa passar o `ServicoSolicitacoes` e o `usuario_id` do token na montagem por mensagem.
+**Ligação no chat (#219):** feita. `AssistenteChat` (`api/conversas.py`) cria a T3 a cada mensagem, com o `ServicoSolicitacoes` e o `usuario_id` do token, e a passa em `EntradaChat.andamento`. O `ServicoChat` decide por regra quando usá-la e monta o texto por código (`docs/ia/agente-chat.md`).
 
 ---
 

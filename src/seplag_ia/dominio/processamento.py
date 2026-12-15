@@ -67,7 +67,10 @@ class ArmazenamentoProcessamento(Protocol):
         ...
 
     def registrar_execucao(self, execucao: ExecucaoAgente, correlation_id: str | None) -> None:
-        """Grava a linha de ``audit.execucao_agente`` (idempotente pelo ``id``)."""
+        """Grava a linha de ``audit.execucao_agente``, uma por ``id``.
+
+        ``em_andamento`` no início e o resultado no fim; linha já encerrada não muda.
+        """
         ...
 
 

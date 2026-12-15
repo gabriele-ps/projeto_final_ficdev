@@ -1,6 +1,6 @@
 # ADR-002 — Hospedagem gratuita: Vercel (API) + Streamlit Community Cloud (web) + Neon (Postgres)
 
-**Status:** aceito (hospedagem dividida pendente de confirmação com o professor — `docs/perguntas-professor.md`, item 3); limites **conferidos em 12/12/2026, exceto** as cotas mensais da Vercel Hobby e os limites do Neon contratado pela Vercel Marketplace (ver "não conferido" na tabela) · **Decisor:** Gabriele
+**Status:** **substituído pelo ADR-009** em 15/12/2026 (a entrega roda localmente, sem hospedagem). Antes: aceito (hospedagem dividida pendente de confirmação com o professor); limites **conferidos em 12/12/2026, exceto** as cotas mensais da Vercel Hobby e os limites do Neon contratado pela Vercel Marketplace (ver "não conferido" na tabela) · **Decisor:** Gabriele
 
 ## Contexto
 A equipe quer a Vercel (gratuita, integrada ao GitHub). A Vercel executa funções serverless; o Streamlit precisa de servidor contínuo com WebSocket e **não roda na Vercel**.
