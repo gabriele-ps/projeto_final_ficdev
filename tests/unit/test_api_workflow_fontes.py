@@ -167,12 +167,14 @@ def test_criar_app_usa_o_mesmo_acervo_no_chat_e_no_workflow(monkeypatch: pytest.
     recebidos: dict[str, Any] = {}
     monkeypatch.setenv("OPENAI_API_KEY", "chave-ficticia")
     monkeypatch.setattr(
-        api_conversas, "montar_servico_chat_padrao", lambda acervo: recebidos.update(chat=acervo) or object()
+        api_conversas,
+        "montar_servico_chat_padrao",
+        lambda banco, acervo: recebidos.update(chat=acervo) or object(),
     )
     monkeypatch.setattr(
         api_processamento,
         "montar_workflow_padrao",
-        lambda porta, ck, *, acervo: recebidos.update(workflow=acervo) or object(),
+        lambda porta, ck, *, registrador, acervo: recebidos.update(workflow=acervo) or object(),
     )
     app = criar_app(carregar_configuracao({"AMBIENTE": "teste"}))
     assert recebidos == {}  # nada é indexado ao subir a API

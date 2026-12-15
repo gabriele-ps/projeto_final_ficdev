@@ -14,6 +14,7 @@ from cliente_api import CODIGOS_GRAFICOS, SITUACOES_SOLICITACAO, ClienteMock
 from componentes.graficos_painel import CORES_SITUACAO, ORDEM_PILHA, PALETA, montar_grafico
 from componentes.painel import (
     ESPEC_GRAFICOS,
+    ESPEC_GRAFICOS_MOCK,
     SEM_BASE,
     SEM_DADOS,
     SEM_VALOR,
@@ -191,18 +192,18 @@ def test_espec_invalida_quando_falta_coluna():
 
 def test_resumo_em_texto_de_cada_grafico():
     g1 = vis_mock("G1")
-    assert resumo_grafico(g1, ESPEC_GRAFICOS["G1"]).startswith("Solicitações recebidas: 30 pontos")
-    g5 = resumo_grafico(vis_mock("G5"), ESPEC_GRAFICOS["G5"])
+    assert resumo_grafico(g1, ESPEC_GRAFICOS_MOCK["G1"]).startswith("Solicitações recebidas: 30 pontos")
+    g5 = resumo_grafico(vis_mock("G5"), ESPEC_GRAFICOS_MOCK["G5"])
     assert "Taxa de aprovação:" in g5 and "Taxa de reprovação:" in g5 and "%" in g5
-    assert resumo_grafico(vis_mock("G3"), ESPEC_GRAFICOS["G3"]).startswith("Total de cada barra:")
+    assert resumo_grafico(vis_mock("G3"), ESPEC_GRAFICOS_MOCK["G3"]).startswith("Total de cada barra:")
     vazio = vis_mock("G1", inicio=datetime(2020, 1, 1).date(), fim=datetime(2020, 1, 2).date())
-    assert resumo_grafico(vazio, ESPEC_GRAFICOS["G1"]) == SEM_DADOS
+    assert resumo_grafico(vazio, ESPEC_GRAFICOS_MOCK["G1"]) == SEM_DADOS
 
 
 # ------------------------------------------------------------------ gráficos
 def especificacao(codigo: str, **filtros) -> dict:
     vis = vis_mock(codigo, **filtros)
-    return montar_grafico(vis, ESPEC_GRAFICOS[codigo]).to_dict()
+    return montar_grafico(vis, ESPEC_GRAFICOS_MOCK[codigo]).to_dict()
 
 
 def canais(espec: dict) -> list[dict]:
@@ -252,7 +253,7 @@ def test_g2_e_g6_tem_rotulo_de_valor_em_cada_barra():
 def test_rotulo_vindo_da_api_nunca_entra_em_expressao_vega():
     vis = vis_mock("G4")
     vis["colunas"][1]["rotulo"] = "x' + alert(1) + '"
-    texto = json.dumps(montar_grafico(vis, ESPEC_GRAFICOS["G4"]).to_dict(), ensure_ascii=False)
+    texto = json.dumps(montar_grafico(vis, ESPEC_GRAFICOS_MOCK["G4"]).to_dict(), ensure_ascii=False)
     assert "calculate" not in texto
 
 
@@ -261,7 +262,7 @@ def test_coluna_com_nome_estranho_nao_quebra_o_grafico():
     vis["colunas"].append({"nome": "obs:extra.campo", "rotulo": "Observação", "tipo": "texto"})
     for linha in vis["linhas"]:
         linha.append("x")
-    espec = montar_grafico(vis, ESPEC_GRAFICOS["G4"]).to_dict()
+    espec = montar_grafico(vis, ESPEC_GRAFICOS_MOCK["G4"]).to_dict()
     campos = [d["field"] for c in espec["layer"] for d in c["encoding"]["tooltip"]]
     assert "obs:extra.campo__txt" not in campos and not any("." in f or ":" in f for f in campos)
     assert "concluidas__txt" in campos  # colunas normais continuam na dica
@@ -281,3 +282,12 @@ def test_cliente_so_carrega_o_gerador_ficticio_dentro_do_mock():
     ]
     modulos = [getattr(no, "module", None) for no in arvore.body if isinstance(no, ast.ImportFrom)]
     assert "painel_mock" not in no_topo and "painel_mock" not in modulos
+
+
+@pytest.mark.parametrize("codigo", sorted(ESPEC_GRAFICOS))
+def test_colunas_da_api_real_desenham_o_grafico(codigo):
+    """Com os nomes das funções gold (#195), cada gráfico usa a espec da API, não a do MOCK."""
+    from seplag_ia.dominio.dashboard import VISUALIZACOES
+
+    vis = {"codigo": codigo, "colunas": [{"nome": c.nome} for c in VISUALIZACOES[codigo].colunas]}
+    assert espec_valida(vis) == ESPEC_GRAFICOS[codigo]

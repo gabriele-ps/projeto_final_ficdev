@@ -10,6 +10,7 @@ from __future__ import annotations
 import threading
 from collections.abc import Callable, Sequence
 
+from seplag_ia.ia.llm.registro import fora_da_execucao
 from seplag_ia.ia.llm.tipos import ClienteLLM
 from seplag_ia.ia.rag.busca import BuscadorMemoria
 from seplag_ia.ia.rag.chunking import DocumentoAcervo
@@ -38,7 +39,8 @@ class AcervoCompartilhado:
         """Buscador sobre o índice; a primeira chamada indexa o acervo com ``cliente``.
 
         Uma falha na indexação não fica guardada: a próxima chamada tenta de novo, e só
-        pede os embeddings que faltaram.
+        pede os embeddings que faltaram. A indexação fica avulsa na auditoria: serve a todos, e o
+        custo dela não é do pedido que chegou primeiro (#218).
 
         Raises:
             ErroLLM: os embeddings do acervo falharam.
@@ -48,8 +50,10 @@ class AcervoCompartilhado:
             with self._trava:
                 if self._repositorio is None:
                     repositorio = RepositorioChunksMemoria()
-                    Indexador(
+                    indexador = Indexador(
                         cliente, repositorio, cache=self._cache, max_tokens=MAX_TOKENS_ACERVO_GEMINI
-                    ).indexar(self._carregar())
+                    )
+                    with fora_da_execucao():
+                        indexador.indexar(self._carregar())
                     self._repositorio = repositorio
         return BuscadorMemoria(self._repositorio, cliente)

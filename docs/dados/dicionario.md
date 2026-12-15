@@ -82,6 +82,25 @@ Conversas do chat. Retenção de 180 dias (RNF-LGPD-06)
 | `criado_em` | `timestamp with time zone` |  |  | Criação |
 | `atualizado_em` | `timestamp with time zone` |  |  | Última alteração. O repositório atualiza a conversa a cada mensagem |
 
+### `app.convite`
+
+Convites para a equipe da SEPLAG (RF23). Não há autocadastro de servidor interno
+
+| Coluna | Tipo | Pode faltar | Chave | Descrição |
+|---|---|---|---|---|
+| `id` | `uuid` |  | PK | Identificador |
+| `nome_cifrado` | `bytea` |  |  | Nome da pessoa convidada, cifrado |
+| `email_cifrado` | `bytea` |  |  | E-mail que recebe o convite, cifrado. A API mostra só mascarado |
+| `email_hmac` | `text` |  |  | HMAC-SHA256 do e-mail normalizado, igual ao de app.usuario |
+| `papeis` | `app.codigo_papel[]` |  |  | Perfis que a conta recebe no aceite. Nunca solicitante, e sem repetição |
+| `token_hash` | `text` |  | UK | SHA-256 do token do link. O token nunca é gravado. Reenviar troca o hash e invalida o link anterior |
+| `situacao` | `text` |  |  | Situação. Pendente com expira_em no passado já não vale, mesmo antes de a rotina diária marcar como expirado. Valores: `pendente`, `aceito`, `cancelado`, `expirado` |
+| `convidado_por` | `uuid` |  | FK → app.usuario | Quem convidou |
+| `usuario_id` | `uuid` | sim | FK → app.usuario | Conta ativada pelo aceite. Nulo nas outras situações |
+| `criado_em` | `timestamp with time zone` |  |  | Criação do convite |
+| `enviado_em` | `timestamp with time zone` |  |  | Último envio |
+| `expira_em` | `timestamp with time zone` |  |  | Fim da validade: no máximo 72 horas depois do último envio |
+
 ### `app.dicionario_resposta`
 
 Versões do DicionarioResposta de cada solicitação (RF10)
@@ -198,7 +217,7 @@ Desafios de código de 6 dígitos por e-mail (RF14, RF15, RNF-SEG-03)
 |---|---|---|---|---|
 | `id` | `uuid` |  | PK | desafio_id da API |
 | `usuario_id` | `uuid` | sim | FK → app.usuario | Destinatário; NULL = desafio fictício, sem destinatário (#115) |
-| `ficticio` | `boolean` |  |  | Desafio que nunca confere, para a resposta da API não revelar se a conta existe (#143) |
+| `ficticio` | `boolean` |  |  | Desafio que nunca confere, para a resposta da API não revelar se a conta existe (#143). Nunca é consumido, a aplicação não muda esta marca e a retenção o apaga 1 dia depois de expira_em |
 | `finalidade` | `text` |  |  | Para que serve o código. Valores: `confirmar_email`, `2fa`, `recuperacao_senha`, `troca_email` |
 | `codigo_hmac` | `text` |  |  | HMAC do código. O código nunca é gravado. No desafio fictício, hexadecimal aleatório de 64 caracteres |
 | `tentativas` | `integer` |  |  | Tentativas erradas do código atual. O limite de 5 é do domínio |
@@ -241,6 +260,28 @@ Pedidos de complementação e respostas do solicitante (RN02, RF19). Grave na me
 | `resposta_cifrado` | `bytea` | sim |  | Texto do solicitante (ComplementacaoEntrada.texto), cifrado (ver ADR de criptografia). Nulo se ele só mandou campos ou anexos |
 | `respondido_em` | `timestamp with time zone` | sim |  | Quando o solicitante complementou |
 
+### `app.preferencia_acessibilidade`
+
+Preferências de acessibilidade (RF27). Podem sugerir uma deficiência: não usar no painel, em log, na auditoria nem em tela da equipe
+
+| Coluna | Tipo | Pode faltar | Chave | Descrição |
+|---|---|---|---|---|
+| `usuario_id` | `uuid` |  | FK → app.usuario, PK | Dono. Sem linha: valem os padrões |
+| `tamanho_texto` | `text` |  |  | Tamanho do texto. Valores: `normal`, `grande`, `muito_grande` |
+| `alto_contraste` | `boolean` | sim |  | Alto contraste. Nulo: segue o sistema da pessoa |
+| `leitura_automatica` | `boolean` |  |  | Ouvir cada resposta automaticamente |
+| `resposta_completa` | `boolean` |  |  | Mostrar a resposta só quando estiver completa |
+
+### `app.preferencia_notificacao`
+
+Escolhas de e-mail por evento (RF21). Evento sem linha: envia
+
+| Coluna | Tipo | Pode faltar | Chave | Descrição |
+|---|---|---|---|---|
+| `usuario_id` | `uuid` |  | FK → app.usuario, PK | Dono da escolha |
+| `tipo` | `text` |  | PK | Evento, com os valores de app.notificacao.tipo. Valores: `codigo_2fa`, `solicitacao_recebida`, `complementacao_pedida`, `complementacao_prazo_d2`, `resposta_aprovada`, `minuta_sla_d2`, `minuta_sla_vencida`, `relatorio_pronto_revisao`, `solicitacao_cancelada_decurso` |
+| `enviar_email` | `boolean` |  |  | Se o evento vai por e-mail. O código de acesso não pode ser desligado |
+
 ### `app.processamento_etapa`
 
 Resultado de cada etapa do processamento automático, para retomar de onde parou sem refazer
@@ -278,6 +319,18 @@ Refresh tokens de cada sessão. Cada uso gera outro (rotação)
 | `criado_em` | `timestamp with time zone` |  |  | Emissão |
 | `expira_em` | `timestamp with time zone` |  |  | Validade (7 dias) |
 | `usado_em` | `timestamp with time zone` | sim |  | Quando foi trocado por outro. Consumo: UPDATE ... WHERE usado_em IS NULL |
+
+### `app.relato_acessibilidade`
+
+Problemas de acessibilidade enviados pela tela Ajuda (RF27). Não guardar conta, sessão nem IP
+
+| Coluna | Tipo | Pode faltar | Chave | Descrição |
+|---|---|---|---|---|
+| `id` | `uuid` |  | PK | Identificador (relato_id da API) |
+| `recebido_em` | `timestamp with time zone` |  |  | Recebimento |
+| `texto_cifrado` | `bytea` |  |  | O que aconteceu. Mascarado pela aplicação e depois cifrado |
+| `pagina` | `text` |  |  | Código da tela, como S08 ou E04 |
+| `codigo_suporte` | `uuid` | sim |  | correlation_id do erro, só se a pessoa marcar a opção. Pode levar à conta pela auditoria, então é anulado em 90 dias |
 
 ### `app.relatorio_gerencial`
 
@@ -436,6 +489,7 @@ Perfis atribuídos a cada usuário
 | Função | Devolve | Descrição |
 |---|---|---|
 | `apagar_saidas_do_processamento()` | `trigger` | Trigger: apaga as saídas das etapas quando a solicitação chega a uma situação final |
+| `conferir_convite()` | `trigger` | Trigger: convite começa pendente, só é aceito ou cancelado dentro da validade e não muda depois de encerrado |
 | `definir_atualizado_em()` | `trigger` | Trigger: mantém atualizado_em em cada UPDATE |
 | `preparar_solicitacao()` | `trigger` | Trigger: gera o protocolo e exige a situação inicial recebida |
 | `proteger_dicionario()` | `trigger` | Trigger: versão do dicionário não nasce aprovada, só é aprovada a partir de aguardando_revisao e não muda de conteúdo |
@@ -443,7 +497,7 @@ Perfis atribuídos a cada usuário
 | `recusar_saida_de_solicitacao_encerrada()` | `trigger` | Trigger: grava a etapa sem a saída quando a solicitação já terminou |
 | `remover_respostas_do_titular(p_usuario_id uuid)` | `integer` | Troca por {"removido": true} o conteúdo das respostas de uma conta já anonimizada e devolve quantas mudou |
 | `validar_alteracao_solicitacao()` | `trigger` | Trigger: recusa transição fora de app.transicao_permitida e mudança nos dados que identificam a solicitação |
-| `validar_situacao_relatorio()` | `trigger` | Trigger: exige a situação inicial aguardando_revisao, recusa transição fora de app.transicao_relatorio_permitida mudança de conteúdo sem nova revisão e aprovação sem texto |
+| `validar_situacao_relatorio()` | `trigger` | Trigger: exige a situação inicial aguardando_revisao, recusa transição fora de app.transicao_relatorio_permitida, mudança de conteúdo sem nova revisão e aprovação sem texto |
 | `validar_versao_relatorio()` | `trigger` | Trigger: recusa versão nova em relatório aprovado |
 
 ## `bronze`

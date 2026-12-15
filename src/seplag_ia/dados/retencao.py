@@ -18,6 +18,10 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 log = logging.getLogger(__name__)
 
+DIAS_OTP_FICTICIO = 1
+"""Dias depois de expirar em que o desafio fictício (#143) é apagado (#151). Fora do retencao.json:
+o fictício não tem destinatário nem dado pessoal, então o prazo não é configurável."""
+
 ARQUIVO_REGRAS = Path(__file__).resolve().parents[3] / "config" / "dominio" / "retencao.json"
 
 Categoria = Literal["conversas", "otp", "logs_tecnicos", "auditoria"]
@@ -114,8 +118,22 @@ def _conversas(conn: psycopg.Connection[Any], dias: int) -> dict[str, int]:
 
 def _otp(conn: psycopg.Connection[Any], dias: int) -> dict[str, int]:
     # O código vale 10 minutos, então o que passou do prazo (mínimo de 30 dias) já expirou.
-    comando = "DELETE FROM app.otp WHERE criado_em < now() - make_interval(days => %s)"
-    return {"otp": conn.execute(comando, (dias,)).rowcount}
+    # O desafio fictício (#143) não tem destinatário nem uso: sai 1 dia depois de expirar (#151).
+    # O convite é uma credencial de uso único enviada por e-mail, como o código: segue o mesmo prazo.
+    contagens = {
+        "otp": conn.execute(
+            "DELETE FROM app.otp WHERE criado_em < now() - make_interval(days => %s)"
+            " OR (ficticio AND expira_em < now() - make_interval(days => %s))",
+            (dias, DIAS_OTP_FICTICIO),
+        ).rowcount,
+        "convite": conn.execute(
+            "DELETE FROM app.convite WHERE expira_em < now() - make_interval(days => %s)", (dias,)
+        ).rowcount,
+    }
+    contagens["convite_expirado"] = conn.execute(
+        "UPDATE app.convite SET situacao = 'expirado' WHERE situacao = 'pendente' AND expira_em <= now()"
+    ).rowcount
+    return contagens
 
 
 def _logs_tecnicos(conn: psycopg.Connection[Any], dias: int) -> dict[str, int]:
@@ -134,6 +152,9 @@ def _logs_tecnicos(conn: psycopg.Connection[Any], dias: int) -> dict[str, int]:
         " WHERE num_nonnulls(entrada, saida) > 0 AND criado_em < now() - make_interval(days => %s)",
         "execucao_agente": "UPDATE audit.execucao_agente SET erro = NULL"
         " WHERE erro IS NOT NULL AND iniciado_em < now() - make_interval(days => %s)",
+        # O relato fica. Sai o código, que pode levar à conta pela auditoria (guardada por 5 anos).
+        "relato_acessibilidade": "UPDATE app.relato_acessibilidade SET codigo_suporte = NULL"
+        " WHERE codigo_suporte IS NOT NULL AND recebido_em < now() - make_interval(days => %s)",
     }
     return {tabela: conn.execute(comando, (dias,)).rowcount for tabela, comando in comandos.items()}
 

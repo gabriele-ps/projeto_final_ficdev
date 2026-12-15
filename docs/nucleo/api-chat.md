@@ -31,7 +31,7 @@ Fora do MVP (`docs/05`): `conversas_atualizar` (renomear, fixar, arquivar) e `me
 
 - `criar_app(..., servico_conversas=None, servico_chat=None)`. Persistência: Postgres com `DATABASE_URL`, memória sem ela; em `preview`/`producao`, memória ou cifrador de teste deixam as rotas em 503 (mesma regra das solicitações).
 - `servico_chat` injetado (testes) é usado direto. Sem ele, com `OPENAI_API_KEY`, o `ServicoChat` é montado na **primeira** mensagem (indexa o acervo Gemini em memória, com cache de embeddings) e reaproveitado; se a montagem falhar, 503 e nova tentativa na próxima mensagem. Sem a chave, só o envio de mensagem responde 503; o resto do chat funciona.
-- Auditoria das chamadas LLM: o cliente da IA é montado com `RegistradorLog` (um log JSON por chamada, só metadados), e a API registra `assistente_respondeu` com `execucao_id`, número de chamadas e citações, sem conteúdo. A gravação em tabela é a TODO(#100) da IA.
+- Auditoria (#218): com banco, cada resposta abre uma linha em `audit.execucao_agente` (`alvo = chat`, `alvo_id` = id da mensagem do assistente) e a fecha com status e custo. As chamadas ao LLM daquela resposta vão para `audit.chamada_llm`, ligadas a ela: é por aí que a gold soma o custo do chat. Sem banco, ou se ele falhar, cada chamada vai para o log JSON e a resposta sai do mesmo jeito. Se a IA falhar, a linha fecha com `erro` e a mensagem não é gravada. A API também loga `assistente_respondeu` (`execucao_id`, número de chamadas e citações). Nada disso tem conteúdo.
 
 ## Sigilo e isolamento
 
