@@ -513,6 +513,23 @@ def test_resposta_bloqueada_nao_conta_como_sem_evidencia(conn: psycopg.Connectio
     assert conn.execute(consulta, (conversa,)).fetchall() == [(None,), (False,)]
 
 
+def test_resposta_do_sistema_nao_conta_como_lacuna_do_acervo(conn: psycopg.Connection) -> None:
+    """Andamento de protocolo, achado ou não, fica fora do G6 e da T4 (#222). A lacuna real conta."""
+    conversa = _inserir(conn, "app.conversa", usuario_id=_usuario(conn))
+    for campos in (
+        {"teve_evidencia": False, "resposta_do_sistema": True},
+        {"teve_evidencia": True, "resposta_do_sistema": True},
+        {"teve_evidencia": False},
+    ):
+        _mensagem(conn, conversa, "usuario", tags=["SEP10"])
+        _mensagem(conn, conversa, "assistente", **campos)
+    _carregar(conn)
+    consulta = "SELECT teve_evidencia FROM gold.fato_interacao_chat WHERE conversa_id = %s ORDER BY numero"
+    assert conn.execute(consulta, (conversa,)).fetchall() == [(None,), (None,), (False,)]
+    assert conn.execute("SELECT servico, quantidade FROM gold.kpi_g6()").fetchall() == [("SEP10", 1)]
+    assert conn.execute("SELECT servico, frequencia FROM gold.tab_t4()").fetchall() == [("SEP10", 1)]
+
+
 def test_carga_nao_espera_o_pipeline_do_acervo(conn: psycopg.Connection, url_banco: str) -> None:
     with psycopg.connect(url_banco, autocommit=True) as acervo:
         acervo.execute("SELECT pg_advisory_lock(%s)", (CHAVE_LOCK,))

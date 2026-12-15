@@ -47,7 +47,7 @@ Nulo ou lista vazia quer dizer "todos". O padrão de 30 dias do contrato é apli
 | G3 | Contagem de protocolos | Combinação sem solicitação não aparece |
 | G4 | Mediana e percentil 90 (com interpolação) das horas corridas entre o recebimento e a primeira ida a `respondida` | Não respondida fica fora. Período recente tende a mostrar tempos menores, porque as demoradas ainda não terminaram |
 | G5 | Aprovadas / (aprovadas + reprovadas) | Pedido de correção não entra. Cada decisão conta, mesmo que a solicitação tenha várias. Semana sem decisão: contagens zero e taxa nula |
-| G6 | Interações com `teve_evidencia = false` | Pergunta sem resposta, ou com resposta bloqueada por guardrail, fica fora. Mensagens seguidas do usuário são uma pergunta |
+| G6 | Interações com `teve_evidencia = false` | Pergunta sem resposta, com resposta bloqueada por guardrail ou com resposta do sistema (andamento de protocolo, #222) fica fora. Mensagens seguidas do usuário são uma pergunta |
 
 ## Tabelas
 

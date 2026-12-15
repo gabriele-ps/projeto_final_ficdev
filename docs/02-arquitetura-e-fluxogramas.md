@@ -626,6 +626,7 @@ erDiagram
         bytea conteudo_cifrado
         text[] tags
         bool teve_evidencia
+        bool resposta_do_sistema
     }
     EXECUCAO_AGENTE {
         uuid id PK

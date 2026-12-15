@@ -545,3 +545,14 @@ Testes em `tests/unit/test_api_workflow_fontes.py` (sem LLM real).
 | Índice único para o chat e o Workflow, montado uma vez e refeito se falhar | `test_criar_app_usa_o_mesmo_acervo_no_chat_e_no_workflow`, `test_acervo_indexado_uma_vez_mesmo_com_consultas_simultaneas`, `test_falha_na_indexacao_nao_fica_guardada_nem_repete_o_que_ja_foi_pago` | Passou | 2026-12-15 |
 | OpenAI fora ou acervo ilegível: o pedido segue para a revisão | `test_falha_da_busca_nao_trava_o_pedido` | Passou | 2026-12-15 |
 | Sem chave, só as regras | `test_workflow_padrao_sem_chave_usa_so_regras` | Passou | 2026-12-15 |
+
+## Issue #222: origem da resposta do chat (Fase F3)
+
+Migração `V202612150300__dados_origem_resposta.sql`.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| DQ02 não avalia resposta de andamento e continua acusando a do acervo sem citação | `test_dq02_nao_avalia_resposta_do_sistema` | Passou | 2026-12-15 |
+| Protocolo achado ou não achado fica fora do G6 e da T4; a lacuna real conta | `test_resposta_do_sistema_nao_conta_como_lacuna_do_acervo` | Passou | 2026-12-15 |
+| Só mensagem do assistente pode ter a marca | `test_so_o_assistente_tem_resposta_do_sistema` | Passou | 2026-12-15 |
+| Comentários de `audit` iguais ao comportamento da #218 | `docs/dados/dicionario.md`, `test_governanca` | Passou | 2026-12-15 |

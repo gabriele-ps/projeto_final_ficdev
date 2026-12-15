@@ -1,6 +1,6 @@
 # Qualidade de dados (DQ)
 
-O banco já impede muita coisa com `CHECK`, `UNIQUE` e chave estrangeira. As regras abaixo procuram o que ele não impede. Tudo fica no schema `qualidade` (`V202612131000__dados_qualidade.sql`, corrigida por `V202612150100__dados_qualidade_revisao.sql` na #208: DQ13, DQ14, permissões da amostra e retenção). As regras valem para `app`, `audit`, `bronze`, `silver` e `quarentena`. A gold já existe (#112), mas ainda não tem regras próprias: os testes dela comparam com a origem. Regras da gold ficam para depois.
+O banco já impede muita coisa com `CHECK`, `UNIQUE` e chave estrangeira. As regras abaixo procuram o que ele não impede. Tudo fica no schema `qualidade` (`V202612131000__dados_qualidade.sql`, corrigida por `V202612150100__dados_qualidade_revisao.sql` na #208: DQ13, DQ14, permissões da amostra e retenção; a DQ02 foi ajustada por `V202612150300__dados_origem_resposta.sql` na #222). As regras valem para `app`, `audit`, `bronze`, `silver` e `quarentena`. A gold já existe (#112), mas ainda não tem regras próprias: os testes dela comparam com a origem. Regras da gold ficam para depois.
 
 ## Regras
 
@@ -9,7 +9,7 @@ Falha de severidade **alta** pede ação no mesmo dia; **média**, na semana; **
 | Código | Nome | Dimensão | Gravidade | Avaliados | Falha quando |
 |---|---|---|---|---|---|
 | DQ01 | Aprovação sem revisão registrada | completude | alta | solicitações em `aprovada` ou `respondida` | solicitação aprovada ou respondida sem decisão "aprovar" na versão mais recente do dicionário (aprovação de versão antiga não vale) |
-| DQ02 | Resposta com evidência sem citação | completude | alta | mensagens do assistente com `teve_evidencia` | mensagem do assistente com `teve_evidencia` e nenhuma citação |
+| DQ02 | Resposta com evidência sem citação | completude | alta | mensagens do assistente com `teve_evidencia`, menos as marcadas `resposta_do_sistema` (andamento de protocolo, #222) | mensagem avaliada sem nenhuma citação |
 | DQ03 | Mesmo arquivo em documentos diferentes | unicidade | baixa | versões ativas de documentos autorizados | entre documentos autorizados, duas versões ativas de documentos distintos apontam para o mesmo arquivo (a mesma lei pode constar em vários lotes: aceite o caso) |
 | DQ04 | Fatos repetidos | unicidade | baixa | fatos verificados | fatos verificados: o mesmo documento tem a mesma afirmação duas vezes (conta a segunda em diante) |
 | DQ05 | Documento vigente com vigência encerrada | validade | alta | documentos autorizados com situação `vigente` | o fim da vigência é anterior a hoje (fim hoje ou depois, ou em branco, está certo) |
