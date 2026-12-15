@@ -14,7 +14,7 @@ Atualize esta página a cada merge até a entrega de 17/12/2026. O detalhe por c
 | Dados fictícios | `data/ficticios/`, `docs/dados/dados-ficticios.md` | OK |
 | Gabaritos de avaliação | `tests/eval/gabarito_reduzido.json` (a pasta `tests/eval/gabaritos/` do docs/01 não foi criada; o gabarito reduzido a substitui; desvio registrado na #41) | OK |
 | Esquemas de dados | `contracts/schemas/`, `db/migrations/`, `docs/dados/modelo-operacional.md` | OK |
-| Dicionário de dados e glossário | `docs/dados/dicionario.md`, `docs/dados/glossario.md` | PR #117 |
+| Dicionário de dados, glossário e linhagem | `docs/dados/dicionario.md` (gerado de `COMMENT ON` por `scripts/gerar_dicionario.py`), `docs/dados/glossario.md`, `docs/dados/linhagem.md`; testes `test_governanca`, `test_gerar_dicionario` | OK (#117) |
 | Acervo e instruções de indexação | `data/acervo/`, `docs/dados/acervo.md`, `docs/ia/rag.md` | OK (tabela `rag.chunk`: #170; a API ainda monta o índice em memória, ver relatório técnico §4.2) |
 | Arquitetura | `docs/02-arquitetura-e-fluxogramas.md`, `docs/adr/` | OK |
 | Agente: quadro PEAS | resumo em `docs/02-arquitetura-e-fluxogramas.md`; `docs/ia/agente-peas.md` | FALTA (#64) |

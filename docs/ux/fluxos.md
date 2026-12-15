@@ -373,7 +373,7 @@ flowchart TD
     GEN -- "201" --> E07
     GEN -- "409 em andamento" --> W["st.status 'Gerando a minuta...'<br/>repete com a mesma chave após Retry-After"] --> GEN
     E06 -- "clica na linha" --> E07["E07 Revisão do relatório<br/>GET /v1/relatorios/{id}"]
-    E07 --> VIEW["Texto (Markdown) · snapshot e indicadores usados<br/>alertas do validador · versões e diferenças"]
+    E07 --> VIEW["Texto (seções, sem Markdown) · snapshot e indicadores usados<br/>alertas do validador · versões e diferenças"]
     E07 -- "Editar texto" --> ED["POST .../versoes → validador roda de novo"] --> E07
     E07 -- "Aprovar (relatorio:aprovar)" --> AP["st.dialog → POST .../decisao {aprovar}<br/>situação aprovado (final)"]
     AP --> EXP["Exportar Markdown<br/>GET .../exportacao?formato=md"]

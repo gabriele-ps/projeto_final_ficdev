@@ -1730,7 +1730,7 @@ Mesma página de E06, `web/paginas/equipe_relatorio.py`, com `?relatorio=<id>` (
 │            Aprovado por ‹revisor› em 12/12/2026 (versão 2). Versão congelada.    │
 ```
 
-**Componentes**: `st.info` fixo (RN09) e `st.warning` por alerta, **antes** do texto; `st.tabs`; aba Texto com `st.markdown(texto_markdown)` (texto gerado pelo próprio sistema a partir do snapshot; sem HTML); aba Editar com `st.text_area` + `st.button` (só em `aguardando_revisao` e `em_correcao`); aba Dados usados com `st.caption` e `st.expander` + `st.json`; aba Versões com `st.table`, dois `st.selectbox`, a contagem "N linhas adicionadas, N removidas" antes do diff e `st.code(language="diff")` (AC-19); decisões com `@st.dialog` (mesmo padrão de E04: justificativa obrigatória para reprovar e pedir correção); `st.download_button` só para Markdown (só `aprovado`; o PDF não é requisito e a API do MVP só exporta Markdown).
+**Componentes**: `st.info` fixo (RN09) e `st.warning` por alerta, **antes** do texto; `st.tabs`; aba Texto: cada seção `## ` vira `st.subheader` (escapado) e o corpo vai em `st.text` (a minuta nunca é interpretada como Markdown ou HTML) (texto gerado pelo próprio sistema a partir do snapshot; sem HTML); aba Editar com `st.text_area` + `st.button` (só em `aguardando_revisao` e `em_correcao`); aba Dados usados com `st.caption` e `st.expander` + `st.json`; aba Versões com `st.table`, dois `st.selectbox`, a contagem "N linhas adicionadas, N removidas" antes do diff e `st.code(language="diff")` (AC-19); decisões com `@st.dialog` (mesmo padrão de E04: justificativa obrigatória para reprovar e pedir correção); `st.download_button` só para Markdown (só `aprovado`; o PDF não é requisito e a API do MVP só exporta Markdown).
 
 **Microtextos**
 
