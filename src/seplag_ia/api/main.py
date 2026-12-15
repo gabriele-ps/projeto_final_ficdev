@@ -22,7 +22,16 @@ from functools import partial
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from seplag_ia.api import auth, conversas, processamento, relatorios, revisao, saude, solicitacoes
+from seplag_ia.api import (
+    auth,
+    catalogo,
+    conversas,
+    processamento,
+    relatorios,
+    revisao,
+    saude,
+    solicitacoes,
+)
 from seplag_ia.api.conversas import ServicoChatIA
 from seplag_ia.api.erros import registrar_tratadores
 from seplag_ia.api.middleware import CorrelacaoMiddleware
@@ -42,6 +51,7 @@ PREFIXO_V1 = "/v1"
 
 router_v1 = APIRouter(prefix=PREFIXO_V1)
 router_v1.include_router(auth.router)
+router_v1.include_router(catalogo.router)
 router_v1.include_router(solicitacoes.router)
 router_v1.include_router(solicitacoes.router_anexos)
 router_v1.include_router(revisao.router)
