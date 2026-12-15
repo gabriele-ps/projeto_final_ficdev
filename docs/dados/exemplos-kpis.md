@@ -3,6 +3,7 @@
 Saída real das funções de [`metricas.md`](metricas.md), calculada sobre o lote padrão de dados fictícios (#43). **Nenhum número aqui descreve a SEPLAG-MT**: pessoas, pedidos, prazos e custos são inventados.
 
 - **Lote:** 450 solicitações e 900 conversas, de 90 dias, até 11/12/2026.
+- **Lote:** `3636cf3c-a0fb-557d-bf6c-86eb5edd4f1d`, gerado com `--data-referencia 2026-12-12`. O gerador atual, com a mesma data, produz outro lote, então quem repetir verá números diferentes dos desta página; a conferência com pandas das [evidências da #51](../evidencias/F4/51-documentacao-dados.md) foi refeita com o lote atual.
 - **Carga da gold:** 13/12/2026. Como repetir: [evidências da #51](../evidencias/F4/51-documentacao-dados.md).
 - **O que muda se você repetir em outro dia:** dias em aberto, prazos vencendo e vencidos, porque dependem do dia da carga. As falhas da DQ11, na T5, também aumentam com o tempo, porque ela compara o prazo com a data da medição. A numeração dos revisores (`Revisor 01`...) também muda a cada banco novo.
 
