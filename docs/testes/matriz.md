@@ -352,6 +352,19 @@ Evidências: [`docs/evidencias/F4/51-documentacao-dados.md`](../evidencias/F4/51
 | Exemplos de KPIs | `docs/dados/exemplos-kpis.md` (lote anterior, só ilustrativo); cálculo conferido com pandas sobre o lote atual, nas evidências | Passou | 2026-12-14 |
 | Evidências de qualidade | Lote fictício, com e sem falhas plantadas (4 de 4 encontradas), em 14/12; acervo real (154 documentos) em 13/12, com a DQ14 refeita em 14/12 | Passou | 2026-12-14 |
 
+## Issue #138: convites, preferências e relatos de acessibilidade (Fase F2)
+
+Testes em `tests/integration/test_convites_preferencias.py`, `test_lgpd.py` e `test_migracoes_base.py`.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Convites com validade de 72 h, um pendente por e-mail, e só aceito ou cancelado dentro do prazo | `test_convite_*`, `test_um_convite_pendente_por_email`, `test_aceite_exige_conta_*`, `test_reenvio_exige_token_novo` | Passou | 2026-12-13 |
+| Preferências de aviso, sem poder desligar o código de acesso | `test_codigo_de_acesso_nao_pode_ser_desligado` | Passou | 2026-12-13 |
+| Preferências de acessibilidade, sem uso por nenhuma view ou função do banco | `test_preferencias_de_acessibilidade_*` | Passou | 2026-12-13 |
+| Relatos sem conta, sessão nem IP; o código de suporte sai com a conta | `test_campos_iguais_aos_do_contrato`, `test_relato_*`, `test_nenhum_dado_do_titular_sobra` | Passou | 2026-12-13 |
+| Texto livre cifrado, comentários e direitos por coluna | `test_toda_tabela_e_coluna_tem_comentario`, `test_colunas_que_a_aplicacao_pode_alterar`, `test_quem_foi_convidado_*` | Passou | 2026-12-13 |
+| Campos e valores do contrato 1.3.0 | `test_campos_iguais_aos_do_contrato`, `test_listas_iguais_ao_contrato`, `test_pagina_do_relato_*` | Passou | 2026-12-13 |
+| Inventário, retenção e exclusão a pedido do titular | `test_toda_coluna_de_texto_esta_classificada_no_inventario`, `test_convite_vence_90_dias_*`, `test_relato_perde_so_o_codigo_*`, `test_nenhum_dado_do_titular_sobra` | Passou | 2026-12-13 |
 
 ## Issue #44: regras de negócio e campos por serviço (Fase F1)
 

@@ -141,10 +141,10 @@ def test_retencao_apaga_ficticio_um_dia_depois_de_expirar(conn: psycopg.Connecti
     ficticio_vencido = _desafio(conn, None, criado="1 day 1 hour", expira="1 day 50 minutes")
     ficticio_no_prazo = _desafio(conn, None, criado="23 hours 10 minutes", expira="23 hours")
     real_expirado = _desafio(conn, u, criado="2 days", expira="1 day 23 hours")
-    assert _reter(conn)["otp"] == {"otp": 1}
+    assert _reter(conn)["otp"]["otp"] == 1
     assert [_existe(conn, "app.otp", d) for d in (ficticio_vencido, ficticio_no_prazo, real_expirado)] == [
         False,
         True,
         True,
     ]
-    assert _reter(conn)["otp"] == {"otp": 0}  # repetir não apaga mais nada
+    assert _reter(conn)["otp"]["otp"] == 0  # repetir não apaga mais nada

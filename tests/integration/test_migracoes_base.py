@@ -205,7 +205,12 @@ def test_dominios_iguais_ao_contrato(
 
 @pytest.mark.parametrize(
     ("restricao", "schema"),
-    [("ck_anexo_tipo", "TipoArquivo"), ("ck_notificacao_tipo", "TipoNotificacao")],
+    [
+        ("ck_anexo_tipo", "TipoArquivo"),
+        ("ck_notificacao_tipo", "TipoNotificacao"),
+        ("ck_preferencia_notificacao_tipo", "TipoNotificacao"),
+        ("ck_convite_situacao", "SituacaoConvite"),
+    ],
 )
 def test_listas_iguais_ao_contrato(
     conn: psycopg.Connection, openapi: dict, restricao: str, schema: str
@@ -920,11 +925,15 @@ def test_colunas_que_a_aplicacao_pode_alterar(conn: psycopg.Connection) -> None:
         "app.citacao": "revogado",
         "app.consentimento": "revogado_em",
         "app.conversa": "arquivada atualizado_em fixada resumo_cifrado tags titulo_cifrado",
+        "app.convite": "enviado_em expira_em situacao token_hash usuario_id",
         "app.dicionario_resposta": "publicado_em situacao",
         "app.historico_situacao": "motivo",
         "app.mensagem": "bloqueada_por_guardrail conteudo_cifrado oferta_solicitacao teve_evidencia",
         "app.otp": "codigo_hmac enviado_em expira_em reenvios tentativas usado_em",  # #151
         "app.pedido_complementacao": "mensagem_cifrado pendencias respondido_em resposta_cifrado",
+        "app.preferencia_acessibilidade": "alto_contraste leitura_automatica resposta_completa tamanho_texto",
+        "app.preferencia_notificacao": "enviar_email",
+        "app.relato_acessibilidade": "codigo_suporte",  # só para apagar (tg_so_apaga_codigo)
         "app.relatorio_gerencial": "filtros periodo_fim periodo_inicio situacao versao versao_atual",
         "app.revisao": "justificativa",
         "app.solicitacao": "campos campos_cifrado conversa_id descricao_cifrado pendencias prazo prazo_sla"

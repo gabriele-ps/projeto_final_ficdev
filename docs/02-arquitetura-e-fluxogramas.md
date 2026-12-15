@@ -562,6 +562,9 @@ erDiagram
     PAPEL ||--o{ PAPEL_PERMISSAO : ""
     USUARIO ||--o{ SESSAO : abre
     USUARIO ||--o{ CONSENTIMENTO : registra
+    USUARIO ||--o{ CONVITE : envia
+    USUARIO ||--o{ PREFERENCIA_NOTIFICACAO : escolhe
+    USUARIO ||--o| PREFERENCIA_ACESSIBILIDADE : escolhe
     USUARIO ||--o{ CONVERSA : possui
     CONVERSA ||--o{ MENSAGEM : contem
     MENSAGEM ||--o{ CITACAO : cita
