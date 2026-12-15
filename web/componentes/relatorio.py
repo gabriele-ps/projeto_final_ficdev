@@ -119,6 +119,22 @@ TIPO_POR_CODIGO = {
     "G5": "linha_dupla",
     "G6": "barras",
 }
+# Título de cada visualização, o mesmo do dashboard (`dominio.dashboard.VISUALIZACOES`): o snapshot
+# gold não grava `titulos`, então a minuta usa estes quando ele faltar (#261).
+TITULO_POR_CODIGO = {
+    "G1": "Solicitações recebidas por dia",
+    "G2": "Distribuição por serviço",
+    "G3": "Distribuição por situação, por semana",
+    "G4": "Tempo de processamento por serviço",
+    "G5": "Aprovação e reprovação de minutas por semana",
+    "G6": "Perguntas do chat sem evidência por serviço",
+    "T1": "Pendências abertas",
+    "T2": "Resumo por serviço",
+    "T3": "Fila por revisor",
+    "T4": "Perguntas sem resposta por serviço",
+    "T5": "Qualidade dos dados",
+    "T6": "Fontes mais citadas",
+}
 _DATA_ISO = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _DATA_HORA = re.compile(r"^\d{2}/\d{2}/\d{4} \d{2}:\d{2}$")
 _PERCENTUAIS = ("percentual", "conformidade")
@@ -415,7 +431,7 @@ def visualizacoes_do_snapshot(relatorio: Mapping[str, Any]) -> list[dict[str, An
         saida.append(
             {
                 "codigo": str(codigo),
-                "titulo": str(titulos.get(codigo) or codigo),
+                "titulo": str(titulos.get(codigo) or TITULO_POR_CODIGO.get(str(codigo)) or codigo),
                 "tipo": TIPO_POR_CODIGO.get(str(codigo), "tabela"),
                 "colunas": colunas,
                 "linhas": [[r.get(n) for n in nomes] for r in registros],
