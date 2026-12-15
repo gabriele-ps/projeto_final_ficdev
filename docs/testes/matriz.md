@@ -110,7 +110,6 @@ Testes em `tests/integration/test_rag_indice.py`, com o papel `seplag_app`.
 | Trecho inválido é recusado; a aplicação só desativa | `test_trecho_invalido_e_recusado`, `test_versao_precisa_ser_do_mesmo_documento`, `test_aplicacao_so_desativa_o_trecho` | Passou | 2026-12-14 |
 | Cache de embeddings; comandos da documentação | `test_cache_de_embeddings_aceita_repeticao`, `test_consultas_da_documentacao` | Passou | 2026-12-14 |
 
-
 ## Issue #42: pipeline do acervo (Fase F1)
 
 Testes em `tests/unit/test_acervo_download.py`, `tests/unit/test_acervo_extracao.py` e `tests/integration/test_acervo_carga.py` (banco descartável). Cobertura do pacote `pipelines/acervo`: 99% (carga 99%, download 99%, extração 98%).
@@ -161,7 +160,6 @@ Todos os testes estão em `tests/integration/test_kpis.py`. O recálculo em pand
 | Regras de borda: 24 horas, SLA, dias úteis, denominador zero, custo desconhecido | `test_custo_desconhecido_nao_aparece_como_zero`, `test_conversa_encerra_com_24_horas_sem_mensagem`, `test_conversa_vale_pela_ultima_mensagem_e_entra_inteira`, `test_sla_vence_no_fim_do_dia_e_conta_toda_decisao`, `test_vencendo_conta_dias_uteis`, `test_sem_dados_devolve_nulo_e_nunca_zero_ou_cem` | Passou | 2026-12-13 |
 | Formato do contrato e direitos | `test_indicadores_no_formato_do_contrato`, `test_aplicacao_executa_e_public_nao` | Passou | 2026-12-13 |
 | T5 | Vem do schema `qualidade` | Pendente da #47 | 2026-12-13 |
-
 
 ## Issue #148: controle do processamento automático (Fase F2)
 
