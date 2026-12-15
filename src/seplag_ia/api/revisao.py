@@ -58,6 +58,7 @@ from seplag_ia.dominio.solicitacoes_postgres import PersistenciaSolicitacoesPost
 MSG_INDISPONIVEL = "Revisão indisponível: persistência não configurada."
 MSG_JUSTIFICATIVA = "Informe a justificativa para reprovar ou pedir correção."
 MSG_PENDENCIA_INTERNA = "A pendência FUNDAMENTACAO_INSUFICIENTE é interna e não vai ao solicitante."
+MSG_SEM_PROCESSAMENTO = "Reprocessamento indisponível: o processamento automático não está configurado."
 MSG_ORIENTACAO = (
     "A orientação para a IA ainda não é usada no reprocessamento. Envie o pedido sem orientação "
     "ou edite a minuta na mesa."
@@ -498,8 +499,9 @@ def revisao_reprocessar(
     disparo. Com ``orientacao`` → 422: o Workflow ainda não a usa (RF12, PDF §9; #256).
     """
     del entrada  # só valida: ``orientacao`` preenchida já virou 422 no modelo
-    resultado = svc.reprocessar(ator, protocolo)
     disparo = getattr(request.app.state, "processamento", None)
-    if disparo is not None:
-        disparo.agendar(tarefas, resultado.decisao.protocolo, resultado.motivo)
+    if disparo is None:  # sem Workflow, o pedido ficaria preso em em_processamento
+        raise ServicoIndisponivel(MSG_SEM_PROCESSAMENTO)
+    resultado = svc.reprocessar(ator, protocolo)
+    disparo.agendar(tarefas, resultado.decisao.protocolo, resultado.motivo)
     return DecisaoResultadoSaida.de(resultado.decisao)

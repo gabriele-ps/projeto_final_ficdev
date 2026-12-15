@@ -592,7 +592,8 @@ class ServicoRevisao:
         ``erro_processamento → em_processamento`` (motivo ``retentativa``). Outras situações →
         ``TransicaoInvalida``; por isso um segundo pedido, com o primeiro ainda em curso, não
         dispara outra execução. O Workflow grava a minuta nova como versão N+1, sem apagar as
-        anteriores. Sem orientação, o último editor não muda (RN10).
+        anteriores. Sem orientação, o último editor não muda (RN10). Sem minuta ainda (erro antes da
+        1ª versão), ``versao`` é 1, a que o Workflow vai gerar: o contrato exige ``versao >= 1``.
         """
         _exigir(ator, Permissao.MINUTA_EDITAR)
         registro = self._registro(protocolo)
@@ -610,7 +611,7 @@ class ServicoRevisao:
             uow.commit()
         MaquinaEstados.logar(resultado)
         decisao = ResultadoDecisao(
-            registro.protocolo, resultado.solicitacao.situacao, atual.versao if atual else 0, agora, False
+            registro.protocolo, resultado.solicitacao.situacao, atual.versao if atual else 1, agora, False
         )
         return ResultadoReprocessamento(decisao, _MOTIVO_DO_REPROCESSAMENTO[de])
 

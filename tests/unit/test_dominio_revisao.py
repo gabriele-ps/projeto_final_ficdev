@@ -262,7 +262,7 @@ def test_reprocessar_erro_de_processamento_e_retentativa(cen: Cenario) -> None:
         sid, S.EM_PROCESSAMENTO, S.ERRO_PROCESSAMENTO, Ator.sistema()
     )
     resultado = cen.svc.reprocessar(_ator(Papel.REVISOR), protocolo)
-    assert (resultado.motivo, resultado.decisao.versao) == ("retentativa", 0)
+    assert (resultado.motivo, resultado.decisao.versao) == ("retentativa", 1)
     assert resultado.decisao.situacao is S.EM_PROCESSAMENTO
 
 

@@ -529,3 +529,25 @@ def test_reprocessar_volta_ao_processamento_e_dispara_uma_vez(amb: Ambiente) -> 
     repetido = amb.cli.post(url, headers=ha, json={})
     assert repetido.json()["type"].endswith("/transicao-invalida"), repetido.text
     assert disparo.pedidos == [(protocolo, "reprocessamento")]
+
+
+def test_retentativa_sem_minuta_segue_o_contrato_e_exige_workflow(amb: Ambiente) -> None:
+    cidadao, _ = amb.pessoa("solicitante")
+    _, ha = amb.pessoa("atendente")
+    criada = amb.solicitacoes.criar(cidadao, ENTRADA, f"chave-{amb.relogio().timestamp()}")
+    protocolo = criada.detalhe.resumo.protocolo
+    sid = amb.persistencia.obter_por_protocolo(protocolo).id
+    maquina = MaquinaEstados(amb.fabrica, lambda *a: None, amb.relogio)
+    maquina.transicionar(sid, S.RECEBIDA, S.EM_PROCESSAMENTO, Ator.sistema())
+    maquina.transicionar(sid, S.EM_PROCESSAMENTO, S.ERRO_PROCESSAMENTO, Ator.sistema())
+    url = f"{REV}/{protocolo}/reprocessamento"
+
+    amb.cli.app.state.processamento = None
+    assert amb.cli.post(url, headers=ha).status_code == 503  # e a situação não muda
+    disparo = _DisparoFalso()
+    amb.cli.app.state.processamento = disparo
+    resp = amb.cli.post(url, headers=ha)
+    assert resp.status_code == 202, resp.text
+    validar("DecisaoResultado", resp.json())
+    assert (resp.json()["situacao"], resp.json()["versao"]) == ("em_processamento", 1)
+    assert disparo.pedidos == [(protocolo, "retentativa")]
