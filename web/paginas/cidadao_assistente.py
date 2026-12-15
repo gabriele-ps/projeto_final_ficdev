@@ -576,7 +576,7 @@ def _falha(conversa: Conversa | None, mensagens: list[Mensagem], posicao: int) -
             st.markdown(texto_seguro(falha["parcial"]))
     st.error(falha["mensagem"], icon=":material/error:")
     if falha["codigo"]:
-        st.caption(f"Código para suporte: {falha['codigo']}. Informe este código em Ajuda.")
+        st.caption(f"Código para suporte: {falha['codigo']}. Informe este código à equipe do projeto.")
     if falha["nao_encontrada"]:
         return  # "Nova conversa" fica no topo do painel
     with st.container(horizontal=True):

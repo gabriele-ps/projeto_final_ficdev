@@ -1,7 +1,6 @@
-"""S20: sessão × URL (troca de página e F5) e texto do sino, sem Streamlit rodando."""
+"""S20: sessão × URL (troca de página e F5), sem Streamlit rodando."""
 
 from componentes.acessibilidade import gravar_query_params, sincronizar_preferencias
-from componentes.layout import rotulo_sino
 from componentes.sessao import CHAVE_PREFERENCIAS
 from estilo.preferencias import PreferenciasAcessibilidade
 
@@ -31,9 +30,3 @@ def test_gravar_remove_o_que_voltou_ao_padrao_e_preserva_outros_parametros():
 
 def test_de_query_params_vazio_devolve_o_padrao():
     assert PreferenciasAcessibilidade.de_query_params({}) == PreferenciasAcessibilidade()
-
-
-def test_rotulo_sino():
-    assert rotulo_sino(3) == "Notificações (3)"
-    assert rotulo_sino(0) == "Notificações"
-    assert rotulo_sino(None) == "Notificações"
