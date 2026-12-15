@@ -1,6 +1,6 @@
 # Documentação final: Inteligência Artificial (rascunho, #64)
 
-> **Rascunho em 14/12/2026.** Reflete os PRs do Squad IA em revisão (#153, #154, #155, #158, #159, #161, #162, #163 e #165). Os números da avaliação real entram depois de `python scripts/avaliar.py --real`. Os exemplos de respostas e minutas vão para `docs/evidencias/exemplos/` depois da demo.
+> **Rascunho em 14/12/2026.** Reflete os PRs do Squad IA em revisão (#153, #154, #155, #158, #159, #161, #162, #163 e #165). Os números da avaliação real entram depois de `python scripts/avaliar.py --real`. Os exemplos de respostas e minutas ficam em `docs/evidencias/exemplos/` e são gerados por `python scripts/gerar_exemplos_ia.py`, com `OPENAI_API_KEY` no ambiente. O ensaio sem custo é `--falso --destino <pasta>`.
 
 ## 1. Visão geral
 

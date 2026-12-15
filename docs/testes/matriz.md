@@ -633,3 +633,15 @@ Testes em `tests/unit/test_api_auditoria_llm.py` e `tests/integration/test_api_a
 | Falha fecha a execução com `erro` (custo `NULL` se o da chamada que falhou é desconhecido); execução morta vira `interrompida` | `test_chat_com_falha_fecha_a_execucao_com_erro`, `test_agno_quebrado_fecha_a_execucao`, `test_execucao_morta_vira_interrompida_na_proxima` | Passou | 2026-12-15 |
 | Indexação do acervo na primeira busca fica avulsa, fora do custo do pedido | `test_indexacao_do_acervo_fica_fora_do_custo_do_pedido` | Passou | 2026-12-15 |
 | Custo desconhecido nunca vira 0; execução encerrada não muda | `test_custo_desconhecido_nao_vira_zero`, `test_execucao_encerrada_nao_muda` | Passou | 2026-12-15 |
+
+## Issue #64: gerador de exemplos da IA (Fase F4)
+
+Script `scripts/gerar_exemplos_ia.py`. Testes em `tests/unit/test_gerar_exemplos_ia.py` (`ClienteFalso`, sem rede). Os exemplos reais são gerados com a chave de quem roda o script.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Todos os arquivos saem com data, prompt, modelo e custo | `test_gera_todos_os_arquivos_com_data_prompt_modelo_e_custo`, `test_custo_de_cada_exemplo_soma_tudo_menos_a_indexacao` | Passou | 2026-12-15 |
+| Chat cita, recusa e bloqueia; guardrails sem LLM e sem chave | `test_chat_cita_recusa_e_bloqueia`, `test_sem_chave_so_os_guardrails_rodam` | Passou | 2026-12-15 |
+| Pedido com PDF para em `aguardando_revisao`, e o dicionário segue o contrato | `test_solicitacao_para_na_revisao_humana_e_o_dicionario_segue_o_contrato`, `test_pdf_ficticio_tem_todo_o_texto` | Passou | 2026-12-15 |
+| Números da minuta conferidos; inventado aparece e gera aviso | `test_minuta_gerencial_confere_os_numeros`, `test_numero_inventado_aparece_na_conferencia_e_gera_aviso` | Passou | 2026-12-15 |
+| Ensaio não entra na pasta de evidências | `test_ensaio_marca_os_arquivos_e_nao_grava_na_pasta_de_evidencias` | Passou | 2026-12-15 |
