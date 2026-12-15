@@ -12,25 +12,19 @@ from componentes.relatorio import (
     CORRIGIR,
     EXPORTAR,
     MSG_BLOQUEIO_NUMEROS,
-    MSG_JUSTIFICATIVA_CURTA,
-    MSG_JUSTIFICATIVA_LONGA,
     MSG_PERIODO_INVERTIDO,
     MSG_PERIODO_OBRIGATORIO,
     MSG_SEGREGACAO,
     REGERAR,
     REPROVAR,
     acoes_disponiveis,
-    contar_linhas,
-    erro_justificativa,
     erro_periodo,
     frase_aprovado,
     frase_campos,
-    frase_contagem,
     frase_ultima_decisao,
     linha_cartao,
     linhas_indicadores,
     linhas_versoes,
-    mensagens_422,
     metadados,
     motivo_bloqueio_aprovar,
     nome_arquivo,
@@ -172,32 +166,10 @@ def test_pode_aprovar_da_api_vence_e_o_motivo_vem_escapado():
     assert motivo_bloqueio_aprovar(liberado, _versoes("Carla"), "Carla") is None
 
 
-@pytest.mark.parametrize(
-    ("texto", "erro"),
-    [
-        (None, MSG_JUSTIFICATIVA_CURTA),
-        ("  ab  ", MSG_JUSTIFICATIVA_CURTA),
-        ("x" * 2001, MSG_JUSTIFICATIVA_LONGA),
-    ],
-)
-def test_justificativa_de_5_a_2000_caracteres(texto, erro):
-    assert erro_justificativa(texto) == erro
-
-
-def test_justificativa_valida():
-    assert erro_justificativa("  Faltou a fonte.  ") is None
-
-
 def test_periodo_obrigatorio_e_em_ordem():
     assert erro_periodo(None, date(2026, 11, 30)) == MSG_PERIODO_OBRIGATORIO
     assert erro_periodo(date(2026, 11, 30), date(2026, 11, 1)) == MSG_PERIODO_INVERTIDO
     assert erro_periodo(date(2026, 11, 1), date(2026, 11, 1)) is None
-
-
-def test_mensagens_422_escapadas_sem_repetir():
-    erros = [{"campo": "a", "mensagem": MALICIOSO}, {"campo": "b", "mensagem": MALICIOSO}]
-    assert mensagens_422(erros, "padrão") == escapar_markdown(MALICIOSO)
-    assert mensagens_422([], "Confira: os campos.") == escapar_markdown("Confira: os campos.")
 
 
 # ------------------------------------------------------------------ texto e diff
@@ -209,13 +181,6 @@ def test_secoes_do_texto_separam_titulos_e_corpo():
         ("Indicadores", "- A: 1."),
     ]
     assert secoes_texto("") == []
-
-
-def test_contagem_do_diff_ignora_o_cabecalho():
-    diff = "--- versão 1\n+++ versão 2\n@@ -1 +1 @@\n-velha\n+nova\n+++outra"
-    assert contar_linhas(diff) == (2, 1)
-    assert frase_contagem(2, 1) == "2 linhas adicionadas, 1 removida"
-    assert frase_contagem(1, 0) == "1 linha adicionada, 0 removidas"
 
 
 def test_frase_de_campos_alem_do_texto():

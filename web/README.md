@@ -142,6 +142,7 @@ Testes: `pytest tests/unit/web -q` (AppTest, sem navegador e sem rede).
 | `componentes/fila.py` | Regras puras de E02/E03 (#68): modo leitura, filtro de prazo, rótulos de alerta, resultado proposto, verificações e tabela de dados extraídos (tudo escapado). |
 | `componentes/revisao.py` | Regras puras da mesa (#69): ações por situação e permissão, limites dos formulários, corpos da API, diff com `difflib`, tabela de versões (tudo escapado). |
 | `componentes/mesa.py` | Mesa E03/E04 (#69): colunas, abas (Minuta, Fontes, Dicionário, Versões e diferenças, Histórico), editor, barra de decisão e diálogos. |
+| `componentes/revisao_comum.py` | Peças comuns da mesa (#69) e do relatório gerencial (#71), unificadas na #203: limite e mensagens da justificativa, mensagens do 422, contagem de linhas do diff (AC-19) e botões Cancelar/confirmar dos diálogos. |
 | `componentes/pedido.py`, `documentos.py` | Peças de tela de S13–S17: nome do serviço, situação, campo dinâmico do serviço; envio e lista de documentos. |
 | `componentes/chat.py` | Regras puras do Assistente (#66): escape do texto do LLM, perguntas de exemplo (uma por serviço, até 6), ordem das conversas, linha da fonte, leitura dos eventos do streaming e dados da S13 vinda do chat. |
 | `estilo/` | Tokens, preferências e CSS do design system. |

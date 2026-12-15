@@ -24,7 +24,6 @@ from componentes.relatorio import (
     MSG_GERADA,
     MSG_GERAR_5XX,
     MSG_INFO_GERAR,
-    MSG_JUSTIFICATIVA_CURTA,
     MSG_LISTA_VAZIA,
     MSG_NADA_A_DECIDIR,
     MSG_NAO_ENCONTRADO,
@@ -38,6 +37,7 @@ from componentes.relatorio import (
     SUCESSO,
     TITULO,
 )
+from componentes.revisao_comum import MSG_JUSTIFICATIVA_CURTA
 from componentes.texto import escapar_markdown
 from streamlit.testing.v1 import AppTest
 

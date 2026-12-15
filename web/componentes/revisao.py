@@ -29,8 +29,6 @@ CAMPOS_OBRIGATORIOS = ("protocolo", "categoria", "minuta_resposta", "fontes")
 # Só estes campos entram no diff de dicionário; `versao`, `situacao`, `revisao` e `execucao` mudam sempre.
 CHAVES_FORA_DO_DIFF = frozenset({"versao", "situacao", "revisao", "execucao"})
 
-JUSTIFICATIVA_MINIMA = 5
-JUSTIFICATIVA_MAXIMA = 2000
 MOTIVO_CPF_MINIMO = 10
 MOTIVO_CPF_MAXIMO = 500
 MENSAGEM_MAXIMA = 2000
@@ -43,8 +41,6 @@ CODIGOS_COMPLEMENTACAO: tuple[str, ...] = tuple(ROTULO_PENDENCIA)
 MSG_NADA_A_DECIDIR = "Nada a decidir nesta situação."
 MSG_EDITE_NA_MINUTA = "Edite a minuta na aba Minuta e salve uma nova versão."
 MSG_MINUTA_VAZIA = "Escreva o texto da resposta."
-MSG_JUSTIFICATIVA_CURTA = "Escreva pelo menos 5 caracteres."
-MSG_JUSTIFICATIVA_LONGA = "Use até 2000 caracteres."
 MSG_MOTIVO_CPF_CURTO = "Explique o motivo com pelo menos 10 caracteres."
 MSG_SEM_PENDENCIA = "Informe pelo menos uma pendência."
 MSG_PENDENCIA_SEM_DETALHE = "Descreva o que o solicitante precisa enviar."
@@ -96,16 +92,6 @@ def acoes_disponiveis(
     if situacao == "erro_processamento" and edita and reprocessamento:
         return [REPROCESSAR]
     return []
-
-
-def erro_justificativa(texto: str | None) -> str | None:
-    """5 a 2000 caracteres sem contar espaços nas pontas (`DecisaoEntrada.justificativa`)."""
-    tamanho = len((texto or "").strip())
-    if tamanho < JUSTIFICATIVA_MINIMA:
-        return MSG_JUSTIFICATIVA_CURTA
-    if tamanho > JUSTIFICATIVA_MAXIMA:
-        return MSG_JUSTIFICATIVA_LONGA
-    return None
 
 
 def erro_motivo_cpf(texto: str | None) -> str | None:
@@ -166,24 +152,6 @@ def diff_texto(antes: str, depois: str, de: int, para: int) -> str:
     return "\n".join(saida)
 
 
-def contar_linhas(diff: str | None) -> tuple[int, int]:
-    """(adicionadas, removidas) de um diff unificado. Só as duas linhas de cabeçalho (`---`/`+++`)
-    ficam de fora: uma linha de texto que começa com "--" ou "++" conta normalmente."""
-    linhas = (diff or "").splitlines()
-    if len(linhas) >= 2 and linhas[0].startswith("--- ") and linhas[1].startswith("+++ "):
-        linhas = linhas[2:]
-    adicionadas = sum(1 for linha in linhas if linha.startswith("+"))
-    removidas = sum(1 for linha in linhas if linha.startswith("-"))
-    return adicionadas, removidas
-
-
-def frase_contagem(adicionadas: int, removidas: int) -> str:
-    """ "3 linhas adicionadas, 1 removida" (AC-19), antes do diff."""
-    mais = "1 linha adicionada" if adicionadas == 1 else f"{adicionadas} linhas adicionadas"
-    menos = "1 removida" if removidas == 1 else f"{removidas} removidas"
-    return f"{mais}, {menos}"
-
-
 def campos_alterados(antes: Mapping[str, Any], depois: Mapping[str, Any]) -> list[dict[str, str]]:
     """`Diff.alteracoes` calculado na web: campo e tipo (adicionado, removido, alterado)."""
     saida = []
@@ -235,9 +203,3 @@ def texto_execucao(execucao: Mapping[str, Any] | None) -> str | None:
     if execucao.get("prompt_versao"):
         partes.append(f"Prompt: {escapar_markdown(str(execucao['prompt_versao']))}")
     return " · ".join(partes) or None
-
-
-def mensagens_422(erros: Sequence[Mapping[str, Any]] | None, padrao: str) -> str:
-    """Mensagens do 422 da API (escapadas, sem repetir) ou o texto padrão."""
-    mensagens = [escapar_markdown(str(e.get("mensagem", ""))) for e in erros or [] if e.get("mensagem")]
-    return " ".join(dict.fromkeys(mensagens)) or escapar_markdown(padrao)
