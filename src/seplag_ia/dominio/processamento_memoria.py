@@ -8,7 +8,7 @@ sai se ele estiver vinculado à solicitação pedida, e cada execução do Workf
 from __future__ import annotations
 
 import threading
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 from uuid import UUID
 
@@ -46,4 +46,10 @@ class ProcessamentoEmMemoria:
 
     def registrar_execucao(self, execucao: ExecucaoAgente, correlation_id: str | None) -> None:
         with self._trava:
-            self.execucoes.setdefault(execucao.id, LinhaExecucao(execucao, correlation_id))
+            anterior = self.execucoes.get(execucao.id)
+            if anterior is None:
+                self.execucoes[execucao.id] = LinhaExecucao(execucao, correlation_id)
+            elif anterior.execucao.status == "em_andamento":  # como o ON CONFLICT do Postgres
+                self.execucoes[execucao.id] = LinhaExecucao(
+                    replace(execucao, iniciado_em=anterior.execucao.iniciado_em), anterior.correlation_id
+                )

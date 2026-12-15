@@ -45,7 +45,7 @@ Avaliação do RAG com o gabarito reduzido (20 perguntas, 2 por serviço SEP01�
 
 ## 3. Custos
 
-**Como o custo é medido.** Cada chamada ao LLM grava em `audit.chamada_llm` os tokens de entrada, saída e cache, a latência, o tempo até o primeiro token e o custo calculado. O custo vem de uma tabela de preços versionada (`ia/llm/precos.py`), conferida na tabela oficial da OpenAI em 13/12/2026. Custo desconhecido fica `NULL`, nunca zero. Detalhes em `docs/ia/cliente-llm.md`.
+**Como o custo é medido.** Cada chamada ao LLM grava em `audit.chamada_llm` os tokens de entrada, saída e cache, a latência, o tempo até o primeiro token e o custo calculado, e aponta para a sua execução (a mensagem do chat ou a solicitação processada). É desse vínculo que o painel tira o custo por atendimento. A indexação do acervo entra como chamada avulsa. Sem banco, ou se a gravação falhar, o mesmo registro vai para o log (#218). O custo vem de uma tabela de preços versionada (`ia/llm/precos.py`), conferida na tabela oficial da OpenAI em 13/12/2026. Custo desconhecido fica `NULL`, nunca zero. Detalhes em `docs/ia/cliente-llm.md`.
 
 | Modelo | Uso | US$ por 1 M de tokens (entrada / saída / cache) |
 |---|---|---|
@@ -115,7 +115,7 @@ Por causa das duas primeiras linhas, a API recusa subir a autenticação em `pre
 | Registro | Onde | Conteúdo |
 |---|---|---|
 | Log técnico | saída padrão, JSON | evento, nível, `correlation_id`; PII mascarada |
-| Execução do agente | `audit.execucao_agente` | etapas (passos), status e custo total |
+| Execução do agente | `audit.execucao_agente` | uma linha por mensagem do chat ou por execução do Workflow: etapas (passos), status e custo total. Abre como `em_andamento` e fecha no fim |
 | Chamada ao LLM | `audit.chamada_llm` | modelo, `prompt_versao`, tokens, custo, latência, tentativas; **sem o conteúdo** |
 | Trilha de decisões | `audit.evento` (encadeada por hash; conferida por `audit.verificar_cadeia`) | quem fez o quê e quando: transições de estado, revisões, aprovações |
 

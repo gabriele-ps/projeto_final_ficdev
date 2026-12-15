@@ -33,7 +33,9 @@ com erro, o Workflow pede ``em_processamento → erro_processamento``. A transi�
 número máximo de chamadas de ferramenta. Estourou → para sem erro (``interrompida``) e retoma.
 
 **Auditoria:** uma linha de ``audit.execucao_agente`` por execução (:class:`ExecucaoAgente`,
-coluna a coluna). Os detalhes por etapa vão para o log estruturado, sem conteúdo (RF12).
+coluna a coluna), aberta no início como ``em_andamento`` e fechada no fim: assim cada chamada ao
+LLM em ``audit.chamada_llm`` aponta para ela (#218). Os detalhes por etapa vão para o log
+estruturado, sem conteúdo (RF12).
 """
 
 from __future__ import annotations
@@ -54,7 +56,7 @@ from agno.workflow import Step, StepInput, StepOutput, Workflow
 from seplag_ia.dominio.contratos import DicionarioResposta, SituacaoSolicitacao
 from seplag_ia.ia.extracao import CodigoErroExtracao, ErroExtracao, Extrator, ParteExtraida, TextoExtraido
 from seplag_ia.ia.extracao.modelos import TipoArquivo
-from seplag_ia.ia.llm.registro import RegistroExecucao
+from seplag_ia.ia.llm.registro import RegistroExecucao, na_execucao
 from seplag_ia.ia.llm.tipos import ClienteLLM, ErroLLM
 from seplag_ia.ia.solicitacao import EntradaDicionario, gerar_dicionario
 from seplag_ia.ia.workflow.checkpoint import SEM_ITEM, EtapaGravada, PortaCheckpoint, chave_entrada
@@ -201,7 +203,22 @@ class ProcessarSolicitacao:
             ],
             telemetry=False,
         )
-        workflow.run(input=str(solicitacao_id))
+        # A linha nasce antes das chamadas ao LLM: ``audit.chamada_llm`` aponta para ela (#218).
+        self._registrar_execucao(
+            ExecucaoAgente(
+                id=execucao_id,
+                alvo=NOME,
+                alvo_id=solicitacao_id,
+                status="em_andamento",
+                passos=0,
+                custo_usd=None,
+                erro=None,
+                iniciado_em=iniciado_em,
+                concluido_em=None,
+            )
+        )
+        with na_execucao(execucao_id) as em_curso:
+            workflow.run(input=str(solicitacao_id))
         erro = (workflow.get_session_state() or {}).get("erro")
         status, situacao = "concluida", SituacaoSolicitacao.AGUARDANDO_REVISAO
         if erro == "limite":
@@ -222,7 +239,8 @@ class ProcessarSolicitacao:
                 )
         else:
             self._apagar_saidas_da_rodada(solicitacao_id, rodada)
-        self._auditar(execucao_id, dados, status, erro, ctx, inicio, iniciado_em, motivo)
+        custo_usd = em_curso.custo_usd(ctx.registros)
+        self._auditar(execucao_id, dados, status, erro, ctx, inicio, iniciado_em, motivo, custo_usd)
         return ResultadoWorkflow(
             str(execucao_id), status, situacao, tuple(ctx.etapas), erro, ctx.dicionario, rodada
         )
@@ -256,8 +274,8 @@ class ProcessarSolicitacao:
         inicio: float,
         iniciado_em: datetime,
         motivo: Motivo,
+        custo_usd: float | None,
     ) -> None:
-        custos = [r.custo_usd for r in ctx.registros]
         latencia_ms = int((self._relogio() - inicio) * 1000)
         LOGGER.info(
             "execucao_workflow",
@@ -274,22 +292,23 @@ class ProcessarSolicitacao:
                 }
             },
         )
-        try:
-            self._porta.registrar_execucao(
-                ExecucaoAgente(
-                    id=execucao_id,
-                    alvo=NOME,
-                    alvo_id=dados.solicitacao_id,
-                    status=status,
-                    passos=sum(1 for e in ctx.etapas if e["status"] not in ("reaproveitada", "pulada")),
-                    custo_usd=None
-                    if any(c is None for c in custos)
-                    else round(sum(c or 0 for c in custos), 8),
-                    erro=codigo_erro_execucao(erro) if erro else None,
-                    iniciado_em=iniciado_em,
-                    concluido_em=self._agora(),
-                )
+        self._registrar_execucao(
+            ExecucaoAgente(
+                id=execucao_id,
+                alvo=NOME,
+                alvo_id=dados.solicitacao_id,
+                status=status,
+                passos=sum(1 for e in ctx.etapas if e["status"] not in ("reaproveitada", "pulada")),
+                custo_usd=custo_usd,
+                erro=codigo_erro_execucao(erro) if erro else None,
+                iniciado_em=iniciado_em,
+                concluido_em=self._agora(),
             )
+        )
+
+    def _registrar_execucao(self, execucao: ExecucaoAgente) -> None:
+        try:
+            self._porta.registrar_execucao(execucao)
         except Exception as falha:  # auditoria falhar não derruba o processamento
             LOGGER.warning("falha_auditoria_workflow", extra={"dados": {"erro_tipo": type(falha).__name__}})
 

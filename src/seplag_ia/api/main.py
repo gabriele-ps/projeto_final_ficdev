@@ -89,7 +89,9 @@ def criar_app(
     )
     app.state.relatorios = relatorios.preparar_relatorios(config, app.state.solicitacoes, servico_relatorios)
     app.state.conversas = conversas.preparar_conversas(config, servico_conversas, app.state.solicitacoes)
-    app.state.assistente = conversas.preparar_assistente(servico_chat)
+    app.state.assistente = conversas.preparar_assistente(
+        servico_chat, banco=conversas.banco_das_conversas(app.state.conversas)
+    )
 
     registrar_tratadores(app)
     app.include_router(saude.router)

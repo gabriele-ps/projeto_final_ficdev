@@ -60,10 +60,12 @@ class ExecucaoAgente:
     """Uma linha de ``audit.execucao_agente``: só metadados, nunca conteúdo (RF12).
 
     ``passos`` = etapas executadas nesta invocação (as reaproveitadas do checkpoint não contam).
-    Os detalhes por etapa vão para o log estruturado, não para a tabela.
+    Os detalhes por etapa vão para o log estruturado, não para a tabela. ``concluido_em`` só fica
+    vazio enquanto ``em_andamento``.
 
     Raises:
-        ValueError: valor que o banco recusaria (alvo, status, passos ou erro fora do CHECK).
+        ValueError: valor que o banco recusaria (alvo, status, passos ou erro fora do CHECK), ou fim
+            incoerente com o status.
     """
 
     id: UUID
@@ -74,7 +76,7 @@ class ExecucaoAgente:
     custo_usd: float | None
     erro: str | None
     iniciado_em: datetime
-    concluido_em: datetime
+    concluido_em: datetime | None
 
     def __post_init__(self) -> None:
         if self.alvo not in ALVOS_EXECUCAO:
@@ -85,6 +87,8 @@ class ExecucaoAgente:
             raise ValueError("passos e custo não podem ser negativos")
         if self.erro is not None and not _ERRO_EXECUCAO.fullmatch(self.erro):
             raise ValueError("erro fora do formato do banco")
+        if (self.status == "em_andamento") != (self.concluido_em is None):
+            raise ValueError("só a execução em andamento fica sem concluido_em")
 
 
 class PortaSolicitacao(Protocol):
@@ -113,7 +117,11 @@ class PortaSolicitacao(Protocol):
         ...
 
     def registrar_execucao(self, execucao: ExecucaoAgente) -> None:
-        """Grava a linha de ``audit.execucao_agente`` coluna a coluna (sem conteúdo)."""
+        """Grava a linha de ``audit.execucao_agente`` coluna a coluna (sem conteúdo).
+
+        Chamado duas vezes com o mesmo ``id``: ``em_andamento`` no início (as chamadas ao LLM
+        apontam para a linha, #218) e o resultado no fim. Linha já encerrada não muda.
+        """
         ...
 
 

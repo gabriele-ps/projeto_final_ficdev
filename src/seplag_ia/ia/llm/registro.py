@@ -11,7 +11,10 @@ from __future__ import annotations
 import logging
 import re
 import uuid
-from collections.abc import Sequence
+from collections.abc import Iterable, Iterator, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -141,6 +144,41 @@ def consolidar_execucao(
         "custo_usd": None if custo is None else round(custo, 8),
         "latencia_ms": sum(r.latencia_ms for r in registros),
     }
+
+
+@dataclass(frozen=True)
+class ExecucaoEmCurso:
+    """Execução do agente ou do Workflow a que as chamadas ao LLM pertencem (#218).
+
+    ``registros`` acumula as chamadas que o ``RegistradorPostgres`` recebeu, inclusive as que o
+    resultado da IA não devolve (embedding da pergunta, OCR, transcrição, chamada com erro).
+    """
+
+    id: uuid.UUID
+    registros: list[RegistroExecucao] = field(default_factory=list)
+
+    def custo_usd(self, outros: Iterable[RegistroExecucao] = ()) -> float | None:
+        """Custo de todas as chamadas, sem repetir; ``None`` se alguma tiver custo desconhecido."""
+        custos = [r.custo_usd for r in {r.chamada_id: r for r in (*self.registros, *outros)}.values()]
+        return None if any(c is None for c in custos) else round(sum(c or 0 for c in custos), 8)
+
+
+execucao_atual: ContextVar[ExecucaoEmCurso | None] = ContextVar("execucao_llm", default=None)
+
+
+@contextmanager
+def na_execucao(execucao_id: uuid.UUID) -> Iterator[ExecucaoEmCurso]:
+    """Liga a ``execucao_id`` as chamadas feitas dentro do bloco (nesta thread ou tarefa).
+
+    O cliente LLM é compartilhado entre requisições, por isso o vínculo vai num ``ContextVar``,
+    como o ``correlation_id``, e não no registrador.
+    """
+    em_curso = ExecucaoEmCurso(execucao_id)
+    token = execucao_atual.set(em_curso)
+    try:
+        yield em_curso
+    finally:
+        execucao_atual.reset(token)
 
 
 @runtime_checkable
