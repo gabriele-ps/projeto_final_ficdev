@@ -15,12 +15,14 @@ import psycopg
 import pytest
 from psycopg import sql
 
-from seplag_ia.dados.ficticios.carga import PREFIXO_SEM_CIFRA, carregar
+from seplag_ia.core.seguranca.cifragem import CifradorDeTeste
+from seplag_ia.dados.ficticios.carga import carregar
 from seplag_ia.dados.ficticios.gerador import gerar
 from seplag_ia.dados.ficticios.parametros import Parametros
 
 pytestmark = pytest.mark.integration
 
+CIFRAR = CifradorDeTeste().cifrar
 RAIZ = Path(__file__).resolve().parents[2]
 
 
@@ -139,26 +141,26 @@ def test_banco_sem_dado_pessoal_nem_senha_nem_efeito_colateral(conexao, lote):
     assert _um(conexao, "SELECT count(*) FROM audit.evento") == 0
 
 
-def test_texto_livre_entra_marcado_como_sem_cifra(conexao, lote):
+def test_texto_livre_entra_com_o_cifrador_da_api(conexao, lote):
     carregar(lote, conexao)
     mensagens = dict(conexao.execute("SELECT id, conteudo_cifrado FROM app.mensagem").fetchall())
-    assert mensagens == {m.id: PREFIXO_SEM_CIFRA + m.conteudo.encode() for m in lote.mensagens}
+    assert mensagens == {m.id: CIFRAR(m.conteudo) for m in lote.mensagens}
     pedidos = dict(conexao.execute("SELECT id, descricao_cifrado FROM app.solicitacao").fetchall())
-    assert pedidos == {s.id: PREFIXO_SEM_CIFRA + s.descricao.encode() for s in lote.solicitacoes}
+    assert pedidos == {s.id: CIFRAR(s.descricao) for s in lote.solicitacoes}
 
 
-def test_titulos_e_complementacoes_entram_marcados_como_sem_cifra(conexao, lote):
+def test_titulos_e_complementacoes_entram_com_o_cifrador_da_api(conexao, lote):
     carregar(lote, conexao)
     titulos = dict(conexao.execute("SELECT id, titulo_cifrado FROM app.conversa").fetchall())
-    assert titulos == {c.id: PREFIXO_SEM_CIFRA + c.titulo.encode() for c in lote.conversas}
+    assert titulos == {c.id: CIFRAR(c.titulo) for c in lote.conversas}
     consulta = (
         "SELECT id, mensagem_cifrado, resposta_cifrado, ator_id, respondido_em FROM app.pedido_complementacao"
     )
     esperado = {
         (
             p.id,
-            PREFIXO_SEM_CIFRA + p.mensagem.encode() if p.mensagem else None,
-            PREFIXO_SEM_CIFRA + p.resposta.encode() if p.resposta else None,
+            CIFRAR(p.mensagem) if p.mensagem else None,
+            CIFRAR(p.resposta) if p.resposta else None,
             p.ator_id,
             p.respondido_em,
         )

@@ -7,12 +7,12 @@ O que fica de fora, de propósito:
 
 - CPF, nome completo, e-mail e telefone: as colunas cifradas ficam nulas, porque a chave pertence à aplicação
   (#26). As colunas de HMAC recebem ``ficticio:<id>``, que não é HMAC de nada.
-- Cifra do texto livre: as colunas ``*_cifrado`` de conversas, mensagens, solicitações e complementações
-  recebem o texto fictício legível, com o prefixo ``PREFIXO_SEM_CIFRA``, porque a forma de cifrar ainda será
-  definida na #37. Quem tentar decifrar essas linhas terá erro.
 - Senha: ``senha_hash`` fica nulo e as contas entram como ``pendente``. Ninguém entra com elas.
 - ``app.notificacao``: é a fila de e-mails; preenchê-la dispararia envios.
 - ``audit.evento``: não aceita exclusão, e registros fictícios ficariam para sempre na cadeia.
+
+Os textos de conversas, mensagens, solicitações e complementações entram com o :class:`CifradorDeTeste`, o
+mesmo que a API usa em desenvolvimento e teste (#235). Ele não dá sigilo, e os textos são fictícios.
 
 Em ``audit.execucao_agente``, ``correlation_id`` recebe ``ficticio:<lote_id>``, para separar o custo inventado
 do real.
@@ -37,12 +37,14 @@ from psycopg.conninfo import conninfo_to_dict
 from psycopg.types.json import Jsonb
 
 from seplag_ia.core.config import carregar_configuracao
+from seplag_ia.core.seguranca.cifragem import CifradorDeTeste
 from seplag_ia.dados.ficticios.modelo import Conjunto, Solicitacao, Transicao
 
 AMBIENTES_PERMITIDOS = frozenset({"desenvolvimento", "teste"})
 _HOSTS_LOCAIS = frozenset({"localhost", "db"})  # "db" é o serviço do Docker Compose
 _CHAVE_LOCK = 7_300_000_043
-PREFIXO_SEM_CIFRA = b"ficticio:sem-cifra:"
+# TODO(#37): usar o mesmo cifrador da API quando ela trocar o de teste.
+_cifrar = CifradorDeTeste().cifrar
 
 
 class CargaRecusada(Exception):
@@ -113,11 +115,6 @@ def _inserir(cur: psycopg.Cursor, tabela: str, colunas: str, linhas: Iterable[tu
     cur.executemany(comando, list(linhas))
 
 
-def _sem_cifra(texto: str) -> bytes:
-    """Marca o texto fictício que ocupa uma coluna cifrada sem estar cifrado."""
-    return PREFIXO_SEM_CIFRA + texto.encode("utf-8")
-
-
 def _campos(registro: object, nomes: str) -> tuple[Any, ...]:
     return tuple(getattr(registro, nome) for nome in nomes.split())
 
@@ -155,14 +152,14 @@ def _carregar_chat(cur: psycopg.Cursor, c: Conjunto) -> None:
         cur,
         "app.conversa",
         f"{colunas} titulo_cifrado",
-        ((*_campos(x, colunas), _sem_cifra(x.titulo)) for x in c.conversas),
+        ((*_campos(x, colunas), _cifrar(x.titulo)) for x in c.conversas),
     )
     colunas = "id conversa_id papel tags teve_evidencia oferta_solicitacao bloqueada_por_guardrail criado_em"
     _inserir(
         cur,
         "app.mensagem",
         f"{colunas} conteudo_cifrado",
-        ((*_campos(m, colunas), _sem_cifra(m.conteudo)) for m in c.mensagens),
+        ((*_campos(m, colunas), _cifrar(m.conteudo)) for m in c.mensagens),
     )
     _inserir_direto(
         cur, "app.citacao", "id mensagem_id indice documento_id titulo url trecho data_acesso", c.citacoes
@@ -199,8 +196,8 @@ def _carregar_solicitacoes(cur: psycopg.Cursor, c: Conjunto) -> dict[UUID, str]:
             (
                 *_campos(pedido, colunas),
                 Jsonb(pedido.pendencias),
-                None if pedido.mensagem is None else _sem_cifra(pedido.mensagem),
-                None if pedido.resposta is None else _sem_cifra(pedido.resposta),
+                None if pedido.mensagem is None else _cifrar(pedido.mensagem),
+                None if pedido.resposta is None else _cifrar(pedido.resposta),
             )
             for pedido in c.pedidos_complementacao
         ),
@@ -217,7 +214,7 @@ def _inserir_solicitacao(cur: psycopg.Cursor, s: Solicitacao) -> str:
         VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         RETURNING protocolo
         """,
-        (*_campos(s, colunas), _sem_cifra(s.descricao), Jsonb(s.pendencias), str(s.id)),
+        (*_campos(s, colunas), _cifrar(s.descricao), Jsonb(s.pendencias), str(s.id)),
     )
     linha = cur.fetchone()
     assert linha is not None
