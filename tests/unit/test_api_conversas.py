@@ -445,3 +445,66 @@ def test_eventos_chat_conversa_excluida_durante_resposta(chat):
 
     lista = eventos("".join(eventos_chat(Req(), conversas, AssistenteChat(chat), turno)))
     assert [t for t, _ in lista] == ["inicio", "erro"] and lista[1][1]["problema"]["status"] == 404
+
+
+# ---- #244: a API prepara o assistente ao ligar ---------------------------------------------
+
+
+def test_aquecer_monta_uma_vez_e_responder_reaproveita():
+    montagens = []
+
+    def fabrica():
+        montagens.append(1)
+        return ChatFalso()
+
+    assistente = AssistenteChat(fabrica=fabrica)
+    assistente.aquecer()
+    assistente.aquecer()  # já montado: não monta de novo
+    assert montagens == [1]
+    assert assistente._obter() is assistente._obter()
+    assert montagens == [1]
+
+
+def test_aquecer_que_falha_so_registra_e_a_pergunta_tenta_de_novo(caplog):
+    tentativas = []
+
+    def fabrica():
+        tentativas.append(1)
+        if len(tentativas) == 1:
+            raise OSError("acervo ilegível")
+        return ChatFalso()
+
+    assistente = AssistenteChat(fabrica=fabrica)
+    with caplog.at_level("ERROR"):
+        assistente.aquecer()  # não propaga
+    assert "assistente_montagem_falhou" in caplog.text
+    assert isinstance(assistente._obter(), ChatFalso)
+    assert len(tentativas) == 2
+
+
+def test_lifespan_aquece_o_assistente_em_segundo_plano(auth, conversas):
+    import threading
+
+    montado = threading.Event()
+
+    def fabrica():
+        montado.set()
+        return ChatFalso()
+
+    app = criar_app(
+        carregar_configuracao({"AMBIENTE": "teste"}), autenticacao=auth, servico_conversas=conversas
+    )
+    app.state.assistente = AssistenteChat(fabrica=fabrica)
+    assert not montado.is_set()  # criar a app não monta (testes não chamam a OpenAI)
+    with TestClient(app):
+        assert montado.wait(5)
+
+
+def test_lifespan_sem_assistente_liga_normalmente(auth, conversas, monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    app = criar_app(
+        carregar_configuracao({"AMBIENTE": "teste"}), autenticacao=auth, servico_conversas=conversas
+    )
+    assert app.state.assistente is None
+    with TestClient(app) as cli:
+        assert cli.get("/health").status_code == 200

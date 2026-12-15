@@ -149,6 +149,20 @@ class AssistenteChat:
                         raise ServicoIndisponivel(MSG_ASSISTENTE_INDISPONIVEL) from None
         return self._servico
 
+    def aquecer(self) -> None:
+        """Monta o assistente (e indexa o acervo) antes da 1ª pergunta (#244).
+
+        Feito para rodar em segundo plano quando a API liga. Já montado: não faz nada. Falha: fica
+        só no log (``assistente_montagem_falhou``), e a 1ª pergunta tenta de novo, como antes.
+        """
+        if self._servico is not None:
+            return
+        try:
+            self._obter()
+        except ServicoIndisponivel:
+            return
+        log.info("assistente_aquecido")
+
     def responder(self, turno: TurnoChat) -> RespostaChat:
         """Chama a IA. ``ErroLLM`` vira 503 (as chamadas já foram registradas pelo cliente LLM).
 
@@ -278,7 +292,7 @@ def preparar_assistente(
     acervo: AcervoCompartilhado | None = None,
     andamento: FonteAndamento | None = None,
 ) -> AssistenteChat | None:
-    """Assistente da API: o injetado; senão, montado na 1ª mensagem se houver ``OPENAI_API_KEY``.
+    """Assistente da API: o injetado; senão, com ``OPENAI_API_KEY``, montado ao ligar (#244).
 
     Sem os dois, ``None``: o envio de mensagem responde 503. ``banco`` (o das conversas) liga a
     auditoria em ``audit.execucao_agente`` e ``audit.chamada_llm``; sem ele, só o log. ``acervo`` é

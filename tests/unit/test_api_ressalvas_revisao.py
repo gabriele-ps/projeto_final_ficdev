@@ -263,7 +263,8 @@ def test_escopo_nao_http_passa_direto():
     assert enviados == [{"type": "lifespan.startup.complete"}]
 
 
-def test_lifespan_do_app_real():
+def test_lifespan_do_app_real(monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)  # o lifespan não pode chamar a OpenAI (#244)
     app = criar_app(carregar_configuracao({"AMBIENTE": "teste"}))
     with TestClient(app) as cli:  # o context manager dispara o lifespan
         assert cli.get("/health").status_code == 200

@@ -17,6 +17,10 @@ Limitações conhecidas e aceitas:
 
 from __future__ import annotations
 
+import threading
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -60,6 +64,21 @@ router_v1.include_router(dashboard.router)
 router_v1.include_router(conversas.router)
 
 
+@asynccontextmanager
+async def _ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
+    """Ao ligar, prepara o assistente do chat em segundo plano (#244).
+
+    A indexação do acervo leva cerca de 1 minuto; feita aqui, a 1ª pergunta não espera por ela.
+    Se a pergunta chegar no meio, a trava do ``AssistenteChat`` a faz esperar, sem repetir. Sem
+    ``OPENAI_API_KEY`` (assistente ``None``) não faz nada. Fica no ``lifespan``, e não em
+    :func:`criar_app`, para os testes que só criam a app não chamarem a OpenAI.
+    """
+    assistente = getattr(app.state, "assistente", None)
+    if assistente is not None:
+        threading.Thread(target=assistente.aquecer, name="aquecer-assistente", daemon=True).start()
+    yield
+
+
 def criar_app(
     config: Configuracao | None = None,
     autenticacao: ServicoAutenticacao | None = None,
@@ -76,8 +95,9 @@ def criar_app(
     Em ``preview``/``producao`` sem persistência, a API sobe e só a autenticação, as
     solicitações, a revisão, o relatório gerencial e as conversas respondem 503 (ver
     ``auth.preparar_autenticacao`` e ``solicitacoes.preparar_solicitacoes``). ``servico_chat`` é o
-    ``ServicoChat`` da IA; sem ele, o chat é montado na 1ª mensagem se houver ``OPENAI_API_KEY``, e
-    sem a chave o envio de mensagem responde 503 (ver ``conversas.preparar_assistente``).
+    ``ServicoChat`` da IA; sem ele, se houver ``OPENAI_API_KEY``, o chat é preparado em segundo
+    plano ao ligar (lifespan, #244; se falhar, a 1ª mensagem tenta de novo), e sem a chave o
+    envio de mensagem responde 503 (ver ``conversas.preparar_assistente``).
     ``disparo_processamento`` dispara o Workflow ``ProcessarSolicitacao`` depois de criar uma
     solicitação; sem ele, é montado sobre a mesma persistência (ver ``processamento``).
     ``fonte_dashboard`` substitui a leitura da gold no Postgres; sem banco, o dashboard responde 503.
@@ -95,6 +115,7 @@ def criar_app(
         docs_url=None if em_producao else "/docs",
         redoc_url=None,
         openapi_url=None if em_producao else "/openapi.json",
+        lifespan=_ciclo_de_vida,
     )
     app.state.config = config
     app.state.autenticacao = auth.preparar_autenticacao(config, autenticacao)
