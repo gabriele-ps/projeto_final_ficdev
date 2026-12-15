@@ -244,9 +244,10 @@ class ServicoChat:
         registros: list[RegistroExecucao] = []
         servicos_validos = self._servicos_das_tags(entrada.tags)
 
-        consulta = entrada.andamento if pede_andamento(entrada.texto) else None
+        identidade = pergunta_sobre_identidade(entrada.texto)
+        consulta = entrada.andamento if not identidade and pede_andamento(entrada.texto) else None
 
-        if pergunta_sobre_identidade(entrada.texto):
+        if identidade:
             texto, citacoes, evidencia, oferta = APRESENTACAO, [], False, False
         elif consulta is not None:
             texto, evidencia, oferta = responder_andamento(entrada.texto, consulta, self._catalogo)

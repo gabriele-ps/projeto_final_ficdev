@@ -530,7 +530,7 @@ Testes em `tests/unit/test_api_chat_andamento.py` (domínio em memória e T3 rea
 |---|---|---|---|
 | Lista só os pedidos de quem perguntou; usuário vem do token | `test_lista_so_os_pedidos_de_quem_perguntou`, `test_usuario_dito_no_texto_nao_troca_o_do_token` | Passou | 2026-12-15 |
 | Protocolo alheio = inexistente | `test_protocolo_alheio_e_inexistente_dao_a_mesma_resposta` | Passou | 2026-12-15 |
-| Nunca mostra estado interno, minuta nem descrição | `test_estado_interno_aparece_so_como_em_analise`, `test_respondida_indica_a_pagina_e_nao_mostra_a_resposta` | Passou | 2026-12-15 |
+| Nunca mostra estado interno, minuta nem descrição | `test_ia_ferramenta_andamento.py::test_nunca_revela_minuta_nem_dados_internos`, `test_estado_interno_aparece_so_como_em_analise`, `test_respondida_indica_a_pagina_e_nao_mostra_a_resposta` | Passou | 2026-12-15 |
 | Pendências e prazo da complementação | `test_complementacao_mostra_pendencias_e_prazo` | Passou | 2026-12-15 |
 | Perguntas gerais seguem para o acervo (inclui todas as perguntas de `data/` e do gabarito) | `test_pergunta_geral_continua_indo_ao_acervo`, `test_nenhuma_pergunta_do_acervo_e_desviada` | Passou | 2026-12-15 |
 | Limite de 3 por mensagem; sistema fora não inventa situação | `test_consulta_no_maximo_tres_protocolos_por_mensagem`, `test_sistema_fora_nao_inventa_situacao` | Passou | 2026-12-15 |

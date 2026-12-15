@@ -4,8 +4,9 @@ Tudo por código, sem LLM: o motor do MVP é determinístico, então é uma regr
 pede o andamento, e o texto é montado só com a situação **pública** que a T3 devolve (ADR-006).
 
 A regra é conservadora. Vale quando a mensagem traz um protocolo ``SEPLAG-AAAA-NNNNNN`` ou pergunta
-pelo estado de algo **da própria pessoa** ("como está meu pedido?"). Perguntas de orientação ("como
-acompanho um processo pelo protocolo?") continuam indo ao acervo, que é quem tem fonte para elas.
+pelo estado de algo **da própria pessoa** ("como está meu pedido?"). Com protocolo, a situação sempre
+aparece; se a mensagem também pede orientação, o texto convida a perguntar sem o número. Perguntas
+gerais ("como acompanho um processo pelo protocolo?") continuam indo ao acervo, que tem fonte para elas.
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from seplag_ia.ia.ferramentas.andamento import (
     CodigoErroFerramenta,
     ErroFerramenta,
     ListaAndamento,
+    citar_protocolos,
 )
 from seplag_ia.ia.guardrails.entrada import normalizar
 
@@ -44,22 +46,30 @@ MSG_INDISPONIVEL = (
     "Não consegui consultar suas solicitações agora. Tente de novo em instantes ou veja na " + PAGINA + "."
 )
 MSG_SEM_SOLICITACOES = "Você ainda não tem solicitações. Se quiser, posso ajudar você a abrir uma."
+MSG_COMO_PROCEDER = (
+    "Se a sua dúvida é sobre como proceder, pergunte sem o número do protocolo, que eu procuro no acervo."
+)
 MSG_UM_POR_VEZ = f"Consultei só os {MAX_CHAMADAS_POR_MENSAGEM} primeiros protocolos da sua mensagem."
 
-_PROTOCOLO = re.compile(r"(?<![A-Z0-9])SEPLAG-\d{4}-\d{6}(?!\d)")
 # "processo" e "requerimento" ficam de fora: são os processos do Estado (SEP10), respondidos pelo acervo.
 _MEU = r"\b(meu|meus|minha|minhas)( \w+)? (pedidos?|solicitac(ao|oes)|protocolos?)\b"
-_ESTADO = re.compile(
-    r"\b(como (esta|estao|anda|andam|vai|vao|ficou|ficaram)|(situacao|status|andamento) d[aeo]s?|"
-    r"cade|quais( sao)?|em que pe (esta|estao)) ((o|a|os|as) )?" + _MEU
+_SINAL = (
+    r"\b(como (esta|estao|ta|tao|anda|andam|vai|vao|ficou|ficaram)|em que (pe|etapa|fase)|cade|"
+    r"situacao|status|andamento|novidades?|pendencias?|resposta|(o que|algo|alguma coisa) falta|falta algo|"
+    r"ver|vejo|mostrar|mostre|listar|liste|consultar|consulto|acompanhar|acompanho|saber (d[aeo]s?|sobre)|"
+    r"quais (sao|estao)|ja (responderam|analisaram|aprovaram|negaram|viram|saiu|sairam)|"
+    r"(foi|foram|esta|estao|ta|tao|sera|serao|ser) (\w+ )?(aprovad|negad|indeferid|deferid|recusad|"
+    r"respondid|analisad|atendid|conclui|pront|parad|atrasad|em analise|em andamento))"
 )
-_RESULTADO = re.compile(
-    _MEU + r".{0,30}\b(ja (foi|foram|saiu|sairam|tem|esta|estao)|foi|foram|esta|estao) (\w+ )?"
-    r"(aprovad|respondid|analisad|atendid|conclui|pront|parad|atrasad|em analise|em andamento|resposta)"
+_ESTADO = re.compile(rf"{_SINAL}.{{0,40}}{_MEU}|{_MEU}.{{0,40}}{_SINAL}")
+_LISTAR = re.compile(
+    rf"((os|as) )?{_MEU}[ ?.!]*|"
+    r".*\b(quais|que|quantas?|quantos) (pedidos|solicitacoes|protocolos) (eu )?(tenho|abri|fiz)\b.*"
 )
-_LISTAR = re.compile(r"((ver|mostrar|mostre|listar|liste|consultar) )?((os|as) )?" + _MEU + r"[ ?.!]*")
 _ORIENTACAO = re.compile(
-    r"\b(qual (o )?prazo|quanto tempo|onde|olho|(no|pelo) protocolo|sigadoc)\b|\bse ((o|a) )?" + _MEU
+    r"\b(qual (o )?prazo|quanto tempo|olho|(no|pelo) protocolo|sigadoc|quais documentos|quando recebo|"
+    r"como (eu )?(faco|fazer|peco|pedir|abro|abrir|cancelo|cancelar|recorro|recorrer|corrijo|corrigir)|"
+    r"recorrer|recurso|posso|o que (acontece|faco|fazer|devo))\b"
 )
 
 
@@ -74,7 +84,7 @@ class FerramentaAndamento(Protocol):
 
 def protocolos_citados(texto: str) -> tuple[str, ...]:
     """Protocolos escritos na mensagem, sem repetir e na ordem."""
-    return tuple(dict.fromkeys(_PROTOCOLO.findall(texto.upper())))
+    return tuple(dict.fromkeys(citar_protocolos(texto)))
 
 
 def pede_andamento(texto: str) -> bool:
@@ -84,7 +94,7 @@ def pede_andamento(texto: str) -> bool:
     limpo = normalizar(texto)
     if _ORIENTACAO.search(limpo):
         return False
-    return bool(_ESTADO.search(limpo) or _RESULTADO.search(limpo) or _LISTAR.fullmatch(limpo))
+    return bool(_ESTADO.search(limpo) or _LISTAR.fullmatch(limpo))
 
 
 def _dia(data: date) -> str:
@@ -165,4 +175,6 @@ def responder_andamento(
         achou = True
     if len(protocolos) > MAX_CHAMADAS_POR_MENSAGEM:
         partes.append(MSG_UM_POR_VEZ)
+    if _ORIENTACAO.search(normalizar(texto)):
+        partes.append(MSG_COMO_PROCEDER)
     return "\n\n".join(partes), achou, False
