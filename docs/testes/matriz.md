@@ -586,6 +586,17 @@ Script `scripts/preparar_demo.py`. Testes em `tests/integration/test_preparar_de
 | O dashboard mostra os dados fictícios e a T5 | `test_painel_mostra_os_dados_ficticios` | Passou | 2026-12-15 |
 | A senha não aparece na saída; contas só com dados fictícios | `test_contas_entram_na_api_com_os_papeis`, `test_contas_sao_ficticias` | Passou | 2026-12-15 |
 
+### Relatório gerencial com as portas reais (#234)
+
+| Cenário | Teste | Resultado | Data |
+|---|---|---|---|
+| Gerar, editar e aprovar pela API com a gold real e LLM falso | `test_gerar_editar_e_aprovar_com_as_portas_reais` | Passou | 2026-12-15 |
+| Snapshot do relatório com o mesmo hash do painel | `test_snapshot_do_relatorio_tem_o_hash_do_painel` | Passou | 2026-12-15 |
+| Minuta da IA copiada para a versão; cliente montado uma vez | `test_gerar_copia_a_minuta_da_ia_e_monta_o_cliente_uma_vez` | Passou | 2026-12-15 |
+| Número inventado nas duas tentativas sai com alerta | `test_gerar_com_numero_inventado_duas_vezes_sai_com_alerta` | Passou | 2026-12-15 |
+| Edição humana: Metadados do código não contam como número inventado; título falso no meio do texto não esconde número | `test_validar_texto_humano_ignora_os_metadados`, `test_sem_metadados`, `test_titulo_metadados_no_meio_nao_esconde_numero_inventado` | Passou | 2026-12-15 |
+| Sem chave (ou `LLM_*` inválida), sem redator: 503 | `test_criar_redator_depende_da_chave` | Passou | 2026-12-15 |
+
 ## Issue #218: chamadas ao LLM em `audit.chamada_llm` pela API (Fase F4)
 
 Testes em `tests/unit/test_api_auditoria_llm.py` e `tests/integration/test_api_auditoria_llm_banco.py` (LLM falso; Postgres real).
