@@ -1,6 +1,15 @@
 # Evidências da issue #51: documentação final de dados
 
-Data: 2026-12-14 (medição refeita depois da #208/#210; a primeira foi em 13/12) · Branch: `docs/dados/51-documentacao-final` (develop com a #208, `aaa69e7`) · Windows 11, Python 3.13.1, PostgreSQL 16 no Docker.
+Branch: `docs/dados/51-documentacao-final` · Windows 11, Python 3.13.1, PostgreSQL 16 no Docker.
+
+Esta página reúne medições de dias diferentes:
+
+| Parte | Medida em |
+|---|---|
+| Conferência dos indicadores e qualidade do lote fictício | 14/12/2026, depois da #208 (`aaa69e7`) |
+| Acervo real: downloads, trechos, cobertura e regras, menos a DQ14 | 13/12/2026 |
+| DQ14 do acervo real | 14/12/2026, em outra ingestão |
+| Testes | 15/12/2026 |
 
 Pessoas, conversas e solicitações são fictícias. Os documentos do acervo são públicos e reais. Cada medição usou um banco criado só para ela e apagado depois.
 
@@ -8,13 +17,13 @@ Pessoas, conversas e solicitações são fictícias. Os documentos do acervo sã
 
 | Critério | Evidência | Resultado |
 |---|---|---|
-| `docs/dados/acervo.md` com instruções de indexação | [Como indexar o acervo](../../dados/acervo.md#como-indexar-o-acervo) | Passos 1 a 6 documentados. O passo 7 (trechos e vetores) depende da #52 e **não foi documentado nem testado** |
+| `docs/dados/acervo.md` com instruções de indexação | [Como indexar o acervo](../../dados/acervo.md#como-indexar-o-acervo) | Passos 1 a 6 documentados. Passo 7 **parcial**: o SQL de gravação e busca na `rag.chunk` está documentado e testado (#152), mas o indexador (#52) ainda não grava nela |
 | Exemplos de KPIs | [`exemplos-kpis.md`](../../dados/exemplos-kpis.md) e a conferência abaixo | Feito |
 | Evidências de qualidade | Lote fictício, com e sem falhas plantadas, e acervo real, abaixo | Feito para 13 das 14 regras, 5 delas numa simulação de autorização. A DQ10 tem só os testes automáticos |
 
 ## Como repetir
 
-Use um banco novo e local. `DATABASE_URL` aponta para ele (o gerador só aceita o host `localhost`), e `AMBIENTE` é `desenvolvimento` ou `teste`. **A data de referência deve ser a de hoje em America/Cuiaba** (aqui, 2026-12-14). Com uma data anterior, o relógio real já andou e a DQ13 acusa solicitações em processamento como presas (veja a nota em [`qualidade.md`](../../dados/qualidade.md)).
+Use um banco novo e local. `DATABASE_URL` aponta para ele (a carga só aceita os hosts `localhost` e `db`), e `AMBIENTE` é `desenvolvimento` ou `teste`. **A data de referência deve ser a de hoje em America/Cuiaba** (aqui, 2026-12-14). Com uma data anterior, o relógio real já andou e a DQ13 pode acusar como presas as solicitações em processamento (veja a nota em [`qualidade.md`](../../dados/qualidade.md)).
 
 ```bash
 python scripts/migrate.py
@@ -31,6 +40,8 @@ SELECT * FROM qualidade.vw_t5;
 O lote gerado foi o `ed2473fd-169a-5bda-a72a-7a4b7ff5dd35`, e o mesmo comando gera sempre o mesmo lote. A carga da gold levou 0,13 a 0,18 s. Os números que mudam conforme o dia estão avisados em [`exemplos-kpis.md`](../../dados/exemplos-kpis.md), que mostra o lote anterior (`3636cf3c...`, gerado com 2026-12-12): o gerador atual, com essa mesma data, produz outro lote (`4e6a9cf6-b976-5b6f-8a2a-83708974370a`), então os números dos dois documentos não coincidem.
 
 ## Conferência dos indicadores
+
+Medida em 14/12/2026.
 
 Os números foram recalculados em pandas direto dos arquivos do gerador, sem passar pelo banco:
 
@@ -49,6 +60,8 @@ Os números foram recalculados em pandas direto dos arquivos do gerador, sem pas
 SLA, resolução sem escalonamento e custo não entraram nesta conferência. Eles são comparados com pandas em `tests/integration/test_kpis.py`, com outros dados.
 
 ## Qualidade dos dados
+
+Medida em 14/12/2026.
 
 ### Lote como foi gerado
 
@@ -108,6 +121,8 @@ As quatro falhas foram encontradas, cada uma na regra certa e com o registro cer
 
 ## Acervo real
 
+Medido em 13/12/2026, salvo onde indicado.
+
 Os 11 lotes do Gemini (#130) foram ingeridos em 13/12/2026, em cerca de 4 minutos:
 
 ```bash
@@ -143,9 +158,9 @@ O resultado depende dos sites no momento do acesso.
 | Fatos conferidos | 275 | 213 |
 | Fatos confirmados | 192 (69,81%) | 192 (90,14%) |
 
-Nenhum fato confirmado se perdeu. Dos 20 documentos curtos, dois continuam com texto: o `SEP10-DOC-001`, que tem dois fatos confirmados, e o `GERAL-DOC-011`, um PDF só com a capa, que o curador deve recusar. Dos dois PDFs contados como digitalizados, só o `SEP10-DOC-012` é imagem: o `SEP05-DOC-004` tem uma fonte que impede a leitura do texto. **As outras tabelas desta página são da primeira ingestão.**
+Nenhum fato confirmado se perdeu. Dos 20 documentos curtos, dois continuam com texto: o `SEP10-DOC-001`, que tem dois fatos confirmados, e o `GERAL-DOC-011`, um PDF só com a capa, que o curador deve recusar. Dos dois PDFs contados como digitalizados, só o `SEP10-DOC-012` é imagem: o `SEP05-DOC-004` tem uma fonte que impede a leitura do texto. **As demais tabelas desta seção (Acervo real) são da primeira ingestão, de 13/12, exceto a linha da DQ14.**
 
-**Regras de qualidade.** Nenhum documento está autorizado, porque isso cabe ao curador. Sem autorização, só três regras têm o que medir. Para ver as outras, os 114 documentos com texto foram autorizados numa transação desfeita em seguida. **É uma simulação, não uma curadoria.**
+**Regras de qualidade.** No banco, nenhum documento está autorizado, porque isso cabe ao curador. (O assistente do MVP não lê essa autorização: usa os trechos dos lotes, tratados como autorizados.) Sem autorização, só três regras têm o que medir. Para ver as outras, os 114 documentos com texto foram autorizados numa transação desfeita em seguida. **É uma simulação, não uma curadoria.**
 
 | Regra | Avaliados | Falhas | Conformidade | Como foi medida |
 |---|---|---|---|---|
@@ -172,20 +187,22 @@ Todos os serviços passam do mínimo de 3 documentos. O indicador `cobertura_ace
 
 ## Testes
 
+Execução de 15/12/2026, com a `develop` do dia:
+
 ```
-$ python -m pytest -q tests/integration/test_qualidade.py tests/integration/test_kpis.py tests/integration/test_acervo_carga.py
-136 passed in 348.39s
+$ python -m pytest -q tests/integration/test_qualidade.py tests/integration/test_qualidade_revisao.py tests/integration/test_qualidade_limites.py tests/integration/test_kpis.py tests/integration/test_acervo_carga.py
+169 passed in 43.88s
 ```
 
-São 56 testes de qualidade, 30 de indicadores e 50 do acervo. Os do acervo rodam a ingestão de ponta a ponta com documentos fictícios e executam os 6 comandos SQL do guia.
+São 87 testes de qualidade (56 das regras, 17 das correções da #208 e 14 de limites), 30 de indicadores e 52 do acervo. Os do acervo rodam a ingestão de ponta a ponta com documentos fictícios e executam os 6 comandos SQL do guia.
 
 ## O que falta
 
 | Pendência | Depende de |
 |---|---|
-| Documentar e testar a geração de trechos e vetores (passo 7) | #52, Squad IA |
-| Autorizar documentos e medir a cobertura sem simulação | Curadoria (#14, #78) |
+| Ligar o indexador à `rag.chunk` e testar o passo 7 de ponta a ponta | Squad IA, depois da entrega |
+| Autorizar documentos e medir a cobertura sem simulação | Curadoria (#14); a rota e a tela (#78) ficaram fora do MVP |
 | Trocar a fonte das 18 páginas recusadas por pouco texto | Curadoria (#14) |
 | Fontes do Planalto e dos sites com certificado recusado | Curadoria (#14): baixar à mão ou trocar a fonte |
-| Medir a busca do assistente (#50) | #52 |
+| Medir a busca do assistente no banco (#50) | Busca ligada à `rag.chunk` (Squad IA) |
 | Rodar no Neon | Núcleo |

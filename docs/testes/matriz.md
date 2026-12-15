@@ -336,7 +336,7 @@ Guia e medições: [`docs/dados/desempenho.md`](../dados/desempenho.md). Testes 
 | Critério de aceite | Teste / evidência | Resultado | Data |
 |---|---|---|---|
 | EXPLAIN das consultas críticas: fila e KPIs | `scripts/medir_desempenho.py`, `test_toda_consulta_critica_roda_com_o_papel_da_api`, `test_volume_e_coerente_*` | Passou | 2026-12-13 |
-| EXPLAIN das consultas críticas: RAG | Depende das tabelas `rag.*` (#52) | Pendente | |
+| EXPLAIN das consultas críticas: RAG | As tabelas `rag.*` já existem (#152); falta incluir a busca em `scripts/medir_desempenho.py` | Pendente | |
 | Índices ajustados | `test_tela_usa_o_indice_e_traz_linhas` (9 consultas), `test_indice_de_execucoes_comeca_pelo_identificador`, `test_jit_desligado_so_onde_a_compilacao_pesa` | Passou | 2026-12-13 |
 | Refresh concorrente: não há view materializada; a leitura segue durante a carga | `test_painel_continua_respondendo_durante_a_carga` | Passou | 2026-12-13 |
 
@@ -347,9 +347,9 @@ Evidências: [`docs/evidencias/F4/51-documentacao-dados.md`](../evidencias/F4/51
 | Critério de aceite | Teste / evidência | Resultado | Data |
 |---|---|---|---|
 | Instruções de indexação, da pesquisa à autorização | `docs/dados/acervo.md`; `test_consultas_da_documentacao_rodam_sobre_dados_carregados` | Passou | 2026-12-13 |
-| Instruções de indexação, trechos e vetores | Depende da #52 | Pendente | |
-| Exemplos de KPIs | `docs/dados/exemplos-kpis.md`, conferido com recálculo em pandas a partir dos arquivos do gerador | Passou | 2026-12-13 |
-| Evidências de qualidade | Medição do lote fictício, com e sem falhas plantadas (4 de 4 encontradas), e do acervo real (154 documentos) | Passou | 2026-12-13 |
+| Instruções de indexação, trechos e vetores | SQL de gravação e busca em `docs/dados/acervo.md`, testado por `test_rag_indice.py::test_consultas_da_documentacao` (#152). Falta ligar o indexador (#52) à `rag.chunk`, depois da entrega | Parcial | 2026-12-15 |
+| Exemplos de KPIs | `docs/dados/exemplos-kpis.md` (lote anterior, só ilustrativo); cálculo conferido com pandas sobre o lote atual, nas evidências | Passou | 2026-12-14 |
+| Evidências de qualidade | Lote fictício, com e sem falhas plantadas (4 de 4 encontradas), em 14/12; acervo real (154 documentos) em 13/12, com a DQ14 refeita em 14/12 | Passou | 2026-12-14 |
 
 
 ## Issue #44: regras de negócio e campos por serviço (Fase F1)
