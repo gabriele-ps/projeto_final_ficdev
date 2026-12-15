@@ -24,7 +24,7 @@ Relacionados: [RIPD](ripd.md), [política de privacidade](politica-privacidade.m
 | Acervo | Nomes de autoridades que aparecem em normas e páginas oficiais | Fundamentar as respostas | Art. 7º, § 3º (acesso público) | Todos, nas citações |
 | Painel e relatório | Nada direto: contagens, protocolos e pseudônimos | Gestão do serviço | Art. 7º, III, e art. 23 | `dashboard:ver` |
 
-**Com quem é compartilhado:** OpenAI (modelo de IA: texto mascarado, e áudio, foto e PDF digitalizado como foram enviados), Vercel (API), Neon (banco), Streamlit Community Cloud (telas) e Gmail (e-mails). Eles podem processar dados fora do Brasil, o que exige uma das garantias do art. 33. Não há compartilhamento com outros órgãos.
+**Com quem é compartilhado:** OpenAI (modelo de IA: texto mascarado, e áudio, foto e PDF digitalizado como foram enviados), e Gmail (e-mails). A API, as telas e o banco rodam localmente (ADR-009), sem hospedagem de terceiros. Eles podem processar dados fora do Brasil, o que exige uma das garantias do art. 33. Não há compartilhamento com outros órgãos.
 
 ## Por quanto tempo
 

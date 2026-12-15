@@ -351,7 +351,6 @@ Evidências: [`docs/evidencias/F4/51-documentacao-dados.md`](../evidencias/F4/51
 | Exemplos de KPIs | `docs/dados/exemplos-kpis.md` (lote anterior, só ilustrativo); cálculo conferido com pandas sobre o lote atual, nas evidências | Passou | 2026-12-14 |
 | Evidências de qualidade | Lote fictício, com e sem falhas plantadas (4 de 4 encontradas), em 14/12; acervo real (154 documentos) em 13/12, com a DQ14 refeita em 14/12 | Passou | 2026-12-14 |
 
-
 ## Issue #138: convites, preferências e relatos de acessibilidade (Fase F2)
 
 Testes em `tests/integration/test_convites_preferencias.py`, `test_lgpd.py` e `test_migracoes_base.py`.

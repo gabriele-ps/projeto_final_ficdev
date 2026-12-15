@@ -2,7 +2,7 @@
 
 > Protótipo acadêmico do projeto final FIC Dev IA. **Não é um canal oficial da SEPLAG-MT.** Todos os dados pessoais são fictícios.
 > Entregável do PDF §11: logs e relatório técnico (limitações, custos e riscos). Consolidado pelo Squad Núcleo (#41).
-> Situação em 14/12/2026. As linhas marcadas com **(pendente: #N)** dependem de PRs ainda abertos e serão atualizadas antes da tag `v1.0.0`.
+> Situação em 15/12/2026. As linhas marcadas com **(pendente: #N)** dependem de PRs ainda abertos e serão atualizadas antes da tag `v1.0.0`.
 
 ## 1. Escopo entregue
 
@@ -21,7 +21,7 @@ Rastreabilidade de cada requisito até a evidência: `docs/testes/matriz.md`.
 | Agente | Agno (Workflow `ProcessarSolicitacao`) + motor RAG determinístico no chat | ADR-003 |
 | LLM | OpenAI `gpt-5.6-luna` (padrão) e `gpt-5.6-terra` (minuta gerencial) | ADR-001 |
 | Banco | PostgreSQL 16 + pgvector (operacional `app`/`audit`, acervo `rag`, analítico `gold`) | ADR-001, ADR-004 |
-| Execução | Docker Compose local (o deploy não é exigido pelo PDF) | ADR-002 |
+| Execução | Docker Compose local (o deploy não é exigido pelo PDF) | ADR-009 (substitui o ADR-002) |
 
 ## 2. Qualidade e testes
 
@@ -63,7 +63,7 @@ Avaliação do RAG com o gabarito reduzido (20 perguntas, 2 por serviço SEP01�
 
 **Metas (RNF-QUA-04):** até US$ 0,005 por pergunta de chat e até US$ 0,03 por solicitação processada. Custo médio medido na demo **(pendente: demo de 16/12)**.
 
-**Hospedagem:** zero. A entrega roda localmente com Docker Compose; o deploy (Vercel + Neon + Streamlit Cloud) ficou fora do MVP (#10).
+**Hospedagem:** zero. A entrega roda localmente com Docker Compose; o deploy (Vercel + Neon + Streamlit Cloud) ficou fora do escopo (#10, ADR-009).
 
 ## 4. Limitações conhecidas
 
@@ -81,7 +81,7 @@ Eram requisitos da equipe [EQUIPE], não do PDF. As issues cortadas foram fechad
 | Administração e curadoria por tela | usuários da equipe e serviços vêm do seed e de `config/dominio/` | #35, #73, #78 |
 | Voz no chat, TTS, notificações, feedback | o áudio entra só como anexo da solicitação (RF02) | #72, #74 |
 | Teste de usabilidade (SUS) e auditoria completa de acessibilidade | só o checklist básico de acessibilidade | #75, #76 |
-| Deploy público | roda só localmente | #10 |
+| Deploy público | roda só localmente | #10, ADR-009 |
 
 Por causa das duas primeiras linhas, a API recusa subir a autenticação em `preview` e `producao`: responde 503 até existirem SMTP e cifragem real. **A entrega roda no ambiente `desenvolvimento`.**
 
@@ -91,6 +91,7 @@ Por causa das duas primeiras linhas, a API recusa subir a autenticação em `pre
 - **Índice do RAG:** a tabela `rag.chunk` (pgvector + texto em português) já existe no banco (#170), mas a API ainda monta o índice em memória (`RepositorioChunksMemoria`), uma vez a cada início, no primeiro uso. O chat e o Workflow compartilham esse índice (#217). Ligar o indexador à tabela fica para depois da entrega.
 - **Minuta individual:** cita as fontes do acervo encontradas para a descrição do pedido (#217). Sem fonte que responda, com a busca fora do ar ou sem `OPENAI_API_KEY`, sai um texto fixo e o pedido vai para análise humana. Se só a redação falhar ou citar fonte inexistente, o texto fixo traz o trecho da primeira fonte.
 - **Retomada do Workflow:** com banco, o checkpoint fica cifrado em `app.processamento_etapa`; sem banco, em memória. A API só dispara o Workflow ao criar ou complementar a solicitação. Não há job diário nem rota de reprocessamento no MVP, então uma execução que parou no meio ou com erro não é retomada sozinha.
+- **Mesa de revisão:** a API não tem as rotas de atribuição (`PUT .../atribuicao`), diff (`GET .../diff`) e reprocessamento (`POST .../reprocessamento`) do contrato. A web calcula o diff entre duas versões por conta própria e esconde "Atribuir a mim", "Regerar com IA" e "Tentar processar de novo". Por isso, uma minuta com pedido de correção é corrigida editando a versão na própria mesa, e quem editou não pode aprovar (RN10, segregação de funções).
 - **Chat:** usa o `MotorRag` determinístico, não o `agno.Agent` com ferramentas (spike #17 concluído; a troca fica para depois da entrega). A resposta chega inteira, sem streaming token a token.
 - **OCR e transcrição:** a qualidade depende do arquivo. Documentos com mais de 20 páginas sem texto geram o alerta `paginas_nao_processadas` para o revisor.
 - **Classificação:** com baixa confiança, vale o serviço escolhido pelo cidadão, e a divergência vira alerta para o revisor.

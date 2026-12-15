@@ -31,7 +31,7 @@ A IA **não decide** sobre a sua solicitação. Uma pessoa da equipe revisa e ap
 
 ## Com quem compartilhamos
 
-Usamos empresas que hospedam ou processam o sistema: OpenAI (IA), Vercel e Streamlit (hospedagem), Neon (banco de dados) e Google (e-mail). Elas podem guardar dados fora do Brasil.
+O protótipo roda no computador da equipe, e o banco de dados fica nessa máquina. Usamos duas empresas que processam dados: OpenAI (IA) e Google (e-mail). Elas podem guardar dados fora do Brasil.
 
 Na equipe, só vê sua solicitação quem tem permissão para analisá-la. Quem abre seu CPF completo ou baixa um anexo fica registrado.
 

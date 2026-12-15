@@ -1807,7 +1807,8 @@ class ClienteMock:
     **Entrada simulada (S02–S07).** Tudo FICTÍCIO e só deste modo:
 
     - contas em `CONTAS_FICTICIAS`, todas com a senha `SENHA_FICTICIA`; a de
-      `termos.pendentes@exemplo.gov.br` entra com aceite de termos pendente (S07);
+      `termos.pendentes@exemplo.gov.br` entra com aceite de termos pendente (S07); as da equipe
+      (`analista.ficticia@`, `gestor.ficticia@`... #215) entram com o perfil delas;
     - o código de verificação de qualquer desafio é `CODIGO_FICTICIO` (não existe e-mail no MOCK);
     - cadastro com CPF ou e-mail já usado responde o mesmo 202 (o contrato não deixa revelar que a
       conta existe), mas o código desse desafio nunca confere;
@@ -1843,6 +1844,49 @@ class ClienteMock:
             "perfil": "solicitante",
             "nome_exibicao": "Tereza",
             "aceite_pendente": True,
+        },
+        # Equipe (#215): para trocar de perfil pela página Entrar numa demonstração.
+        {
+            "email": "analista.ficticia@exemplo.gov.br",
+            "cpf": "05143108632",  # gerado ao acaso com dígitos verificadores válidos
+            "perfil": "revisor",
+            "nome_exibicao": "Bruno",
+            "aceite_pendente": False,
+        },
+        {
+            "email": "atendente.ficticia@exemplo.gov.br",
+            "cpf": "40192418726",  # gerado ao acaso com dígitos verificadores válidos
+            "perfil": "atendente",
+            "nome_exibicao": "Ana",
+            "aceite_pendente": False,
+        },
+        {
+            "email": "gestor.ficticia@exemplo.gov.br",
+            "cpf": "68279963600",  # gerado ao acaso com dígitos verificadores válidos
+            "perfil": "gestor",
+            "nome_exibicao": "Carla",
+            "aceite_pendente": False,
+        },
+        {
+            "email": "curador.ficticio@exemplo.gov.br",
+            "cpf": "24975308908",  # gerado ao acaso com dígitos verificadores válidos
+            "perfil": "curador_acervo",
+            "nome_exibicao": "Davi",
+            "aceite_pendente": False,
+        },
+        {
+            "email": "auditor.ficticio@exemplo.gov.br",
+            "cpf": "32350036308",  # gerado ao acaso com dígitos verificadores válidos
+            "perfil": "auditor",
+            "nome_exibicao": "Elena",
+            "aceite_pendente": False,
+        },
+        {
+            "email": "admin.ficticio@exemplo.gov.br",
+            "cpf": "40629503915",  # gerado ao acaso com dígitos verificadores válidos
+            "perfil": "admin",
+            "nome_exibicao": "Servidor Fictício",
+            "aceite_pendente": False,
         },
     )
     VERSOES_VIGENTES: ClassVar[dict[str, str]] = {"termo_uso": "1.1", "politica_privacidade": "1.1"}

@@ -49,7 +49,7 @@ O fluxo a demonstrar no vídeo:
 | Segurança mínima | senha com scrypt, segredos fora do código, dados fictícios, mascarar PII antes do LLM, delimitar conteúdo de documentos (prompt injection) | #55 (guardrails v1), #107 |
 | Avaliação | gabarito **reduzido** (~20 perguntas, 2 por serviço, com perguntas sem resposta) e métricas hit@5, fidelidade e recusa | #61 |
 | Entregáveis (PDF §11) | README, ficha de contexto, dados fictícios, esquemas, acervo, arquitetura + PEAS, matriz de testes, exemplos, relatório técnico, vídeo | #41, #51/#137, #64, #77, #43/#88, #44/#99, #13/#87 |
-| Deploy | **não é exigido** (o PDF pede "configuração reproduzível"). A entrega roda localmente com `docker compose` + README. O deploy só entra se sobrar tempo no dia 16 | #10 vira `prio:baixa` |
+| Deploy | **fora do escopo** (ADR-009, 15/12). O PDF pede "configuração reproduzível", não hospedagem. A entrega roda localmente com `docker compose` + README | #10 fechada |
 
 ## 4. O que sai (proposta de corte)
 

@@ -87,7 +87,7 @@ python scripts/migrate.py
 
 Regras das migrações (o `migrate.py` valida): squad `nucleo|dados|ia|experiencia`, data válida na versão, extensão `.sql` minúscula; cada arquivo roda **numa transação**, então **não use `BEGIN`/`COMMIT`/`ROLLBACK`/`START TRANSACTION`** (o arquivo é rejeitado) **nem `CREATE INDEX CONCURRENTLY`** e outros comandos que não rodam em transação (limitação: transação escondida dentro de `$$ ... $$` não é detectada pelo script, mas o Postgres a recusa). `--dry-run` e `--status` não criam a tabela de controle. Sem `DATABASE_URL` válida, o script sai com 2; erros do banco saem com 1 e log JSON, sem a senha. **Caracteres especiais na senha precisam de percent-encoding** (`@` → `%40`, `/` → `%2F`, `?` → `%3F`, `#` → `%23`); URL ambígua é recusada com exit 2 antes de conectar, sem repassar nenhum trecho dela. Timeouts inválidos também saem com 2. Limitação: `END;` (sinônimo de `COMMIT`) não é detectado. `MIGRATE_CONNECT_TIMEOUT` (padrão 30 s) e `MIGRATE_LOCK_TIMEOUT`/`--lock-timeout` (padrão 60 s) são ajustáveis.
 
-**Produção (Neon, fora do MVP, #10):** migre sempre com a URL **direta** (sem `-pooler` no host). O lock consultivo é de sessão e o PgBouncer em modo transação pode deixá-lo preso; o script emite um aviso se detectar `-pooler`.
+**Produção (Neon, fora do escopo pelo ADR-009):** migre sempre com a URL **direta** (sem `-pooler` no host). O lock consultivo é de sessão e o PgBouncer em modo transação pode deixá-lo preso; o script emite um aviso se detectar `-pooler`.
 
 ## API (FastAPI)
 ```bash
@@ -97,7 +97,7 @@ curl -i -H "X-Correlation-ID: 0b8f3c2e-5d1a-4c6b-9e7f-112233445566" http://local
 ```
 - Variáveis: `AMBIENTE` (`desenvolvimento`, `teste`, `preview`, `producao`; em produção `/docs` fica desligado), `WEB_ORIGEM` (origens do CORS separadas por vírgula; padrão `http://localhost:8501`; `*` é recusado) e `NIVEL_LOG` (padrão `INFO`). O código não carrega `.env` sozinho: use `--env-file`.
 - Erros sempre em `application/problem+json` (RFC 7807) com `correlation_id`; o cabeçalho `X-Correlation-ID` (UUID) é aceito e devolvido em toda resposta. Logs em JSON, com CPF, e-mail e telefone mascarados.
-- Deploy na Vercel (fora do MVP, #10; o código continua pronto): a entrada é `api/index.py` e o `vercel.json` reescreve todas as rotas para ela.
+- Deploy na Vercel (fora do escopo pelo ADR-009; o código continua pronto): a entrada é `api/index.py` e o `vercel.json` reescreve todas as rotas para ela.
 - **`AMBIENTE` na Vercel é derivado do `VERCEL_ENV`** e não precisa ser configurado no painel: `production` → `producao`, `preview` → `preview` e `development` (`vercel dev`) → `desenvolvimento`. A API **não sobe** (`ErroConfiguracao`) se `AMBIENTE` estiver definido com valor diferente do derivado (ex.: `AMBIENTE=teste` num deploy de produção), se o `VERCEL_ENV` tiver valor desconhecido ou se houver `VERCEL` sem `VERCEL_ENV`. Fora da Vercel vale o `AMBIENTE` (padrão `desenvolvimento`).
 
 ### Autenticação (`/v1/auth`, issue #26)
