@@ -14,7 +14,7 @@ Atualize esta página a cada merge até a entrega de 17/12/2026. O detalhe por c
 | Dados fictícios | `data/ficticios/`, `docs/dados/dados-ficticios.md` | OK |
 | Gabaritos de avaliação | `tests/eval/gabarito_reduzido.json` (a pasta `tests/eval/gabaritos/` do docs/01 não foi criada; o gabarito reduzido a substitui; desvio registrado na #41) | OK |
 | Esquemas de dados | `contracts/schemas/`, `db/migrations/`, `docs/dados/modelo-operacional.md` | OK |
-| Dicionário de dados e glossário | `docs/dados/dicionario.md`, `docs/dados/glossario.md` | PR #117 |
+| Dicionário de dados, glossário e linhagem | `docs/dados/dicionario.md` (gerado de `COMMENT ON` por `scripts/gerar_dicionario.py`), `docs/dados/glossario.md`, `docs/dados/linhagem.md`; testes `test_governanca`, `test_gerar_dicionario` | OK (#117) |
 | Acervo e instruções de indexação | `data/acervo/`, `docs/dados/acervo.md`, `docs/ia/rag.md` | OK (tabela `rag.chunk`: #170; a API ainda monta o índice em memória, ver relatório técnico §4.2) |
 | Arquitetura | `docs/02-arquitetura-e-fluxogramas.md`, `docs/adr/` | OK |
 | Agente: quadro PEAS | resumo em `docs/02-arquitetura-e-fluxogramas.md`; `docs/ia/agente-peas.md` | FALTA (#64) |
@@ -36,7 +36,7 @@ Atualize esta página a cada merge até a entrega de 17/12/2026. O detalhe por c
 | RF06 Chatbot | `dominio/conversas.py`, `api/conversas.py`, `ia/agente/` | `test_dominio_conversas`, `test_api_conversas`, `test_ia_agente_chat`, `test_ia_ferramenta_andamento` | OK (guardrails: #181; telas: #175) |
 | RF07 Dashboard | `db/migrations/V202612130900__dados_gold.sql` (#109), `docs/dados/gold.md` | views de KPI e snapshot com testes no #112; telas, filtros e CSV com testes no #198 | OK (views: #112; tabela T5: #111; telas: #198) |
 | RF08 Minuta gerencial | `ia/relatorio/`, `dominio/relatorios.py`, `api/relatorios.py` | `test_ia_relatorio_minuta`, `test_dominio_relatorios` | OK (snapshot real: #112) |
-| RF09 Revisão humana | `dominio/revisao.py`, `api/revisao.py` | `test_dominio_revisao`, `test_api_ressalvas_revisao` | OK (fila da equipe: #176; mesa de revisão: PR #183) |
+| RF09 Revisão humana | `dominio/revisao.py`, `api/revisao.py` | `test_dominio_revisao`, `test_api_ressalvas_revisao` | OK (fila da equipe: #176; mesa de revisão: #183) |
 | RF10 Dicionário e entrega | `contracts/schemas/`, `dominio/situacao_publica.py`, `dominio/maquina_estados.py` | `test_contrato_dicionario_resposta`, `test_dominio_situacao_publica`, `test_dominio_maquina_estados`; [`F1/82`](evidencias/F1/82-contrato-dicionario-resposta.md), [`F1/29`](evidencias/F1/29-maquina-estados.md) | OK |
 | RF11 Agente coordenador | `ia/workflow/`, `ia/agente/`, `ia/ferramentas/`; `docs/ia/workflow.md`, `docs/ia/ferramentas.md` | `test_ia_workflow_processar`, `test_ia_ferramenta_andamento` | OK (PEAS: FALTA, #64) |
 | RF12 Auditoria e falhas | `dominio/auditoria.py`, `ia/llm/` (`RegistradorPostgres`) | `test_dominio_auditoria`, `test_ia_registro_postgres`, `test_ia_llm_openai` | OK |

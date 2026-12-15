@@ -1,4 +1,4 @@
-"""AppTest de E02 (fila) e da E03 em modo leitura (#68; RF20, RN04).
+"""AppTest de E02 (fila) e da abertura da E03 (#68; RF20, RN04). A mesa completa: `test_web_mesa_telas.py`.
 
 Sem rede: tudo com `MOCK=1` (ClienteMock com estado em `st.session_state["mock_estado"]`).
 Dados FICTÍCIOS de `web/mock/revisao.json` (solicitantes sempre mascarados).
@@ -14,7 +14,6 @@ from componentes.fila import (
     MSG_ERRO_FILA,
     MSG_FILTRO_VAZIO,
     MSG_MASCARADOS,
-    MSG_MESA_EM_CONSTRUCAO,
     MSG_MODO_LEITURA_FILA,
     MSG_MODO_LEITURA_MESA,
     MSG_VAZIO,
@@ -269,23 +268,21 @@ def test_botoes_tem_nome_acessivel_unico():
     assert len(rotulos(at)) == len(set(rotulos(at)))
 
 
-# ------------------------------------------------------------------ E03 modo leitura
-def test_consultar_abre_a_mesa_so_leitura():
+# ------------------------------------------------------------------ E03 abertura e modo leitura
+def test_consultar_abre_a_mesa():
     at = abrir()
     clicar(at, consultar(VENCIDA))
     assert at.query_params["protocolo"] == VENCIDA
     assert [t.value for t in at.title] == [f"{escapar_markdown(VENCIDA)} · Atualização cadastral"]
     cabecalhos = [h.value for h in at.main.header]
-    assert cabecalhos[:2] == ["Pedido", "Solicitante"] and "Minuta" in cabecalhos and "Fontes" in cabecalhos
-    assert MSG_MESA_EM_CONSTRUCAO in textos(at)
+    assert cabecalhos[:2] == ["Pedido", "Solicitante"]
+    assert "Minuta" in cabecalhos and "Decisão" in cabecalhos
     assert any(w.startswith("Possível pedido repetido:") for w in textos(at))
-    assert any(t.startswith("Olá! Recebemos sua solicitação") for t in textos(at))
+    assert at.main.text_area[0].value.startswith("Olá! Recebemos sua solicitação")  # editor (#69)
     assert "**Resultado proposto:** Orientação fornecida" in textos(at)
     assert any(t.startswith("Versão 1 · Gerada pela IA") for t in textos(at))
-    assert not at.main.text_area  # nada editável nesta fase
-    assert not any(r.startswith(("Aprovar", "Reprovar", "Salvar")) for r in rotulos(at))
     assert "Atribuir a mim" in rotulos(at)
-    assert len(at.main.table) == 1
+    assert len(at.main.table) == 2  # dados extraídos e versões
 
 
 def test_mesa_alerta_de_injecao_e_texto_do_pedido_em_texto_puro():

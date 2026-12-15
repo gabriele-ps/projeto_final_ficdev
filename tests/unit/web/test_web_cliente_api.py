@@ -952,3 +952,218 @@ def test_http_revisao_recusa_protocolo_fora_do_formato(protocolo):
         cliente_http(rota).revisao_detalhe(protocolo)
     with pytest.raises(ValueError):
         cliente_http(rota).revisao_atribuir(protocolo)
+
+
+# ------------------------------------------------------------------ revisão: mesa completa (#69)
+CAMPOS = ["protocolo", "categoria", "minuta_resposta", "fontes"]
+
+
+def edicao(versao_base: int, texto: str = "Texto FICTÍCIO da minuta.") -> dict:
+    return {"versao_base": versao_base, "minuta_resposta": texto, "campos_publicos": CAMPOS}
+
+
+def test_mock_versoes_e_diff_validos_contra_o_contrato(contrato):
+    estado: dict = {}
+    ana = cliente_mock("atendente", estado)
+    nova = ana.revisao_criar_versao("SEPLAG-2026-000201", edicao(1))
+    validar(contrato, nova, schema("ItemRevisao"))
+    assert nova["versoes"][-1]["editado_por"] == "Ana" and nova["dicionario"]["versao"] == 2
+    validar(contrato, edicao(1), schema("EdicaoMinuta"))
+    for numero in (1, 2):
+        validar(
+            contrato, ana.revisao_obter_versao("SEPLAG-2026-000201", numero), schema("DicionarioResposta")
+        )
+    diff = ana.revisao_diff("SEPLAG-2026-000201", 1, 2)
+    validar(contrato, diff, schema("Diff"))
+    assert "+Texto FICTÍCIO da minuta." in diff["diff_unificado"]
+    with pytest.raises(ErroApi) as inexistente:
+        ana.revisao_obter_versao("SEPLAG-2026-000201", 9)
+    assert inexistente.value.status == 404
+
+
+def test_mock_edicao_segue_a_ordem_do_dominio():
+    estado: dict = {}
+    ana = cliente_mock("atendente", estado)
+    with pytest.raises(ErroApi) as vazio:
+        ana.revisao_criar_versao("SEPLAG-2026-000201", edicao(1, "   "))
+    assert vazio.value.status == 422
+    with pytest.raises(ErroApi) as velha:
+        ana.revisao_criar_versao("SEPLAG-2026-000205", edicao(1))
+    assert (velha.value.status, velha.value.tipo_curto, velha.value.extras.get("versao_atual")) == (
+        409,
+        "versao-desatualizada",
+        2,
+    )
+    with pytest.raises(ErroApi) as fora:
+        ana.revisao_criar_versao("SEPLAG-2026-000207", edicao(1))  # aguardando_complementacao
+    assert (fora.value.status, fora.value.tipo_curto) == (409, "transicao-invalida")
+    with pytest.raises(ErroApi) as gestor:
+        cliente_mock("gestor", estado).revisao_criar_versao("SEPLAG-2026-000201", edicao(1))
+    assert gestor.value.status == 403
+    # em_correcao → aguardando_revisao ao salvar
+    assert ana.revisao_criar_versao("SEPLAG-2026-000203", edicao(2))["solicitacao"]["situacao"] == (
+        "aguardando_revisao"
+    )
+
+
+def test_mock_decisoes_validas_contra_o_contrato_e_com_rn10(contrato):
+    estado: dict = {}
+    bruno = cliente_mock("revisor", estado)
+    bruno.revisao_criar_versao("SEPLAG-2026-000201", edicao(1))
+    detalhe = bruno.revisao_detalhe("SEPLAG-2026-000201")
+    assert detalhe["pode_aprovar"] is False
+    assert detalhe["motivo_nao_pode_aprovar"].startswith("Você editou a última versão.")
+    with pytest.raises(ErroApi) as segregacao:
+        bruno.revisao_decidir("SEPLAG-2026-000201", "aprovar", 2)
+    assert (segregacao.value.status, segregacao.value.tipo_curto) == (403, "segregacao-de-funcoes")
+    carla = cliente_mock("gestor", estado)
+    resultado = carla.revisao_decidir("SEPLAG-2026-000201", "aprovar", 2)
+    validar(contrato, resultado, schema("DecisaoResultado"))
+    assert resultado["situacao"] == "respondida"
+    with pytest.raises(ErroApi) as de_novo:
+        carla.revisao_decidir("SEPLAG-2026-000201", "aprovar", 2)
+    assert (de_novo.value.status, de_novo.value.tipo_curto) == (409, "transicao-invalida")
+
+
+@pytest.mark.parametrize("decisao", ["reprovar", "corrigir"])
+def test_mock_reprovar_e_corrigir_exigem_justificativa(contrato, decisao):
+    bruno = cliente_mock("revisor")
+    for justificativa in (None, "", "ruim"):
+        with pytest.raises(ErroApi) as erro:
+            bruno.revisao_decidir("SEPLAG-2026-000201", decisao, 1, justificativa)
+        assert erro.value.status == 422
+    resultado = bruno.revisao_decidir("SEPLAG-2026-000201", decisao, 1, "Justificativa FICTÍCIA.")
+    validar(contrato, resultado, schema("DecisaoResultado"))
+    assert resultado["situacao"] == "em_correcao"
+
+
+def test_mock_complementacao_e_reprocessamento(contrato):
+    estado: dict = {}
+    ana = cliente_mock("atendente", estado)
+    pendencias = [{"codigo": "DOC_ILEGIVEL", "descricao": "Envie o comprovante FICTÍCIO."}]
+    with pytest.raises(ErroApi) as sem:
+        ana.revisao_pedir_complementacao("SEPLAG-2026-000201", 1, [])
+    assert sem.value.status == 422
+    resultado = ana.revisao_pedir_complementacao("SEPLAG-2026-000201", 1, pendencias, "Olá (fictício).")
+    validar(contrato, resultado, schema("DecisaoResultado"))
+    assert resultado["situacao"] == "aguardando_complementacao"
+    regerada = ana.revisao_reprocessar("SEPLAG-2026-000203", "Cite a norma (fictício).")
+    validar(contrato, regerada, schema("DecisaoResultado"))
+    assert regerada["situacao"] == "em_processamento"
+    assert ana.revisao_reprocessar("SEPLAG-2026-000202")["situacao"] == "em_processamento"
+    with pytest.raises(ErroApi) as fora:
+        ana.revisao_reprocessar("SEPLAG-2026-000205")
+    assert fora.value.status == 409
+
+
+def test_mock_cpf_completo_exige_permissao_e_motivo():
+    with pytest.raises(ErroApi) as sem_permissao:
+        cliente_mock("atendente").revisao_ver_cpf("SEPLAG-2026-000201", "Motivo FICTÍCIO suficiente.")
+    assert sem_permissao.value.status == 403
+    bruno = cliente_mock("revisor")
+    with pytest.raises(ErroApi) as curto:
+        bruno.revisao_ver_cpf("SEPLAG-2026-000201", "curto")
+    assert curto.value.status == 422
+    cpf = bruno.revisao_ver_cpf("SEPLAG-2026-000201", "Conferir o documento FICTÍCIO anexado.")
+    assert len(cpf) == 14 and cpf[3:11] == ".230.123"  # o meio é o mesmo da máscara
+
+
+def test_http_mesa_usa_os_caminhos_e_corpos_do_contrato():
+    pedidos: list[httpx.Request] = []
+
+    def rota(pedido: httpx.Request) -> httpx.Response:
+        pedidos.append(pedido)
+        return httpx.Response(200, json={"cpf": "000.000.000-00"})
+
+    cliente = cliente_http(rota)
+    protocolo = "SEPLAG-2026-000201"
+    cliente.revisao_obter_versao(protocolo, 2)
+    cliente.revisao_criar_versao(protocolo, edicao(2))
+    cliente.revisao_diff(protocolo, 1, 2)
+    cliente.revisao_decidir(protocolo, "aprovar", 2)
+    cliente.revisao_decidir(protocolo, "reprovar", 2, "Justificativa FICTÍCIA.")
+    cliente.revisao_pedir_complementacao(protocolo, 2, [{"codigo": "OUTRO", "descricao": "x"}])
+    cliente.revisao_reprocessar(protocolo)
+    assert cliente.revisao_ver_cpf(protocolo, "Motivo FICTÍCIO suficiente.") == "000.000.000-00"
+    base = f"/v1/revisao/{protocolo}"
+    assert [(p.method, p.url.path) for p in pedidos] == [
+        ("GET", f"{base}/versoes/2"),
+        ("POST", f"{base}/versoes"),
+        ("GET", f"{base}/diff"),
+        ("POST", f"{base}/decisao"),
+        ("POST", f"{base}/decisao"),
+        ("POST", f"{base}/complementacao"),
+        ("POST", f"{base}/reprocessamento"),
+        ("POST", f"{base}/solicitante/cpf"),
+    ]
+    corpos = [json.loads(p.content) if p.content else None for p in pedidos]
+    assert corpos[1] == edicao(2)
+    assert (pedidos[2].url.params["de"], pedidos[2].url.params["para"]) == ("1", "2")
+    assert corpos[3] == {"decisao": "aprovar", "versao": 2}  # aprovar não manda justificativa
+    assert corpos[4] == {"decisao": "reprovar", "versao": 2, "justificativa": "Justificativa FICTÍCIA."}
+    assert corpos[5] == {"versao": 2, "pendencias": [{"codigo": "OUTRO", "descricao": "x"}]}
+    assert corpos[6] == {}
+    assert corpos[7] == {"motivo": "Motivo FICTÍCIO suficiente."}
+
+
+@pytest.mark.parametrize("versao", [0, -1, "2/../x", True])
+def test_http_mesa_recusa_versao_invalida(versao):
+    def rota(pedido: httpx.Request) -> httpx.Response:  # pragma: no cover - não pode ser chamada
+        raise AssertionError(pedido.url)
+
+    with pytest.raises(ValueError):
+        cliente_http(rota).revisao_obter_versao("SEPLAG-2026-000201", versao)
+
+
+def test_capacidades_da_mesa_so_no_mock():
+    for flag in ("diff_disponivel", "reprocessamento_disponivel", "cpf_completo_disponivel"):
+        assert getattr(ClienteHttp, flag) is False
+        assert getattr(ClienteMock, flag) is True
+
+
+def test_mock_complementacao_recusa_a_pendencia_interna():
+    interna = [{"codigo": "FUNDAMENTACAO_INSUFICIENTE", "descricao": "Interna (fictício)."}]
+    with pytest.raises(ErroApi) as erro:
+        cliente_mock("atendente").revisao_pedir_complementacao("SEPLAG-2026-000201", 1, interna)
+    assert erro.value.status == 422
+
+
+def test_mock_justificativa_curta_da_422_tambem_ao_aprovar():
+    with pytest.raises(ErroApi) as erro:
+        cliente_mock("revisor").revisao_decidir("SEPLAG-2026-000205", "aprovar", 2, "ok")
+    assert erro.value.status == 422
+
+
+@pytest.mark.parametrize(
+    ("decisao", "justificativa", "situacao_da_versao"),
+    [
+        ("aprovar", None, "respondida"),
+        ("reprovar", "Motivo FICTÍCIO.", "reprovada"),
+        ("corrigir", "Motivo FICTÍCIO.", "em_correcao"),
+    ],
+)
+def test_mock_grava_a_situacao_na_versao_como_o_dominio(decisao, justificativa, situacao_da_versao):
+    estado: dict = {}
+    bruno = cliente_mock("revisor", estado)
+    bruno.revisao_decidir("SEPLAG-2026-000205", decisao, 2, justificativa)
+    detalhe = bruno.revisao_detalhe("SEPLAG-2026-000205")
+    assert detalhe["versoes"][-1]["situacao"] == situacao_da_versao
+    assert bruno.revisao_obter_versao("SEPLAG-2026-000205", 2)["situacao"] == situacao_da_versao
+
+
+def test_mock_complementacao_grava_a_situacao_na_versao():
+    estado: dict = {}
+    ana = cliente_mock("atendente", estado)
+    pendencias = [{"codigo": "OUTRO", "descricao": "Detalhe FICTÍCIO."}]
+    ana.revisao_pedir_complementacao("SEPLAG-2026-000201", 1, pendencias)
+    assert ana.revisao_detalhe("SEPLAG-2026-000201")["versoes"][-1]["situacao"] == "aguardando_complementacao"
+
+
+@pytest.mark.parametrize("corpo", [{}, {"cpf": ""}, {"cpf": None}, []])
+def test_http_cpf_sem_o_campo_vira_erro_tecnico(corpo):
+    def rota(pedido: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=corpo)
+
+    with pytest.raises(ErroApi) as erro:
+        cliente_http(rota).revisao_ver_cpf("SEPLAG-2026-000201", "Motivo FICTÍCIO suficiente.")
+    assert erro.value.tecnico

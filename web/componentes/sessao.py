@@ -37,6 +37,11 @@ Chaves documentadas (todas definidas aqui; nenhuma outra parte da web inventa ch
 | `complementar_texto`, `complementar_campo_*` | Campos da S17. |
 | `fila_situacoes`, `_servicos`, `_sla`, `_minhas`, `_pagina` | Filtros e página da E02 (#68). |
 | `fila_aviso` | Aviso do topo da E02/E03 (ex.: erro ao atribuir). |
+| `mesa_texto`, `_base`, `_conflito`, `_comentario` | Editor da minuta (E03, #69); `_base`: versão lida. |
+| `mesa_publicar_pendencias`, `_erro_editor` | Opção e erro do editor. |
+| `mesa_diff`, `_diff_de`, `_diff_para` | Último diff pedido e versões escolhidas. |
+| `mesa_conflito_decisao` | 409 de versão numa decisão: (protocolo, versão decidida, atual). |
+| `mesa_dlg_*`, `mesa_pendencias_n` | Campos dos diálogos da E04 (apagados ao fechar). O CPF nunca. |
 | `rascunho_<campo>` | Cópia do campo acima (o Streamlit apaga o valor do campo ao trocar de página; AC-17). |
 | `nova_conversa_id`, `nova_servico_chat` | S13 aberta pelo chat: conversa de origem e serviço da conversa. |
 | `nova_veio_de` | Marca do atalho (chat ou reabertura), consumida na entrada da S13 (`entrou_agora`). |
