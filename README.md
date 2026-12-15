@@ -51,10 +51,11 @@ API_URL=http://localhost:8000 streamlit run web/Inicio.py         # http://local
   | Login | Papéis | Uso na demo |
   |---|---|---|
   | `cidadao.demo@exemplo.invalid` | solicitante | chat, solicitação e anexo |
-  | `equipe.demo@exemplo.invalid` | atendente, revisor e gestor | fila, edição da minuta e dashboard. Gerar relatório ainda responde 503 (#234) |
+  | `equipe.demo@exemplo.invalid` | atendente, revisor e gestor | fila, edição da minuta, dashboard e relatório gerencial |
   | `aprovacao.demo@exemplo.invalid` | revisor e gestor | aprovação: quem edita a minuta não pode aprová-la (RN10) |
 
 - **Acervo no chat:** neste protótipo, a API indexa os mesmos JSON de `data/acervo/gemini/` em memória ao montar o chat, gerando os embeddings na OpenAI. O `ingerir_acervo.py` alimenta as camadas do banco (bronze/silver, quarentena) usadas pela curadoria e pela governança.
+- **Primeira pergunta do chat:** depois de ligar a API, ela leva mais de um minuto, porque os embeddings do acervo são gerados nessa hora. A tela pode mostrar "O assistente está indisponível agora": espere cerca de 2 minutos e pergunte de novo (#244). Antes de apresentar, faça uma pergunta de aquecimento e não reinicie a API.
 - **Só a interface, sem banco e sem chave:** `MOCK=1 MOCK_ENTRAR_COMO=cidadao streamlit run web/Inicio.py` (ou `analista`, `gestor`). As telas usam os dados fictícios de `web/mock/`; detalhes em [`web/README.md`](web/README.md).
 - **Avaliação do RAG:** `python scripts/avaliar.py` (sem custo; `--real` usa a OpenAI) com o gabarito reduzido de `tests/eval/`. Resultados em [`docs/evidencias/avaliacao/`](docs/evidencias/avaliacao/).
 - Sem `DATABASE_URL`, em `desenvolvimento` a API guarda contas e solicitações em memória, e elas se perdem quando ela reinicia.
