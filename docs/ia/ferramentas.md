@@ -493,8 +493,13 @@ class EntradaChat(BaseModel):
     mensagem_assistente_id: UUID  # gerado pela API; vai nos eventos "inicio" e "fim"
     texto: str  # 1–4000 (MensagemEntrada.texto), ORIGINAL, sem mascarar
     tags: list[CodigoServico]  # 0–3 (MensagemEntrada.tags)
-    anexo_ids: list[UUID]  # 0–5 (MensagemEntrada.anexo_ids), ver 7.8
     gerar_titulo: bool  # true na 1ª mensagem de conversa sem título informado
+    anexos: list[AnexoChat] = []  # 0–10; só nome e tipo, nunca o conteúdo (#177), ver 7.8
+
+
+class AnexoChat(BaseModel):  # [implementado] (#177)
+    nome_arquivo: str  # 1–255, dado do usuário (não confiável)
+    tipo: TipoArquivo  # o mesmo enum do OpenAPI
 
 
 class ServicoChat:
@@ -587,7 +592,15 @@ O `EventoChatErro.problema` exige `type`, `title`, `status` e `correlation_id`. 
 
 ### 7.8 Anexos na mensagem do chat
 
-`MensagemEntrada.anexo_ids` existe no OpenAPI, mas nenhuma fonte diz o que o chat faz com eles (D8). **[proposta v1]:** na v1, o serviço de chat **não lê** anexos. Eles ficam ligados à mensagem (`app.anexo.mensagem_id`) para uso no atalho "abrir solicitação formal". Quando há anexos, o agente diz que eles são analisados na solicitação formal e oferece abri-la (`oferta_solicitacao = true`).
+**[implementado] (#177; contrato 1.3.0, #84 L07):** na v1, o serviço de chat **não lê** anexos. A API valida `MensagemEntrada.anexo_ids` (dono, tipo), liga os anexos à mensagem (`app.anexo.mensagem_id`) para o atalho "abrir solicitação formal" e passa ao serviço só `EntradaChat.anexos` = `AnexoChat(nome_arquivo, tipo)`.
+
+Com anexo, a pergunta em texto continua respondida normalmente (acervo, citações), e o **código** acrescenta um aviso fixo (`aviso_anexos`), sem LLM:
+
+> Recebi o arquivo “atestado.pdf” (PDF). Pelo chat eu não abro o conteúdo de arquivos. Para a equipe da SEPLAG-MT conferir a documentação, com revisão humana, abra uma solicitação formal e envie o arquivo nela.
+
+- `oferta_solicitacao = true` (e `servico_sugerido`, se a tag escolhida aceitar solicitação formal). `teve_evidencia` e `citacoes` continuam os da resposta.
+- O aviso não diz que leu, analisou ou verificou o arquivo (RF06: nada é comunicado sem revisão humana).
+- **O nome nunca vai ao LLM.** No aviso, ele sai mascarado (CPF, e-mail, telefone), sem caracteres de controle, aspas, crases nem `<>`, com até 80 caracteres. Nas mensagens seguintes, a memória da conversa troca o nome por “arquivo” antes de montar o contexto, para que um nome com instrução de injeção não chegue ao modelo pela janela.
 
 ### 7.9 Serviços auxiliares de áudio (RF18) **[proposta v1]**
 

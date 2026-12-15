@@ -10,6 +10,7 @@
 | [cliente-llm.md](cliente-llm.md) | Cliente LLM com auditoria e custo (`seplag_ia.ia.llm`) |
 | [prompts.md](prompts.md) | Prompts versionados (`seplag_ia.ia.prompts`) |
 | [extracao.md](extracao.md) | Extratores multiformato com origem (RF02, RF03) |
+| [guardrails.md](guardrails.md) | Guardrails do chat v1: injeção, dado de terceiro, escopo (#55) |
 | [rag.md](rag.md) | RAG do acervo: chunking e indexação (RF05) |
 
-Outros documentos previstos (PEAS, guardrails, avaliação) entram aqui quando existirem.
+Outros documentos previstos (PEAS, avaliação) entram aqui quando existirem.

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 
-_ESPECIAIS = re.compile(r"([\\`*_{}\[\]()#+\-.!|~<>$:])")
+_ESPECIAIS = re.compile(r"([\\`*_{}\[\]()#+\-.!|~<>$:=])")
 
 
 def escapar_markdown(texto: str | None) -> str:
