@@ -1,6 +1,6 @@
 # Qualidade de dados (DQ)
 
-O banco já impede muita coisa com `CHECK`, `UNIQUE` e chave estrangeira. As regras abaixo procuram o que ele não impede. Tudo fica no schema `qualidade` (`V202612131000__dados_qualidade.sql`). As regras valem para `app`, `audit`, `silver` e `quarentena`. A gold não tem regras próprias: os testes dela comparam com a origem.
+O banco já impede muita coisa com `CHECK`, `UNIQUE` e chave estrangeira. As regras abaixo procuram o que ele não impede. Tudo fica no schema `qualidade` (`V202612131000__dados_qualidade.sql`). As regras valem para `app`, `audit`, `bronze`, `silver` e `quarentena`. A gold não tem regras próprias: os testes dela comparam com a origem.
 
 ## Regras
 

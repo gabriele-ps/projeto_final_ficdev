@@ -11,7 +11,7 @@ from uuid import UUID, uuid4
 
 import pytest
 import yaml
-from apoio_auth import entrar_como, servico_teste
+from apoio_auth import entrar_como, sem_processamento, servico_teste
 from fastapi.testclient import TestClient
 from jsonschema import Draft202012Validator
 
@@ -107,7 +107,12 @@ def svc(persistencia, relogio):
 
 @pytest.fixture
 def cli(auth, svc):
-    app = criar_app(carregar_configuracao({"AMBIENTE": "teste"}), autenticacao=auth, servico_solicitacoes=svc)
+    app = criar_app(
+        carregar_configuracao({"AMBIENTE": "teste"}),
+        autenticacao=auth,
+        servico_solicitacoes=svc,
+        disparo_processamento=sem_processamento(),  # o Workflow tem testes próprios (#179)
+    )
     return TestClient(app)
 
 

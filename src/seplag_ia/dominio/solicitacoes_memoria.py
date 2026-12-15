@@ -9,7 +9,10 @@ armazenamento, como uma transação, e imita o que o Postgres fará (PR #86):
 * chave de idempotência única por ``(usuario_id, operacao, chave)`` (``app.idempotencia``);
 * anexo vinculado a uma solicitação só uma vez; reenvio do mesmo arquivo devolve o anexo ainda
   não vinculado; o original é guardado uma vez por SHA-256 (``bronze.arquivo``);
-* evento ``solicitacao.transicao`` (``de = null``, ``para = recebida``) na cadeia de auditoria.
+* evento ``solicitacao.transicao`` (``de = null``, ``para = recebida``) na cadeia de auditoria;
+* complementação (#114): :class:`UnidadeDeTrabalhoComplementacaoEmMemoria` reserva a chave,
+  confere os anexos e só no ``commit()`` aplica a transição (pela unidade da máquina de estados) e
+  depois os anexos, os campos, o texto e a chave.
 
 Nada persiste entre reinícios: em ``preview``/``producao`` a API recusa esta implementação (503).
 """
@@ -19,6 +22,8 @@ from __future__ import annotations
 import threading
 from dataclasses import dataclass, replace
 from datetime import datetime
+from types import TracebackType
+from typing import Self
 from uuid import UUID
 
 from seplag_ia.core.erros import Conflito, NaoEncontrado, ServicoIndisponivel
@@ -27,13 +32,21 @@ from seplag_ia.dominio.catalogo import data_de_negocio
 from seplag_ia.dominio.estados import SituacaoSolicitacao
 from seplag_ia.dominio.maquina_estados import TIPO_EVENTO_TRANSICAO
 from seplag_ia.dominio.permissoes import Papel
-from seplag_ia.dominio.repositorios import ArmazenamentoEmMemoria, RegistroHistorico, Solicitacao
+from seplag_ia.dominio.repositorios import (
+    ArmazenamentoEmMemoria,
+    RegistroHistorico,
+    RepositorioAuditoria,
+    RepositorioHistorico,
+    RepositorioSolicitacao,
+    Solicitacao,
+)
 from seplag_ia.dominio.solicitacoes_modelos import (
     MAX_SEQUENCIA_ANO,
     MSG_ANEXO_NAO_ENCONTRADO,
     MSG_ANEXO_VINCULADO,
     MSG_CHAVE_REUSADA,
     ChaveIdempotencia,
+    ComplementacaoNova,
     NovaSolicitacao,
     PedidoComplementacaoRegistrado,
     RegistroAnexo,
@@ -44,7 +57,11 @@ from seplag_ia.dominio.solicitacoes_modelos import (
     SolicitacaoCompleta,
     formatar_protocolo,
 )
-from seplag_ia.dominio.solicitacoes_portas import AnexoIndisponivel, RepositorioAnexos
+from seplag_ia.dominio.solicitacoes_portas import (
+    AnexoIndisponivel,
+    RepositorioAnexos,
+    RepositorioComplementacao,
+)
 
 
 @dataclass(slots=True)
@@ -80,6 +97,8 @@ class PersistenciaSolicitacoesEmMemoria:
         self._arquivos: dict[str, bytes] = {}
         self._pedidos: dict[UUID, list[PedidoComplementacaoRegistrado]] = {}
         self._respostas: dict[UUID, RespostaPublicadaRegistro] = {}
+        self.complementacoes: dict[UUID, list[ComplementacaoNova]] = {}
+        """Complementações gravadas, por solicitação (no Postgres, ``app.pedido_complementacao``)."""
 
     # ---------------------------------------------------------------- solicitações
     def buscar_idempotencia(self, usuario_id: UUID, operacao: str, chave: str) -> RegistroIdempotencia | None:
@@ -204,6 +223,10 @@ class PersistenciaSolicitacoesEmMemoria:
         with self._trava:
             return list(self._pedidos.get(solicitacao_id, ()))
 
+    def textos_complementacao(self, solicitacao_id: UUID) -> list[bytes]:
+        with self._trava:
+            return [c.texto_cifrado for c in self.complementacoes.get(solicitacao_id, ()) if c.texto_cifrado]
+
     def resposta_publicada(self, solicitacao_id: UUID) -> RespostaPublicadaRegistro | None:
         with self._trava:
             return self._respostas.get(solicitacao_id)
@@ -217,6 +240,38 @@ class PersistenciaSolicitacoesEmMemoria:
         """Grava a resposta publicada (simula a publicação da #31)."""
         with self._trava:
             self._respostas[solicitacao_id] = resposta
+
+    # ---------------------------------------------------------------- complementação
+    def unidade_de_complementacao(self) -> UnidadeDeTrabalhoComplementacaoEmMemoria:
+        return UnidadeDeTrabalhoComplementacaoEmMemoria(self)
+
+    def _anexos_livres(self, usuario_id: UUID, anexo_ids: tuple[UUID, ...]) -> bool:
+        """Chame sob a trava. ``True`` se todos existem, são do dono e ainda estão soltos."""
+        anexos = [self._anexos.get(a) for a in anexo_ids]
+        return all(a is not None and a.usuario_id == usuario_id and a.solicitacao_id is None for a in anexos)
+
+    def _conferir_chave(self, chave: ChaveIdempotencia) -> UUID | None:
+        """Chame sob a trava. Recurso da repetição, ``None`` se a chave é nova, ``Conflito`` se mudou."""
+        existente = self._idempotencia.get((chave.usuario_id, chave.operacao, chave.chave))
+        if existente is None:
+            return None
+        if existente.corpo_hash != chave.corpo_hash:
+            raise Conflito(MSG_CHAVE_REUSADA)
+        return existente.recurso_id
+
+    def _aplicar_complementacao(self, c: ComplementacaoNova) -> None:
+        """Chame sob a trava, depois do ``commit()`` da transição."""
+        sid = c.solicitacao_id
+        protocolo = self._dados[sid].protocolo
+        for anexo_id in c.anexo_ids:
+            self._anexos[anexo_id] = replace(self._anexos[anexo_id], solicitacao_id=sid, protocolo=protocolo)
+        if c.campos_alterados:
+            self._dados[sid].campos_cifrados = c.campos_cifrados
+        self.complementacoes.setdefault(sid, []).append(c)
+        chave = c.chave
+        self._idempotencia[(chave.usuario_id, chave.operacao, chave.chave)] = RegistroIdempotencia(
+            chave.corpo_hash, sid
+        )
 
     # ---------------------------------------------------------------- anexos
     def salvar(self, anexo: RegistroAnexo, conteudo: bytes) -> RegistroAnexo:
@@ -246,6 +301,13 @@ class PersistenciaSolicitacoesEmMemoria:
         with self._trava:
             anexos = [a for a in self._anexos.values() if a.solicitacao_id == solicitacao_id]
         return sorted(anexos, key=lambda a: (a.criado_em, str(a.id)))
+
+    def marcar_extracao(self, anexo_id: UUID, situacao: str) -> None:
+        """Grava a ``situacao_extracao`` do anexo (o Workflow, #179). Anexo inexistente: nada muda."""
+        with self._trava:
+            anexo = self._anexos.get(anexo_id)
+            if anexo is not None:
+                self._anexos[anexo_id] = replace(anexo, situacao_extracao=situacao)
 
     def excluir_nao_vinculado(self, anexo_id: UUID, usuario_id: UUID) -> None:
         with self._trava:
@@ -283,3 +345,81 @@ class _AnexosEmMemoria:
 
     def excluir_nao_vinculado(self, anexo_id: UUID, usuario_id: UUID) -> None:
         self.base.excluir_nao_vinculado(anexo_id, usuario_id)
+
+
+class _ComplementacaoEmMemoria:
+    """:class:`RepositorioComplementacao` em memória: guarda o pedido e aplica no ``commit()``."""
+
+    def __init__(self, base: PersistenciaSolicitacoesEmMemoria) -> None:
+        self._base = base
+        self.chave: ChaveIdempotencia | None = None
+        self.nova: ComplementacaoNova | None = None
+
+    def reservar_chave(self, chave: ChaveIdempotencia) -> UUID | None:
+        with self._base.armazenamento.trava:
+            recurso = self._base._conferir_chave(chave)
+        if recurso is None:
+            self.chave = chave
+        return recurso
+
+    def gravar(self, complementacao: ComplementacaoNova) -> None:
+        if self.chave != complementacao.chave:
+            raise RuntimeError("reserve a chave de idempotência antes de gravar a complementação")
+        with self._base.armazenamento.trava:
+            if not self._base._anexos_livres(complementacao.usuario_id, complementacao.anexo_ids):
+                raise AnexoIndisponivel
+        self.nova = complementacao
+
+
+class UnidadeDeTrabalhoComplementacaoEmMemoria:
+    """Unidade da máquina de estados (memória) com o repositório ``complementacao``.
+
+    No ``commit()``: confere de novo a chave e os anexos (sob a trava), grava a transição pela
+    unidade da máquina e só então aplica a complementação. Limite aceito (só memória): entre o
+    ``commit()`` da máquina e a aplicação há uma janela sem trava; no Postgres tudo é uma transação.
+    """
+
+    def __init__(self, persistencia: PersistenciaSolicitacoesEmMemoria) -> None:
+        self._persistencia = persistencia
+        self._base = persistencia.armazenamento.unidade_de_trabalho()
+        self._ativa = False
+
+    def __enter__(self) -> Self:
+        self._base.__enter__()
+        self.solicitacoes: RepositorioSolicitacao = self._base.solicitacoes
+        self.historico: RepositorioHistorico = self._base.historico
+        self.auditoria: RepositorioAuditoria = self._base.auditoria
+        self._complementacao = _ComplementacaoEmMemoria(self._persistencia)
+        self.complementacao: RepositorioComplementacao = self._complementacao
+        self._ativa = True
+        return self
+
+    def __exit__(
+        self,
+        tipo: type[BaseException] | None,
+        erro: BaseException | None,
+        tb: TracebackType | None,
+    ) -> None:
+        self._ativa = False
+        self._base.__exit__(tipo, erro, tb)
+
+    def commit(self) -> None:
+        if not self._ativa:
+            raise RuntimeError("unidade de trabalho já encerrada")
+        nova = self._complementacao.nova
+        trava = self._persistencia.armazenamento.trava
+        if nova is not None:
+            with trava:
+                if self._persistencia._conferir_chave(nova.chave) is not None:
+                    raise Conflito(MSG_CHAVE_REUSADA)
+                if not self._persistencia._anexos_livres(nova.usuario_id, nova.anexo_ids):
+                    raise AnexoIndisponivel
+        self._base.commit()
+        if nova is not None:
+            with trava:
+                self._persistencia._aplicar_complementacao(nova)
+        self._ativa = False
+
+    def rollback(self) -> None:
+        self._ativa = False
+        self._base.rollback()
