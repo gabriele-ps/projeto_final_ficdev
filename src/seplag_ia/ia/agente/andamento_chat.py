@@ -49,17 +49,19 @@ MSG_SEM_SOLICITACOES = "Você ainda não tem solicitações. Se quiser, posso aj
 MSG_COMO_PROCEDER = (
     "Se a sua dúvida é sobre como proceder, pergunte sem o número do protocolo, que eu procuro no acervo."
 )
+MSG_OUTRA_DUVIDA = "Se a sua dúvida é sobre regras ou documentos, pergunte sem citar o seu pedido."
 MSG_UM_POR_VEZ = f"Consultei só os {MAX_CHAMADAS_POR_MENSAGEM} primeiros protocolos da sua mensagem."
 
 # "processo" e "requerimento" ficam de fora: são os processos do Estado (SEP10), respondidos pelo acervo.
 _MEU = r"\b(meu|meus|minha|minhas)( \w+)? (pedidos?|solicitac(ao|oes)|protocolos?)\b"
 _SINAL = (
-    r"\b(como (esta|estao|ta|tao|anda|andam|vai|vao|ficou|ficaram)|em que (pe|etapa|fase)|cade|"
-    r"situacao|status|andamento|novidades?|pendencias?|resposta|(o que|algo|alguma coisa) falta|falta algo|"
-    r"ver|vejo|mostrar|mostre|listar|liste|consultar|consulto|acompanhar|acompanho|saber (d[aeo]s?|sobre)|"
-    r"quais (sao|estao)|ja (responderam|analisaram|aprovaram|negaram|viram|saiu|sairam)|"
-    r"(foi|foram|esta|estao|ta|tao|sera|serao|ser) (\w+ )?(aprovad|negad|indeferid|deferid|recusad|"
-    r"respondid|analisad|atendid|conclui|pront|parad|atrasad|em analise|em andamento))"
+    r"\b(?:(?:como (?:esta|estao|ta|tao|anda|andam|vai|vao|ficou|ficaram)|em que (?:pe|etapa|fase)|cade|"
+    r"onde esta|situacao|status|andamento|novidades?|pendencias?|resposta|falta algo|"
+    r"(?:o que|algo|alguma coisa) falta|ver|vejo|mostrar|mostre|listar|liste|consultar|consulto|"
+    r"acompanhar|acompanho|saber (?:d[aeo]s?|sobre)|quais (?:sao|estao)|"
+    r"ja (?:responderam|analisaram|aprovaram|negaram|viram|saiu|sairam))\b|"  # palavras inteiras
+    r"(?:foi|foram|esta|estao|ta|tao|sera|serao|ser) (?:\w+ )?(?:aprovad|negad|indeferid|deferid|recusad|"
+    r"respondid|analisad|atendid|conclui|pront|parad|atrasad|em analise|em andamento))"  # radicais
 )
 _ESTADO = re.compile(rf"{_SINAL}.{{0,40}}{_MEU}|{_MEU}.{{0,40}}{_SINAL}")
 _LISTAR = re.compile(
@@ -67,9 +69,10 @@ _LISTAR = re.compile(
     r".*\b(quais|que|quantas?|quantos) (pedidos|solicitacoes|protocolos) (eu )?(tenho|abri|fiz)\b.*"
 )
 _ORIENTACAO = re.compile(
-    r"\b(qual (o )?prazo|quanto tempo|olho|(no|pelo) protocolo|sigadoc|quais documentos|quando recebo|"
+    r"\b(qual (o )?prazo|quanto tempo|quantos dias|olho|(no|pelo) protocolo|sigadoc|quando recebo|"
     r"como (eu )?(faco|fazer|peco|pedir|abro|abrir|cancelo|cancelar|recorro|recorrer|corrijo|corrigir)|"
-    r"recorrer|recurso|posso|o que (acontece|faco|fazer|devo))\b"
+    r"recorrer|recurso|posso|pode|direitos?|requisitos?|documentos?|regras?|normas?|lei|e verdade|"
+    r"precis[ao]|quem (da|faz|analisa|aprova|decide)|o que (acontece|faco|fazer|devo))\b"
 )
 
 
@@ -156,8 +159,8 @@ def responder_andamento(
             return MSG_INDISPONIVEL, False, False
         assert isinstance(lista, ListaAndamento)
         if not lista.protocolos:
-            return MSG_SEM_SOLICITACOES, True, True
-        return _texto_lista(lista, catalogo), True, False
+            return f"{MSG_SEM_SOLICITACOES}\n\n{MSG_OUTRA_DUVIDA}", True, True
+        return f"{_texto_lista(lista, catalogo)}\n\n{MSG_OUTRA_DUVIDA}", True, False
 
     partes: list[str] = []
     achou = False

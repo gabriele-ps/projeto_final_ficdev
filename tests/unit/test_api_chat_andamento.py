@@ -23,7 +23,7 @@ from seplag_ia.dominio.catalogo import carregar_catalogo
 from seplag_ia.dominio.estados import SituacaoSolicitacao
 from seplag_ia.dominio.situacao_publica import SituacaoPublica
 from seplag_ia.dominio.solicitacoes import EntradaSolicitacao
-from seplag_ia.ia.agente import EntradaChat, ServicoChat
+from seplag_ia.ia.agente import APRESENTACAO, EntradaChat, ServicoChat
 from seplag_ia.ia.agente.andamento_chat import (
     MSG_COMO_PROCEDER,
     MSG_INDISPONIVEL,
@@ -151,7 +151,7 @@ def test_estado_interno_aparece_so_como_em_analise(amb: Ambiente, interno: Situa
 def test_quem_nao_tem_pedido_recebe_oferta_de_abrir(amb: Ambiente) -> None:
     _, h = amb.pessoa()
     resposta = amb.perguntar(h, "Minhas solicitações")
-    assert resposta["texto"] == MSG_SEM_SOLICITACOES and resposta["oferta_solicitacao"] is True
+    assert resposta["texto"].startswith(MSG_SEM_SOLICITACOES) and resposta["oferta_solicitacao"] is True
 
 
 def test_pergunta_geral_continua_indo_ao_acervo(amb: Ambiente) -> None:
@@ -233,6 +233,15 @@ def test_pede_andamento(texto: str) -> None:
         "Meu pedido foi aprovado, quando recebo o pagamento?",
         "Minha solicitação está pronta para enviar, quais documentos preciso anexar?",
         "Posso cancelar meu pedido depois de aprovado?",
+        "Quero verificar os requisitos do meu pedido de licença",
+        "Quero verificar meu pedido de licença na chefia",
+        "É verdade que meu pedido de férias precisa do chefe?",
+        "Quero saber sobre os requisitos para minha solicitação de licença",
+        "Em quantos dias sai a resposta do meu pedido de licença?",
+        "Meu pedido de remoção precisa ser aprovado pela chefia?",
+        "Meu pedido foi negado, quais são meus direitos?",
+        "Quem analisa meu pedido depois de pronto?",
+        "Como também envio meu pedido pelo portal?",
         "Como está a fila de nomeação do concurso?",
         "protocolo SEPLAG-2026-12",
     ],
@@ -262,6 +271,15 @@ def test_protocolos_citados_sem_repetir_nem_cortar() -> None:
     assert protocolos_citados(texto) == ("SEPLAG-2026-000002", "SEPLAG-2026-000001")
 
 
+def _nunca(protocolo: str | None = None) -> Andamento | ListaAndamento:
+    raise AssertionError("não devia consultar")
+
+
+def test_identidade_tem_prioridade_tambem_no_titulo() -> None:
+    r = _servico("Quem é você? Como está meu pedido?", _nunca, gerar_titulo=True)
+    assert r.texto == APRESENTACAO and r.titulo_sugerido != TITULO_ANDAMENTO
+
+
 # ------------------------------------------------------------------ texto da resposta
 def _andamento(protocolo: str, situacao: SituacaoPublica, **extra: Any) -> Andamento:
     base = {
@@ -273,7 +291,7 @@ def _andamento(protocolo: str, situacao: SituacaoPublica, **extra: Any) -> Andam
 
 
 def _servico(texto: str, consultar: Any, **kw: Any) -> Any:
-    servico = ServicoChat(MotorEspiao(), ClienteFalso(), carregar_catalogo())
+    servico = ServicoChat(MotorEspiao(), ClienteFalso(padrao="Título"), carregar_catalogo())
     return servico.responder(EntradaChat(conversa_id=uuid4(), texto=texto, andamento=consultar, **kw))
 
 
