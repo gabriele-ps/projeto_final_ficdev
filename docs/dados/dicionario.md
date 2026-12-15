@@ -909,13 +909,13 @@ Regras de qualidade de dados e resultados
 
 ### `qualidade.execucao`
 
-Uma linha por chamada de qualidade.avaliar()
+Uma linha por chamada de qualidade.avaliar(). Retenção: dias_retencao_qualidade (90 dias), apagada pela própria avaliar(); a última execução concluída é sempre mantida
 
 | Coluna | Tipo | Pode faltar | Chave | Descrição |
 |---|---|---|---|---|
 | `id` | `uuid` |  | PK | Identificador da execução |
 | `status` | `text` |  |  | concluida_com_erros: alguma regra falhou ao ser medida; as demais foram medidas. Valores: `em_andamento`, `concluida`, `concluida_com_erros` |
-| `executado_por` | `text` |  |  | Usuário de banco que chamou a avaliação (nome técnico, não é pessoa) |
+| `executado_por` | `text` |  |  | Papel de banco efetivo de quem chamou a avaliação (o SET ROLE; sem ele, o usuário da sessão). Nome técnico, não é pessoa |
 | `iniciada_em` | `timestamp with time zone` |  |  | Início da avaliação |
 | `concluida_em` | `timestamp with time zone` | sim |  | Fim da avaliação |
 
@@ -947,7 +947,7 @@ Regras de qualidade de dados. O cálculo de cada uma está em qualidade.medir(),
 
 ### `qualidade.resultado`
 
-Resultado de cada regra em cada execução. Falha ao medir é erro, nunca 100%
+Resultado de cada regra em cada execução. Falha ao medir é erro, nunca 100%. Retenção: sai junto com a execução (dias_retencao_qualidade)
 
 | Coluna | Tipo | Pode faltar | Chave | Descrição |
 |---|---|---|---|---|
@@ -957,7 +957,7 @@ Resultado de cada regra em cada execução. Falha ao medir é erro, nunca 100%
 | `avaliados` | `bigint` | sim |  | Registros que a regra examinou. Nulo em caso de erro |
 | `falhas` | `bigint` | sim |  | Registros que violam a regra. Nulo em caso de erro |
 | `conformidade` | `numeric(5,2)` | sim |  | Percentual de registros sem falha, de 0 a 100, truncado (100 só se não há falha). Nulo quando não há registros ou houve erro |
-| `amostra` | `text[]` |  |  | Até tamanho_amostra identificadores técnicos de registros com falha (id, protocolo, sequência). Nunca texto nem dado pessoal |
+| `amostra` | `text[]` |  |  | Até tamanho_amostra identificadores técnicos de registros com falha (id, protocolo, sequência). Nunca texto nem dado pessoal. Fora do alcance da API: seplag_app não lê esta coluna |
 | `erro_sqlstate` | `text` | sim |  | Código SQLSTATE do erro ao medir. A mensagem não é guardada, pois pode conter valores dos dados |
 | `medido_em` | `timestamp with time zone` |  |  | Quando a regra foi medida |
 
@@ -981,7 +981,7 @@ Tabela T5: regra, registros avaliados, falhas e % de conformidade da última exe
 
 | Função | Devolve | Descrição |
 |---|---|---|
-| `avaliar()` | `uuid` | Mede todas as regras ativas e devolve o id da execução. A rotina diária deverá chamá-la com o papel seplag_app (depende do Núcleo; ainda não chama) |
+| `avaliar()` | `uuid` | Mede todas as regras ativas, apaga execuções além de dias_retencao_qualidade (mantendo a última concluída) e devolve o id da execução. A rotina diária deverá chamá-la com o papel seplag_app (depende do Núcleo; ainda não chama) |
 | `medir(p_codigo text, OUT avaliados bigint, OUT falhas bigint, OUT amostra text[])` | `record` | Calcula uma regra: registros avaliados, falhas e amostra de identificadores. Uso exclusivo de qualidade.avaliar(), que a chama com os direitos do dono |
 
 ## `audit`
@@ -1012,7 +1012,7 @@ Chamadas a modelos de IA, com consumo e custo. Só metadados, nunca o texto envi
 |---|---|---|---|---|
 | `id` | `uuid` |  | PK | Identificador desta chamada (chamada_id no cliente LLM) |
 | `execucao_id` | `uuid` | sim | FK → audit.execucao_agente | Execução do agente, que reúne várias chamadas. Nula em chamada avulsa (ex.: título da conversa) |
-| `operacao` | `text` |  |  | Tipo de chamada do cliente LLM. Valores: `completar`, `completar_estruturado`, `transmitir`, `embeddings` |
+| `operacao` | `text` |  |  | Tipo de chamada: completar, completar_estruturado, transmitir, embeddings, ocr (visão) ou transcricao (áudio). Valores: `completar`, `completar_estruturado`, `transmitir`, `embeddings`, `ocr`, `transcricao` |
 | `modelo` | `text` |  |  | Modelo usado |
 | `prompt_versao` | `text` | sim |  | Prompt e versão, no formato nome@1.2.3 |
 | `tokens_entrada` | `integer` | sim |  | Tokens enviados. Nulo = desconhecido |

@@ -16,7 +16,6 @@ from mapa_fluxos import PAGINA_INICIAL_D4, TELAS_PRONTAS, menu_esperado
 from streamlit.testing.v1 import AppTest
 
 INICIO = str(Path(__file__).resolve().parents[3] / "web" / "Inicio.py")
-NAO_LIDAS = {"solicitante": 2}  # web/mock/notificacoes.json; quem tem fila:ver soma 1 da equipe
 TEMPO_LIMITE = 10  # s por execução do AppTest
 PAGINAS_DE_ENTRADA = {"Boas-vindas", "Entrar", "Criar conta", "Aceitar convite"}
 TITULO_BOAS_VINDAS = TELAS_PRONTAS["paginas/publico_boas_vindas.py"]  # wireframes S01
@@ -62,8 +61,6 @@ def links_da_barra(at: AppTest) -> list[str]:
 
 def esperado_ao_abrir(perfil: str | None, titulo: str) -> str:
     """Estado esperado de cada página, derivado da tabela dos fluxos (não do código)."""
-    if titulo == "Ajuda":
-        return "permitido"
     if perfil is None:
         return "permitido" if titulo in PAGINAS_DE_ENTRADA else "precisa_entrar"
     if titulo in PAGINAS_DE_ENTRADA:
@@ -108,11 +105,8 @@ def test_todas_as_paginas_renderizam_para_cada_perfil(perfil):
 def test_menu_da_barra_lateral_bate_com_fluxos(perfil):
     at = abrir(perfil)
     esperado = menu_esperado(perfil)
-    nao_lidas = NAO_LIDAS.get(perfil, 3 if "Equipe SEPLAG" in esperado else 2)
     paginas_menu = [titulo for paginas in esperado.values() for titulo in paginas]
-    # Protótipo (#124): sem sino à parte; Notificações fica no menu, com o número de não lidas.
-    rotulos = [f"Notificações ({nao_lidas})" if t == "Notificações" else t for t in paginas_menu]
-    assert links_da_barra(at) == [*rotulos, "Ajuda"]
+    assert links_da_barra(at) == paginas_menu  # sem Notificações, Meus dados e Ajuda (#201)
     secoes = [m.value.strip("*") for m in at.sidebar.markdown if m.value.strip("*") in esperado]
     assert secoes == list(esperado)
     # Acessibilidade e Sair ficam no cabeçalho, em todas as telas.
@@ -135,16 +129,21 @@ def test_nome_no_menu_vai_escapado():
     assert "\\*\\*Ana\\*\\*" in legenda and "\\[x\\]" in legenda
 
 
+# Título da tela pronta (h1) quando ele não é o nome da página no menu.
+TITULO_NA_TELA = {"Assistente virtual": TELAS_PRONTAS["paginas/cidadao_assistente.py"]}
+
+
 @pytest.mark.parametrize("perfil", PERFIS)
 def test_pagina_inicial_por_perfil_d4(perfil):
     at = abrir(perfil)
-    assert [t.value for t in at.title] == [PAGINA_INICIAL_D4[perfil]]
+    inicial = PAGINA_INICIAL_D4[perfil]
+    assert [t.value for t in at.title] == [TITULO_NA_TELA.get(inicial, inicial)]
 
 
 def test_moldura_antes_do_login():
     at = abrir()
     assert len(at.sidebar) == 0  # sem menu lateral antes do login (#124)
-    assert abas(at) == ["Início", "Ajuda"]
+    assert abas(at) == ["Início"]
     assert ROTULO_ACESSAR in [p.value for p in at.main.page_link]
     assert not [b for b in at.button if b.key == "botao_sair"]  # sem Sair
     assert [t.value for t in at.title] == [TITULO_BOAS_VINDAS]
@@ -154,16 +153,17 @@ def test_moldura_antes_do_login():
     assert not any("Concursos" in m.value for m in at.main.markdown)  # dado da API nunca em markdown
 
 
-def test_sino_sem_numero_quando_a_contagem_falha(monkeypatch):
-    from cliente_api import ErroApi
-
-    def falha(self):
-        raise ErroApi(503, title="Indisponível", correlation_id="0b8f3c2e-0000-4000-8000-000000000000")
-
-    monkeypatch.setattr(ClienteMock, "contar_notificacoes_nao_lidas", falha)
-    at = abrir("solicitante")
+@pytest.mark.parametrize("perfil", [None, *PERFIS], ids=lambda p: p or "anonimo")
+def test_telas_fora_dos_pdfs_nao_aparecem_no_menu_nem_nas_abas(perfil):
+    """#201: Notificações, Meus dados e Ajuda saíram da interface para todos os perfis."""
+    at = abrir(perfil)
     assert not at.exception
-    assert "Notificações" in links_da_barra(at)
+    fora = {"Notificações", "Meus dados", "Ajuda"}
+    rotulos = {p.value for p in at.page_link}
+    assert not any(r.startswith(tuple(fora)) for r in rotulos)
+    assert not fora & {rotulo for rotulo, _ in ABAS_PORTAL}
+    assert not fora & {p.titulo for p in PAGINAS}
+    assert not any(m.value.strip("*") == "Conta" for m in at.sidebar.markdown)  # seção Conta some
 
 
 def test_erro_no_catalogo_mostra_estado_de_erro_com_codigo(monkeypatch):
@@ -218,7 +218,7 @@ def test_sair_limpa_a_sessao_e_volta_para_boas_vindas():
     assert [t.value for t in at.title] == [TITULO_BOAS_VINDAS]
     assert at.success[0].value == "Você saiu da sua conta."
     assert len(at.sidebar) == 0
-    assert abas(at) == ["Início", "Ajuda"]
+    assert abas(at) == ["Início"]
 
 
 def test_login_mock_nao_aparece_sem_mock(monkeypatch):
@@ -260,7 +260,7 @@ def test_s20_grava_preferencias_na_sessao_e_na_url():
     assert "html{font-size:125%;}" in css
     assert "@media (prefers-contrast: more)" not in css  # contraste ligado de vez
     # Troca de página: a sessão mantém as escolhas
-    at.switch_page("paginas/ajuda.py").run()
+    at.switch_page("paginas/publico_entrar.py").run()
     assert at.query_params["fonte"] == "grande"
     assert at.segmented_control(key="s20_tamanho").value == "Grande"
 
@@ -324,4 +324,4 @@ def test_entrada_automatica_aceita_as_tres_visoes(monkeypatch, visao, papel, tit
     at = AppTest.from_file(INICIO, default_timeout=TEMPO_LIMITE).run()
     assert not at.exception
     assert at.session_state["sessao_usuario"]["papeis"] == [papel]
-    assert [t.value for t in at.title] == [titulo]
+    assert [t.value for t in at.title] == [TITULO_NA_TELA.get(titulo, titulo)]

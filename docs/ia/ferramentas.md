@@ -132,7 +132,7 @@ Todo texto vindo de documento do acervo, anexo, transcrição, mensagem de usuá
 
 - **Quem mascara:** a IA. Todo **texto** passa por `seplag_ia.core.privacidade.mascarar()` **antes** de qualquer chamada ao LLM ou ao embedding (RNF-LGPD-03, CLAUDE.md regra 3). O `ClienteLLM` não mascara: quem chama é que mascara (doc do PR #103). Isso vale também para pendências, `descricao_publica` da linha do tempo, orientações e resumos.
 - **Exceção: imagem e áudio.** O OCR por visão (T4) e a transcrição (T5) mandam o **arquivo** ao modelo, e não há como mascarar uma imagem ou um áudio antes. O texto que voltar é mascarado antes de qualquer chamada de LLM seguinte. Risco aceito porque todos os dados do projeto são fictícios (RNF-LGPD-01); ver D16.
-- `mascarar()` hoje cobre CPF, e-mail e telefone. RNF-LGPD-03 também pede matrícula e nomes de terceiros (D12, pergunta 13).
+- `mascarar()` cobre CPF, e-mail, telefone, matrícula (depois do rótulo "matrícula"/"mat.") e nomes de terceiros (depois de um marcador como "Sr.", "servidor", "meu chefe"). Os limites estão na docstring de `core/privacidade.py` (#107, resolve a D12).
 - Saídas de ferramenta que voltam ao LLM nunca trazem CPF, e-mail, telefone ou nome do solicitante, nem nome de servidor.
 
 ### 2.8 Auditoria (RF12)
@@ -143,7 +143,7 @@ Tabelas do PR #86 (`V202612121804__dados_auditoria.sql`, ainda em revisão):
 |---|---|---|---|
 | `audit.execucao_agente` | IA, **1 linha por invocação**: uma mensagem do chat, uma invocação do Workflow, uma geração de relatório | `alvo` (`mensagem`, `solicitacao`, `relatorio`), `alvo_id`, `status` (`em_andamento` → `concluida`/`erro`), `passos` (chamadas de ferramenta no chat; etapas executadas no Workflow), `custo_usd`, `erro` (só o código), `correlation_id` | texto de prompt, resposta ou documento |
 | `audit.chamada_ferramenta` | IA, 1 linha por chamada (inclusive a que falhou) | `ferramenta`, `entrada` (argumentos mascarados; no Workflow inclui `rodada` e `etapa`; textos longos viram tamanho + hash), `saida` (resumo: ids, contagens, scores; em erro `{"erro": "<CODIGO>"}`), `status`, `tentativa`, `latencia_ms` | texto de anexo, texto de chunk, minuta |
-| `audit.chamada_llm` | `ClienteLLM` via `RegistradorExecucao` (persistência em Postgres: issue #100) | modelo, `prompt_versao`, tokens, custo, latência, status | conteúdo |
+| `audit.chamada_llm` | `ClienteLLM` via `RegistradorExecucao` (`RegistradorPostgres`, #100) | modelo, `prompt_versao`, tokens, custo, latência, status | conteúdo |
 
 Uma solicitação pode ter várias invocações (retomada, rodadas novas). A rodada fica registrada em `audit.chamada_ferramenta.entrada` e em `alvo_id` + data, sem coluna própria (o PR #86 não tem) **[proposta v1]**.
 
@@ -493,8 +493,13 @@ class EntradaChat(BaseModel):
     mensagem_assistente_id: UUID  # gerado pela API; vai nos eventos "inicio" e "fim"
     texto: str  # 1–4000 (MensagemEntrada.texto), ORIGINAL, sem mascarar
     tags: list[CodigoServico]  # 0–3 (MensagemEntrada.tags)
-    anexo_ids: list[UUID]  # 0–5 (MensagemEntrada.anexo_ids), ver 7.8
     gerar_titulo: bool  # true na 1ª mensagem de conversa sem título informado
+    anexos: list[AnexoChat] = []  # 0–10; só nome e tipo, nunca o conteúdo (#177), ver 7.8
+
+
+class AnexoChat(BaseModel):  # [implementado] (#177)
+    nome_arquivo: str  # 1–255, dado do usuário (não confiável)
+    tipo: TipoArquivo  # o mesmo enum do OpenAPI
 
 
 class ServicoChat:
@@ -587,7 +592,15 @@ O `EventoChatErro.problema` exige `type`, `title`, `status` e `correlation_id`. 
 
 ### 7.8 Anexos na mensagem do chat
 
-`MensagemEntrada.anexo_ids` existe no OpenAPI, mas nenhuma fonte diz o que o chat faz com eles (D8). **[proposta v1]:** na v1, o serviço de chat **não lê** anexos. Eles ficam ligados à mensagem (`app.anexo.mensagem_id`) para uso no atalho "abrir solicitação formal". Quando há anexos, o agente diz que eles são analisados na solicitação formal e oferece abri-la (`oferta_solicitacao = true`).
+**[implementado] (#177; contrato 1.3.0, #84 L07):** na v1, o serviço de chat **não lê** anexos. A API valida `MensagemEntrada.anexo_ids` (dono, tipo), liga os anexos à mensagem (`app.anexo.mensagem_id`) para o atalho "abrir solicitação formal" e passa ao serviço só `EntradaChat.anexos` = `AnexoChat(nome_arquivo, tipo)`.
+
+Com anexo, a pergunta em texto continua respondida normalmente (acervo, citações), e o **código** acrescenta um aviso fixo (`aviso_anexos`), sem LLM:
+
+> Recebi o arquivo “atestado.pdf” (PDF). Pelo chat eu não abro o conteúdo de arquivos. Para a equipe da SEPLAG-MT conferir a documentação, com revisão humana, abra uma solicitação formal e envie o arquivo nela.
+
+- `oferta_solicitacao = true` (e `servico_sugerido`, se a tag escolhida aceitar solicitação formal). `teve_evidencia` e `citacoes` continuam os da resposta.
+- O aviso não diz que leu, analisou ou verificou o arquivo (RF06: nada é comunicado sem revisão humana).
+- **O nome nunca vai ao LLM.** No aviso, ele sai mascarado (CPF, e-mail, telefone), sem caracteres de controle, aspas, crases nem `<>`, com até 80 caracteres. Nas mensagens seguintes, a memória da conversa troca o nome por “arquivo” antes de montar o contexto, para que um nome com instrução de injeção não chegue ao modelo pela janela.
 
 ### 7.9 Serviços auxiliares de áudio (RF18) **[proposta v1]**
 
@@ -758,6 +771,7 @@ Regras:
 
 - **Sem retentativa no Workflow.** Erros de LLM já chegam com as tentativas do `ClienteLLM` esgotadas (§2.4), e falha de banco não é retentada dentro da invocação.
 - `TEMPO_ESGOTADO`, `FALHA_EXTERNA`, `ARGUMENTO_INVALIDO` ou `SEM_PERMISSAO` numa etapa: o tratador de falhas pede ao domínio `em_processamento → erro_processamento` (ator sistema, `motivo` = etapa + código, sem PII), grava `audit.execucao_agente.status = erro`, libera o lease e devolve `status = "falhou"`. O checkpoint preserva o que já foi feito (docs/02 §7: "estado preservado → retentativa idempotente"). A nova tentativa é uma rodada `retentativa` disparada pelo job ou manualmente.
+- **Exceção: busca de fontes (T1) no MVP (#217).** Se ela falhar, o Workflow segue sem fontes e a solicitação vai para a revisão como `encaminhar_humano`. Ainda não há retentativa de `erro_processamento`, e o pedido ficaria parado.
 - **`CONFLITO_ESTADO`** (o domínio recusou a transição): `status = "falhou"`, **sem** pedir `erro_processamento`.
 - Erros que **não** levam a `erro_processamento`: `ARQUIVO_INVALIDO` (vira pendência), `SAIDA_INVALIDA` em T9 (vai à revisão com alerta), `LIMITE_EXCEDIDO` (alerta).
 - Quantas vezes o job tenta de novo uma solicitação em `erro_processamento`, e com que espaçamento, é política do job (Núcleo): pergunta 14.
@@ -783,6 +797,20 @@ O Workflow não levanta exceção para a API por falha de etapa: devolve `Result
 As rotas `revisao_reprocessar` (202) e `solicitacoes_criar` (201) **não esperam** o resultado do Workflow para responder.
 
 ---
+
+### 8.8 Texto das complementações (#188) **[implementado]**
+
+`DadosSolicitacao` (`ia/workflow/portas.py`) tem `complementacoes: Sequence[str] = ()`: o texto que o solicitante escreveu ao responder cada pedido de complementação, **já decifrado pelo Núcleo**, do pedido mais antigo para o mais novo. Campos e anexos novos da complementação continuam chegando por `campos` e `anexos`.
+
+O Workflow repassa o campo a `EntradaDicionario.complementacoes`, e o `gerar_dicionario` o usa em três lugares:
+
+| Onde | Como |
+|---|---|
+| Extração de campos (`extrair_campos`) | As complementações entram **antes** da descrição, da mais nova para a mais antiga: se o solicitante corrigiu um dado, vale a correção mais recente. O formulário e os anexos estruturados continuam com prioridade. A origem fica sem `arquivo_id`, como a da descrição. |
+| Classificação (T6) | O texto entra junto com a descrição e os anexos, e `classificar` delimita o conjunto inteiro como `<documento_nao_confiavel>`. |
+| Minuta individual (T9) | Cada complementação vai num bloco `<documento_nao_confiavel fonte="complementacao n">` próprio, depois da descrição. |
+
+Também conta como texto do solicitante na regra de `DESCRICAO_INSUFICIENTE`. O texto é conteúdo não confiável (regra 6): nunca é instrução, o delimitador neutraliza tags de fechamento falsas, e o `ClienteLLM` mascara CPF, e-mail e telefone antes do envio. O texto entra na chave de entrada da etapa `gerar_dicionario`. No checkpoint vai só o hash, então uma resposta nova refaz o dicionário, e a mesma resposta é reaproveitada na retomada.
 
 ## 9. Serviço de relatório (consumido por `relatorios_gerar` e `relatorios_regerar`) **[proposta v1]**
 
@@ -840,7 +868,7 @@ Nada abaixo está decidido. Até a resposta, vale a proposta indicada no texto. 
 | D9 | docs/02 §7 ("faltou dado" antes do RAG) × §7 bloco E3 (RN02 depois do RAG) | Ordem da verificação | Verificação depois da busca |
 | D10 | docs/02 §9 (T10 e T11 sob o Workflow) × OpenAPI (`relatorios_gerar` separado) | Onde fica o relatório | Serviço de relatório próprio; pergunta 12 |
 | D11 | RF12 ("8 chamadas por execução") × Workflow com até 10 anexos | O teto não cabe no Workflow | Pergunta 10 |
-| D12 | RNF-LGPD-03 × `core.privacidade.mascarar` | Matrícula e nomes não são mascarados | Pergunta 13 |
+| D12 | RNF-LGPD-03 × `core.privacidade.mascarar` | Resolvida: o Núcleo estendeu o `mascarar` para matrícula e nomes (#107) | Pergunta 13 |
 | D13 | `audit.chamada_llm` (`tokens_*` e `custo_usd` `NOT NULL DEFAULT 0`, PR #86) × `RegistroExecucao` (PR #103: `None` = desconhecido, "nunca 0 por falta de dado") | Custo desconhecido viraria 0 no banco | A decidir na #100 (`RegistradorPostgres`), com o Squad Dados |
 | D14 | `audit.chamada_ferramenta.status` (`ok`, `erro`, `tempo_esgotado`) × códigos de erro da §2.9 | O banco não guarda o código | Código em `saida` (§2.8) |
 | D15 | ADR-003 (chat com timeout de 30 s) × `ClienteLLM` (30 s **por tentativa**, até 3 tentativas, sem orçamento total) | Uma chamada pode consumir todo o prazo, e as retentativas passam dele | No chat: `tentativas_extras=0` e timeout limitado ao tempo restante (§2.4); `prazo_total_s` na #54 |

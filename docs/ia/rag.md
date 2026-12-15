@@ -21,9 +21,9 @@ Issues #52 (chunking e indexação) e #53 (busca híbrida e resposta citada) · 
 
 ## Busca híbrida e resposta citada (#53)
 
-`BuscadorMemoria(repo, cliente).buscar(pergunta, servico=None, incluir_revogados=False, k=5)`:
+`BuscadorMemoria(repo, cliente).buscar(pergunta, servicos=(), incluir_revogados=False, k=5)`:
 
-1. **Filtros antes de pontuar** (no Postgres serão o `WHERE`): só chunks ativos e autorizados, do mesmo modelo de embedding, do `servico` pedido. Revogados entram só com `incluir_revogados=True` (RN07).
+1. **Filtros antes de pontuar** (no Postgres serão o `WHERE`): só chunks ativos e autorizados, do mesmo modelo de embedding e de ao menos um dos `servicos` pedidos (tags do chat). Revogados entram só com `incluir_revogados=True` (RN07).
 2. **Vetor:** cosseno com o embedding da pergunta. A pergunta vai como `str`, então o cliente mascara CPF, e-mail e telefone antes do envio.
 3. **Texto:** TF-IDF sobre termos sem acento, minúsculos, sem palavras vazias e com radical de 6 letras. É uma aproximação do `to_tsvector('portuguese', unaccent(...))`.
 4. **RRF:** `Σ 1/(60 + posição)` nas duas listas.
@@ -32,7 +32,7 @@ Issues #52 (chunking e indexação) e #53 (busca híbrida e resposta citada) · 
 `responder_com_acervo(pergunta, buscador=..., cliente=...)`:
 
 - Sem evidência: responde "não encontrei" com oferta de abrir solicitação, **sem chamar o modelo de chat**.
-- Com evidência: `system` = persona + `rag_resposta@0.1.0`; `user` = pergunta + um `TrechoAcervo` por chunk, numerado `[n]`, delimitado como não confiável e com "norma revogada: contexto histórico" quando for o caso.
+- Com evidência: `system` = persona + `rag_resposta@0.2.0`; `user` = contexto da conversa, se houver (resumo + janela, num bloco `<documento_nao_confiavel fonte="conversa">`, já sem as trocas bloqueadas pelo guardrail) + pergunta + um `TrechoAcervo` por chunk, numerado `[n]`, delimitado como não confiável e com "norma revogada: contexto histórico" quando for o caso.
 - **Citações verificadas por código:** a resposta precisa citar ao menos um `[n]`, e todos precisam existir entre os trechos enviados. Se o modelo responder `NAO_ENCONTREI`, não citar nada ou citar um número inexistente, a resposta vira "não encontrei" (`motivo`: `modelo_nao_encontrou` ou `citacao_invalida`).
 - `RespostaRag.citacoes` traz só as fontes usadas, com as chaves de `Citacao` do contrato (documento, chunk, título, URL, trecho, data de acesso, revogado). `registro` traz o custo e a latência da chamada de chat.
 

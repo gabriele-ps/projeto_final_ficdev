@@ -2,9 +2,9 @@
 
 - Cabeçalho azul fixo (todas as telas): logo negativa à esquerda; à direita, "Acessibilidade" (S20)
   e "Acessar minha conta" (sem login) ou "Sair da conta" (com login).
-- Sem login: abas "Início" e "Ajuda" abaixo do cabeçalho e nenhum menu lateral.
-- Com login: menu lateral azul com o nome do produto, o perfil, as seções por permissão (D1/D5),
-  Notificações com o número de não lidas, Ajuda e, no fim, a conta conectada.
+- Sem login: aba "Início" abaixo do cabeçalho e nenhum menu lateral.
+- Com login: menu lateral azul com o nome do produto, o perfil, as seções por permissão (D1/D5)
+  e, no fim, a conta conectada. Notificações, Meus dados e Ajuda saíram da interface (#201).
   Com aceite de termos pendente (S07), o menu fica vazio: só "Acessibilidade" e "Sair da conta".
 O item da página atual vai dentro de um bloco com chave (`sx_menu_atual`/`sx_aba_atual`) para o
 CSS destacá-lo; o leitor de tela recebe o título da página (WCAG 2.4.2).
@@ -26,10 +26,8 @@ from componentes import sessao
 from componentes.acessibilidade import painel_acessibilidade
 from componentes.marca import html_cabecalho
 from componentes.navegacao import (
-    AJUDA,
     ENTRAR,
     NOME_PRODUTO,
-    NOTIFICACOES,
     POR_URL,
     Acesso,
     DefinicaoPagina,
@@ -44,7 +42,7 @@ TEXTO_PRECISA_ENTRAR = "Entre na sua conta para abrir esta página."
 ROTULO_ACESSAR = "Acessar minha conta"
 ROTULO_SAIR = "Sair da conta"
 # Abas antes do login (protótipo): rótulo da aba -> página.
-ABAS_PORTAL: tuple[tuple[str, DefinicaoPagina], ...] = (("Início", POR_URL["boas-vindas"]), ("Ajuda", AJUDA))
+ABAS_PORTAL: tuple[tuple[str, DefinicaoPagina], ...] = (("Início", POR_URL["boas-vindas"]),)
 # Papel do contrato -> nome mostrado no menu lateral.
 # Na interface valem as 3 visões do protótipo e do PDF (Cidadão, Analista, Gestor): atendente e
 # revisor aparecem como "Analista". Os papéis e permissões da API não mudam (docs/01 §5, #124).
@@ -61,22 +59,10 @@ NOME_PAPEL: dict[str, str] = {
 Paginas = Mapping[str, StreamlitPage]
 
 
-def rotulo_sino(nao_lidas: int | None) -> str:
-    """Rótulo de Notificações: "Notificações (N)"; só "Notificações" com zero ou quando a contagem falhou."""
-    return f"Notificações ({nao_lidas})" if nao_lidas else "Notificações"
-
-
 def nome_perfil(papeis: Collection[str]) -> str:
     """Perfis da pessoa, por extenso, separados por " · " (papel desconhecido: o próprio código)."""
     nomes = [NOME_PAPEL.get(p, p.replace("_", " ").capitalize()) for p in papeis]
     return " · ".join(dict.fromkeys(nomes))  # sem repetir (atendente + revisor = um só "Analista")
-
-
-def _contar_nao_lidas() -> int | None:
-    try:
-        return sessao.cliente().contar_notificacoes_nao_lidas()
-    except ErroApi:
-        return None
 
 
 def _link(pagina: StreamlitPage, rotulo: str, icone: str | None, atual: bool, chave: str) -> None:
@@ -105,7 +91,7 @@ def cabecalho(
 
 
 def abas_portal(paginas: Paginas, atual: DefinicaoPagina) -> None:
-    """Abas do portal antes do login (Início e Ajuda), com a aba atual destacada."""
+    """Abas do portal antes do login (só "Início", #201), com a aba atual destacada."""
     with st.container(key="sx_abas", horizontal=True):
         for rotulo, definicao in ABAS_PORTAL:
             _link(paginas[definicao.arquivo], rotulo, None, definicao is atual, "sx_aba_atual")
@@ -126,11 +112,13 @@ def barra_lateral(paginas: Paginas, usuario: UsuarioSessao, atual: DefinicaoPagi
         for secao, definicoes in menu(usuario["permissoes"]).items():
             st.markdown(f"**{secao}**")
             for definicao in definicoes:
-                rotulo = rotulo_sino(_contar_nao_lidas()) if definicao is NOTIFICACOES else definicao.titulo
                 _link(
-                    paginas[definicao.arquivo], rotulo, definicao.icone, definicao is atual, "sx_menu_atual"
+                    paginas[definicao.arquivo],
+                    definicao.titulo,
+                    definicao.icone,
+                    definicao is atual,
+                    "sx_menu_atual",
                 )
-        _link(paginas[AJUDA.arquivo], AJUDA.titulo, AJUDA.icone, AJUDA is atual, "sx_menu_atual")
         st.caption(f"Conectado como {escapar_markdown(usuario['nome_exibicao'])}")
 
 
@@ -179,5 +167,5 @@ def mostrar_erro(causa: str, erro: ErroApi, chave: str) -> bool:
     """
     st.error(causa, icon=":material/error:")
     if erro.tecnico and erro.codigo_suporte:
-        st.caption(f"Código para suporte: {erro.codigo_suporte}. Informe este código em Ajuda.")
+        st.caption(f"Código para suporte: {erro.codigo_suporte}. Informe este código à equipe do projeto.")
     return st.button("Tentar de novo", key=chave, icon=":material/refresh:")

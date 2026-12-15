@@ -2,9 +2,10 @@
 
 Saída real das funções de [`metricas.md`](metricas.md), calculada sobre o lote padrão de dados fictícios (#43). **Nenhum número aqui descreve a SEPLAG-MT**: pessoas, pedidos, prazos e custos são inventados.
 
-- **Lote:** 450 solicitações e 900 conversas, de 90 dias, até 11/12/2026.
-- **Carga da gold:** 13/12/2026. Como repetir: [evidências da #51](../evidencias/F4/51-documentacao-dados.md).
-- **O que muda se você repetir em outro dia:** dias em aberto, prazos vencendo e vencidos, porque dependem do dia da carga. As falhas da DQ11, na T5, também aumentam com o tempo, porque ela compara o prazo com a data da medição. A numeração dos revisores (`Revisor 01`...) também muda a cada banco novo.
+- **Esta página é um retrato e não pode ser reproduzida.** O lote `3636cf3c-a0fb-557d-bf6c-86eb5edd4f1d` foi gerado com `--data-referencia 2026-12-12` por uma versão anterior do gerador. O gerador atual, com a mesma data, produz outro lote e outros números. Use a página para entender o formato e a leitura de cada indicador.
+- **Conteúdo do lote:** 450 solicitações e 900 conversas, de 90 dias, até 11/12/2026. Carga da gold em 13/12/2026.
+- **Para números que você consegue repetir:** siga as [evidências da #51](../evidencias/F4/51-documentacao-dados.md), feitas com o lote atual e conferidas com pandas.
+- **Dependem do dia da carga, em qualquer lote:** dias em aberto, prazos vencendo e vencidos, e as falhas da DQ11. A numeração dos revisores (`Revisor 01`...) muda a cada banco novo.
 
 ## Indicadores
 
@@ -109,7 +110,7 @@ As reprovadas somam 46, e não 48: aqui se contam solicitações, e duas delas f
 
 **T4, perguntas sem resposta** (`gold.tab_t4()`): as mesmas contagens da G6, com a data da última ocorrência. Exemplo: SEP06, 51, 11/12/2026.
 
-**T5, qualidade dos dados** (`qualidade.vw_t5`): resultado completo nas [evidências da #51](../evidencias/F4/51-documentacao-dados.md#qualidade-dos-dados).
+**T5, qualidade dos dados** (`qualidade.vw_t5`): resultado completo nas [evidências da #51](../evidencias/F4/51-documentacao-dados.md#qualidade-dos-dados), medido com o lote atual, diferente do desta página.
 
 **T6, fontes mais citadas** (`gold.tab_t6()`): uma linha só, `FORA_DO_ACERVO`, com 2.432 citações. O lote fictício cita documentos inventados, que não estão no catálogo. Com o acervo real, aparecem o título e a vigência de cada documento.
 

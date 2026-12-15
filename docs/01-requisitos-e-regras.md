@@ -208,7 +208,7 @@ Regras:
 | ID | Regra |
 |---|---|
 | RN01 | Protocolo `SEPLAG-AAAA-NNNNNN`, sequencial por ano, gerado no banco (sem colisão). |
-| RN02 | Toda solicitação formal precisa de: serviço (SEP), descrição ≥ 20 caracteres e os campos e anexos obrigatórios do serviço. Se faltar algo → `aguardando_complementacao` com prazo de **N dias** (padrão 10, configurável **somente com fonte** que o justifique; senão é marcado "prazo interno da simulação"). |
+| RN02 | Toda solicitação formal precisa de: serviço (SEP), descrição ≥ 20 caracteres e os campos e anexos obrigatórios do serviço. Se faltar algo, o Workflow registra a pendência no dicionário e leva a solicitação para `aguardando_revisao`. É o revisor que, na mesa, pede a complementação com as pendências sugeridas. Assim, ela vai ao cidadão como pedido humano, com a lista do que falta (decisão da #126). A solicitação vai para `aguardando_complementacao` com prazo de **N dias** (padrão 10, configurável **somente com fonte** que o justifique; senão é marcado "prazo interno da simulação"). |
 | RN03 | Prazo de complementação vencido → `cancelada_por_decurso` com aviso por e-mail (o cidadão pode reabrir citando o protocolo). |
 | RN04 | **SLA da minuta individual:** revisão em até 5 dias úteis (configurável; prazos legais citados com fonte, ex. Lei de Acesso à Informação, Lei 12.527/2011, art. 11: 20 dias, prorrogáveis por mais 10). Alertas em D-2 e no vencimento. |
 | RN05 | **Duplicidade:** mesmo solicitante + mesmo serviço + similaridade de texto ≥ 0,85 em 30 dias → alerta ao atendente (não bloqueia). Arquivos iguais (mesmo SHA-256) não são reprocessados. |
@@ -262,7 +262,7 @@ Filtros globais: **período** (data inicial e final), **categoria/serviço** e *
 
 1. Entrada do LLM = JSON com os números das views e os metadados (período, filtros, `versao_dados` = hash do *snapshot*).
 2. Prompt proíbe causalidade sem evidência e números fora do JSON.
-3. **Validador em código:** extrai os números do texto e confere com o JSON (tolerância de arredondamento). Se divergir, a minuta é bloqueada e regerada uma vez; persistindo, segue para o gestor com aviso.
+3. **Validador em código:** extrai os números do texto e confere com o JSON (tolerância de arredondamento). Se divergir, a minuta é regerada uma vez. Se o número inválido persistir, a versão é gravada com o alerta `numero_fora_do_snapshot` e fica **bloqueada**: o gestor a vê com o alerta, mas o domínio não deixa aprová-la (`ALERTAS_QUE_BLOQUEIAM`). Ela só é liberada quando o gestor edita o texto (que passa de novo pelo validador) ou pede uma nova geração. Decisão da #149: o PDF diz que "o modelo de linguagem não deverá inventar números" (RF08).
 4. Seções fixas: Resumo, Indicadores, Tendências observáveis, Pendências, Limitações dos dados, Metadados.
 
 ## 9. Acervo documental (PDF §6)

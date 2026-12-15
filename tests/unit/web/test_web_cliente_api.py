@@ -53,7 +53,6 @@ def schema(nome: str) -> str:
     return f"/components/schemas/{nome}"
 
 
-RESPOSTA_NOTIFICACOES = "/paths/~1v1~1notificacoes/get/responses/200/content/application~1json/schema"
 RESPOSTA_SERVICOS = "/paths/~1v1~1servicos/get/responses/200/content/application~1json/schema"
 
 
@@ -66,17 +65,6 @@ def test_mock_auth_eu_valido_contra_usuario_sessao(contrato, perfil):
     assert usuario["papeis"] == [perfil]
     assert usuario["email_mascarado"].endswith("@exemplo.gov.br")
     assert "***" in usuario["email_mascarado"]
-
-
-@pytest.mark.parametrize("perfil", PERFIS)
-def test_mock_notificacoes_valido_contra_resposta_do_contrato(contrato, perfil):
-    cliente = ClienteMock(ClienteMock.entrar_como(perfil))
-    pagina = cliente.listar_notificacoes()
-    validar(contrato, pagina, RESPOSTA_NOTIFICACOES)
-    nao_lidas = cliente.listar_notificacoes(nao_lidas=True, por_pagina=1)
-    validar(contrato, nao_lidas, RESPOSTA_NOTIFICACOES)
-    assert len(nao_lidas["itens"]) == 1
-    assert cliente.contar_notificacoes_nao_lidas() == pagina["nao_lidas"] == nao_lidas["total"]
 
 
 def test_mock_servicos_valido_e_com_os_rotulos_do_catalogo(contrato):
@@ -164,11 +152,17 @@ def test_criar_cliente_escolhe_pelo_ambiente():
 
 
 def test_mock_descricao_e_a_do_catalogo_do_dominio_e_sem_perguntas_inventadas():
+    """Perguntas de exemplo do MOCK (S08, #66): só as do acervo de pesquisa com `respondivel: true`."""
     dominio = json.loads((RAIZ / "config" / "dominio" / "servicos.json").read_text(encoding="utf-8"))
     descricoes = {s["codigo"]: s["descricao"] for s in dominio["servicos"]}
     for servico in ClienteMock().listar_servicos():
         assert servico["descricao"] == descricoes[servico["codigo"]]
-        assert servico["perguntas_exemplo"] == []
+        acervo = json.loads(
+            (RAIZ / "data" / "acervo" / "gemini" / f"{servico['codigo']}.json").read_text(encoding="utf-8")
+        )
+        respondiveis = {q["pergunta"] for q in acervo["perguntas_exemplo"] if q.get("respondivel") is True}
+        assert 1 <= len(servico["perguntas_exemplo"]) <= 2, servico["codigo"]
+        assert set(servico["perguntas_exemplo"]) <= respondiveis, servico["codigo"]
 
 
 @pytest.mark.parametrize(
@@ -297,16 +291,6 @@ def test_http_catalogo_e_publico_sem_token():
     assert "Authorization" not in pedidos[0].headers
 
 
-def test_http_sino_pede_so_nao_lidas_com_uma_por_pagina():
-    def rota(pedido: httpx.Request) -> httpx.Response:
-        assert dict(pedido.url.params) == {"nao_lidas": "true", "pagina": "1", "por_pagina": "1"}
-        return httpx.Response(
-            200, json={"itens": [], "total": 4, "pagina": 1, "por_pagina": 1, "nao_lidas": 4}
-        )
-
-    assert cliente_http(rota).contar_notificacoes_nao_lidas() == 4
-
-
 def test_http_erro_7807_vira_excecao_tipada(contrato):
     resposta = problema(403, "sem-permissao", permissao="minuta:aprovar")
     validar(contrato, resposta.json(), schema("Problema"))
@@ -330,7 +314,7 @@ def test_http_erro_7807_vira_excecao_tipada(contrato):
 def test_http_422_guarda_erros_por_campo():
     resposta = problema(422, "validacao", erros=[{"campo": "descricao", "mensagem": "Curta demais."}])
     with pytest.raises(ErroApi) as erro:
-        cliente_http(lambda _: resposta).listar_notificacoes()
+        cliente_http(lambda _: resposta).auth_eu()
     assert erro.value.erros == [{"campo": "descricao", "mensagem": "Curta demais."}]
     assert erro.value.mensagem_amigavel == "Detalhe da API."
 
@@ -847,3 +831,339 @@ def test_mock_idempotencia_separada_por_perfil():
     do_cidadao = cliente_mock("solicitante", estado).solicitacoes_criar(corpo, CHAVE_IDEMPOTENCIA)
     do_gestor = cliente_mock("gestor", estado).solicitacoes_criar(corpo, CHAVE_IDEMPOTENCIA)
     assert do_cidadao["protocolo"] != do_gestor["protocolo"]
+
+
+# ------------------------------------------------------------------ revisão: fila e mesa (#68)
+RESPOSTA_FILA = "/paths/~1v1~1revisao~1fila/get/responses/200/content/application~1json/schema"
+PERFIS_FILA = ("atendente", "revisor", "gestor", "auditor", "admin")
+
+
+@pytest.mark.parametrize("perfil", PERFIS_FILA)
+def test_mock_fila_e_mesa_validas_contra_o_contrato(contrato, perfil):
+    cliente = cliente_mock(perfil)
+    pagina = cliente.revisao_fila()
+    validar(contrato, pagina, RESPOSTA_FILA)
+    assert {i["faixa_sla"] for i in pagina["itens"]} == {"no_prazo", "vence_d2", "vencida"}
+    for item in pagina["itens"]:
+        validar(contrato, item, schema("ItemFila"))
+        mesa = cliente.revisao_detalhe(item["protocolo"])
+        validar(contrato, mesa, schema("ItemRevisao"))
+        for evento in mesa["solicitacao"]["linha_do_tempo"]:
+            validar(contrato, evento, schema("EventoLinhaTempo"))
+
+
+def test_mock_fila_cobre_os_casos_da_tela():
+    itens = cliente_mock("revisor").revisao_fila()["itens"]
+    assert [i["prazo_sla"] for i in itens] == sorted(i["prazo_sla"] for i in itens)
+    assert any(i["responsavel"] for i in itens) and any(not i["responsavel"] for i in itens)
+    alertas = {a for i in itens for a in i["alertas"]}
+    assert {"duplicidade", "possivel_injecao_prompt"} <= alertas
+    assert len({i["situacao"] for i in itens}) >= 5 and len({i["servico"] for i in itens}) >= 5
+    # Só dados fictícios e mascarados: nenhum CPF completo.
+    assert all("***" in i["solicitante_mascarado"] for i in itens)
+
+
+def test_mock_fila_filtros_e_atribuicao():
+    estado: dict = {}
+    ana = cliente_mock("atendente", estado)
+    assert {i["situacao"] for i in ana.revisao_fila(["em_correcao"])["itens"]} == {"em_correcao"}
+    assert {i["servico"] for i in ana.revisao_fila(servicos=["SEP07"])["itens"]} == {"SEP07"}
+    assert {i["faixa_sla"] for i in ana.revisao_fila(sla="vencida")["itens"]} == {"vencida"}
+    minhas = ana.revisao_fila(atribuidas_a_mim=True)["total"]
+    livre = next(i for i in ana.revisao_fila()["itens"] if not i["responsavel"])["protocolo"]
+    assert ana.revisao_atribuir(livre)["responsavel"] == "Ana"
+    assert ana.revisao_fila(atribuidas_a_mim=True)["total"] == minhas + 1
+    with pytest.raises(ErroApi) as inexistente:
+        ana.revisao_atribuir("SEPLAG-2026-999999")
+    assert inexistente.value.status == 404
+
+
+@pytest.mark.parametrize("perfil", ["gestor", "auditor", "admin"])
+def test_mock_atribuir_exige_minuta_editar(perfil):
+    with pytest.raises(ErroApi) as erro:
+        cliente_mock(perfil).revisao_atribuir("SEPLAG-2026-000201")
+    assert (erro.value.status, erro.value.tipo_curto) == (403, "sem-permissao")
+
+
+@pytest.mark.parametrize("perfil", ["solicitante", "curador_acervo"])
+def test_mock_fila_exige_fila_ver(perfil):
+    with pytest.raises(ErroApi) as erro:
+        cliente_mock(perfil).revisao_fila()
+    assert erro.value.status == 403
+
+
+def test_mock_mesa_mascara_e_segregacao():
+    auditor = cliente_mock("auditor").revisao_detalhe("SEPLAG-2026-000201")
+    assert {d["valor"] for d in auditor["dicionario"]["dados_extraidos"].values()} == {"***"}
+    trechos = [d["origem"].get("trecho") for d in auditor["dicionario"]["dados_extraidos"].values()]
+    assert {t for t in trechos if t is not None} == {"***"}  # como `mascarar_dados_extraidos`
+    assert "descricao" not in auditor["solicitacao"]  # a API omite (não manda nula)
+    assert cliente_mock("revisor").revisao_detalhe("SEPLAG-2026-000201")["solicitacao"]["descricao"]
+    assert auditor["pode_aprovar"] is False
+    ana = cliente_mock("atendente").revisao_detalhe("SEPLAG-2026-000205")
+    assert ana["pode_aprovar"] is False  # atendente não tem minuta:aprovar
+    assert cliente_mock("revisor").revisao_detalhe("SEPLAG-2026-000205")["pode_aprovar"] is True
+
+
+def test_http_fila_envia_os_filtros_do_contrato():
+    pedidos: list[httpx.Request] = []
+
+    def rota(pedido: httpx.Request) -> httpx.Response:
+        pedidos.append(pedido)
+        return httpx.Response(200, json={"itens": [], "total": 0, "pagina": 2, "por_pagina": 20})
+
+    cliente_http(rota).revisao_fila(["aguardando_revisao", "em_correcao"], ["SEP07"], "vencida", True, 2)
+    url = pedidos[0].url
+    assert url.path == "/v1/revisao/fila"
+    assert url.params.get_list("situacao") == ["aguardando_revisao", "em_correcao"]
+    assert url.params.get_list("servico") == ["SEP07"]
+    assert (url.params["sla"], url.params["atribuidas_a_mim"], url.params["pagina"]) == (
+        "vencida",
+        "true",
+        "2",
+    )
+    cliente_http(rota).revisao_fila()
+    assert set(pedidos[1].url.params) == {"pagina", "por_pagina"}
+
+
+def test_http_atribuir_e_put_sem_corpo_e_detalhe_e_get():
+    pedidos: list[httpx.Request] = []
+
+    def rota(pedido: httpx.Request) -> httpx.Response:
+        pedidos.append(pedido)
+        return httpx.Response(200, json={})
+
+    cliente_http(rota).revisao_atribuir("SEPLAG-2026-000201")
+    cliente_http(rota).revisao_detalhe("SEPLAG-2026-000201")
+    assert (pedidos[0].method, pedidos[0].url.path, pedidos[0].content) == (
+        "PUT",
+        "/v1/revisao/SEPLAG-2026-000201/atribuicao",
+        b"",
+    )
+    assert (pedidos[1].method, pedidos[1].url.path) == ("GET", "/v1/revisao/SEPLAG-2026-000201")
+
+
+@pytest.mark.parametrize("protocolo", ["../v1/admin/usuarios", "SEPLAG-2026-000201/x"])
+def test_http_revisao_recusa_protocolo_fora_do_formato(protocolo):
+    def rota(pedido: httpx.Request) -> httpx.Response:  # pragma: no cover - não pode ser chamada
+        raise AssertionError(pedido.url)
+
+    with pytest.raises(ValueError):
+        cliente_http(rota).revisao_detalhe(protocolo)
+    with pytest.raises(ValueError):
+        cliente_http(rota).revisao_atribuir(protocolo)
+
+
+# ------------------------------------------------------------------ revisão: mesa completa (#69)
+CAMPOS = ["protocolo", "categoria", "minuta_resposta", "fontes"]
+
+
+def edicao(versao_base: int, texto: str = "Texto FICTÍCIO da minuta.") -> dict:
+    return {"versao_base": versao_base, "minuta_resposta": texto, "campos_publicos": CAMPOS}
+
+
+def test_mock_versoes_e_diff_validos_contra_o_contrato(contrato):
+    estado: dict = {}
+    ana = cliente_mock("atendente", estado)
+    nova = ana.revisao_criar_versao("SEPLAG-2026-000201", edicao(1))
+    validar(contrato, nova, schema("ItemRevisao"))
+    assert nova["versoes"][-1]["editado_por"] == "Ana" and nova["dicionario"]["versao"] == 2
+    validar(contrato, edicao(1), schema("EdicaoMinuta"))
+    for numero in (1, 2):
+        validar(
+            contrato, ana.revisao_obter_versao("SEPLAG-2026-000201", numero), schema("DicionarioResposta")
+        )
+    diff = ana.revisao_diff("SEPLAG-2026-000201", 1, 2)
+    validar(contrato, diff, schema("Diff"))
+    assert "+Texto FICTÍCIO da minuta." in diff["diff_unificado"]
+    with pytest.raises(ErroApi) as inexistente:
+        ana.revisao_obter_versao("SEPLAG-2026-000201", 9)
+    assert inexistente.value.status == 404
+
+
+def test_mock_edicao_segue_a_ordem_do_dominio():
+    estado: dict = {}
+    ana = cliente_mock("atendente", estado)
+    with pytest.raises(ErroApi) as vazio:
+        ana.revisao_criar_versao("SEPLAG-2026-000201", edicao(1, "   "))
+    assert vazio.value.status == 422
+    with pytest.raises(ErroApi) as velha:
+        ana.revisao_criar_versao("SEPLAG-2026-000205", edicao(1))
+    assert (velha.value.status, velha.value.tipo_curto, velha.value.extras.get("versao_atual")) == (
+        409,
+        "versao-desatualizada",
+        2,
+    )
+    with pytest.raises(ErroApi) as fora:
+        ana.revisao_criar_versao("SEPLAG-2026-000207", edicao(1))  # aguardando_complementacao
+    assert (fora.value.status, fora.value.tipo_curto) == (409, "transicao-invalida")
+    with pytest.raises(ErroApi) as gestor:
+        cliente_mock("gestor", estado).revisao_criar_versao("SEPLAG-2026-000201", edicao(1))
+    assert gestor.value.status == 403
+    # em_correcao → aguardando_revisao ao salvar
+    assert ana.revisao_criar_versao("SEPLAG-2026-000203", edicao(2))["solicitacao"]["situacao"] == (
+        "aguardando_revisao"
+    )
+
+
+def test_mock_decisoes_validas_contra_o_contrato_e_com_rn10(contrato):
+    estado: dict = {}
+    bruno = cliente_mock("revisor", estado)
+    bruno.revisao_criar_versao("SEPLAG-2026-000201", edicao(1))
+    detalhe = bruno.revisao_detalhe("SEPLAG-2026-000201")
+    assert detalhe["pode_aprovar"] is False
+    assert detalhe["motivo_nao_pode_aprovar"].startswith("Você editou a última versão.")
+    with pytest.raises(ErroApi) as segregacao:
+        bruno.revisao_decidir("SEPLAG-2026-000201", "aprovar", 2)
+    assert (segregacao.value.status, segregacao.value.tipo_curto) == (403, "segregacao-de-funcoes")
+    carla = cliente_mock("gestor", estado)
+    resultado = carla.revisao_decidir("SEPLAG-2026-000201", "aprovar", 2)
+    validar(contrato, resultado, schema("DecisaoResultado"))
+    assert resultado["situacao"] == "respondida"
+    with pytest.raises(ErroApi) as de_novo:
+        carla.revisao_decidir("SEPLAG-2026-000201", "aprovar", 2)
+    assert (de_novo.value.status, de_novo.value.tipo_curto) == (409, "transicao-invalida")
+
+
+@pytest.mark.parametrize("decisao", ["reprovar", "corrigir"])
+def test_mock_reprovar_e_corrigir_exigem_justificativa(contrato, decisao):
+    bruno = cliente_mock("revisor")
+    for justificativa in (None, "", "ruim"):
+        with pytest.raises(ErroApi) as erro:
+            bruno.revisao_decidir("SEPLAG-2026-000201", decisao, 1, justificativa)
+        assert erro.value.status == 422
+    resultado = bruno.revisao_decidir("SEPLAG-2026-000201", decisao, 1, "Justificativa FICTÍCIA.")
+    validar(contrato, resultado, schema("DecisaoResultado"))
+    assert resultado["situacao"] == "em_correcao"
+
+
+def test_mock_complementacao_e_reprocessamento(contrato):
+    estado: dict = {}
+    ana = cliente_mock("atendente", estado)
+    pendencias = [{"codigo": "DOC_ILEGIVEL", "descricao": "Envie o comprovante FICTÍCIO."}]
+    with pytest.raises(ErroApi) as sem:
+        ana.revisao_pedir_complementacao("SEPLAG-2026-000201", 1, [])
+    assert sem.value.status == 422
+    resultado = ana.revisao_pedir_complementacao("SEPLAG-2026-000201", 1, pendencias, "Olá (fictício).")
+    validar(contrato, resultado, schema("DecisaoResultado"))
+    assert resultado["situacao"] == "aguardando_complementacao"
+    regerada = ana.revisao_reprocessar("SEPLAG-2026-000203", "Cite a norma (fictício).")
+    validar(contrato, regerada, schema("DecisaoResultado"))
+    assert regerada["situacao"] == "em_processamento"
+    assert ana.revisao_reprocessar("SEPLAG-2026-000202")["situacao"] == "em_processamento"
+    with pytest.raises(ErroApi) as fora:
+        ana.revisao_reprocessar("SEPLAG-2026-000205")
+    assert fora.value.status == 409
+
+
+def test_mock_cpf_completo_exige_permissao_e_motivo():
+    with pytest.raises(ErroApi) as sem_permissao:
+        cliente_mock("atendente").revisao_ver_cpf("SEPLAG-2026-000201", "Motivo FICTÍCIO suficiente.")
+    assert sem_permissao.value.status == 403
+    bruno = cliente_mock("revisor")
+    with pytest.raises(ErroApi) as curto:
+        bruno.revisao_ver_cpf("SEPLAG-2026-000201", "curto")
+    assert curto.value.status == 422
+    cpf = bruno.revisao_ver_cpf("SEPLAG-2026-000201", "Conferir o documento FICTÍCIO anexado.")
+    assert len(cpf) == 14 and cpf[3:11] == ".230.123"  # o meio é o mesmo da máscara
+
+
+def test_http_mesa_usa_os_caminhos_e_corpos_do_contrato():
+    pedidos: list[httpx.Request] = []
+
+    def rota(pedido: httpx.Request) -> httpx.Response:
+        pedidos.append(pedido)
+        return httpx.Response(200, json={"cpf": "000.000.000-00"})
+
+    cliente = cliente_http(rota)
+    protocolo = "SEPLAG-2026-000201"
+    cliente.revisao_obter_versao(protocolo, 2)
+    cliente.revisao_criar_versao(protocolo, edicao(2))
+    cliente.revisao_diff(protocolo, 1, 2)
+    cliente.revisao_decidir(protocolo, "aprovar", 2)
+    cliente.revisao_decidir(protocolo, "reprovar", 2, "Justificativa FICTÍCIA.")
+    cliente.revisao_pedir_complementacao(protocolo, 2, [{"codigo": "OUTRO", "descricao": "x"}])
+    cliente.revisao_reprocessar(protocolo)
+    assert cliente.revisao_ver_cpf(protocolo, "Motivo FICTÍCIO suficiente.") == "000.000.000-00"
+    base = f"/v1/revisao/{protocolo}"
+    assert [(p.method, p.url.path) for p in pedidos] == [
+        ("GET", f"{base}/versoes/2"),
+        ("POST", f"{base}/versoes"),
+        ("GET", f"{base}/diff"),
+        ("POST", f"{base}/decisao"),
+        ("POST", f"{base}/decisao"),
+        ("POST", f"{base}/complementacao"),
+        ("POST", f"{base}/reprocessamento"),
+        ("POST", f"{base}/solicitante/cpf"),
+    ]
+    corpos = [json.loads(p.content) if p.content else None for p in pedidos]
+    assert corpos[1] == edicao(2)
+    assert (pedidos[2].url.params["de"], pedidos[2].url.params["para"]) == ("1", "2")
+    assert corpos[3] == {"decisao": "aprovar", "versao": 2}  # aprovar não manda justificativa
+    assert corpos[4] == {"decisao": "reprovar", "versao": 2, "justificativa": "Justificativa FICTÍCIA."}
+    assert corpos[5] == {"versao": 2, "pendencias": [{"codigo": "OUTRO", "descricao": "x"}]}
+    assert corpos[6] == {}
+    assert corpos[7] == {"motivo": "Motivo FICTÍCIO suficiente."}
+
+
+@pytest.mark.parametrize("versao", [0, -1, "2/../x", True])
+def test_http_mesa_recusa_versao_invalida(versao):
+    def rota(pedido: httpx.Request) -> httpx.Response:  # pragma: no cover - não pode ser chamada
+        raise AssertionError(pedido.url)
+
+    with pytest.raises(ValueError):
+        cliente_http(rota).revisao_obter_versao("SEPLAG-2026-000201", versao)
+
+
+def test_capacidades_da_mesa_so_no_mock():
+    for flag in ("diff_disponivel", "reprocessamento_disponivel", "cpf_completo_disponivel"):
+        assert getattr(ClienteHttp, flag) is False
+        assert getattr(ClienteMock, flag) is True
+
+
+def test_mock_complementacao_recusa_a_pendencia_interna():
+    interna = [{"codigo": "FUNDAMENTACAO_INSUFICIENTE", "descricao": "Interna (fictício)."}]
+    with pytest.raises(ErroApi) as erro:
+        cliente_mock("atendente").revisao_pedir_complementacao("SEPLAG-2026-000201", 1, interna)
+    assert erro.value.status == 422
+
+
+def test_mock_justificativa_curta_da_422_tambem_ao_aprovar():
+    with pytest.raises(ErroApi) as erro:
+        cliente_mock("revisor").revisao_decidir("SEPLAG-2026-000205", "aprovar", 2, "ok")
+    assert erro.value.status == 422
+
+
+@pytest.mark.parametrize(
+    ("decisao", "justificativa", "situacao_da_versao"),
+    [
+        ("aprovar", None, "respondida"),
+        ("reprovar", "Motivo FICTÍCIO.", "reprovada"),
+        ("corrigir", "Motivo FICTÍCIO.", "em_correcao"),
+    ],
+)
+def test_mock_grava_a_situacao_na_versao_como_o_dominio(decisao, justificativa, situacao_da_versao):
+    estado: dict = {}
+    bruno = cliente_mock("revisor", estado)
+    bruno.revisao_decidir("SEPLAG-2026-000205", decisao, 2, justificativa)
+    detalhe = bruno.revisao_detalhe("SEPLAG-2026-000205")
+    assert detalhe["versoes"][-1]["situacao"] == situacao_da_versao
+    assert bruno.revisao_obter_versao("SEPLAG-2026-000205", 2)["situacao"] == situacao_da_versao
+
+
+def test_mock_complementacao_grava_a_situacao_na_versao():
+    estado: dict = {}
+    ana = cliente_mock("atendente", estado)
+    pendencias = [{"codigo": "OUTRO", "descricao": "Detalhe FICTÍCIO."}]
+    ana.revisao_pedir_complementacao("SEPLAG-2026-000201", 1, pendencias)
+    assert ana.revisao_detalhe("SEPLAG-2026-000201")["versoes"][-1]["situacao"] == "aguardando_complementacao"
+
+
+@pytest.mark.parametrize("corpo", [{}, {"cpf": ""}, {"cpf": None}, []])
+def test_http_cpf_sem_o_campo_vira_erro_tecnico(corpo):
+    def rota(pedido: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=corpo)
+
+    with pytest.raises(ErroApi) as erro:
+        cliente_http(rota).revisao_ver_cpf("SEPLAG-2026-000201", "Motivo FICTÍCIO suficiente.")
+    assert erro.value.tecnico
