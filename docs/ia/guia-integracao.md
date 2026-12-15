@@ -183,7 +183,7 @@ Dispare depois do `POST /v1/solicitacoes` (em segundo plano, fora da requisiçã
 
 **Erros e como aparecem**
 - **Anexo ilegível ou de formato inválido:** não derruba nada. O anexo fica `situacao_extracao = erro`, e o dicionário ganha a pendência `DOC_ILEGIVEL` e o alerta interno `anexo_ilegivel`.
-- **Falha transitória** (OpenAI fora, tempo esgotado): até 2 novas tentativas, com espera de 0,5 s e depois 1 s.
+- **Falha transitória na extração** (OpenAI fora, tempo esgotado): até 2 novas tentativas, com espera de 0,5 s e depois 1 s. Se quem falhar for a busca no acervo, o pedido segue sem fontes para a revisão (#217).
 - **Faltou dado obrigatório:** pendência `CAMPO_AUSENTE`, com o resultado `complementacao_necessaria`.
 - **Descrição curta (menos de 20 caracteres):** pendência `DESCRICAO_INSUFICIENTE`.
 - **Sem fonte no acervo:** resultado `encaminhar_humano`, com a pendência interna `FUNDAMENTACAO_INSUFICIENTE` (o solicitante não a vê).

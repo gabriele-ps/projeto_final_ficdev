@@ -111,7 +111,7 @@ SELECT gold.snapshot_indicadores('{"inicio": "2026-11-01", "fim": "2026-11-30"}'
 COMMIT;
 ```
 
-O custo de cada visualização passa a ser o do snapshot: cerca de 0,6 s com 30 dias, no volume medido abaixo. T1, T3 e T6 entram resumidas no snapshot; se só o detalhe mudar (um protocolo por outro, com os mesmos totais), o hash não muda.
+O custo de cada visualização passa a ser o do snapshot: cerca de 0,1 s com 30 dias e 0,4 s sem filtro, no volume medido em [`desempenho.md`](desempenho.md). T1, T3 e T6 entram resumidas no snapshot; se só o detalhe mudar (um protocolo por outro, com os mesmos totais), o hash não muda.
 
 ## Snapshot do relatório
 
@@ -130,4 +130,4 @@ O custo de cada visualização passa a ser o do snapshot: cerca de 0,6 s com 30 
 - **Hash:** mesmos dados e filtros dão o mesmo valor. A ordem dos serviços na lista não importa. Uma carga em outro dia muda o hash, porque muda a data de referência.
 - **Erros:** filtro desconhecido, código inexistente ou nulo na lista, data fora de `AAAA-MM-DD`, data que não existe e início depois do fim são recusados com o erro `22023`, que a API deve devolver como 422. As funções avulsas (`kpi_*`, `tab_*`, `indicadores`) não validam: a API valida antes.
 - **Validador do §8.4:** compare os números do texto com os valores, e não com os textos de `definicao`, que também têm números ("24 horas", "3 documentos").
-- **Desempenho:** 1,2 s sem filtro e 0,6 s com 30 dias, com 50 mil solicitações e 50 mil perguntas. Por isso não há views materializadas.
+- **Desempenho:** cerca de 0,4 s sem filtro, com 50 mil solicitações e 50 mil perguntas ([`desempenho.md`](desempenho.md)). Por isso não há views materializadas.

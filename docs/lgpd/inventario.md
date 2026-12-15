@@ -33,14 +33,15 @@ Os prazos vêm de [`config/dominio/retencao.json`](../../config/dominio/retencao
 | `logs_tecnicos` | 90 dias | Sessões, contadores e chaves: exclusão. Texto das ferramentas e códigos de erro do agente: apagados, e a linha fica sem ele |
 | `auditoria` | 1825 dias | **Ainda não é apagada:** a rotina só conta o que venceu ([motivo](../dados/modelo-operacional.md#retenção-lgpd)) |
 
+**Resultados de qualidade** (`qualidade.execucao` e `qualidade.resultado`, com a `amostra` de protocolos): 90 dias, pelo parâmetro `dias_retencao_qualidade` em `qualidade.parametro`, fora do `retencao.json`. A própria `qualidade.avaliar()` apaga as execuções mais antigas e os resultados delas, nunca a última execução concluída ([`qualidade.md`](../dados/qualidade.md)). Hoje nada chama a função: a limpeza depende da rotina diária (Núcleo, #10).
+
 **Sem prazo definido.** O RNF-LGPD-06 não trata destes dados, e a equipe precisa decidir:
 
 - conta inativa e cadastro nunca confirmado;
 - solicitações, com anexos, etapas do processamento, minutas e revisões;
-- avisos, aceites e relatórios;
-- resultados de qualidade.
+- avisos, aceites e relatórios.
 
-Até lá, se o titular pedir a exclusão da conta, os avisos dele são apagados e as solicitações perdem os textos e os anexos. Aceites, relatórios e resultados de qualidade ficam sem prazo.
+Até lá, se o titular pedir a exclusão da conta, os avisos dele são apagados e as solicitações perdem os textos e os anexos. Aceites e relatórios ficam sem prazo.
 
 ## Quando o titular pede a exclusão
 
@@ -81,7 +82,7 @@ Tudo que é texto, JSON ou binário no banco está em uma das duas listas abaixo
 | `app.relatorio_versao` | `texto_markdown` | Texto editável pelo gestor. Não deveria ter dado pessoal |
 | `audit.evento` | `entidade_id`, `dados`, `canonico` | Identificadores internos. Não deveria ter dado pessoal direto |
 | `audit.chamada_ferramenta` | `entrada`, `saida` | Pergunta e resultado, mascarados |
-| `qualidade.resultado` | `amostra` | Protocolos e identificadores |
+| `qualidade.resultado` | `amostra` | Protocolos e identificadores (pseudônimo). Só o dono do banco lê: `seplag_app` não tem acesso à coluna (#208) |
 | `app.citacao` | `trecho` | Nomes de autoridades em norma pública |
 | `bronze.acervo_catalogo_raw` | `conteudo` | Idem |
 | `silver.documento_pagina` | `texto` | Idem |
