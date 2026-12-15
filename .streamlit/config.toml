@@ -36,3 +36,8 @@ grayBackgroundColor = "#EEF1F4"
 
 [browser]
 gatherUsageStats = false
+
+[server]
+# Limite por arquivo do st.file_uploader, em MB. Igual ao da API (TAMANHO_MAXIMO_ANEXO = 4 MB,
+# ADR-002): sem isto o campo mostra "200MB per file" e o nosso texto diz 4 MB.
+maxUploadSize = 4

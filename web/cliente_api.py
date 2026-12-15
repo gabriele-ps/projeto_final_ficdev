@@ -62,8 +62,11 @@ AMBIENTES_SEM_MOCK = frozenset({"producao"})
 HOSTS_LOCAIS = frozenset({"localhost", "127.0.0.1"})
 URL_PADRAO = "http://localhost:8000"
 TIMEOUT_PADRAO = httpx.Timeout(10.0, connect=5.0)
-# Resposta do chat em streaming: o 1º pedaço pode demorar (busca + LLM); entre pedaços, até 60 s.
-TIMEOUT_CHAT = httpx.Timeout(60.0, connect=5.0)
+# Resposta do chat em streaming: o 1º pedaço pode demorar (busca + LLM); entre pedaços, até 180 s.
+# Com 60 s a tela desistia antes da API terminar e mostrava erro com a resposta saindo logo depois.
+TIMEOUT_CHAT = httpx.Timeout(180.0, connect=5.0)
+# Gerar e regerar o relatório gerencial chamam o LLM na mesma requisição: mesmo limite do chat.
+TIMEOUT_RELATORIO = httpx.Timeout(180.0, connect=5.0)
 PASTA_MOCK = Path(__file__).resolve().parent / "mock"
 
 Perfil = Literal["solicitante", "atendente", "revisor", "gestor", "curador_acervo", "auditor", "admin"]
@@ -1266,6 +1269,7 @@ class ClienteHttp:
         tokens: Tokens | None,
         extras: Mapping[str, str] | None = None,
         arquivos: Mapping[str, tuple[str, bytes, str]] | None = None,
+        timeout: httpx.Timeout | None = None,
     ) -> tuple[httpx.Response, str]:
         correlation_id = str(uuid.uuid4())
         cabecalhos = {"X-Correlation-ID": correlation_id, "Accept": "application/json", **(extras or {})}
@@ -1273,7 +1277,7 @@ class ClienteHttp:
             cabecalhos["Authorization"] = f"Bearer {tokens['access_token']}"
         try:
             with httpx.Client(
-                base_url=self._url_base, timeout=self._timeout, transport=self._transporte
+                base_url=self._url_base, timeout=timeout or self._timeout, transport=self._transporte
             ) as http:
                 resposta = http.request(
                     metodo,
@@ -1359,15 +1363,17 @@ class ClienteHttp:
         cabecalhos: Mapping[str, str] | None = None,
         arquivos: Mapping[str, tuple[str, bytes, str]] | None = None,
         bruto: bool = False,
+        timeout: httpx.Timeout | None = None,
     ) -> Any:
         """Faz a chamada e devolve o JSON (ou None em 204). Erro HTTP vira `ErroApi`.
 
         `cabecalhos` vai junto (ex.: `Idempotency-Key`, a MESMA na repetição depois do refresh);
-        `arquivos` manda `multipart/form-data`; `bruto=True` devolve os bytes da resposta (download).
+        `arquivos` manda `multipart/form-data`; `bruto=True` devolve os bytes da resposta (download);
+        `timeout` troca o limite padrão só nesta chamada (ex.: `TIMEOUT_RELATORIO`).
         """
         tokens = self._obter_tokens() if autenticado else None
         extras = {**(cabecalhos or {}), **({"Accept": "*/*"} if bruto else {})}
-        envio = {"params": params, "corpo": corpo, "extras": extras, "arquivos": arquivos}
+        envio = {"params": params, "corpo": corpo, "extras": extras, "arquivos": arquivos, "timeout": timeout}
         resposta, enviado = self._enviar(metodo, caminho, tokens=tokens, **envio)
         if resposta.status_code == 401 and tokens and self._renovar(tokens):
             resposta, enviado = self._enviar(metodo, caminho, tokens=self._obter_tokens(), **envio)
@@ -1700,7 +1706,9 @@ class ClienteHttp:
     def relatorios_gerar(self, filtros: FiltrosIndicadores, chave_idempotencia: str) -> Relatorio:
         """`POST /v1/relatorios` com `Idempotency-Key` (a mesma na repetição)."""
         cabecalhos = {"Idempotency-Key": chave_idempotencia}
-        return self._requisitar("POST", "/v1/relatorios", corpo=dict(filtros), cabecalhos=cabecalhos)
+        return self._requisitar(
+            "POST", "/v1/relatorios", corpo=dict(filtros), cabecalhos=cabecalhos, timeout=TIMEOUT_RELATORIO
+        )
 
     def relatorios_obter(self, relatorio_id: str) -> Relatorio:
         """`GET /v1/relatorios/{id}`."""
@@ -1731,7 +1739,9 @@ class ClienteHttp:
 
     def relatorios_regerar(self, relatorio_id: str) -> Relatorio:
         """`POST /v1/relatorios/{id}/regeracao`."""
-        return self._requisitar("POST", f"/v1/relatorios/{_uuid(relatorio_id)}/regeracao")
+        return self._requisitar(
+            "POST", f"/v1/relatorios/{_uuid(relatorio_id)}/regeracao", timeout=TIMEOUT_RELATORIO
+        )
 
     def relatorios_exportar(self, relatorio_id: str, formato: str = "md") -> bytes:
         """`GET /v1/relatorios/{id}/exportacao` (bytes). `ValueError` para formato fora de md/pdf."""
