@@ -336,9 +336,21 @@ Guia e medições: [`docs/dados/desempenho.md`](../dados/desempenho.md). Testes 
 | Critério de aceite | Teste / evidência | Resultado | Data |
 |---|---|---|---|
 | EXPLAIN das consultas críticas: fila e KPIs | `scripts/medir_desempenho.py`, `test_toda_consulta_critica_roda_com_o_papel_da_api`, `test_volume_e_coerente_*` | Passou | 2026-12-13 |
-| EXPLAIN das consultas críticas: RAG | Depende das tabelas `rag.*` (#52) | Pendente | |
+| EXPLAIN das consultas críticas: RAG | As tabelas `rag.*` já existem (#152); falta incluir a busca em `scripts/medir_desempenho.py` | Pendente | |
 | Índices ajustados | `test_tela_usa_o_indice_e_traz_linhas` (9 consultas), `test_indice_de_execucoes_comeca_pelo_identificador`, `test_jit_desligado_so_onde_a_compilacao_pesa` | Passou | 2026-12-13 |
 | Refresh concorrente: não há view materializada; a leitura segue durante a carga | `test_painel_continua_respondendo_durante_a_carga` | Passou | 2026-12-13 |
+
+## Issue #51: documentação final de dados (Fase F4)
+
+Evidências: [`docs/evidencias/F4/51-documentacao-dados.md`](../evidencias/F4/51-documentacao-dados.md).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Instruções de indexação, da pesquisa à autorização | `docs/dados/acervo.md`; `test_consultas_da_documentacao_rodam_sobre_dados_carregados` | Passou | 2026-12-13 |
+| Instruções de indexação, trechos e vetores | SQL de gravação e busca em `docs/dados/acervo.md`, testado por `test_rag_indice.py::test_consultas_da_documentacao` (#152). Falta ligar o indexador (#52) à `rag.chunk`, depois da entrega | Parcial | 2026-12-15 |
+| Exemplos de KPIs | `docs/dados/exemplos-kpis.md` (lote anterior, só ilustrativo); cálculo conferido com pandas sobre o lote atual, nas evidências | Passou | 2026-12-14 |
+| Evidências de qualidade | Lote fictício, com e sem falhas plantadas (4 de 4 encontradas), em 14/12; acervo real (154 documentos) em 13/12, com a DQ14 refeita em 14/12 | Passou | 2026-12-14 |
+
 
 ## Issue #44: regras de negócio e campos por serviço (Fase F1)
 
@@ -532,6 +544,18 @@ Migração `V202612150100__dados_qualidade_revisao.sql`. Testes em `tests/integr
 | DQ11 (prazo hoje, ontem, nulo; outras situações ignoradas) | `test_dq11_prazo_hoje_passa`, `test_dq11_prazo_de_ontem_falha`, `test_dq11_prazo_nulo_falha`, `test_dq11_outras_situacoes_sao_ignoradas` | Passou | 2026-12-14 |
 | DQ12 (180 dias passa, 181 falha) | `test_dq12_acesso_ha_180_dias_passa_e_ha_181_falha` | Passou | 2026-12-14 |
 | Lote fictício: DQ13 sem falso positivo com a data de referência do dia | `avaliar()` em banco descartável, seeds 3, 5, 8 e 9: DQ13 100% ou sem registros | Passou | 2026-12-14 |
+
+## Issue #151: ajustes do banco da revisão do #86 (itens 2 a 4)
+
+Migração `V202612150200__dados_ajustes_revisao_86.sql`. Testes em `tests/integration/test_ajustes_151.py`; lista de colunas em `tests/integration/test_migracoes_base.py`. O item 1 (código de erro com letra no início) espera o contrato do Núcleo.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Banco recusa desafio fictício com `usado_em` (no `INSERT` e no `UPDATE`); o real continua consumível | `test_desafio_ficticio_nao_pode_ser_consumido` | Passou | 2026-12-14 |
+| `seplag_app` sem `UPDATE` em `ficticio`, `usuario_id`, `finalidade`, `criado_em` e `id` | `test_aplicacao_nao_muda_marca_destinatario_nem_finalidade` (5 casos), `test_aplicacao_tem_update_so_por_coluna_em_otp` | Passou | 2026-12-14 |
+| As atualizações do repositório da autenticação continuam permitidas | `test_aplicacao_altera_as_colunas_que_o_repositorio_usa`, `test_colunas_que_a_aplicacao_pode_alterar`, `tests/integration/test_repositorio_autenticacao.py` | Passou | 2026-12-14 |
+| Vírgula no comentário de `app.validar_situacao_relatorio()` | `test_comentarios_corrigidos` | Passou | 2026-12-14 |
+| Retenção apaga o fictício 1 dia depois de `expira_em`; o real segue 90 dias; repetir não apaga mais | `test_retencao_apaga_ficticio_um_dia_depois_de_expirar`, `test_codigos_por_email_vencem_em_90_dias` | Passou | 2026-12-14 |
 
 ## Issue #217: fontes do acervo no Workflow da API (Fase F4)
 

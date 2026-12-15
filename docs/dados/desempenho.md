@@ -57,6 +57,6 @@ Os ajustes estão em `V202612131400__dados_desempenho.sql`.
 
 ## Pendências
 
-- **Busca no acervo (RAG):** as tabelas `rag.*` ainda não existem (#52). Quando existirem, acrescente a consulta híbrida em `CONSULTAS`, no script, com volume em `VOLUME`. Filtros por serviço e autorização merecem atenção, porque o índice HNSW busca os vizinhos antes de filtrar.
+- **Busca no acervo (RAG):** as tabelas `rag.*` existem desde a #152, mas a busca ainda não foi medida. Acrescente a consulta híbrida em `CONSULTAS`, no script, com volume em `VOLUME`. Filtros por serviço e autorização merecem atenção, porque o índice HNSW busca os vizinhos antes de filtrar.
 - **Neon:** nada foi medido lá. A rede, o plano gratuito e a primeira chamada depois de um tempo parado acrescentam espera.
 - **Texto cifrado:** o custo de decifrar depende do ADR da #37.

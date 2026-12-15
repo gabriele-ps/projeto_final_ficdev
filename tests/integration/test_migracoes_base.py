@@ -923,6 +923,7 @@ def test_colunas_que_a_aplicacao_pode_alterar(conn: psycopg.Connection) -> None:
         "app.dicionario_resposta": "publicado_em situacao",
         "app.historico_situacao": "motivo",
         "app.mensagem": "bloqueada_por_guardrail conteudo_cifrado oferta_solicitacao teve_evidencia",
+        "app.otp": "codigo_hmac enviado_em expira_em reenvios tentativas usado_em",  # #151
         "app.pedido_complementacao": "mensagem_cifrado pendencias respondido_em resposta_cifrado",
         "app.relatorio_gerencial": "filtros periodo_fim periodo_inicio situacao versao versao_atual",
         "app.revisao": "justificativa",

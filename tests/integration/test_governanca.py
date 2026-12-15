@@ -134,7 +134,10 @@ def test_links_dos_documentos_existem() -> None:
 
 
 def test_comando_confere_e_acusa_arquivo_antigo(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
+    conn: psycopg.Connection,  # o comando migra um banco temporário: sem Postgres, local é skip
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture,
 ) -> None:
     antigo = tmp_path / "dicionario.md"
     antigo.write_text("antigo", encoding="utf-8")
