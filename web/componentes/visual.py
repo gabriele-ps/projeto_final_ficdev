@@ -32,6 +32,12 @@ def _selo(rotulo: RotuloVisual) -> None:
     st.badge(rotulo.texto, icon=rotulo.icone, color=_COR_BADGE[rotulo.cor])
 
 
+def mostrar_selo(rotulo: RotuloVisual) -> None:
+    """Selo (ícone + texto) de um rótulo já resolvido (ex.: `componentes/fila.py`, que tolera
+    situação ou faixa nova do contrato)."""
+    _selo(rotulo)
+
+
 def mostrar_selo_situacao(situacao: str, publico: Publico = "solicitante") -> None:
     """Só o selo (ícone + texto), sem a frase de apoio: para linhas de lista e tabela."""
     _selo(rotulo_situacao(situacao, publico))

@@ -325,15 +325,22 @@ def _dq10_falha(c: psycopg.Connection) -> None:
     c.execute("SET LOCAL session_replication_role = origin")
 
 
+def _dq13(c: psycopg.Connection, trava: str) -> None:
+    """Solicitação em processamento com a trava (``processando_ate``) em ``now() + trava``."""
+    id_, _ = _solicitacao(c, "em_processamento")
+    c.execute(
+        "UPDATE app.solicitacao SET processando_ate = now() + %s::interval,"
+        " processando_execucao_id = gen_random_uuid() WHERE id = %s",
+        (trava, id_),
+    )
+
+
 def _dq13_ok(c: psycopg.Connection) -> None:
-    c.execute("INSERT INTO audit.execucao_agente (alvo) VALUES ('processar_solicitacao')")
+    _dq13(c, "5 minutes")  # trava em dia: a execução ainda está rodando
 
 
 def _dq13_falha(c: psycopg.Connection) -> None:
-    c.execute(
-        "INSERT INTO audit.execucao_agente (alvo, iniciado_em)"
-        " VALUES ('processar_solicitacao', now() - interval '2 hours')"
-    )
+    _dq13(c, "-2 hours")  # trava vencida há mais que minutos_execucao_presa: a execução morreu
 
 
 def _dq14(c: psycopg.Connection, dias: int, resolvido: bool) -> None:
@@ -394,7 +401,7 @@ CASOS: dict[
         (1, 1),
     ),
     "DQ13": (_dq13_ok, _dq13_falha, (1, 1)),
-    "DQ14": (lambda c: _dq14(c, 30, True), lambda c: _dq14(c, 30, False), (1, 1)),
+    "DQ14": (lambda c: _dq14(c, 2, False), lambda c: _dq14(c, 30, False), (1, 1)),
 }
 
 
@@ -665,17 +672,16 @@ def test_toda_regra_esta_documentada(conn: psycopg.Connection) -> None:
 
 
 def test_um_falho_em_20001_nao_chega_a_100_por_cento(conn: psycopg.Connection) -> None:
+    execucao_pipeline = _execucao_pipeline(conn)
     conn.execute(
-        "INSERT INTO audit.execucao_agente (alvo)"
-        " SELECT 'processar_solicitacao' FROM generate_series(1, 20000)"
+        "INSERT INTO quarentena.registro (etapa, referencia, motivo, id_execucao)"
+        " SELECT 'download', 'SEP07-DOC-' || n, 'falha fictícia', %s FROM generate_series(1, 20000) n",
+        (execucao_pipeline,),
     )
-    conn.execute(
-        "INSERT INTO audit.execucao_agente (alvo, iniciado_em)"
-        " VALUES ('processar_solicitacao', now() - interval '2 hours')"
-    )
+    _dq14(conn, 30, False)
     conn.execute("SELECT qualidade.avaliar()")
     assert conn.execute(
-        "SELECT registros_avaliados, falhas, conformidade_pct FROM qualidade.vw_t5 WHERE codigo = 'DQ13'"
+        "SELECT registros_avaliados, falhas, conformidade_pct FROM qualidade.vw_t5 WHERE codigo = 'DQ14'"
     ).fetchone() == (20001, 1, Decimal("99.99"))
     execucao = conn.execute("SELECT id FROM qualidade.execucao").fetchone()[0]
     with pytest.raises(errors.CheckViolation):
