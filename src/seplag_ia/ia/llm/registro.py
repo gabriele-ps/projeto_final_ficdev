@@ -167,7 +167,6 @@ class RegistradorMemoria:
         return round(sum(r.custo_usd or 0.0 for r in self.registros), 8)
 
 
-# TODO(#100): persistir em audit.chamada_llm (RegistradorPostgres) quando as tabelas de auditoria existirem.
 class RegistradorLog:
     """Emite um log JSON por chamada (``mensagem="chamada_llm"``), só com metadados.
 

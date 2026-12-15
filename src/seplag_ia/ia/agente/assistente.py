@@ -1,0 +1,220 @@
+"""Serviço de chat (RF06, RF16, RN13; issue #54), consumido pela API da #30.
+
+Recorte do MVP de ``docs/ia/ferramentas.md`` §7 (sem streaming de eventos e T3
+``consultar_andamento`` (#60), que entra no PR dele):
+
+0. **Guardrail de entrada G1 (#55):** injeção de prompt, pedido de dado de terceiro ou tema fora do
+   escopo → resposta educada fixa, ``bloqueada_por_guardrail = true``, sem chamar o LLM (§7.6).
+1. **Identificação (RN13):** pergunta sobre quem é o assistente → apresentação fixa, sem LLM.
+2. **Ferramentas:** T2 ``consultar_servico`` nas tags escolhidas (sugere o serviço da solicitação
+   formal só se ele estiver ativo e aceitar); T1 ``buscar_acervo``, via :class:`MotorAgente`, com
+   as tags como filtro.
+3. **Memória:** janela das últimas mensagens + resumo como contexto (mascarados); novo resumo
+   quando :func:`precisa_resumir`.
+4. **Decisão por código:** sem evidência ou sem citação válida, a resposta é "não encontrei" com
+   oferta de solicitação, qualquer que seja o texto do modelo (RN06).
+5. **Título** automático na 1ª mensagem.
+
+**Motor plugável (ADR-003).** A decisão de arquitetura é um ``agno.Agent``. Enquanto o spike #17
+não fecha como medir custo e auditar as chamadas do Agno, o serviço usa :class:`MotorRag`
+(orquestração determinística sobre :func:`responder_com_acervo`) atrás da interface
+:class:`MotorAgente`. Um ``MotorAgno`` com a mesma interface pode ser plugado sem mudar a API.
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+from collections.abc import Sequence
+from typing import Protocol
+from uuid import UUID, uuid4
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from seplag_ia.dominio.catalogo import Catalogo
+from seplag_ia.ia.agente.ferramentas import CodigoServico, ErroFerramenta, consultar_servico
+from seplag_ia.ia.agente.memoria import (
+    MensagemConversa,
+    contexto_da_conversa,
+    gerar_resumo,
+    gerar_titulo,
+    precisa_resumir,
+)
+from seplag_ia.ia.guardrails import avaliar_entrada
+from seplag_ia.ia.llm.registro import RegistroExecucao
+from seplag_ia.ia.llm.tipos import ClienteLLM, ErroLLM
+from seplag_ia.ia.rag.busca import BuscadorMemoria
+from seplag_ia.ia.rag.resposta import CitacaoRag, RespostaRag, responder_com_acervo
+
+APRESENTACAO = (
+    "Sou o Assistente Virtual da SEPLAG-MT, um assistente de inteligência artificial, e não uma "
+    "pessoa. Sou um protótipo acadêmico e não um canal oficial da SEPLAG-MT. Posso responder "
+    "dúvidas com base no acervo de documentos e ajudar você a abrir uma solicitação."
+)
+_PERGUNTA_IDENTIDADE = re.compile(
+    r"\b(quem (e|eh) voce|voce (e|eh) (um|uma)? ?(robo|humano|pessoa|ia|bot|atendente)|"
+    r"(estou|to) falando com (um|uma)? ?(robo|humano|pessoa|atendente)|qual (e|eh) o seu nome)\b"
+)
+
+
+def _normalizar(texto: str) -> str:
+    return unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode("ascii").lower()
+
+
+def pergunta_sobre_identidade(texto: str) -> bool:
+    """``True`` para perguntas como "quem é você?" ou "estou falando com um robô?" (RN13)."""
+    return bool(_PERGUNTA_IDENTIDADE.search(_normalizar(texto)))
+
+
+class EntradaChat(BaseModel):
+    """O que a API passa ao serviço (recorte de ``EntradaChat`` do contrato §7.1)."""
+
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+
+    conversa_id: UUID
+    texto: str = Field(min_length=1, max_length=4000, description="Original, sem mascarar")
+    tags: list[CodigoServico] = Field(default_factory=list, max_length=3)
+    historico: list[MensagemConversa] = Field(
+        default_factory=list, description="Mensagens anteriores da conversa do próprio usuário"
+    )
+    resumo: str | None = Field(default=None, description="Resumo gravado da conversa (mascarado)")
+    gerar_titulo: bool = False
+
+
+class ResultadoChat(BaseModel):
+    """Resposta do serviço (campos de ``ResultadoChat`` do contrato §7.1 usados no MVP)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    texto: str
+    citacoes: list[CitacaoRag]
+    teve_evidencia: bool
+    oferta_solicitacao: bool
+    servico_sugerido: str | None
+    titulo_sugerido: str | None = None
+    resumo_atualizado: str | None = None
+    execucao_id: UUID
+    registros: list[RegistroExecucao] = Field(default_factory=list, description="Chamadas LLM (auditoria)")
+    bloqueada_por_guardrail: bool = False
+    motivo_bloqueio: str | None = Field(
+        default=None,
+        description="Código do guardrail que bloqueou (só para a auditoria, nunca para o usuário)",
+    )
+
+
+class MotorAgente(Protocol):
+    """Quem decide como responder com o acervo (``MotorRag`` hoje; ``agno.Agent`` depois, ADR-003)."""
+
+    def responder(
+        self, pergunta: str, *, servicos: Sequence[str], contexto_conversa: str | None
+    ) -> RespostaRag:
+        """Resposta com citações verificadas ou "não encontrei". Erros: ``ErroLLM``."""
+        ...
+
+
+class MotorRag:
+    """Motor determinístico: T1 (busca) + redação com citação verificada (#53)."""
+
+    def __init__(self, buscador: BuscadorMemoria, cliente: ClienteLLM, *, k: int = 6) -> None:
+        self._buscador = buscador
+        self._cliente = cliente
+        self._k = k
+
+    def responder(
+        self, pergunta: str, *, servicos: Sequence[str], contexto_conversa: str | None
+    ) -> RespostaRag:
+        return responder_com_acervo(
+            pergunta,
+            buscador=self._buscador,
+            cliente=self._cliente,
+            servicos=servicos,
+            contexto_conversa=contexto_conversa,
+            k=self._k,
+        )
+
+
+class ServicoChat:
+    """Serviço de chat chamado por ``POST /v1/conversas/{conversa_id}/mensagens`` (#30).
+
+    Args:
+        motor: :class:`MotorAgente` (padrão no MVP: :class:`MotorRag`).
+        cliente: ``ClienteLLM`` para título e resumo.
+        catalogo: catálogo do domínio (T2).
+    """
+
+    def __init__(self, motor: MotorAgente, cliente: ClienteLLM, catalogo: Catalogo) -> None:
+        self._motor = motor
+        self._cliente = cliente
+        self._catalogo = catalogo
+
+    def responder(self, entrada: EntradaChat) -> ResultadoChat:
+        """Responde uma mensagem. Erros: :class:`ErroLLM` se a busca ou a redação falharem.
+
+        Título e resumo são melhores esforços: uma falha neles não derruba a resposta.
+        """
+        execucao_id = uuid4()
+        decisao = avaliar_entrada(entrada.texto, tags=entrada.tags)
+        if decisao.bloquear:  # §7.6: não é erro; nada vai ao LLM (nem título, nem resumo)
+            assert decisao.mensagem is not None and decisao.motivo is not None
+            return ResultadoChat(
+                texto=decisao.mensagem,
+                citacoes=[],
+                teve_evidencia=False,
+                oferta_solicitacao=False,
+                servico_sugerido=None,
+                execucao_id=execucao_id,
+                bloqueada_por_guardrail=True,
+                motivo_bloqueio=decisao.motivo.value,
+            )
+        registros: list[RegistroExecucao] = []
+        servicos_validos = self._servicos_das_tags(entrada.tags)
+
+        if pergunta_sobre_identidade(entrada.texto):
+            texto, citacoes, evidencia, oferta = APRESENTACAO, [], False, False
+        else:
+            contexto = contexto_da_conversa(entrada.historico, entrada.resumo)
+            resposta = self._motor.responder(entrada.texto, servicos=entrada.tags, contexto_conversa=contexto)
+            if resposta.registro is not None:
+                registros.append(resposta.registro)
+            texto, citacoes = resposta.texto, resposta.citacoes
+            evidencia, oferta = resposta.encontrado, resposta.oferecer_solicitacao
+
+        titulo = None
+        if entrada.gerar_titulo:
+            titulo, registro = gerar_titulo(entrada.texto, self._cliente)
+            if registro is not None:
+                registros.append(registro)
+
+        resumo = None
+        historico = [*entrada.historico, MensagemConversa(papel="user", texto=entrada.texto)]
+        if precisa_resumir(len(historico)):
+            try:
+                resumo, registro = gerar_resumo(historico, entrada.resumo, self._cliente)
+                registros.append(registro)
+            except ErroLLM as erro:
+                if erro.registro is not None:
+                    registros.append(erro.registro)
+
+        return ResultadoChat(
+            texto=texto,
+            citacoes=citacoes,
+            teve_evidencia=evidencia,
+            oferta_solicitacao=oferta,
+            servico_sugerido=servicos_validos[0] if oferta and servicos_validos else None,
+            titulo_sugerido=titulo,
+            resumo_atualizado=resumo,
+            execucao_id=execucao_id,
+            registros=registros,
+        )
+
+    def _servicos_das_tags(self, tags: Sequence[str]) -> list[str]:
+        """T2 em cada tag: só serviços ativos que aceitam solicitação formal (contrato §T2, regra 5)."""
+        validos = []
+        for tag in tags:
+            try:
+                info = consultar_servico(tag, self._catalogo)
+            except ErroFerramenta:
+                continue
+            if info.ativo and info.aceita_solicitacao_formal:
+                validos.append(info.codigo)
+        return validos
