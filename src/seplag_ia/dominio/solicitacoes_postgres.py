@@ -17,6 +17,11 @@ implementação em memória:
 * **anexos**: metadados em ``app.anexo``; o original uma vez só por SHA-256 em ``bronze.arquivo``
   (``origem_dado = 'anexo'``). Gravação e exclusão do mesmo SHA-256 são serializadas por advisory lock.
 
+* **complementação** (#114): :class:`UnidadeDeTrabalhoComplementacaoPostgres` é a unidade da máquina
+  de estados com o repositório ``complementacao``, que grava pela mesma conexão: chave em
+  ``app.idempotencia`` (reservada antes da transição), anexos, ``app.solicitacao.campos_cifrado`` e o
+  texto em ``app.pedido_complementacao.resposta_cifrado`` (colunas da migração ``V202612121803``).
+
 Texto livre (descrição, campos, mensagem de complementação) chega e sai **cifrado** nas colunas
 ``*_cifrado``. Sem RLS (docs/05): o isolamento é do domínio, que filtra pelo ``usuario_id`` do token
 (listagem) ou confere o dono (protocolo e anexo → 404).
@@ -25,7 +30,7 @@ Texto livre (descrição, campos, mensagem de complementação) chega e sai **ci
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from typing import Any
+from typing import Any, Self
 from uuid import UUID
 
 from psycopg import errors
@@ -40,13 +45,14 @@ from seplag_ia.dominio.estados import SituacaoSolicitacao
 from seplag_ia.dominio.maquina_estados import TIPO_EVENTO_TRANSICAO
 from seplag_ia.dominio.permissoes import Papel
 from seplag_ia.dominio.repositorios import RegistroHistorico
-from seplag_ia.dominio.repositorios_postgres import inserir_evento, ultimo_evento
+from seplag_ia.dominio.repositorios_postgres import UnidadeDeTrabalhoPostgres, inserir_evento, ultimo_evento
 from seplag_ia.dominio.solicitacoes_modelos import (
     MSG_ANEXO_NAO_ENCONTRADO,
     MSG_ANEXO_VINCULADO,
     MSG_CHAVE_REUSADA,
     ChaveIdempotencia,
     CodigoPendencia,
+    ComplementacaoNova,
     NovaSolicitacao,
     PedidoComplementacaoRegistrado,
     PendenciaRegistrada,
@@ -57,7 +63,11 @@ from seplag_ia.dominio.solicitacoes_modelos import (
     ResultadoCriacao,
     SolicitacaoCompleta,
 )
-from seplag_ia.dominio.solicitacoes_portas import AnexoIndisponivel, RepositorioAnexos
+from seplag_ia.dominio.solicitacoes_portas import (
+    AnexoIndisponivel,
+    RepositorioAnexos,
+    RepositorioComplementacao,
+)
 
 MSG_CONVERSA: str = "Conversa não encontrada."
 MSG_EM_ANDAMENTO: str = (
@@ -154,6 +164,22 @@ def _resposta(linha: Mapping[str, Any]) -> RespostaPublicadaRegistro:
         pendencias=_pendencias(conteudo.get("pendencias") or ()) if "pendencias" in publicos else (),
         publicada_em=linha["publicado_em"],
     )
+
+
+def _vincular_anexos(
+    conn: Conexao, solicitacao_id: UUID, usuario_id: UUID, anexo_ids: Iterable[UUID]
+) -> None:
+    """Liga à solicitação os anexos soltos do dono; se algum não puder, ``AnexoIndisponivel``."""
+    ids = list(dict.fromkeys(anexo_ids))
+    if not ids:
+        return
+    vinculados = conn.execute(
+        "UPDATE app.anexo SET solicitacao_id = %s "
+        "WHERE id = ANY(%s) AND usuario_id = %s AND solicitacao_id IS NULL",
+        (solicitacao_id, ids, usuario_id),
+    ).rowcount
+    if vinculados != len(ids):
+        raise AnexoIndisponivel
 
 
 def _lock_arquivo(conn: Conexao, sha256: str) -> None:
@@ -267,16 +293,7 @@ class PersistenciaSolicitacoesPostgres:
 
     @staticmethod
     def _vincular_anexos(conn: Conexao, nova: NovaSolicitacao) -> None:
-        ids = list(dict.fromkeys(nova.anexo_ids))
-        if not ids:
-            return
-        vinculados = conn.execute(
-            "UPDATE app.anexo SET solicitacao_id = %s "
-            "WHERE id = ANY(%s) AND usuario_id = %s AND solicitacao_id IS NULL",
-            (nova.id, ids, nova.usuario_id),
-        ).rowcount
-        if vinculados != len(ids):
-            raise AnexoIndisponivel
+        _vincular_anexos(conn, nova.id, nova.usuario_id, nova.anexo_ids)
 
     @staticmethod
     def _auditar_criacao(conn: Conexao, nova: NovaSolicitacao) -> None:
@@ -386,6 +403,16 @@ class PersistenciaSolicitacoesPostgres:
         with self.banco.transacao() as conn:
             return self._pedidos(conn, [solicitacao_id]).get(solicitacao_id, [])
 
+    def textos_complementacao(self, solicitacao_id: UUID) -> list[bytes]:
+        with self.banco.transacao() as conn:
+            linhas = conn.execute(
+                "SELECT resposta_cifrado FROM app.pedido_complementacao "
+                "WHERE solicitacao_id = %s AND resposta_cifrado IS NOT NULL "
+                "ORDER BY respondido_em, registrado_em, id",
+                (solicitacao_id,),
+            ).fetchall()
+        return [bytes(linha["resposta_cifrado"]) for linha in linhas]
+
     def resposta_publicada(self, solicitacao_id: UUID) -> RespostaPublicadaRegistro | None:
         with self.banco.transacao() as conn:
             return self._respostas(conn, [solicitacao_id]).get(solicitacao_id)
@@ -405,6 +432,9 @@ class PersistenciaSolicitacoesPostgres:
                     pedido.registrado_em,
                 ),
             )
+
+    def unidade_de_complementacao(self) -> UnidadeDeTrabalhoComplementacaoPostgres:
+        return UnidadeDeTrabalhoComplementacaoPostgres(self.banco)
 
     # ---------------------------------------------------------------- anexos
     def salvar(self, anexo: RegistroAnexo, conteudo: bytes) -> RegistroAnexo:
@@ -513,3 +543,68 @@ class _AnexosPostgres:
 
     def excluir_nao_vinculado(self, anexo_id: UUID, usuario_id: UUID) -> None:
         self.base.excluir_nao_vinculado(anexo_id, usuario_id)
+
+
+class ComplementacaoPostgres:
+    """:class:`RepositorioComplementacao` sobre a conexão da unidade de trabalho (sem ``commit``)."""
+
+    def __init__(self, conn: Conexao) -> None:
+        self._conn = conn
+
+    def reservar_chave(self, chave: ChaveIdempotencia) -> UUID | None:
+        inserida = self._conn.execute(
+            "INSERT INTO app.idempotencia (usuario_id, operacao, chave, corpo_hash) "
+            "VALUES (%s, %s, %s, %s) ON CONFLICT (usuario_id, operacao, chave) DO NOTHING",
+            (chave.usuario_id, chave.operacao, chave.chave, chave.corpo_hash),
+        ).rowcount
+        if inserida == 1:
+            return None
+        existente = self._conn.execute(
+            "SELECT corpo_hash, recurso_id FROM app.idempotencia "
+            "WHERE usuario_id = %s AND operacao = %s AND chave = %s",
+            (chave.usuario_id, chave.operacao, chave.chave),
+        ).fetchone()
+        if existente["corpo_hash"] != chave.corpo_hash:
+            raise Conflito(MSG_CHAVE_REUSADA)
+        if existente["recurso_id"] is None:  # pragma: no cover - a 1ª chamada roda numa transação só
+            raise Conflito(MSG_EM_ANDAMENTO)
+        recurso: UUID = existente["recurso_id"]
+        return recurso
+
+    def gravar(self, complementacao: ComplementacaoNova) -> None:
+        c = complementacao
+        _vincular_anexos(self._conn, c.solicitacao_id, c.usuario_id, c.anexo_ids)
+        if c.campos_alterados:
+            self._conn.execute(
+                "UPDATE app.solicitacao SET campos_cifrado = %s WHERE id = %s",
+                (c.campos_cifrados, c.solicitacao_id),
+            )
+        respondido = self._conn.execute(
+            """
+            UPDATE app.pedido_complementacao SET resposta_cifrado = %(texto)s, respondido_em = %(quando)s
+            WHERE id = (SELECT id FROM app.pedido_complementacao
+                        WHERE solicitacao_id = %(sid)s AND respondido_em IS NULL
+                        ORDER BY registrado_em DESC, id DESC LIMIT 1)
+            """,
+            {"texto": c.texto_cifrado, "quando": c.respondida_em, "sid": c.solicitacao_id},
+        ).rowcount
+        if respondido == 0:
+            self._conn.execute(
+                "INSERT INTO app.pedido_complementacao (solicitacao_id, pendencias, ator_id, registrado_em, "
+                "resposta_cifrado, respondido_em) VALUES (%s, '[]', NULL, %s, %s, %s)",
+                (c.solicitacao_id, c.respondida_em, c.texto_cifrado, c.respondida_em),
+            )
+        self._conn.execute(
+            "UPDATE app.idempotencia SET recurso_id = %s "
+            "WHERE usuario_id = %s AND operacao = %s AND chave = %s",
+            (c.solicitacao_id, c.chave.usuario_id, c.chave.operacao, c.chave.chave),
+        )
+
+
+class UnidadeDeTrabalhoComplementacaoPostgres(UnidadeDeTrabalhoPostgres):
+    """:class:`UnidadeDeTrabalhoPostgres` com ``complementacao`` gravando pela mesma ``conexao``."""
+
+    def __enter__(self) -> Self:
+        super().__enter__()
+        self.complementacao: RepositorioComplementacao = ComplementacaoPostgres(self.conexao)
+        return self

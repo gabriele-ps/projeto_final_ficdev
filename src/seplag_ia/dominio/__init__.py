@@ -22,6 +22,9 @@ router (CLAUDE.md, regra 5). Módulos:
 - :mod:`~seplag_ia.dominio.situacao_publica`: estado interno → ``SituacaoPublica`` (ADR-006),
   linha do tempo agrupada e o 409 convertido para o solicitante.
 - :mod:`~seplag_ia.dominio.anexos`: tamanho (≤ 4 MB), tipo por *magic bytes* e nome saneado (RF02).
+- :mod:`~seplag_ia.dominio.processamento`: a ``PortaSolicitacao`` do Workflow
+  ``ProcessarSolicitacao`` sobre a revisão e a máquina de estados (#179); armazenamento em
+  :mod:`~seplag_ia.dominio.processamento_memoria` e :mod:`~seplag_ia.dominio.processamento_postgres`.
 - :mod:`~seplag_ia.dominio.catalogo`: leitura de ``config/dominio/servicos.json`` e o prazo de
   complementação com fonte (ADR-007).
 """

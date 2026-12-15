@@ -335,6 +335,14 @@ class ServicoRevisao:
         self._relogio = relogio
         self._maquina = MaquinaEstados(unidade_de_trabalho, self._publicar, relogio)
 
+    @property
+    def maquina(self) -> MaquinaEstados:
+        """A máquina de estados desta revisão (mesma unidade de trabalho e mesmo publicador).
+
+        Para o processamento automático (#179), que pede as transições do sistema por ela.
+        """
+        return self._maquina
+
     # ---------------------------------------------------------------- leitura
     def fila(
         self,
@@ -576,6 +584,10 @@ class ServicoRevisao:
         ``aguardando_revisao``; ``versao`` e ``situacao`` do dicionário são definidos aqui. Último
         editor (RN10): quem orientou o reprocessamento; sem orientação, o da versão anterior.
 
+        **Idempotente (#179):** se a solicitação já está em ``aguardando_revisao`` e a versão
+        atual é da IA com o mesmo conteúdo, devolve essa versão sem gravar nada (o Workflow
+        repetiu a gravação depois de uma falha). Conteúdo diferente continua sendo recusado.
+
         Erros: ``NaoEncontrado``; ``DadosInvalidos`` (fora do contrato ou protocolo diferente);
         ``TransicaoInvalida`` (a solicitação não está em ``em_processamento``).
         """
@@ -594,6 +606,9 @@ class ServicoRevisao:
         with self._uow() as uow:
             uow.revisao.travar(solicitacao_id)
             anterior = uow.revisao.versao_atual(solicitacao_id)
+            if self._repeticao_da_ia(uow, solicitacao_id, anterior, bruto):
+                assert anterior is not None
+                return anterior
             editor = (
                 orientador_id if orientador_id is not None else (anterior.editado_por if anterior else None)
             )
@@ -615,6 +630,22 @@ class ServicoRevisao:
         return nova
 
     # ---------------------------------------------------------------- apoio
+    def _repeticao_da_ia(
+        self,
+        uow: UnidadeDeTrabalhoRevisao,
+        solicitacao_id: UUID,
+        anterior: VersaoDicionario | None,
+        bruto: Mapping[str, Any],
+    ) -> bool:
+        """A minuta pedida já é a versão atual (mesmo conteúdo, da IA, em ``aguardando_revisao``)."""
+        if anterior is None or anterior.origem is not OrigemVersao.IA:
+            return False
+        if self._situacao(uow, solicitacao_id) is not S.AGUARDANDO_REVISAO:
+            return False
+        mesma = dict(bruto)
+        mesma.update(versao=anterior.versao, situacao=S.AGUARDANDO_REVISAO.value, revisao=None)
+        return _validar_dicionario(mesma) == dict(anterior.conteudo)
+
     def _publicar(self, solicitacao: Solicitacao, uow: UnidadeDeTrabalho, correlation_id: str | None) -> None:
         """``Publicador`` da máquina: aprova e publica a versão atual na mesma transação (RN08)."""
         revisao = getattr(uow, "revisao", None)

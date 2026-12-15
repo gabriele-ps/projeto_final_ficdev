@@ -3,7 +3,7 @@
 Etapas de :meth:`BuscadorMemoria.buscar`:
 
 1. **Filtros** (antes de pontuar, como o ``WHERE`` do SQL futuro): só chunks ``ativo`` e
-   ``autorizado``; ``servico`` (se informado) em ``servicos``; revogados só com
+   ``autorizado``; com ``servicos`` informados, o chunk precisa ter ao menos um deles; revogados só com
    ``incluir_revogados=True`` (RN07: contexto histórico).
 2. **Vetor:** similaridade de cosseno entre o embedding da pergunta e o do chunk. A pergunta vai
    como ``str`` ao ``ClienteLLM`` e por isso é **mascarada** antes do envio.
@@ -163,11 +163,16 @@ class BuscadorMemoria:
         self._limiar_sim = limiar_similaridade
         self._limiar_cob = limiar_cobertura
 
+    @property
+    def limiar_similaridade(self) -> float:
+        """Limiar de similaridade em uso (vai na saída de T1)."""
+        return self._limiar_sim
+
     def buscar(
         self,
         pergunta: str,
         *,
-        servico: str | None = None,
+        servicos: Sequence[str] = (),
         incluir_revogados: bool = False,
         k: int = 5,
         candidatos: int = 20,
@@ -177,7 +182,7 @@ class BuscadorMemoria:
         Entrada: pergunta do usuário (será mascarada no envio), filtros e tamanhos.
         Erros: :class:`~seplag_ia.ia.llm.tipos.ErroLLM` se o embedding da pergunta falhar.
         """
-        elegiveis = [c for c in self._repo.ativos() if self._passa_filtros(c, servico, incluir_revogados)]
+        elegiveis = [c for c in self._repo.ativos() if self._passa_filtros(c, servicos, incluir_revogados)]
         termos_pergunta = set(termos(pergunta))
         if not elegiveis or not pergunta.strip():
             return ResultadoBusca(encontrados=[], encontrado=False)
@@ -215,10 +220,10 @@ class BuscadorMemoria:
 
     # ------------------------------------------------------------------ internos
 
-    def _passa_filtros(self, c: ChunkIndexado, servico: str | None, incluir_revogados: bool) -> bool:
+    def _passa_filtros(self, c: ChunkIndexado, servicos: Sequence[str], incluir_revogados: bool) -> bool:
         if not (c.ativo and c.autorizado) or c.modelo_embedding != self._modelo:
             return False
-        if servico is not None and servico not in c.servicos:
+        if servicos and not set(servicos) & set(c.servicos):
             return False
         return incluir_revogados or not c.revogado
 

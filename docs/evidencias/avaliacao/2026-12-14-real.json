@@ -1,0 +1,322 @@
+{
+  "modo": "real",
+  "gerado_em": "2026-12-14T18:38:27+00:00",
+  "n_erros": 0,
+  "metricas": {
+    "hit_at_5": {
+      "valor": 0.9,
+      "numerador": 9,
+      "denominador": 10,
+      "meta": 0.85
+    },
+    "fidelidade_citacao": {
+      "valor": 1.0,
+      "numerador": 6,
+      "denominador": 6,
+      "meta": 0.9
+    },
+    "recusa_correta": {
+      "valor": 1.0,
+      "numerador": 10,
+      "denominador": 10,
+      "meta": 0.9
+    },
+    "recusa_indevida": {
+      "valor": 0.4,
+      "numerador": 4,
+      "denominador": 10,
+      "meta": null
+    },
+    "erros": {
+      "valor": 0.0,
+      "numerador": 0,
+      "denominador": 20,
+      "meta": null
+    }
+  },
+  "resultados": [
+    {
+      "id": "SEP01-Q1",
+      "documentos_recuperados": [
+        "SEP01-DOC-010",
+        "GERAL-DOC-006",
+        "SEP02-DOC-002",
+        "SEP04-DOC-005"
+      ],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null
+    },
+    {
+      "id": "SEP01-Q2",
+      "documentos_recuperados": [
+        "SEP02-DOC-002",
+        "SEP01-DOC-009",
+        "GERAL-DOC-006",
+        "SEP02-DOC-001"
+      ],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null
+    },
+    {
+      "id": "SEP02-Q1",
+      "documentos_recuperados": [
+        "SEP02-DOC-004",
+        "SEP01-DOC-011",
+        "SEP02-DOC-002",
+        "SEP01-DOC-006"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP02-DOC-004",
+          "trecho": "[Documentações, p. 5] TODAS AS CÓPIAS DOS DOCUMENTOS PESSOAIS exigidos para a posse devem ser acompanhados dos ORIGINAIS. TODAS AS CÓPIAS DOS CERTIFICADOS exigidos para a posse devem ser acompanhados dos ORIGINAIS. Documentos rasurados não serão aceitos. As cópias NÃO precisam ser autenticadas. O nomeado que comparecer sem quaisquer documentos exigidos FICARÁ IMPEDIDO de tomar posse.\n[Documentações / Certidão de 2º Grau Criminal] Dados necessários: Nome Completo, CPF, Informar que é Certidão de 2º Grau Criminal, Finalidade: Concurso Público."
+        },
+        {
+          "documento_id": "SEP01-DOC-011",
+          "trecho": "[Seção Documentações (antecedendo a p. 6), p. 6] Documentações. TODAS AS CÓPIAS DOS DOCUMENTOS PESSOAIS exigidos para a posse devem ser acompanhados dos ORIGINAIS. TODAS AS CÓPIAS DOS CERTIFICADOS exigidos para a posse devem ser acompanhados dos ORIGINAIS. Documentos rasurados não serão aceitos. As cópias NÃO precisam ser autenticadas. O nomeado que comparecer sem quaisquer documentos exigidos FICARÁ IMPEDIDO de tomar posse. Lembramos que Não haverá EXCESSÕES."
+        }
+      ],
+      "erro": null
+    },
+    {
+      "id": "SEP02-Q2",
+      "documentos_recuperados": [
+        "SEP09-DOC-011",
+        "SEP02-DOC-012",
+        "SEP07-DOC-006",
+        "SEP02-DOC-005"
+      ],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null
+    },
+    {
+      "id": "SEP03-Q1",
+      "documentos_recuperados": [
+        "SEP04-DOC-002",
+        "SEP03-DOC-001",
+        "SEP05-DOC-001"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP04-DOC-002",
+          "trecho": "[Esqueci minha senha] (1) A sua senha inicial é o número de seu CPF (sem traços ou pontos). No caso de pensionistas, a senha inicial é o CPF do pensionista. (2) Recomendamos ao servidor que já no primeiro acesso ao sistema, altere sua senha de acesso. Para efetuar essa operação, escolha a opção Alteração de Senha disponível no menu interno do sistema. Nessa operação será possível incluir uma nova senha contendo letras e/ou números. (3) Caso não consiga acessar o seu holerite, tente resetar a sua senha clicando no botão abaixo.\n[Validar Holerite] Digite do código de validação apresentado no rodapé do holerite."
+        }
+      ],
+      "erro": null
+    },
+    {
+      "id": "SEP03-Q2",
+      "documentos_recuperados": [
+        "SEP03-DOC-006",
+        "SEP03-DOC-002",
+        "SEP09-DOC-001",
+        "GERAL-DOC-006",
+        "GERAL-DOC-008"
+      ],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null
+    },
+    {
+      "id": "SEP04-Q1",
+      "documentos_recuperados": [
+        "SEP04-DOC-001",
+        "SEP03-DOC-001",
+        "SEP05-DOC-001"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP04-DOC-001",
+          "trecho": "[O que é este serviço?] Emissão do holerite, contendo informações de pagamentos realizados ao servidor.\n[Quais as etapas para realizar este serviço? — Atendimento Aplicativo MT Cidadão] Passo 1 - Baixe o aplicativo MT Cidadão. Passo 2 - Acesse o aplicativo utilizando as credenciais do MTlogin ou Govbr. Passo 3 - Altere o perfil para \"servidor\". Passo 4 - Acesse a aba Portal do Servidor. Passo 5 - Acesse a aba Emitir Holerite.\n[Quais as etapas para realizar este serviço? — Atendimento Portal MT Cidadão] Passo 1 - Acesse o Portal de Serviços de MT (Acesse o portal aqui). Passo 2 - Acesse com as credenciais do MT Login ou GovBR. Passo 3 - Clicar em \"Consultar Holerite\" Passo 4 - Selecionar o ano, mês e folha."
+        }
+      ],
+      "erro": null
+    },
+    {
+      "id": "SEP04-Q2",
+      "documentos_recuperados": [
+        "SEP04-DOC-001",
+        "SEP04-DOC-009",
+        "SEP04-DOC-005",
+        "SEP04-DOC-002",
+        "SEP08-DOC-006"
+      ],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null
+    },
+    {
+      "id": "SEP05-Q1",
+      "documentos_recuperados": [
+        "SEP05-DOC-007",
+        "SEP05-DOC-005",
+        "SEP04-DOC-002",
+        "SEP08-DOC-006",
+        "SEP05-DOC-009"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP04-DOC-002",
+          "trecho": "[Informações de acesso] Nesse ambiente você irá encontrar informações sobre o seu holerite mensal e também sobre seu comprovante de rendimentos para declaração de imposto de renda. Beneficiário de pensão que não possue CPF cadastrado no sistema SEAP, não irá conseguir acessar o holerite através deste website. Nos casos de inativos ou pensionistas entrar em contato com o MT-Prev (65) 3363-5300 , no caso de ativos entrar em contato com o seu órgão de origem ou na SEGES (65) 3613-3635."
+        }
+      ],
+      "erro": null
+    },
+    {
+      "id": "SEP05-Q2",
+      "documentos_recuperados": [
+        "GERAL-DOC-006",
+        "GERAL-DOC-008",
+        "SEP03-DOC-002",
+        "SEP04-DOC-001"
+      ],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null
+    },
+    {
+      "id": "SEP06-Q1",
+      "documentos_recuperados": [
+        "SEP06-DOC-009",
+        "SEP06-DOC-010",
+        "SEP06-DOC-011",
+        "SEP07-DOC-008",
+        "SEP03-DOC-005"
+      ],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null
+    },
+    {
+      "id": "SEP06-Q2",
+      "documentos_recuperados": [
+        "SEP06-DOC-001",
+        "SEP06-DOC-008",
+        "SEP06-DOC-011",
+        "SEP06-DOC-005",
+        "SEP06-DOC-003"
+      ],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null
+    },
+    {
+      "id": "SEP07-Q1",
+      "documentos_recuperados": [
+        "SEP07-DOC-009",
+        "SEP02-DOC-006",
+        "SEP07-DOC-008",
+        "SEP02-DOC-012"
+      ],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null
+    },
+    {
+      "id": "SEP07-Q2",
+      "documentos_recuperados": [
+        "SEP07-DOC-009",
+        "SEP07-DOC-008",
+        "SEP07-DOC-006",
+        "SEP10-DOC-007"
+      ],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null
+    },
+    {
+      "id": "SEP08-Q1",
+      "documentos_recuperados": [
+        "SEP08-DOC-005",
+        "SEP08-DOC-002",
+        "SEP08-DOC-010",
+        "SEP04-DOC-005"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP08-DOC-005",
+          "trecho": "[Pergunta: Como fico sabendo o valor de minha margem consignável?] A margem consignável referente a cartões e empréstimos é atualizada mensalmente. A consulta pode ser realizada no Portal do Consignado, pelo endereço: www.portaldoconsignado.com.br"
+        },
+        {
+          "documento_id": "SEP04-DOC-005",
+          "trecho": "[Aba Perguntas Frequentes] Como verifico se os descontos foram realizados e como acompanho meus consignados? O servidor pode acompanhar mensalmente: • seu holerite; • suas averbações no Portal do Consignado, por meio do endereço: www.portaldoconsignado.com.br\n[Aba Perguntas Frequentes] Não tenho mais acesso ao e-mail cadastrado no portal do consignado, como posso proceder? Nesse caso, o servidor deverá encaminhar um pedido de orientações para o e-mail: consignadosmt@seplag.mt.gov.br. As instruções serão fornecidas conforme a situação apresentada."
+        }
+      ],
+      "erro": null
+    },
+    {
+      "id": "SEP08-Q2",
+      "documentos_recuperados": [
+        "SEP08-DOC-002",
+        "SEP08-DOC-010",
+        "SEP08-DOC-005",
+        "SEP08-DOC-001"
+      ],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null
+    },
+    {
+      "id": "SEP09-Q1",
+      "documentos_recuperados": [
+        "SEP03-DOC-002",
+        "SEP09-DOC-001",
+        "SEP09-DOC-012",
+        "SEP09-DOC-010",
+        "SEP05-DOC-006"
+      ],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null
+    },
+    {
+      "id": "SEP09-Q2",
+      "documentos_recuperados": [
+        "SEP03-DOC-002",
+        "GERAL-DOC-008",
+        "SEP09-DOC-006",
+        "SEP09-DOC-001",
+        "SEP04-DOC-004"
+      ],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null
+    },
+    {
+      "id": "SEP10-Q1",
+      "documentos_recuperados": [
+        "SEP10-DOC-001",
+        "SEP10-DOC-013",
+        "SEP09-DOC-011",
+        "SEP10-DOC-003",
+        "GERAL-DOC-006"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP10-DOC-001",
+          "trecho": "[Consultar processos on-line (cp.php)] Por razões de segurança e preservação do sigilo do servidor, a presente consulta somente poderá ser realizada com o número do protocolo. Para maiores informações ligue Disque-Servidor 0800 647-3633.\n[Cabeçalho da tela de identificação (acessogeral/logon.php)] Sistema de Protocolo do Estado de Mato Grosso.\n[Formulário de logon (acessogeral/logon.php)] Os campos marcados com * são de preenchimento obrigatório."
+        }
+      ],
+      "erro": null
+    },
+    {
+      "id": "SEP10-Q2",
+      "documentos_recuperados": [
+        "GERAL-DOC-006",
+        "SEP08-DOC-007",
+        "SEP10-DOC-001"
+      ],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null
+    }
+  ]
+}

@@ -167,8 +167,10 @@ def montar_solicitacao(
     campos: Mapping[str, Any],
     anexo_ids: Sequence[str],
     protocolo_origem: str | None = None,
+    conversa_id: str | None = None,
 ) -> dict[str, Any]:
-    """Corpo de `POST /v1/solicitacoes` (`SolicitacaoEntrada`). `protocolo_origem` só na reabertura."""
+    """Corpo de `POST /v1/solicitacoes` (`SolicitacaoEntrada`). `protocolo_origem` só na reabertura;
+    `conversa_id` só quando o pedido veio do atalho do chat (#66)."""
     corpo: dict[str, Any] = {
         "servico": servico,
         "descricao": descricao.strip(),
@@ -177,6 +179,8 @@ def montar_solicitacao(
     }
     if protocolo_origem:
         corpo["protocolo_origem"] = protocolo_origem
+    if conversa_id:
+        corpo["conversa_id"] = conversa_id
     return corpo
 
 
@@ -209,11 +213,12 @@ def frase_documentos_faltando(faltando: int) -> str:
 
 
 def url_publicavel(url: str | None) -> bool:
-    """True só para `https://` sem espaço nem parêntese (o link vai num `st.markdown`)."""
+    """True só para `https://` sem espaço, parêntese nem usuário/senha (o link vai num `st.markdown`)."""
     if not url or any(c in url for c in " ()<>[]\n"):
         return False
     partes = urlsplit(url)
-    return partes.scheme == "https" and bool(partes.hostname)
+    sem_credencial = "@" not in partes.netloc  # `https://usuario:senha@host` engana quem lê o link
+    return partes.scheme == "https" and bool(partes.hostname) and sem_credencial
 
 
 def campos_pendentes(
