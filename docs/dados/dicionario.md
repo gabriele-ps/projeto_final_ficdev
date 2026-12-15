@@ -957,7 +957,7 @@ Chamadas a modelos de IA, com consumo e custo. Só metadados, nunca o texto envi
 |---|---|---|---|---|
 | `id` | `uuid` |  | PK | Identificador desta chamada (chamada_id no cliente LLM) |
 | `execucao_id` | `uuid` | sim | FK → audit.execucao_agente | Execução do agente, que reúne várias chamadas. Nula em chamada avulsa (ex.: título da conversa) |
-| `operacao` | `text` |  |  | Tipo de chamada do cliente LLM. Valores: `completar`, `completar_estruturado`, `transmitir`, `embeddings` |
+| `operacao` | `text` |  |  | Tipo de chamada: completar, completar_estruturado, transmitir, embeddings, ocr (visão) ou transcricao (áudio). Valores: `completar`, `completar_estruturado`, `transmitir`, `embeddings`, `ocr`, `transcricao` |
 | `modelo` | `text` |  |  | Modelo usado |
 | `prompt_versao` | `text` | sim |  | Prompt e versão, no formato nome@1.2.3 |
 | `tokens_entrada` | `integer` | sim |  | Tokens enviados. Nulo = desconhecido |
