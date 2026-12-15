@@ -487,3 +487,23 @@ Testes em `tests/unit/test_ia_chat_anexos.py` (sem LLM real).
 | Nome com CPF ou injeção não vaza nem é obedecido | `test_nome_com_cpf_nao_vaza`, `test_nome_com_injecao_nao_e_obedecido_nem_vai_ao_llm`, `test_nome_do_anexo_nao_volta_ao_llm_pela_memoria`, `test_nome_fica_curto_e_nunca_vazio` | Passou | 2026-12-14 |
 | Sem anexo, nada muda (testes do #155) | `test_sem_anexo_nada_muda`, `tests/unit/test_ia_agente_chat.py` inteiro | Passou | 2026-12-14 |
 | Só nome e tipo (sem conteúdo) | `test_anexo_so_com_nome_e_tipo` | Passou | 2026-12-14 |
+
+## Issue #208: correções da revisão do #111 (qualidade de dados)
+
+Migração `V202612150100__dados_qualidade_revisao.sql`. Testes em `tests/integration/test_qualidade_revisao.py`, `tests/integration/test_qualidade_limites.py` e `tests/integration/test_qualidade.py`.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| DQ13 acusa trava vencida sem linha em `audit.execucao_agente` | `test_dq13_trava_vencida_sem_linha_de_execucao_falha`, `test_dq13_sem_trava_alem_do_limite_falha` | Passou | 2026-12-14 |
+| DQ13 não acusa trava em dia, tolerância nem a espera normal pela rotina diária | `test_dq13_trava_em_dia_nao_falha`, `test_dq13_trava_vencida_dentro_da_tolerancia_nao_falha`, `test_dq13_espera_normal_pela_rotina_diaria_nao_falha`, `test_dq13_conta_a_ultima_entrada_em_processamento`, `test_dq13_so_avalia_solicitacoes_em_processamento` | Passou | 2026-12-14 |
+| DQ14 conta só itens não resolvidos; item reaberto desde a primeira ocorrência | `test_dq14_ignora_itens_resolvidos`, `test_dq14_item_reaberto_conta_desde_a_primeira_ocorrencia` | Passou | 2026-12-14 |
+| Textos das regras (DQ05, DQ13) e comentários dos objetos | `test_dq05_descricao_aceita_fim_hoje`, `test_dq13_texto_da_regra_atualizado`, `test_objetos_novos_tem_comentario`, `test_toda_regra_esta_documentada` | Passou | 2026-12-14 |
+| `seplag_app` não lê a amostra, mas lê o resto e a T5; PUBLIC sem privilégio | `test_aplicacao_nao_le_a_amostra_mas_le_o_resto_e_a_t5`, `test_public_sem_privilegio_no_schema_qualidade` | Passou | 2026-12-14 |
+| `executado_por` com o papel efetivo | `test_executado_por_e_o_papel_efetivo` | Passou | 2026-12-14 |
+| Retenção de 90 dias, sem apagar a última execução | `test_retencao_apaga_execucao_velha_e_mantem_a_ultima`, `test_retencao_zero_mantem_so_a_execucao_da_t5` | Passou | 2026-12-14 |
+| DQ05 (limite de vigência; revogado e não autorizado ignorados) | `test_dq05_vigencia_termina_hoje_passa`, `test_dq05_vigencia_terminou_ontem_falha`, `test_dq05_revogado_e_nao_autorizado_sao_ignorados` | Passou | 2026-12-14 |
+| DQ07 (cada condição isolada; publicação nula passa) | `test_dq07_cada_condicao_isolada_falha` (3 casos), `test_dq07_acesso_hoje_e_publicacao_nula_passam` | Passou | 2026-12-14 |
+| DQ10 (remoção no meio da cadeia e `hash_anterior` trocado) | `test_dq10_evento_removido_no_meio_da_cadeia_acusa_o_seguinte`, `test_dq10_hash_anterior_trocado_acusa` | Passou | 2026-12-14 |
+| DQ11 (prazo hoje, ontem, nulo; outras situações ignoradas) | `test_dq11_prazo_hoje_passa`, `test_dq11_prazo_de_ontem_falha`, `test_dq11_prazo_nulo_falha`, `test_dq11_outras_situacoes_sao_ignoradas` | Passou | 2026-12-14 |
+| DQ12 (180 dias passa, 181 falha) | `test_dq12_acesso_ha_180_dias_passa_e_ha_181_falha` | Passou | 2026-12-14 |
+| Lote fictício: DQ13 sem falso positivo com a data de referência do dia | `avaliar()` em banco descartável, seeds 3, 5, 8 e 9: DQ13 100% ou sem registros | Passou | 2026-12-14 |
