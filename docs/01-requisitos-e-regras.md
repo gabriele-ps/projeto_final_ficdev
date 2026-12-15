@@ -382,7 +382,7 @@ Arquivo: `contracts/schemas/dicionario_resposta.v1.json`, gerado do modelo Pydan
 | **F1 — Fatia vertical** | Cadastro/login (sem 2FA ainda), chat com RAG sobre o acervo inicial, abrir solicitação, fila simples | Demo: pergunta → resposta com citação; protocolo criado e visto na fila |
 | **F2 — Funcionalidades completas** | Multiformato, Workflow do agente, dicionário, minuta, revisão completa, notificações, dashboard 5+5, minuta gerencial | Fluxo completo do PDF §8 demonstrado de ponta a ponta |
 | **F3 — Endurecimento** | 2FA, criptografia, RLS, LGPD, acessibilidade, avaliação do RAG, testes e2e (deploy fora do escopo, ADR-009) | Metas dos RNF atingidas e evidências salvas |
-| **F4 — Entrega** | Documentação final, relatório técnico, vídeo/apresentação, tag `v1.0.0` | Checklist §12 completo |
+| **F4 — Entrega** | Documentação final, relatório técnico, demonstração do fluxo completo (sem slides, decisão de 15/12 na #41), tag `v1.0.0` | Checklist §12 completo |
 
 Datas: definidas pela Gabriele no milestone do GitHub assim que o calendário de entrega do curso for confirmado.
 
