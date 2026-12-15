@@ -88,8 +88,9 @@ Por causa das duas primeiras linhas, a API recusa subir a autenticação em `pre
 ### 4.2 Limitações técnicas
 
 - **Acervo:** só o que foi levantado e autorizado na curadoria. Muitos documentos entram só com trechos literais. Perguntas sobre normas não indexadas recebem "não encontrei", e isso é intencional.
-- **Índice do RAG:** a tabela `rag.chunk` (pgvector + texto em português) já existe no banco (#170), mas a API ainda monta o índice em memória a cada início (`RepositorioChunksMemoria`). Ligar o indexador à tabela fica para depois da entrega.
-- **Checkpoint do Workflow** em memória (#160): se a API reiniciar no meio do processamento, a etapa é refeita. As etapas são idempotentes, então refazer não duplica nada.
+- **Índice do RAG:** a tabela `rag.chunk` (pgvector + texto em português) já existe no banco (#170), mas a API ainda monta o índice em memória (`RepositorioChunksMemoria`), uma vez a cada início, no primeiro uso. O chat e o Workflow compartilham esse índice (#217). Ligar o indexador à tabela fica para depois da entrega.
+- **Minuta individual:** cita as fontes do acervo encontradas para a descrição do pedido (#217). Sem fonte, ou sem `OPENAI_API_KEY`, sai um texto fixo para o revisor completar.
+- **Retomada do Workflow:** com banco, o checkpoint fica cifrado em `app.processamento_etapa`; sem banco, em memória. A API só dispara o Workflow ao criar ou complementar a solicitação. Não há job diário nem rota de reprocessamento no MVP, então uma execução que parou no meio ou com erro não é retomada sozinha.
 - **Chat:** usa o `MotorRag` determinístico, não o `agno.Agent` com ferramentas (spike #17 concluído; a troca fica para depois da entrega). A resposta chega inteira, sem streaming token a token.
 - **OCR e transcrição:** a qualidade depende do arquivo. Documentos com mais de 20 páginas sem texto geram o alerta `paginas_nao_processadas` para o revisor.
 - **Classificação:** com baixa confiança, vale o serviço escolhido pelo cidadão, e a divergência vira alerta para o revisor.
@@ -126,5 +127,5 @@ Exemplos de execução estão em `docs/evidencias/`.
 1. Cifragem real com pgcrypto, RLS e rate limiting (#37, #38): pré-requisito para qualquer uso fora do ambiente de desenvolvimento.
 2. SMTP, 2FA e recuperação de senha (#32, #36).
 3. Deploy (#10) e teste de usabilidade com SUS (#76).
-4. `MotorAgno` no chat, com streaming (spike #17), e checkpoint do Workflow no Postgres (#160).
+4. `MotorAgno` no chat, com streaming (spike #17), e gatilho de retomada e reprocessamento do Workflow.
 5. Gabarito completo de 60 perguntas para a avaliação do RAG (RNF-QUA-03).

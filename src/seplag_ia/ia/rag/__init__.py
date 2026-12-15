@@ -18,6 +18,7 @@ Veja ``docs/ia/rag.md``.
 
 from seplag_ia.ia.rag.busca import BuscadorMemoria, Encontrado, ResultadoBusca
 from seplag_ia.ia.rag.chunking import VERSAO_CHUNKER, Chunk, DocumentoAcervo, chunk_estrutural
+from seplag_ia.ia.rag.compartilhado import AcervoCompartilhado
 from seplag_ia.ia.rag.fonte_gemini import MAX_TOKENS_ACERVO_GEMINI, carregar_acervo_gemini, documentos_do_lote
 from seplag_ia.ia.rag.indexador import (
     CacheEmbeddingsMemoria,
@@ -32,6 +33,7 @@ __all__ = [
     "MAX_TOKENS_ACERVO_GEMINI",
     "MENSAGEM_NAO_ENCONTREI",
     "VERSAO_CHUNKER",
+    "AcervoCompartilhado",
     "BuscadorMemoria",
     "CacheEmbeddingsMemoria",
     "Chunk",

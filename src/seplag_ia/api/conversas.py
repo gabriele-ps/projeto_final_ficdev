@@ -64,6 +64,7 @@ from seplag_ia.dominio.permissoes import Permissao
 from seplag_ia.dominio.solicitacoes import ServicoSolicitacoes
 from seplag_ia.ia.agente import EntradaChat, MensagemConversa, ResultadoChat
 from seplag_ia.ia.llm import ErroLLM, carregar_configuracao_llm
+from seplag_ia.ia.rag import AcervoCompartilhado
 
 log = logging.getLogger("seplag_ia.api.conversas")
 
@@ -175,25 +176,20 @@ class AssistenteChat:
         )
 
 
-def montar_servico_chat_padrao() -> ServicoChatIA:  # pragma: no cover - chama a OpenAI de verdade
-    """Monta o ``ServicoChat`` como em ``docs/ia/guia-integracao.md`` §1 (acervo Gemini em memória)."""
+def montar_servico_chat_padrao(  # pragma: no cover - chama a OpenAI de verdade
+    acervo: AcervoCompartilhado | None = None,
+) -> ServicoChatIA:
+    """Monta o ``ServicoChat`` como em ``docs/ia/guia-integracao.md`` §1.
+
+    ``acervo``: índice em memória compartilhado com o Workflow (#217; padrão: um só do chat).
+    """
     from seplag_ia.dominio.catalogo import carregar_catalogo
     from seplag_ia.ia.agente import MotorRag, ServicoChat
     from seplag_ia.ia.llm import ClienteOpenAI, RegistradorLog
-    from seplag_ia.ia.rag import (
-        MAX_TOKENS_ACERVO_GEMINI,
-        BuscadorMemoria,
-        Indexador,
-        RepositorioChunksMemoria,
-        carregar_acervo_gemini,
-    )
 
     cliente = ClienteOpenAI(carregar_configuracao_llm(), registrador=RegistradorLog())
-    repo = RepositorioChunksMemoria()
-    Indexador(cliente, repo, max_tokens=MAX_TOKENS_ACERVO_GEMINI).indexar(
-        carregar_acervo_gemini(autorizar=True)
-    )
-    return ServicoChat(MotorRag(BuscadorMemoria(repo, cliente), cliente), cliente, carregar_catalogo())
+    buscador = (acervo or AcervoCompartilhado()).buscador(cliente)
+    return ServicoChat(MotorRag(buscador, cliente), cliente, carregar_catalogo())
 
 
 def preparar_assistente(
