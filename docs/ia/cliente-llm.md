@@ -10,6 +10,7 @@ Issue #16 · RF12 · RNF-QUA-04. Todo acesso da IA ao LLM passa por este módulo
 | `openai_cliente.py` | `ClienteOpenAI`: mascaramento de PII antes do envio, timeout por tentativa (30 s) e prazo total por chamada (60 s, inclusive no streaming), até 2 retentativas com backoff exponencial (0,5 s, 1 s), latência, tempo até o primeiro token, `usage` e custo |
 | `falso.py` | `ClienteFalso`: determinístico, sem rede, para testes unitários |
 | `registro.py` | `RegistroExecucao` (só metadados; `chamada_id` identifica a chamada, `execucao_id` é o da execução do agente/Workflow e entra em `como_execucao(execucao_id)`) e registradores (`RegistradorMemoria`, `RegistradorLog`) |
+| `registro_postgres.py` | `RegistradorPostgres`: grava em `audit.chamada_llm` (#100), com o `RegistradorLog` de reserva se o banco falhar; `registrador_padrao(banco)` |
 | `precos.py` | `TabelaPrecos` e `TABELA_PADRAO` (conferida em 13/12/2026) |
 | `config.py` | `ConfiguracaoLLM` e `carregar_configuracao_llm()` (variáveis de ambiente) |
 
@@ -53,7 +54,23 @@ Testes: `ClienteFalso(["resposta 1", MeuModelo(...), ErroQualquer()])` (fila) ou
 - **Agno não passa por aqui.** O `Agent` do Agno (#54) chama o modelo por conta própria, sem o `ClienteLLM`. Suas chamadas serão registradas por um adaptador "métricas do Agno → `RegistroExecucao`", a decidir no spike #17. O `ClienteLLM` cobre RAG (embeddings), extração, classificação, minutas e resumos.
 - **Metas (RNF-QUA-04, RNF-UX-07):** US$ 0,005 por pergunta de chat; primeiro token ≤ 3 s. `primeiro_token_ms` e `custo_usd` do registro permitem medir.
 
+## Persistência em `audit.chamada_llm` (#100)
+
+```python
+from seplag_ia.core.banco import banco_da_configuracao
+from seplag_ia.ia.llm import ClienteOpenAI, carregar_configuracao_llm, registrador_padrao
+
+registrador = registrador_padrao(banco_da_configuracao(url))  # sem banco: RegistradorLog
+cliente = ClienteOpenAI(carregar_configuracao_llm(), registrador=registrador)
+# dentro de uma execução do agente/Workflow: registrador.para_execucao(execucao_id)
+```
+
+- **Uma linha por chamada**, com `id = chamada_id`. `execucao_id` liga a chamada a `audit.execucao_agente`; chamada avulsa (ex.: título da conversa) fica com ele nulo. Se a linha da execução ainda não existir (FK), a chamada é gravada sem o vínculo e o log avisa (`chamada_llm_sem_execucao`): o custo vale mais que o vínculo. Para não perder o vínculo, grave a execução com `status = em_andamento` no início e atualize no fim.
+- **Só metadados:** `prompt_versao` como `nome@semver`, tokens, custo (`NULL` se desconhecido, nunca 0), `tabela_precos_versao`, `custo_conferido`, latência, primeiro token, tentativas e `correlation_id`.
+- **Status:** `ok`, `timeout` (`PrazoEsgotado` ou timeout do SDK) ou `erro`. `erro` guarda só o nome da classe; texto que não seja um nome vira `ErroDesconhecido`, porque mensagem do SDK pode ter dado pessoal.
+- **O banco nunca derruba a chamada:** qualquer falha ao gravar loga só o tipo do erro (`falha_registrar_chamada_llm_no_banco`) e entrega o registro ao registrador de reserva (padrão `RegistradorLog`).
+- **Operações:** a migração `V202612142000__ia_chamada_llm_operacoes_midia.sql` inclui `ocr` e `transcricao` (extratores do #56) no CHECK de `operacao`.
+
 ## Pendências
 
-- Persistência em `audit.chamada_llm`: issue #100 (`RegistradorPostgres`), depende das tabelas de auditoria (PR #86). Ver `# TODO(#100)` junto do `RegistradorLog` em `registro.py`; basta um novo `RegistradorExecucao`.
 - Operações assíncronas e transcrição/TTS não estão cobertas (issue própria quando o chat precisar).

@@ -20,27 +20,30 @@ from __future__ import annotations
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from seplag_ia.api import auth, relatorios, revisao, saude, solicitacoes
+from seplag_ia.api import auth, conversas, processamento, relatorios, revisao, saude, solicitacoes
+from seplag_ia.api.conversas import ServicoChatIA
 from seplag_ia.api.erros import registrar_tratadores
 from seplag_ia.api.middleware import CorrelacaoMiddleware
+from seplag_ia.api.processamento import DisparoProcessamento
 from seplag_ia.api.saude import versao_api
 from seplag_ia.core.config import Configuracao, carregar_configuracao
 from seplag_ia.core.correlacao import CABECALHO
 from seplag_ia.core.logs import configurar_logs
 from seplag_ia.dominio.autenticacao import ServicoAutenticacao
+from seplag_ia.dominio.conversas import ServicoConversas
 from seplag_ia.dominio.relatorios import ServicoRelatorios
 from seplag_ia.dominio.revisao import ServicoRevisao
 from seplag_ia.dominio.solicitacoes import ServicoSolicitacoes
 
 PREFIXO_V1 = "/v1"
 
-# Routers de negócio (conversas...) entram aqui nas próximas issues.
 router_v1 = APIRouter(prefix=PREFIXO_V1)
 router_v1.include_router(auth.router)
 router_v1.include_router(solicitacoes.router)
 router_v1.include_router(solicitacoes.router_anexos)
 router_v1.include_router(revisao.router)
 router_v1.include_router(relatorios.router)
+router_v1.include_router(conversas.router)
 
 
 def criar_app(
@@ -49,12 +52,19 @@ def criar_app(
     servico_solicitacoes: ServicoSolicitacoes | None = None,
     servico_revisao: ServicoRevisao | None = None,
     servico_relatorios: ServicoRelatorios | None = None,
+    servico_conversas: ServicoConversas | None = None,
+    servico_chat: ServicoChatIA | None = None,
+    disparo_processamento: DisparoProcessamento | None = None,
 ) -> FastAPI:
     """Fábrica da aplicação. ``config`` e os serviços explícitos facilitam os testes.
 
     Em ``preview``/``producao`` sem persistência, a API sobe e só a autenticação, as
-    solicitações, a revisão e o relatório gerencial respondem 503 (ver ``auth.preparar_autenticacao`` e
-    ``solicitacoes.preparar_solicitacoes``).
+    solicitações, a revisão, o relatório gerencial e as conversas respondem 503 (ver
+    ``auth.preparar_autenticacao`` e ``solicitacoes.preparar_solicitacoes``). ``servico_chat`` é o
+    ``ServicoChat`` da IA; sem ele, o chat é montado na 1ª mensagem se houver ``OPENAI_API_KEY``, e
+    sem a chave o envio de mensagem responde 503 (ver ``conversas.preparar_assistente``).
+    ``disparo_processamento`` dispara o Workflow ``ProcessarSolicitacao`` depois de criar uma
+    solicitação; sem ele, é montado sobre a mesma persistência (ver ``processamento``).
 
     Raises:
         ChaveJwtAusente: ``JWT_SEGREDO`` curto, ou ausente onde o serviço padrão o exige.
@@ -74,7 +84,12 @@ def criar_app(
     app.state.autenticacao = auth.preparar_autenticacao(config, autenticacao)
     app.state.solicitacoes = solicitacoes.preparar_solicitacoes(config, servico_solicitacoes)
     app.state.revisao = revisao.preparar_revisao(config, app.state.solicitacoes, servico_revisao)
+    app.state.processamento = processamento.preparar_processamento(
+        config, app.state.solicitacoes, app.state.revisao, disparo_processamento
+    )
     app.state.relatorios = relatorios.preparar_relatorios(config, app.state.solicitacoes, servico_relatorios)
+    app.state.conversas = conversas.preparar_conversas(config, servico_conversas, app.state.solicitacoes)
+    app.state.assistente = conversas.preparar_assistente(servico_chat)
 
     registrar_tratadores(app)
     app.include_router(saude.router)

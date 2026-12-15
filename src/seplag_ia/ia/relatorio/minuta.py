@@ -140,9 +140,7 @@ def gerar_minuta_gerencial(
     for tentativa in (1, 2):
         tentativas = tentativa
         try:
-            resposta = cliente.completar(
-                mensagens, prompt_versao=prompt.prompt_versao, modelo=modelo, temperatura=0
-            )
+            resposta = cliente.completar(mensagens, prompt_versao=prompt.prompt_versao, modelo=modelo)
         except ErroLLM as erro:
             if erro.registro is not None:
                 registros.append(erro.registro)

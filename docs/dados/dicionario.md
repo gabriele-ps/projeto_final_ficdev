@@ -440,7 +440,6 @@ Perfis atribuídos a cada usuário
 | `proteger_dicionario()` | `trigger` | Trigger: versão do dicionário não nasce aprovada, só é aprovada a partir de aguardando_revisao e não muda de conteúdo |
 | `proximo_protocolo(p_ano integer)` | `text` | Próximo protocolo do ano. A linha do ano fica travada até o fim da transação: não há colisão nem número pulado |
 | `recusar_saida_de_solicitacao_encerrada()` | `trigger` | Trigger: grava a etapa sem a saída quando a solicitação já terminou |
-| `remover_respostas_do_titular(p_usuario_id uuid)` | `integer` | Troca por {"removido": true} o conteúdo das respostas de uma conta já anonimizada e devolve quantas mudou |
 | `validar_alteracao_solicitacao()` | `trigger` | Trigger: recusa transição fora de app.transicao_permitida e mudança nos dados que identificam a solicitação |
 | `validar_situacao_relatorio()` | `trigger` | Trigger: exige a situação inicial aguardando_revisao, recusa transição fora de app.transicao_relatorio_permitida mudança de conteúdo sem nova revisão e aprovação sem texto |
 | `validar_versao_relatorio()` | `trigger` | Trigger: recusa versão nova em relatório aprovado |
@@ -943,8 +942,8 @@ Ferramentas chamadas em cada execução
 | `id` | `uuid` |  | PK | Identificador |
 | `execucao_id` | `uuid` |  | FK → audit.execucao_agente | Execução |
 | `ferramenta` | `text` |  |  | Nome da ferramenta |
-| `entrada` | `jsonb` | sim |  | Parâmetros, com dados pessoais mascarados. Anulado pela retenção ou pela anonimização do titular |
-| `saida` | `jsonb` | sim |  | Resultado resumido, com dados pessoais mascarados. Anulado pela retenção ou pela anonimização do titular |
+| `entrada` | `jsonb` | sim |  | Parâmetros, com dados pessoais mascarados |
+| `saida` | `jsonb` | sim |  | Resultado resumido, com dados pessoais mascarados |
 | `status` | `text` |  |  | Resultado. Valores: `ok`, `erro`, `timeout` |
 | `tentativa` | `smallint` |  |  | Número da tentativa |
 | `latencia_ms` | `integer` | sim |  | Duração em milissegundos |
@@ -958,7 +957,7 @@ Chamadas a modelos de IA, com consumo e custo. Só metadados, nunca o texto envi
 |---|---|---|---|---|
 | `id` | `uuid` |  | PK | Identificador desta chamada (chamada_id no cliente LLM) |
 | `execucao_id` | `uuid` | sim | FK → audit.execucao_agente | Execução do agente, que reúne várias chamadas. Nula em chamada avulsa (ex.: título da conversa) |
-| `operacao` | `text` |  |  | Tipo de chamada do cliente LLM. Valores: `completar`, `completar_estruturado`, `transmitir`, `embeddings` |
+| `operacao` | `text` |  |  | Tipo de chamada: completar, completar_estruturado, transmitir, embeddings, ocr (visão) ou transcricao (áudio). Valores: `completar`, `completar_estruturado`, `transmitir`, `embeddings`, `ocr`, `transcricao` |
 | `modelo` | `text` |  |  | Modelo usado |
 | `prompt_versao` | `text` | sim |  | Prompt e versão, no formato nome@1.2.3 |
 | `tokens_entrada` | `integer` | sim |  | Tokens enviados. Nulo = desconhecido |
@@ -1006,7 +1005,7 @@ Execuções do agente e do workflow (RF12)
 | `status` | `text` |  |  | Andamento. interrompida: encerrada no meio (tempo limite da hospedagem, deploy ou queda). Valores: `em_andamento`, `concluida`, `erro`, `interrompida` |
 | `passos` | `integer` |  |  | Etapas executadas |
 | `custo_usd` | `numeric(14,8)` | sim |  | Custo total em dólares. Nulo se o custo de alguma chamada for desconhecido |
-| `erro` | `text` | sim |  | Código do erro. Anulado pela retenção ou pela anonimização do titular |
+| `erro` | `text` | sim |  | Só o código do erro (ex.: timeout.ferramenta), nunca a mensagem |
 | `correlation_id` | `text` | sim |  | Liga a execução aos logs da requisição |
 | `iniciado_em` | `timestamp with time zone` |  |  | Início |
 | `concluido_em` | `timestamp with time zone` | sim |  | Fim |

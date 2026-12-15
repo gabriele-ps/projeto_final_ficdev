@@ -99,11 +99,11 @@ def test_filtros_autorizacao_vigencia_e_servico(ambiente):
     assert "SEP07-DOC-004" not in ids  # não autorizado
     assert "SEP07-DOC-003" not in ids  # revogado sem pedir (RN07)
     assert "SEP07-DOC-003" in _ids(buscador.buscar("licença prêmio assiduidade", incluir_revogados=True))
-    assert set(_ids(buscador.buscar("posse do servidor nomeação", servico="SEP07", k=10))) <= {
+    assert set(_ids(buscador.buscar("posse do servidor nomeação", servicos=["SEP07"], k=10))) <= {
         "SEP07-DOC-001",
         "SEP07-DOC-002",
     }
-    assert _ids(buscador.buscar("posse do servidor nomeação", servico="SEP01")) == ["SEP01-DOC-001"]
+    assert _ids(buscador.buscar("posse do servidor nomeação", servicos=["SEP01"])) == ["SEP01-DOC-001"]
 
 
 def test_sem_evidencia_devolve_vazio(ambiente):
@@ -147,7 +147,7 @@ def test_resposta_com_citacao_valida(ambiente):
     (cit,) = resp.citacoes
     assert (cit.indice, cit.documento_id, cit.data_acesso) == (1, "SEP07-DOC-001", "2026-12-13")
     assert cit.url.startswith("https://") and "capacitação" in cit.trecho
-    assert chat.chamadas[0].prompt_versao == "rag_resposta@0.1.0"
+    assert chat.chamadas[0].prompt_versao == "rag_resposta@0.2.0"
     usuario = chat.chamadas[0].mensagens[1].conteudo
     assert '<documento_nao_confiavel id="' in usuario and "[1] Art. 103" in usuario
 
@@ -165,6 +165,14 @@ def test_resposta_sem_citacao_valida_vira_nao_encontrei(ambiente, saida, motivo)
     resp, _ = _responder(ambiente, [saida])
     assert resp.texto == MENSAGEM_NAO_ENCONTREI and resp.motivo == motivo
     assert resp.oferecer_solicitacao and resp.citacoes == [] and resp.registro is not None
+
+
+def test_resposta_parcial_citada_e_aceita(ambiente):
+    """rag_resposta@0.2.0: resposta parcial com citação e o que a fonte não cobre passa na verificação."""
+    texto = "A licença para capacitação é concedida ao servidor [1]. O acervo não informa o prazo de pedido."
+    resp, _ = _responder(ambiente, [texto])
+    assert resp.encontrado and resp.motivo == "respondida" and resp.texto == texto
+    assert [c.indice for c in resp.citacoes] == [1]
 
 
 def test_sem_evidencia_nao_chama_o_modelo_de_chat(ambiente):
