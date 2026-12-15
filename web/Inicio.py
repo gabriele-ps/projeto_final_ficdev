@@ -55,6 +55,7 @@ if sessao.consumir_ir_inicio():
     st.switch_page(paginas[inicial.arquivo])
 
 definicao_atual = next(d for d in PAGINAS if paginas[d.arquivo] is atual)
+sessao.registrar_pagina(definicao_atual.arquivo)  # a S13 sabe se acabou de chegar (atalho ou menu)
 
 aceite_pendente = bool(sessao.aceites_pendentes())
 if aceite_pendente and definicao_atual is not ENTRAR:

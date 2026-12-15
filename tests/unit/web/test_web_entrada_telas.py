@@ -14,6 +14,7 @@ import pytest
 from cliente_api import ClienteMock, ErroApi
 from componentes import codigo as modulo_codigo
 from componentes.layout import ABAS_PORTAL, ROTULO_ACESSAR
+from mapa_fluxos import TELAS_PRONTAS
 from streamlit.testing.v1 import AppTest
 
 INICIO = str(Path(__file__).resolve().parents[3] / "web" / "Inicio.py")
@@ -31,6 +32,7 @@ CORRELACAO = "0b8f3c2e-5d1a-4c6b-9e7f-112233445566"
 PREFIXO = "https://seplag-ia.exemplo.gov.br/problemas/"
 MSG_503 = "Login temporariamente indisponível. Tente de novo mais tarde."
 TEMPO_LIMITE = 10
+TITULO_ASSISTENTE = TELAS_PRONTAS["paginas/cidadao_assistente.py"]  # S08 pronta (#66)
 
 
 class Relogio:
@@ -283,7 +285,7 @@ def test_s02_s03_cadastro_completo_e_cpf_nunca_aparece_completo(relogio):
     at.switch_page(ENTRAR).run()
     entrar(at, CPF_NOVO, SENHA)
     confirmar_codigo(at, CODIGO)
-    assert titulo(at) == "Assistente virtual"
+    assert titulo(at) == TITULO_ASSISTENTE
     assert at.session_state["sessao_usuario"]["nome_exibicao"] == "Joana"
 
 
@@ -447,7 +449,7 @@ def test_s05_login_com_2fa_leva_a_pagina_inicial():
     ]
     assert at.text_input(key="entrar_codigo").proto.autocomplete == "one-time-code"
     confirmar_codigo(at, "123-456")
-    assert titulo(at) == "Assistente virtual"
+    assert titulo(at) == TITULO_ASSISTENTE
     assert at.success[0].value == "Você entrou na sua conta."
     assert at.session_state["sessao_tokens"]["token_type"] == "Bearer"
     assert not any(str(k).startswith("entrar_") for k in at.session_state)  # nada fica para trás
@@ -521,7 +523,7 @@ def test_s04_etapa_concluido_sem_2fa(monkeypatch):
 
     monkeypatch.setattr(ClienteMock, "auth_login", sem_2fa)
     at = entrar(abrir(ENTRAR), EMAIL_MARIA, SENHA)
-    assert titulo(at) == "Assistente virtual"
+    assert titulo(at) == TITULO_ASSISTENTE
 
 
 def test_s04_erro_tecnico_com_codigo_para_suporte(monkeypatch):
@@ -564,7 +566,7 @@ def test_s06_recuperar_senha_e_entrar_com_a_nova(relogio):
         "Senha alterada. Por segurança, encerramos todas as suas sessões."
     )
     confirmar_codigo(entrar(at, EMAIL_MARIA, SENHA_NOVA), CODIGO)
-    assert titulo(at) == "Assistente virtual"
+    assert titulo(at) == TITULO_ASSISTENTE
 
 
 def test_s06_senha_comum_422_no_campo():
@@ -612,7 +614,7 @@ def test_s07_botao_ativo_explica_e_aceite_leva_a_pagina_inicial():
     at.checkbox(key="aceite_politica_privacidade").check()
     at.button(key="aceite_enviar").click().run()
     assert not at.exception
-    assert titulo(at) == "Assistente virtual"
+    assert titulo(at) == TITULO_ASSISTENTE
     assert at.success[0].value == "Aceite registrado. Você já pode usar o assistente."
     assert "Assistente virtual" in [p.value for p in at.sidebar.page_link]
 
@@ -654,7 +656,7 @@ def test_s07_um_so_documento_pendente_usa_a_versao_vigente_do_outro(monkeypatch)
     at.checkbox(key="aceite_termo_uso").check()
     at.button(key="aceite_enviar").click().run()
     assert enviados == [{"termo_uso_versao": "1.1", "politica_privacidade_versao": "1.1"}]
-    assert titulo(at) == "Assistente virtual"
+    assert titulo(at) == TITULO_ASSISTENTE
 
 
 def test_sair_durante_o_aceite_limpa_a_sessao():

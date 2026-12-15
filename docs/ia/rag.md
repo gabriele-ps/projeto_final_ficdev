@@ -32,7 +32,7 @@ Issues #52 (chunking e indexação) e #53 (busca híbrida e resposta citada) · 
 `responder_com_acervo(pergunta, buscador=..., cliente=...)`:
 
 - Sem evidência: responde "não encontrei" com oferta de abrir solicitação, **sem chamar o modelo de chat**.
-- Com evidência: `system` = persona + `rag_resposta@0.2.0`; `user` = pergunta + um `TrechoAcervo` por chunk, numerado `[n]`, delimitado como não confiável e com "norma revogada: contexto histórico" quando for o caso.
+- Com evidência: `system` = persona + `rag_resposta@0.2.0`; `user` = contexto da conversa, se houver (resumo + janela, num bloco `<documento_nao_confiavel fonte="conversa">`, já sem as trocas bloqueadas pelo guardrail) + pergunta + um `TrechoAcervo` por chunk, numerado `[n]`, delimitado como não confiável e com "norma revogada: contexto histórico" quando for o caso.
 - **Citações verificadas por código:** a resposta precisa citar ao menos um `[n]`, e todos precisam existir entre os trechos enviados. Se o modelo responder `NAO_ENCONTREI`, não citar nada ou citar um número inexistente, a resposta vira "não encontrei" (`motivo`: `modelo_nao_encontrou` ou `citacao_invalida`).
 - `RespostaRag.citacoes` traz só as fontes usadas, com as chaves de `Citacao` do contrato (documento, chunk, título, URL, trecho, data de acesso, revogado). `registro` traz o custo e a latência da chamada de chat.
 

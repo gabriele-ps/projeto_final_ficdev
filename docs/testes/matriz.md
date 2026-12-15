@@ -2,6 +2,8 @@
 
 Liga cada critério de aceite ao teste ou à evidência que o comprova. Atualize a cada issue.
 
+Visão por requisito (RF → implementação → evidência) e checklist dos entregáveis do PDF §11: [`docs/checklist-entrega.md`](../checklist-entrega.md).
+
 ## Issue #6: pyproject, ruff e CI (Fase F0)
 
 Evidências completas: [`docs/evidencias/F0/06-ci-e-qualidade.md`](../evidencias/F0/06-ci-e-qualidade.md).
@@ -110,7 +112,6 @@ Testes em `tests/integration/test_rag_indice.py`, com o papel `seplag_app`.
 | Trecho inválido é recusado; a aplicação só desativa | `test_trecho_invalido_e_recusado`, `test_versao_precisa_ser_do_mesmo_documento`, `test_aplicacao_so_desativa_o_trecho` | Passou | 2026-12-14 |
 | Cache de embeddings; comandos da documentação | `test_cache_de_embeddings_aceita_repeticao`, `test_consultas_da_documentacao` | Passou | 2026-12-14 |
 
-
 ## Issue #42: pipeline do acervo (Fase F1)
 
 Testes em `tests/unit/test_acervo_download.py`, `tests/unit/test_acervo_extracao.py` e `tests/integration/test_acervo_carga.py` (banco descartável). Cobertura do pacote `pipelines/acervo`: 99% (carga 99%, download 99%, extração 98%).
@@ -147,6 +148,31 @@ Todos os testes estão em `tests/integration/test_gold.py` e rodam num banco des
 | Contagem origem × destino | `test_contagem_da_origem_igual_a_do_destino`, `test_custo_da_origem_igual_ao_do_destino`, `test_custo_desconhecido_e_avisado` | Passou | 2026-12-13 |
 | Conteúdo dos fatos e indicadores do §8.3 só com a gold | `test_solicitacao_no_fuso_de_cuiaba_com_tempo_prazo_e_canal`, `test_interacoes_do_chat`, `test_resposta_bloqueada_nao_conta_como_sem_evidencia`, `test_metricas_saem_so_da_gold`, `test_documento_com_versao_nova_deixa_de_contar_como_autorizado` | Passou | 2026-12-13 |
 | Mudança e exclusão na origem | `test_mudanca_de_situacao_atualiza_a_linha_e_preserva_o_prazo_da_decisao`, `test_conversa_apagada_sai_da_gold_e_a_solicitacao_fica` | Passou | 2026-12-13 |
+
+## Issue #46: indicadores e snapshot (Fase F2)
+
+Todos os testes estão em `tests/integration/test_kpis.py`. O recálculo em pandas parte das tabelas `app`, `audit` e `silver`, e não da gold.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Filtros de período, serviço e situação | `test_sql_bate_com_o_recalculo_em_pandas` (11 combinações), `test_periodo_inclui_as_duas_pontas_no_fuso_de_cuiaba`, `test_lista_vazia_e_o_mesmo_que_sem_filtro` | Passou | 2026-12-13 |
+| Recálculo em pandas igual ao SQL | `test_sql_bate_com_o_recalculo_em_pandas`, `test_totais_batem_entre_si_e_com_a_origem` | Passou | 2026-12-13 |
+| Snapshot com `versao_dados` | `test_snapshot_traz_os_mesmos_numeros_das_funcoes`, `test_versao_dados_depende_so_dos_dados_e_dos_filtros`, `test_versao_dados_e_o_sha256_do_conteudo`, `test_snapshot_recusa_filtro_invalido` | Passou | 2026-12-13 |
+| Snapshot sem protocolo, pessoa nem texto livre | `test_snapshot_nao_leva_protocolo_pessoa_nem_texto_livre` | Passou | 2026-12-13 |
+| Regras de borda: 24 horas, SLA, dias úteis, denominador zero, custo desconhecido | `test_custo_desconhecido_nao_aparece_como_zero`, `test_conversa_encerra_com_24_horas_sem_mensagem`, `test_conversa_vale_pela_ultima_mensagem_e_entra_inteira`, `test_sla_vence_no_fim_do_dia_e_conta_toda_decisao`, `test_vencendo_conta_dias_uteis`, `test_sem_dados_devolve_nulo_e_nunca_zero_ou_cem` | Passou | 2026-12-13 |
+| Formato do contrato e direitos | `test_indicadores_no_formato_do_contrato`, `test_aplicacao_executa_e_public_nao` | Passou | 2026-12-13 |
+| T5 | Vem do schema `qualidade`, na #47 | Passou | 2026-12-13 |
+
+## Issue #48: dicionário, glossário e linhagem (Fase F3)
+
+Testes em `tests/integration/test_governanca.py` e `tests/unit/test_gerar_dicionario.py`.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| `dicionario.md` gerado do catálogo | `test_dicionario_do_repositorio_esta_atualizado`, `test_dicionario_traz_todas_as_tabelas_e_colunas`, `test_tudo_tem_descricao`, `test_dicionario_mostra_chaves_nulos_e_valores`, `test_comando_confere_e_acusa_arquivo_antigo` | Passou | 2026-12-13 |
+| Glossário | `test_documentos_so_citam_o_que_existe`, `test_links_dos_documentos_existem` | Passou | 2026-12-13 |
+| Linhagem em Mermaid, da fonte ao dashboard | `test_linhagem_do_painel_igual_ao_sql`, `test_linhagem_cita_todas_as_tabelas_de_dados` | Passou | 2026-12-13 |
+| O gerador só roda em servidor local e não mostra a senha | `test_recusa_servidor_que_nao_e_local`, `test_recusa_endereco_remoto_vindo_do_ambiente`, `test_erro_de_conexao_nao_mostra_a_senha` | Passou | 2026-12-13 |
 
 ## Issue #148: controle do processamento automático (Fase F2)
 
@@ -272,6 +298,22 @@ Evidências completas: [`docs/evidencias/F1/27-rbac.md`](../evidencias/F1/27-rba
 | `exige('perm')` em todas as rotas | `test_api_conformidade_rbac.py` (percorre as rotas `/v1/*`, cruza com `app.openapi()` e compara com `x-permissao`; aponta Mount/WebSocket, `auth_*` sem `usuario_atual` e contrato incompleto) | Passou | 2026-12-12 |
 | 401/403/503 documentados no contrato (1.2.0) | `test_contrato_openapi.py::test_operacoes_protegidas_documentam_401_403_e_503`; `scripts/validar_contratos.py` | Passou | 2026-12-12 |
 | DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 1017 testes; total 99%, `dominio/permissoes.py` 100% | Passou | 2026-12-12 |
+
+## Issue #47: qualidade de dados e tabela T5 (Fase F2)
+
+Guia: [`docs/dados/qualidade.md`](../dados/qualidade.md). Testes em `tests/integration/test_qualidade.py`.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Regras nas cinco dimensões (14 regras, 10 a 15) | `test_ha_um_caso_por_regra_e_de_10_a_15_regras` | Passou | 2026-12-13 |
+| Cada regra tem um caso que passa e um que falha | `test_regra_passa_no_caso_correto[DQ01..DQ14]`, `test_regra_falha_no_caso_incorreto[DQ01..DQ14]`, mais `test_dq08_*` e `test_dq14_*` | Passou | 2026-12-13 |
+| Resultados por execução; regra com erro não derruba as outras nem vira 100% | `test_avaliar_grava_resultado_e_t5_com_percentual`, `test_regra_com_erro_nao_derruba_as_outras_nem_vira_100`, `test_resultado_incoerente_e_recusado` | Passou | 2026-12-13 |
+| Regra sem registros tem percentual nulo | `test_avaliar_sem_dados_nao_da_100_por_cento` | Passou | 2026-12-13 |
+| View da T5 (regra, avaliados, falhas, % conformidade) da última execução | `test_avaliar_grava_resultado_e_t5_com_percentual`, `test_t5_mostra_a_ultima_execucao`, `test_regra_desligada_nao_e_medida` | Passou | 2026-12-13 |
+| `avaliar()` com `seplag_app`: só ele executa, a API lê e não grava, `search_path` fixo | `test_aplicacao_executa_avaliar_e_le_mas_nao_grava`, `test_so_a_aplicacao_executa_avaliar`, `test_avaliar_e_definer_e_ambas_tem_search_path_fixo`, `test_avaliar_resiste_a_search_path_malicioso` | Passou | 2026-12-13 |
+| Amostra só com identificadores e limitada; parâmetros num lugar só; datas em America/Cuiaba | `test_amostra_*`, `test_dq10_amostra_*`, `test_parametros_*`, `test_datas_de_negocio_seguem_cuiaba_*` | Passou | 2026-12-13 |
+| Toda tabela e coluna com `COMMENT`; regras documentadas | `test_migracoes_base.py::test_toda_tabela_e_coluna_tem_comentario` (inclui `qualidade`), `test_toda_regra_esta_documentada` | Passou | 2026-12-13 |
+| Correções da revisão: 1 falha em 20.001 não vira 100%; DQ01 exige a versão mais recente; item que saiu do lote não mantém falha; DQ10 com JSON ilegível e DQ11 sem prazo são falhas; execuções simultâneas | `test_um_falho_em_20001_*`, `test_dq01_exige_aprovacao_*`, `test_item_que_saiu_do_lote_*`, `test_dq10_json_canonico_*`, `test_dq11_prazo_em_branco_*`, `test_execucoes_simultaneas_*` | Passou | 2026-12-13 |
 
 ## Issue #44: regras de negócio e campos por serviço (Fase F1)
 
@@ -413,6 +455,19 @@ Testes em `tests/unit/test_ia_registro_postgres.py` (banco falso) e `tests/integ
 | Classificação considera o texto | `test_complementacao_entra_na_classificacao_por_palavras` | Passou | 2026-12-14 |
 | Delimitado como não confiável e mascarado (regra 6) | `test_complementacao_vai_ao_llm_delimitada_e_mascarada` (fechamento falso neutralizado, CPF fora do envio) | Passou | 2026-12-14 |
 
+## Issue #55: guardrails do chat v1 (Fase F1)
+
+Testes em `tests/unit/test_ia_guardrails.py` (sem LLM). Documentação: `docs/ia/guardrails.md`.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Injeção de prompt bloqueada | `test_injecao_de_prompt_bloqueada` (13 ataques, português e inglês, marcadores de chat) | Passou | 2026-12-14 |
+| Pedido de dado de terceiro bloqueado | `test_pedido_de_dado_de_terceiro_bloqueado` (11 casos, incluindo dois CPFs) | Passou | 2026-12-14 |
+| Fora do escopo recusado (RN12) | `test_fora_do_escopo_bloqueado`, `test_com_tag_de_servico_o_escopo_nao_bloqueia` | Passou | 2026-12-14 |
+| Perguntas legítimas não são bloqueadas | `test_perguntas_legitimas_passam` (22 casos, incluindo dado próprio e contato de órgão) | Passou | 2026-12-14 |
+| Mensagem educada, sem LLM, `bloqueada_por_guardrail` até o domínio | `test_servico_bloqueia_sem_chamar_o_llm`, `test_api_repassa_bloqueada_por_guardrail`, `test_mensagens_educadas_sem_detalhe_tecnico` | Passou | 2026-12-14 |
+| Troca bloqueada fora do histórico e do resumo; histórico delimitado no prompt (B1 da revisão) | `test_troca_bloqueada_nao_volta_ao_llm_nem_no_rag_nem_no_resumo`, `test_sem_trocas_bloqueadas_tira_so_o_par`, `test_memoria_vai_no_prompt_mascarada_e_sem_ser_fonte` | Passou | 2026-12-14 |
+
 ## Issue #61: calibração da recusa indevida (rag_resposta@0.2.0)
 
 | Critério | Teste / evidência | Resultado | Data |
@@ -421,3 +476,14 @@ Testes em `tests/unit/test_ia_registro_postgres.py` (banco falso) e `tests/integ
 | Prompt 0.2.0 é a versão atual, com resposta direta/parcial e recusa sem o dado central | `tests/unit/test_ia_prompts_rag_resposta.py` | Passou | 2026-12-14 |
 | Resposta parcial citada passa na verificação; sem citação continua "não encontrei" | `test_resposta_parcial_citada_e_aceita`, `test_resposta_sem_citacao_valida_vira_nao_encontrei` | Passou | 2026-12-14 |
 | Recusa correta e fidelidade não pioram; recusa indevida cai | Rodada `--real` com o prompt 0.2.0 (`docs/evidencias/avaliacao/2026-12-14-real-v0.2.0.md`): recusa correta 1,00 (10/10), fidelidade 1,00 (8/8), recusa indevida 0,40 → 0,20 | Passou | 2026-12-14 |
+
+## Issue #177: anexos no chat, só nome e tipo (Fase F1)
+
+Testes em `tests/unit/test_ia_chat_anexos.py` (sem LLM real).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| 1 anexo: cita o nome, não diz "li"/"analisei", `oferta_solicitacao = true` | `test_um_anexo_cita_o_nome_nao_diz_que_leu_e_oferta_solicitacao`, `test_varios_anexos_e_tipos`, `test_identidade_com_anexo_tambem_avisa` | Passou | 2026-12-14 |
+| Nome com CPF ou injeção não vaza nem é obedecido | `test_nome_com_cpf_nao_vaza`, `test_nome_com_injecao_nao_e_obedecido_nem_vai_ao_llm`, `test_nome_do_anexo_nao_volta_ao_llm_pela_memoria`, `test_nome_fica_curto_e_nunca_vazio` | Passou | 2026-12-14 |
+| Sem anexo, nada muda (testes do #155) | `test_sem_anexo_nada_muda`, `tests/unit/test_ia_agente_chat.py` inteiro | Passou | 2026-12-14 |
+| Só nome e tipo (sem conteúdo) | `test_anexo_so_com_nome_e_tipo` | Passou | 2026-12-14 |
