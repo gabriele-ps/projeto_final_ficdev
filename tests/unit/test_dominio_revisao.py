@@ -240,3 +240,37 @@ def test_preparacao_da_api_segue_as_solicitacoes() -> None:
         persistencia, persistencia.anexos(), carregar_catalogo(), CifradorDeTeste()
     )
     assert isinstance(preparar_revisao(config, solicitacoes), ServicoRevisao)
+
+
+# ------------------------------------------------------------------ reprocessamento (#256)
+def test_reprocessar_em_correcao_volta_ao_processamento_e_gera_versao_nova(cen: Cenario) -> None:
+    sid, protocolo = cen.nova()
+    cen.svc.decidir(_ator(Papel.REVISOR), protocolo, Decisao.REPROVAR, 1, "Faltou citar a norma.")
+    resultado = cen.svc.reprocessar(_ator(Papel.ATENDENTE), protocolo)
+    assert resultado.motivo == "reprocessamento"
+    assert resultado.decisao.situacao is S.EM_PROCESSAMENTO
+    assert (resultado.decisao.versao, resultado.decisao.publicada) == (1, False)
+    with pytest.raises(TransicaoInvalida):  # pedido repetido: não dispara outra execução
+        cen.svc.reprocessar(_ator(Papel.ATENDENTE), protocolo)
+    cen.svc.registrar_minuta_ia(sid, _dicionario(protocolo, "Envie o plano de estudos atualizado [1]."))
+    assert [v.versao for v in cen.svc.listar_versoes(_ator(Papel.REVISOR), protocolo)] == [1, 2]
+
+
+def test_reprocessar_erro_de_processamento_e_retentativa(cen: Cenario) -> None:
+    sid, protocolo = cen.nova(com_minuta=False)
+    MaquinaEstados(cen.arm.unidade_de_trabalho, lambda *a: None, cen.relogio).transicionar(
+        sid, S.EM_PROCESSAMENTO, S.ERRO_PROCESSAMENTO, Ator.sistema()
+    )
+    resultado = cen.svc.reprocessar(_ator(Papel.REVISOR), protocolo)
+    assert (resultado.motivo, resultado.decisao.versao) == ("retentativa", 0)
+    assert resultado.decisao.situacao is S.EM_PROCESSAMENTO
+
+
+def test_reprocessar_exige_editar_e_situacao_certa(cen: Cenario) -> None:
+    _, protocolo = cen.nova()
+    with pytest.raises(PermissaoNegada):
+        cen.svc.reprocessar(_ator(Papel.AUDITOR), protocolo)
+    with pytest.raises(TransicaoInvalida):  # aguardando_revisao
+        cen.svc.reprocessar(_ator(Papel.ATENDENTE), protocolo)
+    with pytest.raises(NaoEncontrado):
+        cen.svc.reprocessar(_ator(Papel.ATENDENTE), "SEPLAG-2026-999999")

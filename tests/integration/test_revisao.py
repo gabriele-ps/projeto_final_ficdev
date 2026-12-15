@@ -492,3 +492,40 @@ def test_fila_filtrada_pelo_papel_e_ordenada_por_prazo(amb: Ambiente) -> None:
     assert protocolos(hau) == [primeira, segunda]
     assert protocolos(hg, situacao="em_correcao") == [segunda]
     assert protocolos(ha, sla="vencida") == []
+
+
+# ------------------------------------------------------------------ reprocessamento (#256)
+class _DisparoFalso:
+    """Registra o que a rota mandaria ao Workflow, sem rodá-lo."""
+
+    def __init__(self) -> None:
+        self.pedidos: list[tuple[str, str]] = []
+
+    def agendar(self, tarefas: Any, protocolo: str, motivo: str) -> None:
+        self.pedidos.append((protocolo, motivo))
+
+
+def test_reprocessar_volta_ao_processamento_e_dispara_uma_vez(amb: Ambiente) -> None:
+    cidadao, _ = amb.pessoa("solicitante")
+    _, ha = amb.pessoa("atendente")
+    _, hr = amb.pessoa("revisor")
+    _, haud = amb.pessoa("auditor")
+    disparo = _DisparoFalso()
+    amb.cli.app.state.processamento = disparo
+    protocolo = amb.solicitacao_com_minuta(cidadao)
+    url = f"{REV}/{protocolo}/reprocessamento"
+
+    fora = amb.cli.post(url, headers=ha)
+    assert fora.json()["type"].endswith("/transicao-invalida"), fora.text
+    assert _decidir(amb, hr, protocolo, "corrigir", 1, justificativa="Cite a norma.").status_code == 200
+    assert amb.cli.post(url, headers=haud).status_code == 403
+    com_orientacao = amb.cli.post(url, headers=ha, json={"orientacao": "Cite a portaria."})
+    assert com_orientacao.status_code == 422, com_orientacao.text
+
+    resp = amb.cli.post(url, headers=ha)
+    assert resp.status_code == 202, resp.text
+    validar("DecisaoResultado", resp.json())
+    assert (resp.json()["situacao"], resp.json()["versao"]) == ("em_processamento", 1)
+    repetido = amb.cli.post(url, headers=ha, json={})
+    assert repetido.json()["type"].endswith("/transicao-invalida"), repetido.text
+    assert disparo.pedidos == [(protocolo, "reprocessamento")]

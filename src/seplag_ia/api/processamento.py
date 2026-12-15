@@ -18,9 +18,9 @@ mesma busca do chat, sobre um só índice do acervo (``AcervoCompartilhado``, #2
 chamada ao LLM vai para ``audit.chamada_llm``, ligada à execução (#218); sem banco, para o log.
 
 ``motivo`` (tabela de ``docs/ia/workflow.md``): ``criacao`` no ``POST /v1/solicitacoes`` e
-``complementacao`` no ``POST /v1/solicitacoes/{protocolo}/complementacao`` (#114). Os outros
-(``reprocessamento``, ``retentativa``) usam o mesmo :meth:`DisparoProcessamento.agendar` quando as
-rotas dessas transições existirem (mesa de revisão completa); o job diário usará ``retomada``.
+``complementacao`` no ``POST /v1/solicitacoes/{protocolo}/complementacao`` (#114);
+``reprocessamento`` (de ``em_correcao``) e ``retentativa`` (de ``erro_processamento``) no
+``POST /v1/revisao/{protocolo}/reprocessamento`` (#256). Um job diário usaria ``retomada``.
 
 Log: só ids, motivo, status e o **tipo** do erro. Nunca descrição, campos ou conteúdo de anexo.
 """

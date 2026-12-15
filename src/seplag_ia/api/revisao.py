@@ -2,8 +2,9 @@
 
 Operações desta issue (MVP, ``docs/05``: mesa simples): ``revisao_listar_fila``,
 ``revisao_obter``, ``revisao_listar_versoes``, ``revisao_criar_versao``, ``revisao_obter_versao``,
-``revisao_decidir`` e ``revisao_pedir_complementacao``. As demais operações da tag (atribuição,
-responsáveis, diff, reprocessamento, download de anexo e CPF completo) ficam fora do MVP.
+``revisao_decidir``, ``revisao_pedir_complementacao`` e ``revisao_reprocessar`` (#256, sem
+``orientacao``). As demais operações da tag (atribuição, responsáveis, diff, download de anexo e
+CPF completo) ficam fora do MVP.
 
 Aqui só há tradução HTTP ↔ domínio (:mod:`seplag_ia.dominio.revisao`). Cada rota declara o
 ``x-permissao`` do contrato com ``exige``; o ``id`` do ator vem sempre do token. A regra de
@@ -16,7 +17,7 @@ from datetime import date, datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Path, Query, Request, status
+from fastapi import APIRouter, BackgroundTasks, Body, Depends, Path, Query, Request, status
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -57,6 +58,10 @@ from seplag_ia.dominio.solicitacoes_postgres import PersistenciaSolicitacoesPost
 MSG_INDISPONIVEL = "Revisão indisponível: persistência não configurada."
 MSG_JUSTIFICATIVA = "Informe a justificativa para reprovar ou pedir correção."
 MSG_PENDENCIA_INTERNA = "A pendência FUNDAMENTACAO_INSUFICIENTE é interna e não vai ao solicitante."
+MSG_ORIENTACAO = (
+    "A orientação para a IA ainda não é usada no reprocessamento. Envie o pedido sem orientação "
+    "ou edite a minuta na mesa."
+)
 
 _PREFERENCIA_PAPEL = (Papel.REVISOR, Papel.GESTOR, Papel.ATENDENTE, Papel.AUDITOR, Papel.ADMIN)
 
@@ -455,3 +460,46 @@ def revisao_pedir_complementacao(
             entrada.mensagem_ao_solicitante,
         )
     )
+
+
+class ReprocessamentoEntrada(BaseModel):
+    """Corpo opcional de ``revisao_reprocessar``. ``orientacao`` fica fora do MVP (#256)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    orientacao: str | None = Field(default=None, max_length=2000)
+
+    @field_validator("orientacao")
+    @classmethod
+    def _sem_orientacao(cls, valor: str | None) -> str | None:
+        if valor is not None and valor.strip():
+            raise ErroValidacaoPublica(MSG_ORIENTACAO)
+        return None
+
+
+@router.post(
+    "/{protocolo}/reprocessamento",
+    status_code=status.HTTP_202_ACCEPTED,
+    response_model=DecisaoResultadoSaida,
+    operation_id="revisao_reprocessar",
+    summary="Regerar com IA (em_correcao) ou tentar de novo (erro_processamento) → em_processamento",
+)
+def revisao_reprocessar(
+    ator: AtorEditar,
+    svc: Servico,
+    protocolo: str,
+    request: Request,
+    tarefas: BackgroundTasks,
+    entrada: Annotated[ReprocessamentoEntrada | None, Body()] = None,
+) -> DecisaoResultadoSaida:
+    """202 e, depois da resposta, o Workflow com motivo ``reprocessamento`` ou ``retentativa``.
+
+    Outra situação (inclusive um pedido repetido, já em ``em_processamento``) → 409, sem novo
+    disparo. Com ``orientacao`` → 422: o Workflow ainda não a usa (RF12, PDF §9; #256).
+    """
+    del entrada  # só valida: ``orientacao`` preenchida já virou 422 no modelo
+    resultado = svc.reprocessar(ator, protocolo)
+    disparo = getattr(request.app.state, "processamento", None)
+    if disparo is not None:
+        disparo.agendar(tarefas, resultado.decisao.protocolo, resultado.motivo)
+    return DecisaoResultadoSaida.de(resultado.decisao)

@@ -33,7 +33,7 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID, uuid4
 
 from pydantic import ValidationError
@@ -96,6 +96,7 @@ MSG_MINUTA_INVALIDA = "A minuta não segue o contrato do dicionário de resposta
 MSG_SEM_APROVAR = "Seu perfil não aprova minutas."
 MSG_ULTIMO_EDITOR = "Você editou a última versão. Peça a outro revisor ou ao gestor para aprovar."
 MSG_FORA_DA_REVISAO = "A solicitação não está aguardando revisão."
+MSG_NAO_REPROCESSA = "Só dá para processar de novo uma solicitação em correção ou com erro de processamento."
 
 _EDITAVEIS: frozenset[S] = frozenset({S.AGUARDANDO_REVISAO, S.EM_CORRECAO, S.APROVADA})
 """Situações em que editar cria versão nova (contrato, ``revisao_criar_versao``)."""
@@ -111,6 +112,11 @@ _EM_ANDAMENTO: frozenset[S] = frozenset(
 )
 _FILA_DE_QUEM_APROVA: frozenset[S] = frozenset({S.AGUARDANDO_REVISAO})
 _FILA_DE_QUEM_EDITA: frozenset[S] = frozenset({S.AGUARDANDO_REVISAO, S.EM_CORRECAO, S.ERRO_PROCESSAMENTO})
+
+_MOTIVO_DO_REPROCESSAMENTO: dict[S, Literal["reprocessamento", "retentativa"]] = {
+    S.EM_CORRECAO: "reprocessamento",
+    S.ERRO_PROCESSAMENTO: "retentativa",
+}
 
 _DESTINO_DA_DECISAO: dict[Decisao, S] = {
     Decisao.APROVAR: S.APROVADA,
@@ -202,6 +208,14 @@ class ResultadoDecisao:
     versao: int
     registrada_em: datetime
     publicada: bool
+
+
+@dataclass(frozen=True, slots=True)
+class ResultadoReprocessamento:
+    """Resultado de :meth:`ServicoRevisao.reprocessar` e o ``motivo`` do Workflow a disparar."""
+
+    decisao: ResultadoDecisao
+    motivo: Literal["reprocessamento", "retentativa"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -570,6 +584,35 @@ class ServicoRevisao:
         return ResultadoDecisao(
             registro.protocolo, resultado.solicitacao.situacao, atual.versao, agora, False
         )
+
+    def reprocessar(self, ator: Ator, protocolo: str) -> ResultadoReprocessamento:
+        """``revisao_reprocessar``: volta ao processamento (RF12, PDF §8 e §9).
+
+        ``em_correcao → em_processamento`` (motivo ``reprocessamento``, "regerar com IA") ou
+        ``erro_processamento → em_processamento`` (motivo ``retentativa``). Outras situações →
+        ``TransicaoInvalida``; por isso um segundo pedido, com o primeiro ainda em curso, não
+        dispara outra execução. O Workflow grava a minuta nova como versão N+1, sem apagar as
+        anteriores. Sem orientação, o último editor não muda (RN10).
+        """
+        _exigir(ator, Permissao.MINUTA_EDITAR)
+        registro = self._registro(protocolo)
+        cid = correlation_id_atual.get()
+        with self._uow() as uow:
+            uow.revisao.travar(registro.id)
+            de = self._situacao(uow, registro.id)
+            if de not in _MOTIVO_DO_REPROCESSAMENTO:
+                raise TransicaoInvalida(MSG_NAO_REPROCESSA, situacao_atual=de.value)
+            resultado = self._maquina.transicionar_na_unidade(
+                uow, registro.id, de, S.EM_PROCESSAMENTO, ator, None, cid
+            )
+            atual = uow.revisao.versao_atual(registro.id)
+            agora = self._agora()
+            uow.commit()
+        MaquinaEstados.logar(resultado)
+        decisao = ResultadoDecisao(
+            registro.protocolo, resultado.solicitacao.situacao, atual.versao if atual else 0, agora, False
+        )
+        return ResultadoReprocessamento(decisao, _MOTIVO_DO_REPROCESSAMENTO[de])
 
     # ---------------------------------------------------------------- escrita (sistema)
     def registrar_minuta_ia(

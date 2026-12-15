@@ -4,6 +4,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · Versiona
 
 ## [Não lançado]
 ### Adicionado
+- Reprocessamento pela mesa de revisão (#256; RF12, PDF §8 e §9): `POST /v1/revisao/{protocolo}/reprocessamento` leva um pedido `em_correcao` ("regerar com IA") ou `erro_processamento` ("tentar de novo") de volta a `em_processamento` e dispara o Workflow, que grava a minuta nova como versão N+1 sem apagar as anteriores. Um pedido repetido recebe 409 e não dispara de novo. A `orientacao` para a IA ainda não é aceita (422).
 - Autorização do acervo para a demonstração (#245; RF05): `preparar_demo.py --autorizar-acervo` autoriza em lote os documentos com versão ativa, não revogados e com todos os trechos conferidos, com registro de quem autorizou e na auditoria. A cobertura do acervo no relatório gerencial deixa de ser 0%. Sem a opção, nada muda.
 - Andamento no chat (#219; RF06, RF19, RN11): "como está meu pedido?" ou um número de protocolo mostra a situação pública, as pendências e o prazo das solicitações do usuário logado. Protocolo de outra pessoa recebe a mesma resposta de um inexistente.
 - Geração do relatório gerencial pela API (#234; RF08): `POST /v1/relatorios` passa a ler os números de `gold.snapshot_indicadores` (o mesmo `versao_dados` do dashboard) e a redigir a minuta com a IA. Na edição, o validador de números ignora a seção de Metadados. Sem `OPENAI_API_KEY`, gerar, regerar e editar continuam respondendo 503 com mensagem clara.
