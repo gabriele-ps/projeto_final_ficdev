@@ -529,7 +529,8 @@ Testes em `tests/unit/test_api_auditoria_llm.py` e `tests/integration/test_api_a
 | Critério de aceite | Teste / evidência | Resultado | Data |
 |---|---|---|---|
 | Chat: uma execução por resposta, com todas as chamadas ligadas, e o custo na gold | `test_chat_abre_e_fecha_a_execucao_com_todas_as_chamadas`, `test_chat_grava_execucao_chamadas_e_custo_na_gold` | Passou | 2026-12-15 |
+| OCR, transcrição e LLM do Workflow com o mesmo registrador | `test_ocr_transcricao_e_llm_usam_o_registrador_do_banco` | Passou | 2026-12-15 |
 | Workflow: chamadas ligadas à execução da solicitação | `test_workflow_liga_as_chamadas_a_execucao_da_solicitacao`, `test_workflow_padrao_recebe_o_registrador_do_banco` | Passou | 2026-12-15 |
 | Banco fora ou ausente: cai no log e a resposta sai | `test_auditoria_fora_do_ar_nao_derruba_a_resposta`, `test_sem_banco_o_chat_responde_sem_auditoria_em_tabela`, `test_ia_registro_postgres.py` | Passou | 2026-12-15 |
-| Falha da IA fecha a execução com `erro` e mantém o custo já gasto | `test_chat_com_falha_fecha_a_execucao_com_erro` | Passou | 2026-12-15 |
+| Falha fecha a execução com `erro` (custo `NULL` se o da chamada que falhou é desconhecido); execução morta vira `interrompida` | `test_chat_com_falha_fecha_a_execucao_com_erro`, `test_agno_quebrado_fecha_a_execucao`, `test_execucao_morta_vira_interrompida_na_proxima` | Passou | 2026-12-15 |
 | Custo desconhecido nunca vira 0; execução encerrada não muda | `test_custo_desconhecido_nao_vira_zero`, `test_execucao_encerrada_nao_muda` | Passou | 2026-12-15 |

@@ -111,3 +111,19 @@ def test_execucao_encerrada_nao_muda(banco_app: Banco, dono: psycopg.Connection)
         "SELECT status, passos, custo_usd::float, erro FROM audit.execucao_agente WHERE id = %s", (aberta.id,)
     ).fetchone()
     assert linha == ("concluida", 1, 0.5, None)
+
+
+def test_execucao_morta_vira_interrompida_na_proxima(banco_app: Banco, dono: psycopg.Connection) -> None:
+    from dataclasses import replace
+    from datetime import UTC, datetime
+
+    gravar, alvo = ProcessamentoPostgres(banco_app).registrar_execucao, uuid4()
+    morta = ExecucaoAgente(
+        uuid4(), "processar_solicitacao", alvo, "em_andamento", 0, None, None, datetime.now(UTC), None
+    )
+    nova, de_outra = replace(morta, id=uuid4()), replace(morta, id=uuid4(), alvo_id=uuid4())
+    for execucao in (morta, de_outra, nova):
+        gravar(execucao, None)
+    status = dict(dono.execute("SELECT id, status FROM audit.execucao_agente").fetchall())
+    assert status[morta.id] == "interrompida"
+    assert status[nova.id] == status[de_outra.id] == "em_andamento"

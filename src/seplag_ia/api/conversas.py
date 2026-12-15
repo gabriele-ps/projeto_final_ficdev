@@ -199,9 +199,10 @@ class AssistenteChat:
             return servico.responder(entrada)
         iniciado_em = datetime.now(UTC)
 
-        def gravar(status: str, custo_usd: float | None = None, erro: str | None = None) -> None:
+        def gravar(
+            status: str, custo_usd: float | None = None, erro: str | None = None, passos: int = 0
+        ) -> None:
             assert self._registrar_execucao is not None
-            em_andamento = status == "em_andamento"
             try:
                 self._registrar_execucao(
                     ExecucaoAgente(
@@ -209,11 +210,11 @@ class AssistenteChat:
                         alvo="chat",
                         alvo_id=mensagem_id,
                         status=status,
-                        passos=0 if em_andamento else 1,
+                        passos=passos,
                         custo_usd=custo_usd,
                         erro=erro,
                         iniciado_em=iniciado_em,
-                        concluido_em=None if em_andamento else datetime.now(UTC),
+                        concluido_em=None if status == "em_andamento" else datetime.now(UTC),
                     ),
                     correlation_id_atual.get(),
                 )
@@ -228,7 +229,9 @@ class AssistenteChat:
                 tipo = erro.tipo if isinstance(erro, ErroLLM) else type(erro).__name__
                 gravar("erro", em_curso.custo_usd(), codigo_erro_execucao(f"chat.{tipo}"))
                 raise
-            gravar("concluida", em_curso.custo_usd(r.registros))
+            # passos = ferramentas usadas; o motor atual só tem a busca, e ela é quem pede o embedding
+            buscas = sum(c.operacao == "embeddings" for c in em_curso.registros)
+            gravar("concluida", em_curso.custo_usd(r.registros), passos=buscas)
             return r
 
 

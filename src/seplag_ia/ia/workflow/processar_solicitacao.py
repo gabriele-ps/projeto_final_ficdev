@@ -218,7 +218,12 @@ class ProcessarSolicitacao:
             )
         )
         with na_execucao(execucao_id) as em_curso:
-            workflow.run(input=str(solicitacao_id))
+            try:
+                workflow.run(input=str(solicitacao_id))
+            except Exception as falha:  # o Agno quebrou fora das etapas: a linha não fica aberta
+                codigo, custo_usd = f"workflow.{type(falha).__name__}", em_curso.custo_usd(ctx.registros)
+                self._auditar(execucao_id, dados, "erro", codigo, ctx, inicio, iniciado_em, motivo, custo_usd)
+                raise
         erro = (workflow.get_session_state() or {}).get("erro")
         status, situacao = "concluida", SituacaoSolicitacao.AGUARDANDO_REVISAO
         if erro == "limite":

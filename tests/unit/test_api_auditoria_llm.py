@@ -41,8 +41,8 @@ class BancoQueGuarda(RegistradorPostgres):
         self.linhas.append((registro.operacao, execucao_id))
 
 
-def _chamada(operacao: str, custo: float | None) -> RegistroExecucao:
-    return RegistroExecucao(operacao=operacao, modelo="m", custo_usd=custo)  # type: ignore[arg-type]
+def _chamada(operacao: str, custo: float | None, sucesso: bool = True) -> RegistroExecucao:
+    return RegistroExecucao(operacao=operacao, modelo="m", custo_usd=custo, sucesso=sucesso)  # type: ignore[arg-type]
 
 
 class ChatQueGasta:
@@ -54,6 +54,7 @@ class ChatQueGasta:
     def responder(self, entrada: Any) -> ResultadoChat:
         self.registrador.registrar(_chamada("embeddings", 0.001))
         if self.erro is not None:
+            self.registrador.registrar(_chamada("completar", None, sucesso=False))  # como o ClienteOpenAI
             raise self.erro
         resposta = _chamada("completar", 0.002)
         self.registrador.registrar(resposta)
@@ -85,6 +86,7 @@ def test_chat_abre_e_fecha_a_execucao_com_todas_as_chamadas(turno: TurnoChat) ->
     assert (aberta.status, aberta.concluido_em) == ("em_andamento", None)
     assert aberta.id == fechada.id and fechada.status == "concluida" and fechada.concluido_em
     assert (fechada.alvo, fechada.alvo_id) == ("chat", turno.mensagem_id)
+    assert (aberta.passos, fechada.passos) == (0, 1)  # uma busca
     assert registrador.linhas == [("embeddings", fechada.id), ("completar", fechada.id)]
     assert fechada.custo_usd == pytest.approx(0.003)  # soma a busca e não conta a resposta duas vezes
     assert execucao_atual.get() is None
@@ -107,7 +109,7 @@ def test_chat_com_falha_fecha_a_execucao_com_erro(
     with pytest.raises(esperada):
         assistente.responder(turno)
     assert (gravadas[-1].status, gravadas[-1].erro) == ("erro", codigo)
-    assert gravadas[-1].custo_usd == pytest.approx(0.001)  # o que já foi gasto continua contado
+    assert gravadas[-1].custo_usd is None  # custo da chamada que falhou é desconhecido, nunca 0
 
 
 def test_auditoria_fora_do_ar_nao_derruba_a_resposta(
@@ -183,3 +185,52 @@ def test_workflow_padrao_recebe_o_registrador_do_banco(monkeypatch: pytest.Monke
     api_processamento.preparar_processamento(config, cen.solicitacoes, cen.revisao)._obter_workflow()  # type: ignore[union-attr]
     assert not isinstance(recebidos[0], RegistradorPostgres)  # memória: log
     assert isinstance(recebidos[1], RegistradorPostgres)
+
+
+def test_agno_quebrado_fecha_a_execucao(monkeypatch: pytest.MonkeyPatch) -> None:
+    from test_dominio_processamento import Cenario
+
+    from seplag_ia.ia.workflow import processar_solicitacao
+
+    def quebrar(self: Any, *a: Any, **kw: Any) -> None:
+        raise RuntimeError("falha fora das etapas")
+
+    monkeypatch.setattr(processar_solicitacao.Workflow, "run", quebrar)
+    cen = Cenario()
+    sid, _ = cen.nova()
+    with pytest.raises(RuntimeError):
+        cen.workflow().executar(sid, motivo="criacao")
+    (linha,) = cen.armazenamento.execucoes.values()
+    assert (linha.execucao.status, linha.execucao.erro) == ("erro", "workflow.runtime_error")
+
+
+def test_execucao_morta_vira_interrompida_na_proxima() -> None:
+    from test_dominio_processamento import Cenario
+
+    cen = Cenario()
+    sid, _ = cen.nova()
+    inicio = datetime(2026, 12, 10, 14, 0, tzinfo=UTC)
+    morta = ExecucaoAgente(uuid4(), "processar_solicitacao", sid, "em_andamento", 0, None, None, inicio, None)
+    cen.porta.registrar_execucao(morta)
+    assert cen.workflow().executar(sid, motivo="retomada").status == "concluida"
+    assert cen.armazenamento.execucoes[morta.id].execucao.status == "interrompida"
+    assert sorted(x.execucao.status for x in cen.armazenamento.execucoes.values()) == [
+        "concluida",
+        "interrompida",
+    ]
+
+
+def test_ocr_transcricao_e_llm_usam_o_registrador_do_banco() -> None:
+    from seplag_ia.ia.workflow import CheckpointMemoria
+
+    registrador = BancoQueGuarda()
+    workflow = api_processamento.montar_workflow_padrao(
+        object(),  # type: ignore[arg-type]
+        CheckpointMemoria(CifradorDeTeste()),
+        ambiente={"OPENAI_API_KEY": "chave-ficticia"},  # nenhuma chamada é feita
+        registrador=registrador,
+    )
+    extrator: Any = workflow._extrator
+    cliente: Any = workflow._cliente
+    for peca in (extrator._visao, extrator._transcritor, cliente):
+        assert peca._registrador is registrador
