@@ -63,9 +63,11 @@ A lista final de serviços com solicitação formal depende do que o acervo sust
 | Contêineres | Docker + Docker Compose (dev local idêntico para Linux/WSL) | Dados 11 e 22; Agentes 08 e 13 | — |
 | Testes | `pytest`, `fastapi.testclient`, `streamlit.testing.v1.AppTest` | Python 07 e 17; Agentes Desafio 01 | — |
 | Versionamento | Git + GitHub (Conventional Commits, branches, tags SemVer) | Python 17 | — |
-| Hospedagem | API: **Vercel** (Python runtime). Banco: **Neon** (Postgres gratuito pela integração da Vercel). Web: **Streamlit Community Cloud** | — (escolha da equipe) | Render (citado na Aula 17; fica como plano B, ADR-002) |
+| Execução | **Local**: Postgres + pgvector no Docker Compose, API em `:8000` e web em `:8501` (ADR-009). Não há hospedagem na entrega | PDF: "configuração reproduzível" | Vercel + Neon + Streamlit Cloud (ADR-002, substituído) |
 
 **Ferramentas de engenharia (não fazem parte do produto):** `ruff`, `pre-commit`, GitHub Actions (CI), `gh` CLI e Claude Code. A Gabriele precisa confirmar com o professor se isso é aceitável. A decisão fica registrada em `docs/adr/ADR-001-stack.md`.
+
+> **Desde 15/12/2026 (ADR-009) a entrega não é hospedada.** Os dois parágrafos abaixo explicam a origem de restrições que continuam no código.
 
 **Por que não tudo na Vercel:** a Vercel executa funções serverless e o Streamlit precisa de um servidor contínuo com WebSocket. Por isso a API (FastAPI) fica na Vercel e a interface fica no Streamlit Community Cloud, ambos gratuitos e com deploy automático a cada push no GitHub.
 

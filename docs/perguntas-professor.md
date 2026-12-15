@@ -7,7 +7,7 @@
 |---|---|---|
 | 1 | Quem pode pedir correção e complementação na revisão | ⏳ aguardando resposta (conversa prevista para 14/12/2026) |
 | 2 | Ferramentas e bibliotecas de engenharia fora da tabela de stack | ✅ respondido em 2026-12-12 |
-| 3 | Hospedagem dividida (Vercel + Streamlit Cloud + Neon) | ⏳ aguardando resposta (conversa prevista para 14/12/2026) |
+| 3 | Hospedagem dividida (Vercel + Streamlit Cloud + Neon) | ➖ não é mais necessária: entrega local (ADR-009, 15/12/2026) |
 | 4 | Data de entrega e marcos intermediários | ✅ respondido em 2026-12-12 |
 
 ---
@@ -75,7 +75,7 @@ Onde está no código: `contracts/openapi.yaml` (campos `x-permissao` das opera�
 - **Aceito:** seguir com a issue #10 (deploy inicial).
 - **Prefere um serviço só, ou o Render:** adaptar o ADR-002 e a issue #10 antes de qualquer deploy.
 
-**Resposta do professor:** _(preencher)_ · **Data:** _(preencher)_
+**Resposta do professor:** não foi preciso perguntar. O PDF pede um produto "reproduzível" e um "README com instalação e execução", não hospedagem. A equipe decidiu entregar com execução local (ADR-009, 15/12/2026) e fechou a #10.
 
 ---
 
