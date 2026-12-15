@@ -37,7 +37,7 @@ def fontes_do_acervo(obter_buscador: Callable[[], BuscadorMemoria], *, k: int = 
         servicos = () if servico is CodigoServico.GERAL else (servico.value,)
         try:
             resultado = obter_buscador().buscar(consulta, servicos=servicos, k=k)
-        except (ErroLLM, OSError, ValueError) as erro:
+        except (ErroLLM, OSError, ValueError, KeyError, TypeError) as erro:
             tipo = erro.tipo if isinstance(erro, ErroLLM) else type(erro).__name__
             LOGGER.warning("falha_busca_fontes", extra={"dados": {"erro_tipo": tipo}})
             return ()

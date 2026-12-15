@@ -111,7 +111,7 @@ class Instavel(FalsoBow):
 
 
 def _acervo_ilegivel() -> Any:
-    raise ValueError("conteúdo do arquivo")
+    raise KeyError("titulo")  # JSON válido, mas sem um campo obrigatório
 
 
 @pytest.mark.parametrize("caso", ["openai_fora", "acervo_ilegivel"])
@@ -126,7 +126,7 @@ def test_falha_da_busca_nao_trava_o_pedido(caso: str, caplog: pytest.LogCaptureF
         assert workflow.executar(sid, motivo="criacao").status == "concluida"
     assert cen.situacao(sid) is S.AGUARDANDO_REVISAO
     (registro,) = [r for r in caplog.records if r.message == "falha_busca_fontes"]
-    esperado = "APIConnectionError" if caso == "openai_fora" else "ValueError"
+    esperado = "APIConnectionError" if caso == "openai_fora" else "KeyError"
     assert registro.dados == {"erro_tipo": esperado}  # type: ignore[attr-defined]
 
 
