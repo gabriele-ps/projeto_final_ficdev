@@ -14,6 +14,10 @@ Relacionados: [RIPD](ripd.md), [política de privacidade](politica-privacidade.m
 | Chat | Mensagens, título, resumo, avaliações, anexos | Responder dúvidas sobre os serviços | Art. 7º, III, e art. 23 | O titular. O modelo de IA recebe o texto mascarado; áudio, foto e PDF digitalizado vão como estão |
 | Solicitações | Descrição, campos, anexos, situação, histórico, minutas e revisões | Analisar e responder o pedido | Art. 7º, III, e art. 23. Dado sensível (art. 5º, II), como um laudo anexado: art. 11, II, "b" | O titular (só a parte pública) e a equipe com `solicitacao:ver_conteudo` |
 | Avisos | Destinatário, título, texto, resultado do envio | Avisar prazos e respostas | Art. 7º, III, e art. 23 | O titular ou o servidor avisado |
+| Preferências de acessibilidade | Tamanho do texto, contraste, leitura em voz, resposta completa | Mostrar a tela do jeito que a pessoa precisa | Podem sugerir uma deficiência, então seguem o cuidado do dado sensível: art. 11, II, "b" | Só o titular. Não vão para painel, log, auditoria nem tela da equipe |
+| Preferências de aviso | Quais avisos vão por e-mail | Respeitar a escolha da pessoa | Art. 7º, III, e art. 23 | O titular |
+| Convites da equipe | Nome e e-mail do convidado, perfis, quem convidou | Dar acesso a servidores sem autocadastro | Art. 7º, III, e art. 23 | `admin:gerenciar`, com o e-mail mascarado |
+| Relatos de acessibilidade | Texto do problema, tela e, se a pessoa quiser, o código do erro | Corrigir barreiras | Sem conta, sessão nem IP. Mas a pessoa pode se identificar no texto, e o código do erro pode levar à conta por até 90 dias: art. 7º, III, e art. 23, e art. 11, II, "b", se ela contar algo de saúde | `admin:gerenciar`, com o texto mascarado |
 | Aceites | Documento, versão e data do aceite | Provar que o titular foi informado | Art. 7º, II (dever de transparência do art. 9º) | O titular |
 | Equipe | Quem editou, revisou e decidiu | Segregação de funções e prestação de contas | Art. 7º, II e III | Gestor e auditor. No painel, só `Revisor 01` |
 | Auditoria e logs técnicos | Identificador interno de quem agiu, ação, data, erros | Segurança e prestação de contas | Art. 7º, II (registro das operações, art. 37) | `auditoria:ver` |
@@ -29,8 +33,8 @@ Os prazos vêm de [`config/dominio/retencao.json`](../../config/dominio/retencao
 | Categoria | Prazo | Como termina |
 |---|---|---|
 | `conversas` | 180 dias | Exclusão, contada da última mensagem. Leva junto os anexos que não foram para uma solicitação |
-| `otp` | 90 dias | Exclusão. O desafio fictício (sem destinatário, #143) sai 1 dia depois de expirar |
-| `logs_tecnicos` | 90 dias | Sessões, contadores e chaves: exclusão. Texto das ferramentas e códigos de erro do agente: apagados, e a linha fica sem ele |
+| `otp` | 90 dias | Exclusão. O desafio fictício (sem destinatário, #143) sai 1 dia depois de expirar. Os convites da equipe seguem os 90 dias, contados do fim da validade (proposta da equipe) |
+| `logs_tecnicos` | 90 dias | Sessões, contadores e chaves: exclusão. Texto das ferramentas, códigos de erro do agente e código de suporte dos relatos: apagados, e a linha fica sem ele |
 | `auditoria` | 1825 dias | **Ainda não é apagada:** a rotina só conta o que venceu ([motivo](../dados/modelo-operacional.md#retenção-lgpd)) |
 
 **Resultados de qualidade** (`qualidade.execucao` e `qualidade.resultado`, com a `amostra` de protocolos): 90 dias, pelo parâmetro `dias_retencao_qualidade` em `qualidade.parametro`, fora do `retencao.json`. A própria `qualidade.avaliar()` apaga as execuções mais antigas e os resultados delas, nunca a última execução concluída ([`qualidade.md`](../dados/qualidade.md)). Hoje nada chama a função: a limpeza depende da rotina diária (Núcleo, #10).
@@ -39,19 +43,22 @@ Os prazos vêm de [`config/dominio/retencao.json`](../../config/dominio/retencao
 
 - conta inativa e cadastro nunca confirmado;
 - solicitações, com anexos, etapas do processamento, minutas e revisões;
-- avisos, aceites e relatórios.
+- avisos, aceites e relatórios;
+- texto dos relatos de acessibilidade.
 
-Até lá, se o titular pedir a exclusão da conta, os avisos dele são apagados e as solicitações perdem os textos e os anexos. Aceites e relatórios ficam sem prazo.
+Até lá, se o titular pedir a exclusão da conta, os avisos dele são apagados e as solicitações perdem os textos e os anexos. Aceites, relatórios e relatos de acessibilidade ficam sem prazo.
 
 ## Quando o titular pede a exclusão
 
-`seplag_ia.dados.titular.anonimizar_titular()` apaga as conversas, os anexos, as etapas do processamento, os códigos, as sessões e os avisos do titular, e remove os textos das solicitações dele. Ficam o protocolo, o serviço, as datas, as decisões, os aceites e a auditoria, ligados só a um identificador interno.
+`seplag_ia.dados.titular.anonimizar_titular()` apaga as conversas, os anexos, as etapas do processamento, os códigos, as sessões, os avisos, as preferências e os convites do titular, e remove os textos das solicitações dele. Ficam o protocolo, o serviço, as datas, as decisões, os aceites e a auditoria, ligados só a um identificador interno.
 
 Esse identificador é um pseudônimo, mas deixa de levar a uma pessoa, porque os dados da conta são eliminados. Limites:
 
 - o pedido é recusado enquanto houver solicitação em andamento;
 - dado pessoal gravado por engano em `audit.evento` ou em `app.solicitacao.idempotency_key` não pode ser removido;
 - os contadores de login (`app.limite_requisicao`) não têm ligação com a conta e só saem pelo prazo de 90 dias;
+- o relato de acessibilidade não guarda quem enviou. A exclusão retira o código de suporte que leva aos registros do titular, mas não acha o texto;
+- convite não aceito, enviado para um e-mail que o titular já trocou, só sai pelo prazo;
 - arquivo que um servidor anexou à solicitação de outra pessoa fica com a solicitação.
 
 Para excluir uma conversa só, a API deve usar `excluir_conversa()`, que limpa também o que o agente guardou sobre ela.
@@ -79,6 +86,9 @@ Tudo que é texto, JSON ou binário no banco está em uma das duas listas abaixo
 | `app.dicionario_resposta` | `conteudo` | Análise e minuta, com CPF, e-mail e telefone mascarados |
 | `app.revisao` | `justificativa` | Texto livre do revisor |
 | `app.notificacao` | `titulo`, `texto`, `chave_unica` | Aviso e protocolo |
+| `app.convite` | `nome_cifrado`, `email_cifrado`, `email_hmac`, `token_hash` | Identificação do convidado e credencial, só como hash |
+| `app.preferencia_acessibilidade` | `tamanho_texto` | Pode sugerir uma deficiência, como as outras colunas da tabela (`alto_contraste`, `leitura_automatica` e `resposta_completa`) |
+| `app.relato_acessibilidade` | `texto_cifrado` | Texto livre, sem conta, mascarado e cifrado. `codigo_suporte` pode levar à conta por até 90 dias |
 | `app.relatorio_versao` | `texto_markdown` | Texto editável pelo gestor. Não deveria ter dado pessoal |
 | `audit.evento` | `entidade_id`, `dados`, `canonico` | Identificadores internos. Não deveria ter dado pessoal direto |
 | `audit.chamada_ferramenta` | `entrada`, `saida` | Pergunta e resultado, mascarados |
@@ -92,7 +102,7 @@ Tudo que é texto, JSON ou binário no banco está em uma das duas listas abaixo
 
 As colunas que guardam o identificador da conta (`usuario_id`, `ator_id`, `revisor_id` e outras) também são dado pessoal enquanto a conta existir. `silver.revisor_pseudonimo` liga o servidor ao pseudônimo do painel, e a API não a lê.
 
-**Ainda não têm tabela:** preferências de acessibilidade (podem sugerir uma deficiência, então merecem o cuidado de dado sensível), convites, troca de e-mail, pedidos de exclusão e relatos de acessibilidade. Entram aqui junto com a migração (#138).
+**Ainda não têm tabela:** troca de e-mail e pedidos de exclusão (#39). Entram aqui junto com a migração.
 
 ## Colunas sem dado pessoal
 
@@ -107,6 +117,7 @@ Códigos, situações, hashes técnicos e textos do próprio sistema. Duas ressa
 | `app.citacao` | `documento_id`, `chunk_id`, `titulo`, `url` |
 | `app.consentimento` | `tipo`, `versao` |
 | `app.conversa` | `tags` |
+| `app.convite` | `situacao` |
 | `app.dicionario_resposta` | `origem` |
 | `app.feedback` | `avaliacao`, `motivo` |
 | `app.historico_situacao` | `ator_papel`, `correlation_id` |
@@ -116,7 +127,9 @@ Códigos, situações, hashes técnicos e textos do próprio sistema. Duas ressa
 | `app.otp` | `finalidade` |
 | `app.papel` | `descricao` |
 | `app.papel_permissao` | `permissao` |
+| `app.preferencia_notificacao` | `tipo` |
 | `app.processamento_etapa` | `etapa`, `status`, `erro_codigo` |
+| `app.relato_acessibilidade` | `pagina` |
 | `app.relatorio_gerencial` | `filtros` |
 | `app.relatorio_versao` | `origem`, `snapshot`, `versao_dados`, `indicadores_usados`, `alertas`, `modelo`, `prompt_versao` |
 | `app.revisao` | `alvo_tipo`, `decisao` |

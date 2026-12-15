@@ -1,6 +1,6 @@
 # Curadoria do acervo: links trocados (#14)
 
-**Aplicada em 15/12/2026**, com aprovação do Leandro: grupos A, B e D. Os grupos C e E não mudaram. Resultado e pendências em [`lacunas-acervo.md`](lacunas-acervo.md).
+**Aplicada em 15/12/2026**, com aprovação do Leandro: grupos A, B e D. Nenhum documento dos grupos C e E foi retirado. Resultado e pendências em [`lacunas-acervo.md`](lacunas-acervo.md).
 
 Nas tabelas, "link atual" é o que valia antes da troca. Nas fichas do portal, nas perguntas frequentes e no e-GProcessos, o link novo está em `url_arquivo` (o que o pipeline baixa), e `url` continua sendo a página que o cidadão abre.
 
@@ -10,7 +10,7 @@ Em 14/12/2026, 55 dos 154 documentos do acervo não serviam ao chatbot: 30 não 
 |---|---|---|
 | A. Trocar só o link | 35 | Link trocado |
 | B. Trocar o link e corrigir a ficha | 8 | Link trocado e ficha corrigida |
-| C. Regra que não vale mais | 3 | Mantidos sem mudança |
+| C. Regra que não vale mais | 3 | Mantidos; SEP06-DOC-008 marcado como revogado |
 | D. Fonte nova com outro texto | 2 | Link trocado e trechos reescritos |
 | E. Sem fonte equivalente | 7 | Mantidos sem mudança |
 
@@ -98,7 +98,7 @@ PDFs que completam o `GERAL-DOC-006`:
 
 ## C. Regra que não vale mais, ou pode não valer (3)
 
-A recomendação era retirar os três. Foram mantidos, e o chat ainda pode citá-los: ver [`lacunas-acervo.md`](lacunas-acervo.md).
+A recomendação era retirar os três. Foram mantidos. A LC 66/1999 foi marcada como revogada e saiu das respostas; o chat ainda pode citar as outras duas: ver [`lacunas-acervo.md`](lacunas-acervo.md).
 
 | Documento | Título | Link atual | Link sugerido | Trechos confirmados | Observação |
 |---|---|---|---|---|---|

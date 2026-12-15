@@ -13,11 +13,11 @@ O total de documentos subiu porque duas fichas que misturavam fontes foram divid
 
 ## Normas revogadas ou com vigência duvidosa
 
-Continuam no acervo por decisão do Squad Dados (15/12/2026), com a situação `desconhecida`. Só a situação `revogado` tira o trecho das respostas.
+Continuam no acervo por decisão do Squad Dados (15/12/2026). Só a situação `revogado` tira o trecho das respostas; as outras duas seguem como `desconhecida`.
 
 | Documento | O que se sabe |
 |---|---|
-| `SEP06-DOC-008` LC 66/1999 | Revogada pela LC 429/2011, segundo a página da SEFAZ-MT |
+| `SEP06-DOC-008` LC 66/1999 | Revogada pela LC 429/2011, segundo a página da SEFAZ-MT. **Marcada como `revogado`:** não entra mais nas respostas |
 | `SEP06-DOC-007` Decreto 952/2021 | Altera o Decreto 658/2020, que teria sido revogado pelo Decreto 550/2023. Falta ler o texto no Diário Oficial |
 | `SEP09-DOC-008` Decreto 1.810/2013 | O Decreto 614/2016 passou a tratar do assunto. Revogação expressa não encontrada |
 
@@ -31,7 +31,7 @@ Continuam no acervo por decisão do Squad Dados (15/12/2026), com a situação `
 | SEP03 Remuneração | 30 de 34 | 10 |
 | SEP04 Holerite | 27 de 30 | 8 |
 | SEP05 Rendimentos | 28 de 30 | 8 |
-| SEP06 Progressão funcional | 21 de 24 | 7 |
+| SEP06 Progressão funcional | 21 de 24 | 8 |
 | SEP07 Licenças | 31 de 31 | 7 |
 | SEP08 Consignação | 32 de 33 | 7 |
 | SEP09 Atualização cadastral | 28 de 35 | 7 |
@@ -66,7 +66,7 @@ As lacunas da pesquisa estão descritas no campo `lacunas` de cada lote. O Decre
 | SEP05-FATO-014 | SEP05-DOC-004 | Sem texto | Material institucional legado de gestão de pessoas menciona o acesso ao comprovante por meio da opção 'COMPROVANTE DE RENDIMENTOS'. |
 | SEP06-FATO-001 | SEP06-DOC-001 | Não encontrado | No repositório oficial EGProcessos da SEPLAG-MT, o macroprocesso 11 (Gestão do Enquadramento na Carreira) abrange os processos 11.4 Estabilidade,... |
 | SEP06-FATO-013 | SEP06-DOC-007 | Sem texto | O Art. 9º-A introduzido pelo Decreto nº 952/2021 ao Decreto nº 658/2020 determinou prioridade de análise para processos administrativos... |
-| SEP06-FATO-014 | SEP06-DOC-008 | Sem texto | Na carreira de Técnico Regulador (LC nº 66/1999), a progressão vertical (mudança de Nível) obedece à avaliação de desempenho, com interstício de 3... |
+| SEP06-FATO-014 | SEP06-DOC-008 | Sem texto | Lei revogada: só contexto histórico |
 | SEP08-FATO-029 | SEP08-DOC-011 | Não encontrado | Pelo Estatuto dos Servidores Públicos Civis de Mato Grosso (LC nº 04/1990), o desconto compulsório em folha decorrente de indenização ao Erário... |
 | SEP09-FATO-001 | SEP09-DOC-001 | Sem texto | O Portal de Recadastramento da SEPLAG-MT encontra-se identificado para o ciclo do Recadastramento 2026. |
 | SEP09-FATO-002 | SEP09-DOC-001 | Sem texto | Quem ainda não possui usuário e senha no Portal de Recadastramento deve clicar na opção ESQUECI MINHA SENHA para ativar o acesso. |

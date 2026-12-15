@@ -84,6 +84,18 @@ Tabela nova que a API use precisa de `GRANT` na própria migração, e schema no
 - **Chamadas de LLM:** em `audit.chamada_llm`, custo e tokens desconhecidos ficam nulos, nunca zero. Ao somar, avise quantas chamadas estão sem custo, porque `sum()` ignora nulos. `erro` aceita só o nome da classe, e `prompt_versao`, só `nome@1.2.3`.
 - **Tamanho da descrição:** o banco não lê o texto cifrado. Confira na aplicação o mínimo de 20 caracteres, sem contar espaços nas pontas.
 
+## Convites, preferências e relatos
+
+- **Convite (RF23):** grave só o SHA-256 do token, em hexadecimal. Vale por 72 horas, e cada e-mail tem no máximo um convite pendente.
+  - **Validade:** use o relógio do banco. No `INSERT`, omita `enviado_em` e `expira_em`. Calculada na aplicação, a validade pode passar de 72 horas por milissegundos e ser recusada.
+  - **Reenviar:** no mesmo `UPDATE`, troque `token_hash` e grave `enviado_em = now()` e `expira_em = now() + interval '72 hours'`. O link anterior deixa de valer.
+  - **Aceitar:** numa transação só, busque com `SELECT ... WHERE token_hash = ... FOR UPDATE`, ative a conta e grave `situacao = 'aceito'` com o `usuario_id`. Sem o `FOR UPDATE`, um link trocado por reenvio nesse intervalo ainda seria aceito. O banco recusa convite vencido ou já encerrado; a API responde 404 nos dois casos.
+  - **Vencido:** trate `expira_em <= now()` como expirado em toda leitura e filtro. A rotina diária só muda a situação depois. Para convidar de novo o mesmo e-mail antes disso, reenvie o convite ou marque-o como `expirado`.
+  - **Perfis:** não mudam depois do envio. Cancele e convide de novo.
+- **Preferências de aviso (RF21):** uma linha por evento. Evento sem linha vai por e-mail. O banco recusa desligar `codigo_2fa`, e o contrato manda **ignorar** esse valor: descarte-o antes de gravar.
+- **Preferências de acessibilidade (RF27):** sem linha, valem os padrões. Podem sugerir uma deficiência: nunca use no painel, em log, na auditoria nem em tela da equipe.
+- **Relato de acessibilidade:** mascare e depois cifre o texto. Confira na aplicação o tamanho de 10 a 2000 caracteres, que o banco não vê. Não grave conta, sessão, IP nem o `correlation_id` do próprio envio: em `codigo_suporte` vai só o que a pessoa escolheu mandar. A API não pode mudar nem apagar o texto: se um dado pessoal escapar da máscara, quem administra o banco apaga a linha com o usuário dono das tabelas.
+
 ## Anonimização (LGPD)
 
 Contas com solicitações não são apagadas: anule os campos pessoais de `app.usuario`, preencha `anonimizado_em` e use o status `desativado`. `seplag_ia.dados.titular.anonimizar_titular()` faz isso e tudo o que está abaixo, numa transação. O banco recusa a marcação se sobrar algum dado cifrado, HMAC ou hash de senha. Troque também o `nome_exibicao`, que é obrigatório e o banco não confere.
@@ -92,6 +104,7 @@ Contas com solicitações não são apagadas: anule os campos pessoais de `app.u
 - **Processamento automático:** saem as linhas de `app.processamento_etapa` das solicitações da conta. Uma execução atrasada ainda pode gravar uma linha depois, mas sem a saída.
 - **Anexos:** excluir uma conversa não apaga os anexos dela. Apague antes as linhas de `app.anexo` sem solicitação e, depois, os arquivos de `bronze.arquivo` que ficaram sem uso.
 - **Respostas:** `dicionario_resposta.conteudo` vira `{"removido": true}`, que não segue o schema do dicionário. Quem lê precisa tratar esse caso. A API não tem direito de alterar o conteúdo: a troca é feita por `app.remover_respostas_do_titular()`, que só aceita conta já anonimizada e sem solicitação em andamento.
+- **Relatos de acessibilidade:** sai o código de suporte dos que apontam para um registro do titular.
 - **Pedidos de complementação:** as linhas ficam, com as datas e quem pediu. Saem a mensagem, a resposta e as pendências.
 - **`idempotency_key`** fica: não pode mudar depois do `INSERT`. O contrato pede um UUID v4, mas o formato ainda não é conferido: a API deve recusar outro texto antes de gravar.
 - **Solicitação em andamento:** a função recusa (`Conflito`). Conclua ou cancele antes.
@@ -111,6 +124,8 @@ Os dados, as finalidades e os prazos estão no [inventário](../lgpd/inventario.
 - **Códigos por e-mail** saem 90 dias depois de criados. O desafio fictício (#143), que não tem destinatário e nunca é consumido, sai 1 dia depois de `expira_em` (#151). Esse prazo fica no código, não em `retencao.json`, para não mudar o contrato `retencao.v1.json`.
 - **Arquivos originais** de anexos que nada mais usa saem depois de um dia. Isso limpa também o que sobrou de anexo excluído pelo usuário. Ao reaproveitar um anexo antigo (RN05), crie outra linha em `app.anexo`: a antiga pode vencer antes do uso.
 - **Chamadas de ferramenta** são tratadas como log técnico: depois de 90 dias, só o texto é apagado (`entrada`, `saida`), inclusive de solicitação ainda aberta. A confirmar com a líder técnica. O banco aceita apagar, mas não reescrever.
+- **Convites** seguem o prazo dos códigos por e-mail, contado do fim da validade. É proposta nossa, porque o RNF-LGPD-06 não fala deles. A confirmar com a líder técnica. A rotina também marca como `expirado` o pendente que venceu.
+- **Relatos de acessibilidade** ficam. Depois de 90 dias sai só o código de suporte, que pode levar à conta pela auditoria.
 - **Custos e execuções do agente** ficam, porque alimentam o painel. Só o texto do erro sai.
 - **Auditoria não é apagada.** Cada evento depende do hash do anterior: sem os primeiros, `audit.verificar_cadeia()` acusa adulteração. A rotina só conta os vencidos. Para apagar, será preciso antes guardar os eventos e o último hash fora do banco e mudar a verificação para partir dele. Nada vence antes de dezembro de 2031.
 
@@ -146,5 +161,5 @@ Cada trava precisa de um número próprio: dois processos com o mesmo número bl
 - **Ainda há texto em claro:** `historico_situacao.motivo`, `notificacao.texto`, `anexo.nome_arquivo`, `usuario.nome_exibicao`, `revisao.justificativa`, `solicitacao.pendencias`, `pedido_complementacao.pendencias`, `dicionario_resposta.conteudo` e os originais em `bronze.arquivo`. Quais serão cifrados depende do ADR de criptografia.
 - `audit.verificar_cadeia()` não percebe a remoção dos últimos eventos. Para isso, guarde o último hash fora do banco.
 - A auditoria com mais de 5 anos é contada, mas não apagada (ver [Retenção](#retenção-lgpd)).
-- Solicitações, contas inativas, avisos e relatórios não têm prazo definido (ver [inventário](../lgpd/inventario.md#por-quanto-tempo)).
-- Ainda não há tabelas para convites, troca de e-mail pendente, pedidos de exclusão, preferências de notificação e de acessibilidade e relatos de acessibilidade (#138).
+- Solicitações, contas inativas, avisos, relatórios e relatos de acessibilidade não têm prazo definido (ver [inventário](../lgpd/inventario.md#por-quanto-tempo)).
+- Ainda não há tabelas para troca de e-mail pendente e pedidos de exclusão (#39).

@@ -14,8 +14,8 @@ Traz o conteúdo mínimo do art. 38, parágrafo único, da [LGPD](https://www.pl
 A lista completa, com finalidade, base legal, prazo e acesso, está no [inventário](inventario.md). Em resumo:
 
 - **Titulares:** quem usa os serviços da SEPLAG (na maioria servidores e cidadãos) e a equipe que atende.
-- **Dados:** identificação (nome, CPF, e-mail, telefone), conteúdo das conversas e das solicitações, anexos e registros de uso.
-- **Dados sensíveis:** o sistema não pede, mas eles podem vir no texto livre ou em anexos, como um laudo médico. O mesmo vale para dados de crianças (dependentes), que exigem o cuidado do art. 14.
+- **Dados:** identificação (nome, CPF, e-mail, telefone), conteúdo das conversas e das solicitações, anexos, registros de uso, preferências de aviso e de acessibilidade, convites da equipe (nome e e-mail) e relatos de acessibilidade.
+- **Dados sensíveis:** o sistema não pede, mas eles podem vir no texto livre, em relatos de acessibilidade ou em anexos, como um laudo médico. As preferências de acessibilidade podem sugerir uma deficiência, então têm o mesmo cuidado: só o titular vê, e elas não vão para painel, log nem auditoria. O mesmo vale para dados de crianças (dependentes), que exigem o cuidado do art. 14.
 
 ## Necessidade e proporcionalidade
 
@@ -52,14 +52,14 @@ Probabilidade e impacto são estimativas da equipe, supondo as medidas da coluna
 | # | Risco | Prob. | Impacto | O que reduz | O que sobra |
 |---|---|---|---|---|---|
 | R1 | Dado pessoal chega ao modelo de IA fora do país | Média | Alto | Mascaramento antes do envio | Nome, matrícula e dado de saúde em texto livre ainda passam (#107). Áudio, foto e PDF digitalizado vão inteiros, por exemplo a foto de um RG |
-| R2 | Vazamento do banco | Baixa | Alto | Colunas cifradas, hash de senha, papel sem privilégios | Anexos, minutas, justificativas e outros textos continuam em claro ([lista](../dados/modelo-operacional.md#limitações-conhecidas)). A decisão é do ADR de criptografia (#37) |
+| R2 | Vazamento do banco | Baixa | Alto | Colunas cifradas, hash de senha, papel sem privilégios | Anexos, minutas, justificativas, preferências de acessibilidade e outros dados continuam em claro ([lista](../dados/modelo-operacional.md#limitações-conhecidas)). A decisão é do ADR de criptografia (#37) |
 | R3 | Alguém da equipe consulta dado sem precisar | Média | Alto | Permissão por perfil, CPF mascarado; registro de quem vê o CPF completo ou baixa anexo (previsto no contrato da API) | Quem tem `solicitacao:ver_conteudo` vê qualquer solicitação |
 | R4 | Um usuário vê dado de outro | Baixa | Alto | A API confere o dono do recurso (previsto, #28) | Falta a segunda barreira, no banco (#37) |
-| R5 | Dado guardado além do necessário | Média | Médio | Prazos e exclusão automática | Solicitações, contas inativas e avisos ainda sem prazo. Auditoria não é apagada |
+| R5 | Dado guardado além do necessário | Média | Médio | Prazos e exclusão automática | Solicitações, contas inativas, avisos e relatos de acessibilidade ainda sem prazo. Auditoria não é apagada |
 | R6 | A IA erra e prejudica o titular | Média | Alto | Resposta só com fonte e aprovação humana obrigatória | O chat responde dúvidas sem revisão humana, com citação e aviso |
 | R7 | Documento malicioso manda a IA revelar dados | Média | Médio | Conteúdo tratado como não confiável, guardrails (#55) | Testes de ataque pendentes (#62) |
 | R8 | Pessoa identificada pelo painel | Baixa | Médio | Só contagens e pseudônimos | Com poucos casos, protocolo e datas podem indicar a pessoa a quem conhece o caso |
-| R9 | Sobra de dado depois da exclusão | Baixa | Alto | Teste procura o dado do titular em todas as tabelas | O contador de login guarda um hash do CPF que pode ser revertido, por até 90 dias. Cópias de segurança do banco seguem o prazo do fornecedor |
+| R9 | Sobra de dado depois da exclusão | Baixa | Alto | Teste procura o dado do titular em todas as tabelas | O contador de login guarda um hash do CPF que pode ser revertido, por até 90 dias. O texto de um relato de acessibilidade não pode ser ligado ao titular para ser apagado. Cópias de segurança do banco seguem o prazo do fornecedor |
 
 ## Conclusão
 

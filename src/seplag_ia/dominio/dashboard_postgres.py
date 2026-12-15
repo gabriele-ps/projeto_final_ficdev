@@ -18,7 +18,7 @@ from psycopg.types.json import Jsonb
 from seplag_ia.core.banco import Banco, Conexao
 from seplag_ia.core.erros import DadosInvalidos
 from seplag_ia.dominio.dashboard import VISUALIZACOES, DadosResumo, DadosVisualizacao
-from seplag_ia.dominio.relatorios_portas import FiltrosRelatorio
+from seplag_ia.dominio.relatorios_portas import FiltrosRelatorio, Snapshot
 
 FUNCOES: dict[str, str] = {
     "G1": "kpi_g1",
@@ -111,3 +111,20 @@ class FonteDashboardPostgres:
             versao_dados=versao,
             definicao=definicao["d"] if definicao else None,
         )
+
+
+class FonteSnapshotPostgres:
+    """:class:`~seplag_ia.dominio.relatorios_portas.FonteSnapshot` do relatório gerencial (#234).
+
+    Mesma consulta e mesma foto do painel: o relatório e o dashboard mostram o mesmo ``versao_dados``.
+    """
+
+    def __init__(self, banco: Banco) -> None:
+        self.banco = banco
+
+    def obter(self, filtros: FiltrosRelatorio) -> Snapshot:
+        """Snapshot de ``gold.snapshot_indicadores``. Filtro recusado pelo banco → ``DadosInvalidos``."""
+        with self.banco.transacao() as conn:
+            _foto_unica(conn)
+            snap = _snapshot(conn, filtros)
+        return Snapshot(conteudo=snap, versao_dados=snap["versao_dados"])

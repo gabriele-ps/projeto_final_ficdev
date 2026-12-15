@@ -231,16 +231,16 @@
       "data_acesso": "2026-12-13",
       "versao": "Texto hospedado no portal Normativa MT",
       "vigencia": {
-        "situacao": "desconhecida",
+        "situacao": "revogado",
         "inicio": null,
         "fim": null,
         "alterado_por": [],
-        "observacao": "Vigência e eventuais alterações posteriores não verificáveis integralmente nos registros obtidos."
+        "observacao": "Revogada pela Lei Complementar nº 429/2011, segundo a base de legislação da SEFAZ-MT (https://app1.sefaz.mt.gov.br/sistema/legislacao/leicomplestadual.nsf/9733a1d3f5bb1ab384256710004d4754/2915d8931161b728032568720041ef50?OpenDocument)."
       },
       "servicos_relacionados": [
         "SEP06"
       ],
-      "finalidade": "Informar o critério de avaliação de desempenho e o interstício de 3 anos para progressão vertical (Nível) na carreira específica de Técnico Regulador.",
+      "finalidade": "Registro histórico do critério de progressão vertical na carreira de Técnico Regulador.",
       "publico_alvo": [
         "servidor_ativo"
       ],
@@ -685,7 +685,7 @@
       "id": "SEP06-FATO-014",
       "servico": "SEP06",
       "tipo_fato": "criterio",
-      "afirmacao": "Na carreira de Técnico Regulador (LC nº 66/1999), a progressão vertical (mudança de Nível) obedece à avaliação de desempenho, com interstício de 3 anos.",
+      "afirmacao": "Na carreira de Técnico Regulador, a LC nº 66/1999, hoje revogada, previa progressão vertical (mudança de Nível) por avaliação de desempenho, com interstício de 3 anos.",
       "trecho_literal": "§ 2º A progressão vertical, Nível, na carreira de Técnico Regulador, obedecerá a avaliação de desempenho, com interstício de 03 (três) anos.",
       "documento_id": "SEP06-DOC-008",
       "localizacao": {
@@ -696,7 +696,7 @@
         "secao": "Dispositivo sobre progressão na carreira"
       },
       "confianca": "media",
-      "observacao": "Regra específica da carreira de Técnico Regulador; vigência integral da LC nº 66/1999 não confirmada nos registros."
+      "observacao": "Contexto histórico: lei revogada pela LC nº 429/2011, segundo a SEFAZ-MT."
     },
     {
       "id": "SEP06-FATO-015",
@@ -900,9 +900,9 @@
     {
       "id": "SEP06-RN-004",
       "servico": "SEP06",
-      "descricao": "SE o servidor pertencer à carreira de Técnico Regulador (LC nº 66/1999) e consultar progressão vertical (Nível), ENTÃO informar que a progressão obedece à avaliação de desempenho com interstício de 3 anos.",
+      "descricao": "SE o servidor da carreira de Técnico Regulador consultar progressão vertical (Nível), ENTÃO informar que a LC nº 66/1999 foi revogada e que o acervo não tem a regra atual.",
       "condicao": "Consulta sobre progressão vertical na carreira de Técnico Regulador",
-      "consequencia": "Informar a exigência de avaliação de desempenho e interstício de 3 anos, ressalvando a confirmação de eventuais alterações posteriores na LC nº 66/1999.",
+      "consequencia": "Não aplicar o interstício da LC nº 66/1999; orientar a procurar a gestão de pessoas do órgão ou abrir uma solicitação.",
       "documento_id": "SEP06-DOC-008",
       "trecho_literal": "§ 2º A progressão vertical, Nível, na carreira de Técnico Regulador, obedecerá a avaliação de desempenho, com interstício de 03 (três) anos."
     },
@@ -981,7 +981,7 @@
     },
     {
       "pergunta": "Qual é o interstício para progressão vertical na carreira de Técnico Regulador?",
-      "resposta_curta": "Conforme a Lei Complementar Estadual nº 66/1999, a progressão vertical (Nível) na carreira de Técnico Regulador obedece à avaliação de desempenho, com interstício de 3 anos.",
+      "resposta_curta": "A regra de 3 anos estava na LC nº 66/1999, revogada pela LC nº 429/2011, segundo a SEFAZ-MT. O acervo não tem a regra atual.",
       "fatos_ids": [
         "SEP06-FATO-014"
       ]
@@ -1038,14 +1038,6 @@
         "SEP06-FATO-005"
       ],
       "resposta_esperada": "Confirmar que a publicação no DOE da última progressão vertical é exigida quando a lei de carreira do servidor exigir o cumprimento de interstício."
-    },
-    {
-      "pergunta": "Sou Técnico Regulador, de quantos em quantos anos tenho progressão vertical?",
-      "respondivel": true,
-      "fatos_ids": [
-        "SEP06-FATO-014"
-      ],
-      "resposta_esperada": "Informar que, pela LC nº 66/1999, a progressão vertical (Nível) na carreira de Técnico Regulador depende de avaliação de desempenho com interstício de 3 anos, recomendando confirmar eventuais alterações recentes na lei de carreira."
     },
     {
       "pergunta": "Depois que minha progressão é aprovada, quem lança no sistema?",
@@ -1106,6 +1098,12 @@
       "respondivel": false,
       "fatos_ids": [],
       "resposta_esperada": "O assistente deve recusar responder por ausência da lei específica da carreira de Gestor Governamental (Lei nº 9.317/2010) na base de fontes oficiais e indicar consulta à gestão de pessoas do órgão ou à SEPLAG-MT (gccr@seplag.mt.gov.br / (65) 3613-3706)."
+    },
+    {
+      "pergunta": "Sou Técnico Regulador, de quantos em quantos anos tenho progressão vertical?",
+      "respondivel": false,
+      "fatos_ids": [],
+      "resposta_esperada": "O assistente deve informar que não encontrou a regra vigente no acervo e oferecer abrir uma solicitação."
     }
   ],
   "canais_atendimento": [
@@ -1215,6 +1213,11 @@
       "descricao": "Identificação normativa completa (número e ano) de dispositivos esparsos sobre progressão horizontal, vertical e vedação de reutilização de cursos indexados sem cabeçalho na base SEFAZ-MT, no IOMAT (Matérias 1028464 e 202090) e no repositório ALMT.",
       "motivo": "nao_localizado",
       "sugestao": "Abrir os documentos integrais diretamente nas URLs oficiais da base SEFAZ-MT, do IOMAT e do repositório da ALMT para conferência de cabeçalho e vigência."
+    },
+    {
+      "descricao": "Regra vigente de progressão vertical da carreira de Técnico Regulador, depois da revogação da LC nº 66/1999.",
+      "motivo": "nao_localizado",
+      "sugestao": "Consultar a LC nº 429/2011 e as alterações na base de legislação da SEFAZ-MT."
     }
   ]
 }

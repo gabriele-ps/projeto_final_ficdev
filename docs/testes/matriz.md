@@ -56,7 +56,8 @@ Testes em `tests/unit/test_dados_ficticios.py` e, com banco, `tests/integration/
 | Transições iguais às do domínio (revisão do PR #88) | `test_transicoes_iguais_as_do_dominio` | Passou | 2026-12-13 |
 | Serviços e prazos lidos do catálogo, sem fonte inventada (revisão do PR #88) | `test_mudar_o_catalogo_muda_os_servicos_e_os_prazos`, `test_prazo_da_pendencia_vem_do_catalogo_sem_fonte_inventada` | Passou | 2026-12-13 |
 | `eh_cpf_ficticio()` e marca nas perguntas e pendências (revisão do PR #88) | `test_reconhece_cpf_ficticio`, `test_todo_cpf_gerado_e_reconhecido`, `test_textos_marcados_e_sem_senha` | Passou | 2026-12-13 |
-| Carga nas regras novas do banco: títulos cifrados, complementações, resposta que não nasce aprovada | `test_titulos_e_complementacoes_entram_marcados_como_sem_cifra`, `test_versoes_da_resposta_terminam_na_situacao_gerada`, `test_pedidos_de_complementacao_batem_com_o_historico` | Passou (10 testes de integração) | 2026-12-13 |
+| Carga nas regras novas do banco: títulos cifrados, complementações, resposta que não nasce aprovada | `test_titulos_e_complementacoes_entram_com_o_cifrador_da_api`, `test_versoes_da_resposta_terminam_na_situacao_gerada`, `test_pedidos_de_complementacao_batem_com_o_historico` | Passou (10 testes de integração) | 2026-12-13 |
+| A API lê os dados fictícios: mesa, pedidos, conversas e complementações (#235) | `tests/integration/test_ficticios_na_api.py` | Passou (4 testes de integração) | 2026-12-15 |
 
 ## Issue #13: validador do acervo (Fase F0)
 
@@ -351,6 +352,19 @@ Evidências: [`docs/evidencias/F4/51-documentacao-dados.md`](../evidencias/F4/51
 | Exemplos de KPIs | `docs/dados/exemplos-kpis.md` (lote anterior, só ilustrativo); cálculo conferido com pandas sobre o lote atual, nas evidências | Passou | 2026-12-14 |
 | Evidências de qualidade | Lote fictício, com e sem falhas plantadas (4 de 4 encontradas), em 14/12; acervo real (154 documentos) em 13/12, com a DQ14 refeita em 14/12 | Passou | 2026-12-14 |
 
+## Issue #138: convites, preferências e relatos de acessibilidade (Fase F2)
+
+Testes em `tests/integration/test_convites_preferencias.py`, `test_lgpd.py` e `test_migracoes_base.py`.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Convites com validade de 72 h, um pendente por e-mail, e só aceito ou cancelado dentro do prazo | `test_convite_*`, `test_um_convite_pendente_por_email`, `test_aceite_exige_conta_*`, `test_reenvio_exige_token_novo` | Passou | 2026-12-13 |
+| Preferências de aviso, sem poder desligar o código de acesso | `test_codigo_de_acesso_nao_pode_ser_desligado` | Passou | 2026-12-13 |
+| Preferências de acessibilidade, sem uso por nenhuma view ou função do banco | `test_preferencias_de_acessibilidade_*` | Passou | 2026-12-13 |
+| Relatos sem conta, sessão nem IP; o código de suporte sai com a conta | `test_campos_iguais_aos_do_contrato`, `test_relato_*`, `test_nenhum_dado_do_titular_sobra` | Passou | 2026-12-13 |
+| Texto livre cifrado, comentários e direitos por coluna | `test_toda_tabela_e_coluna_tem_comentario`, `test_colunas_que_a_aplicacao_pode_alterar`, `test_quem_foi_convidado_*` | Passou | 2026-12-13 |
+| Campos e valores do contrato 1.3.0 | `test_campos_iguais_aos_do_contrato`, `test_listas_iguais_ao_contrato`, `test_pagina_do_relato_*` | Passou | 2026-12-13 |
+| Inventário, retenção e exclusão a pedido do titular | `test_toda_coluna_de_texto_esta_classificada_no_inventario`, `test_convite_vence_90_dias_*`, `test_relato_perde_so_o_codigo_*`, `test_nenhum_dado_do_titular_sobra` | Passou | 2026-12-13 |
 
 ## Issue #44: regras de negócio e campos por serviço (Fase F1)
 
@@ -579,3 +593,29 @@ Testes em `tests/unit/test_api_workflow_fontes.py` (sem LLM real).
 | JSON com HTML nos textos é lido sem tags | `tests/unit/test_acervo_extracao.py::test_json_limpa_o_html_de_dentro_dos_textos`, `::test_json_sem_tag_conhecida_fica_como_esta` | Passou | 2026-12-15 |
 | Gabarito da IA igual ao acervo | `tests/unit/test_ia_avaliacao.py::test_gabarito_versionado_igual_ao_gerado_do_acervo` | Passou | 2026-12-15 |
 | Relatório de lacunas por serviço e pedido de complemento | `docs/dados/lacunas-acervo.md` | Feito | 2026-12-15 |
+
+## Issue #229: contas da demonstração (Fase F4)
+
+Script `scripts/preparar_demo.py`. Testes em `tests/integration/test_preparar_demo.py`.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| As três contas entram pela API, com os papéis e os aceites em dia | `test_contas_entram_na_api_com_os_papeis` | Passou | 2026-12-15 |
+| Repetir não duplica contas nem encerra sessões | `test_repetir_nao_duplica_nem_encerra_sessao` | Passou | 2026-12-15 |
+| Senha nova troca a antiga, tira o bloqueio e encerra as sessões | `test_senha_nova_troca_desbloqueia_e_encerra_sessoes` | Passou | 2026-12-15 |
+| Conta pendente é ativada e papel retirado volta; conta desativada é recusada | `test_conta_pendente_e_ativada_e_papel_retirado_volta`, `test_conta_desativada_nao_e_reativada` | Passou | 2026-12-15 |
+| Recusa, sem gravar, outro ambiente, banco remoto, `JWT_SEGREDO` ausente ou curto e senha fraca | `test_recusa_sem_gravar` (8 casos), `test_sem_terminal_e_sem_variavel_recusa` | Passou | 2026-12-15 |
+| Banco fora do ar e CPF da demo em outra conta: mensagem clara, sem traceback | `test_banco_fora_do_ar_sai_com_mensagem`, `test_cpf_da_demo_em_outra_conta_recusa` | Passou | 2026-12-15 |
+| O dashboard mostra os dados fictícios e a T5 | `test_painel_mostra_os_dados_ficticios` | Passou | 2026-12-15 |
+| A senha não aparece na saída; contas só com dados fictícios | `test_contas_entram_na_api_com_os_papeis`, `test_contas_sao_ficticias` | Passou | 2026-12-15 |
+
+### Relatório gerencial com as portas reais (#234)
+
+| Cenário | Teste | Resultado | Data |
+|---|---|---|---|
+| Gerar, editar e aprovar pela API com a gold real e LLM falso | `test_gerar_editar_e_aprovar_com_as_portas_reais` | Passou | 2026-12-15 |
+| Snapshot do relatório com o mesmo hash do painel | `test_snapshot_do_relatorio_tem_o_hash_do_painel` | Passou | 2026-12-15 |
+| Minuta da IA copiada para a versão; cliente montado uma vez | `test_gerar_copia_a_minuta_da_ia_e_monta_o_cliente_uma_vez` | Passou | 2026-12-15 |
+| Número inventado nas duas tentativas sai com alerta | `test_gerar_com_numero_inventado_duas_vezes_sai_com_alerta` | Passou | 2026-12-15 |
+| Edição humana: Metadados do código não contam como número inventado; título falso no meio do texto não esconde número | `test_validar_texto_humano_ignora_os_metadados`, `test_sem_metadados`, `test_titulo_metadados_no_meio_nao_esconde_numero_inventado` | Passou | 2026-12-15 |
+| Sem chave (ou `LLM_*` inválida), sem redator: 503 | `test_criar_redator_depende_da_chave` | Passou | 2026-12-15 |
