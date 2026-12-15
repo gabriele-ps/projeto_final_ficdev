@@ -258,6 +258,16 @@ def test_quem_editou_a_ultima_versao_nao_aprova_rn10():
     assert c.relatorios_decidir(PENDENTE, "reprovar", 3, "Prefiro outra pessoa.")["situacao"] == "reprovado"
 
 
+def test_versao_antiga_nao_decidida_fica_substituida_como_no_dominio():
+    c = cliente()
+    assert [v["situacao"] for v in c.relatorios_versoes(PENDENTE)] == ["substituida", "aguardando_revisao"]
+    c.relatorios_decidir(PENDENTE, "corrigir", 2, "Ajustar o resumo.")
+    c.relatorios_editar(PENDENTE, 2, c.relatorios_obter(PENDENTE)["texto_markdown"] + "\nTexto FICTÍCIO.")
+    situacoes = [v["situacao"] for v in c.relatorios_versoes(PENDENTE)]
+    assert situacoes == ["substituida", "em_correcao", "aguardando_revisao"]  # decidida mantém a decisão
+    assert [v["situacao"] for v in c.relatorios_versoes(APROVADA)] == ["aprovado"]
+
+
 def test_regerar_so_de_reprovado_ou_em_correcao():
     c = cliente()
     assert erro_de(lambda: c.relatorios_regerar(PENDENTE)).status == 409

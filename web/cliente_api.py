@@ -2098,7 +2098,11 @@ class ClienteMock:
     def relatorios_decidir(
         self, relatorio_id: str, decisao: str, versao: int, justificativa: str | None = None
     ) -> Relatorio:
-        """Decisão humana (403 sem `relatorio:aprovar`; RN10 → 403 `segregacao-de-funcoes`)."""
+        """Decisão humana (403 sem `relatorio:aprovar`).
+
+        RN10 → 403 `segregacao-de-funcoes` é o comportamento-alvo, pendente em #202: a API real
+        ainda não recusa; o MOCK já simula.
+        """
         return self._no_relatorio(
             "relatorio:aprovar",
             relatorio_id,
@@ -2113,7 +2117,7 @@ class ClienteMock:
         )
 
     def relatorios_exportar(self, relatorio_id: str, formato: str = "md") -> bytes:
-        """Markdown do aprovado; `pdf` → 422 (como o MVP da API)."""
+        """Markdown do aprovado; `pdf` → 422 (como o MVP da API). A tela só pede `md`."""
         return self._no_relatorio(
             "relatorio:gerar", relatorio_id, lambda m, item, _c: m.exportar(item, formato)
         )

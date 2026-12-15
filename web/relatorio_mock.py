@@ -10,10 +10,13 @@ Imita as regras do domínio (`src/seplag_ia/dominio/relatorios.py`) e os código
 - decidir: só de `aguardando_revisao`; versão ≠ atual → 409 `versao-desatualizada`; reprovar e
   corrigir exigem justificativa (422 no campo `justificativa`); versão com o alerta
   `numero_fora_do_snapshot` não é aprovada (409 `transicao-invalida`);
-- RN10 (segregação): quem salvou a última versão não aprova (403 `segregacao-de-funcoes`). O
-  router de relatórios ainda NÃO impõe isso (divergência registrada na #71); o MOCK segue a RN10;
+- RN10 (segregação): quem salvou a última versão não aprova (403 `segregacao-de-funcoes`). É o
+  COMPORTAMENTO-ALVO, pendente em #202: a API real ainda NÃO recusa a aprovação por RN10
+  (divergência registrada na #71); o MOCK simula o alvo para a tela já ser testada com ele;
+- versões: a situação de cada uma segue o domínio (`_resumo`): a decidida leva o destino da
+  decisão, a atual leva a situação do relatório e a antiga que ninguém decidiu é `substituida`;
 - regerar: de `reprovado` ou `em_correcao` (senão 409); exportar: só `aprovado` (409) e só `md`
-  (`pdf` → 422, como o MVP da API).
+  (`pdf` → 422, como o MVP da API; a tela nem oferece PDF).
 
 O snapshot vem do gerador do dashboard (`painel_mock`), então os números da minuta batem com os do
 painel para os mesmos filtros. A minuta é um texto-modelo com esses números, nunca um LLM.
@@ -63,7 +66,7 @@ MSG_JUSTIFICATIVA = "Informe a justificativa para reprovar ou pedir correção."
 MSG_BLOQUEADA = (
     "Esta versão tem número que não está nos dados do relatório. Edite o texto, regere ou reprove."
 )
-MSG_SEGREGACAO = "Quem editou a última versão não pode aprová-la. Peça a outro revisor ou ao gestor."
+MSG_SEGREGACAO = "Peça a outra pessoa com perfil de gestor para aprovar."
 MSG_EXPORTAR_NAO_APROVADO = "Só o relatório aprovado pode ser exportado."
 MSG_SO_MARKDOWN = "Nesta versão só há exportação em Markdown (formato md)."
 MSG_NAO_ENCONTRADO = "Relatório não encontrado."
@@ -275,7 +278,6 @@ def semear(estado: MutableMapping[str, Any], hoje: date, agora: datetime) -> Non
         "## Pendências\n\n", "## Pendências\n\nRevisar com a equipe as solicitações paradas. "
     )
     pendente["versoes"].append(_versao(2, texto, "edicao_humana", EDITOR_SEMENTE, ontem, []))
-    pendente["versoes"][0]["situacao"] = "aguardando_revisao"
     itens[pendente["id"]] = pendente
 
     inicio_semana = hoje - timedelta(days=6)
@@ -398,10 +400,20 @@ def gerar(
     return detalhe(item), False
 
 
+def _situacao_da_versao(item: Mapping[str, Any], versao: Mapping[str, Any]) -> str:
+    """Como `_resumo` do domínio: decidida → destino; atual → situação do relatório; senão `substituida`."""
+    if versao["situacao"] in DESTINO.values():
+        return str(versao["situacao"])
+    if versao is item["versoes"][-1]:
+        return str(item["situacao"])
+    return "substituida"
+
+
 def versoes(item: Mapping[str, Any]) -> list[dict[str, Any]]:
     """Schema `VersaoResumo`, em ordem crescente."""
     return [
-        {k: v[k] for k in ("versao", "criada_em", "origem", "editado_por", "situacao")}
+        {k: v[k] for k in ("versao", "criada_em", "origem", "editado_por")}
+        | {"situacao": _situacao_da_versao(item, v)}
         for v in item["versoes"]
     ]
 
@@ -475,6 +487,7 @@ def decidir(
             MSG_JUSTIFICATIVA,
             [{"campo": "justificativa", "mensagem": MSG_JUSTIFICATIVA}],
         )
+    # Comportamento-alvo da RN10, pendente em #202 (a API real ainda não recusa).
     if decisao == "aprovar" and revisor_id and atual.get("editor_id") == revisor_id:
         raise Recusa(403, "segregacao-de-funcoes", "Segregação de funções", MSG_SEGREGACAO)
     if decisao == "aprovar" and ALERTAS_QUE_BLOQUEIAM & set(atual["alertas"]):
