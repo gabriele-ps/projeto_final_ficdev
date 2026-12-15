@@ -70,7 +70,7 @@ Nulo ou lista vazia quer dizer "todos". O padrão de 30 dias do contrato é apli
 
 **Atenção em T1 e T3:** o período filtra pelo recebimento. Com os 30 dias padrão da API, uma pendência de dois meses atrás não aparece. A tela deve deixar isso claro ou pedir um período maior.
 
-**T5:** não entra no snapshot. A #47 já entrou: a API lê `qualidade.vw_t5` (rota da #195), que traz a última execução e não aceita filtros. Nenhuma rotina chama `qualidade.avaliar()` ainda: rode-o à mão antes da demo. Sem execução, a view mostra `nao_executada`. Para entrar no snapshot, é preciso outra migração. Regras e limites: [`qualidade.md`](qualidade.md).
+**T5:** não entra no snapshot. A #47 já entrou: a API lê `qualidade.vw_t5` (rota da #195), que traz a última execução e não aceita filtros. Nenhuma rotina chama `qualidade.avaliar()` ainda: rode-o à mão antes da demo. O `versao_dados` da T5 é o do snapshot só com o período e **não cobre** a `vw_t5`: uma nova execução das regras não muda o hash. Sem execução, a view mostra `nao_executada`. Para entrar no snapshot, é preciso outra migração. Regras e limites: [`qualidade.md`](qualidade.md).
 
 ## Indicadores
 

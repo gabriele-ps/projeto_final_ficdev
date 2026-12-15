@@ -179,7 +179,7 @@ VISUALIZACOES: Mapping[str, EspecVisualizacao] = {
             _c("vigencia_inicio", "Vigente desde", "data"),
             _c("vigencia_fim", "Vigente até", "data"),
             _c("citacoes", "Citações", "inteiro"),
-            _c("ultima_atualizacao", "Última atualização", "data_hora"),
+            _c("ultima_atualizacao", "Última atualização", "data"),
         ),
     ),
 }

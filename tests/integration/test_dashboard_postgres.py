@@ -19,6 +19,16 @@ from seplag_ia.dominio.relatorios_portas import FiltrosRelatorio
 
 pytestmark = pytest.mark.integration
 
+# OIDs dos tipos do Postgres aceitos para cada tipo de coluna do contrato (mapa da #195).
+OIDS = {
+    "texto": {25, 1043},
+    "inteiro": {20, 21, 23},
+    "decimal": {1700},
+    "percentual": {1700},
+    "data": {1082},
+    "data_hora": {1184},
+}
+
 FILTROS = FiltrosRelatorio(date(2026, 11, 16), date(2026, 12, 15), ("SEP07",), ("respondida",))
 
 
@@ -33,7 +43,14 @@ def test_colunas_da_origem_sao_as_da_espec(dono: psycopg.Connection, codigo: str
         )
     cursor = dono.execute(consulta)
     assert cursor.description is not None
-    assert [c.name for c in cursor.description] == [c.nome for c in VISUALIZACOES[codigo].colunas]
+    espec = VISUALIZACOES[codigo].colunas
+    assert [c.name for c in cursor.description] == [c.nome for c in espec]
+    tipos_errados = [
+        (c.nome, d.type_code)
+        for c, d in zip(espec, cursor.description, strict=True)
+        if d.type_code not in OIDS[c.tipo]
+    ]
+    assert tipos_errados == []
 
 
 def test_resumo_como_papel_da_aplicacao(banco_app: Banco) -> None:
@@ -49,10 +66,17 @@ def test_resumo_como_papel_da_aplicacao(banco_app: Banco) -> None:
 def test_visualizacao_usa_o_hash_do_snapshot_dos_mesmos_filtros(banco_app: Banco, codigo: str) -> None:
     fonte = FonteDashboardPostgres(banco_app)
     dados = fonte.visualizacao(codigo, FILTROS)
-    assert dados.versao_dados == fonte.resumo(FILTROS).versao_dados
+    base = FILTROS if codigo != "T5" else FiltrosRelatorio(FILTROS.inicio, FILTROS.fim)
+    assert dados.versao_dados == fonte.resumo(base).versao_dados
     assert dados.definicao, "a função ou view precisa de COMMENT (definição no dashboard)"
     corpo = montar_visualizacao(codigo, dados, FILTROS)
     assert corpo["codigo"] == codigo
+
+
+def test_hash_da_t5_ignora_servico_e_situacao(banco_app: Banco) -> None:
+    fonte = FonteDashboardPostgres(banco_app)
+    so_periodo = FiltrosRelatorio(FILTROS.inicio, FILTROS.fim)
+    assert fonte.visualizacao("T5", FILTROS).versao_dados == fonte.resumo(so_periodo).versao_dados
 
 
 def test_t5_lista_as_regras_mesmo_sem_execucao(banco_app: Banco) -> None:

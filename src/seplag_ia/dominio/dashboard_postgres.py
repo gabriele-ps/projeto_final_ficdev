@@ -88,7 +88,9 @@ class FonteDashboardPostgres:
             raise KeyError(codigo)
         with self.banco.transacao() as conn:
             _foto_unica(conn)
-            versao = _snapshot(conn, filtros)["versao_dados"]
+            # A T5 não aceita filtros: o hash usa só o período, como os filtros que a resposta mostra.
+            base = filtros if codigo != "T5" else FiltrosRelatorio(filtros.inicio, filtros.fim)
+            versao = _snapshot(conn, base)["versao_dados"]
             if codigo == "T5":
                 registros = conn.execute("SELECT * FROM qualidade.vw_t5 ORDER BY codigo").fetchall()
                 definicao = conn.execute(
