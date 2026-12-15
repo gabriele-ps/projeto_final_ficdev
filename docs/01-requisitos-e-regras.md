@@ -59,7 +59,7 @@ A lista final de serviços com solicitação formal depende do que o acervo sust
 | BI | Dashboard em Streamlit (gráficos nativos/Altair) lendo views `gold` | Dados 09–11 e 15 | Superset (opcional em perfil Docker `bi` para o SQL Lab; não há hospedagem grátis) |
 | Governança | Dicionário de dados gerado de `COMMENT ON`, glossário, linhagem e regras de qualidade em SQL | Dados 22–25 | OpenMetadata (pesado; documentado como evolução) |
 | E-mail | `smtplib` (stdlib) com Gmail SMTP e senha de app | Agentes 14–15 (Gmail/SMTP) | n8n (sem hospedagem grátis) |
-| Agendamento | Vercel Cron → endpoint protegido `/internal/jobs/*` | Agentes 15 (rotinas) | — |
+| Agendamento | Endpoint protegido `/internal/jobs/*` disparado por POST manual (sem Vercel Cron, ADR-009) | Agentes 15 (rotinas) | — |
 | Contêineres | Docker + Docker Compose (dev local idêntico para Linux/WSL) | Dados 11 e 22; Agentes 08 e 13 | — |
 | Testes | `pytest`, `fastapi.testclient`, `streamlit.testing.v1.AppTest` | Python 07 e 17; Agentes Desafio 01 | — |
 | Versionamento | Git + GitHub (Conventional Commits, branches, tags SemVer) | Python 17 | — |
@@ -166,7 +166,7 @@ Regras:
 | RNF-SEG-08 | **Prompt injection:** conteúdo de documentos e usuários vai delimitado (`<documento_nao_confiavel>`). Detector (regras + classificador barato) marca alerta para o revisor. O agente não tem ferramenta que aprove, publique ou leia dados de outro usuário (menor privilégio). |
 | RNF-SEG-09 | **Isolamento:** toda consulta de solicitante filtra por `usuario_id` vindo do token (nunca do corpo). RLS no Postgres como defesa em profundidade (Fase 3). |
 | RNF-SEG-10 | CORS restrito ao domínio do Streamlit, cabeçalhos de segurança, endpoints internos com `CRON_SECRET`. |
-| RNF-SEG-11 | **Segredos** só em variáveis de ambiente (Vercel, Streamlit secrets, `.env` local ignorado). Verificador de segredos no pre-commit e no CI. |
+| RNF-SEG-11 | **Segredos** só em variáveis de ambiente (`.env` local ignorado pelo Git). Verificador de segredos no pre-commit e no CI. |
 | RNF-SEG-12 | Auditoria *append-only* com cadeia de hash (`hash = sha256(hash_anterior ‖ payload)`). `UPDATE` e `DELETE` revogados na tabela. |
 
 ### 6.2 LGPD (Lei 13.709/2018)
@@ -381,7 +381,7 @@ Arquivo: `contracts/schemas/dicionario_resposta.v1.json`, gerado do modelo Pydan
 | **F0 — Fundação** | Repo, CI, Docker, contratos v1, migrações base, wireframes, ADRs, acervo pesquisado pelo Gemini | `docker compose up` funciona; contratos mergeados; JSONs do acervo validados |
 | **F1 — Fatia vertical** | Cadastro/login (sem 2FA ainda), chat com RAG sobre o acervo inicial, abrir solicitação, fila simples | Demo: pergunta → resposta com citação; protocolo criado e visto na fila |
 | **F2 — Funcionalidades completas** | Multiformato, Workflow do agente, dicionário, minuta, revisão completa, notificações, dashboard 5+5, minuta gerencial | Fluxo completo do PDF §8 demonstrado de ponta a ponta |
-| **F3 — Endurecimento** | 2FA, criptografia, RLS, LGPD, acessibilidade, avaliação do RAG, testes e2e, deploy de produção | Metas dos RNF atingidas e evidências salvas |
+| **F3 — Endurecimento** | 2FA, criptografia, RLS, LGPD, acessibilidade, avaliação do RAG, testes e2e (deploy fora do escopo, ADR-009) | Metas dos RNF atingidas e evidências salvas |
 | **F4 — Entrega** | Documentação final, relatório técnico, vídeo/apresentação, tag `v1.0.0` | Checklist §12 completo |
 
 Datas: definidas pela Gabriele no milestone do GitHub assim que o calendário de entrega do curso for confirmado.

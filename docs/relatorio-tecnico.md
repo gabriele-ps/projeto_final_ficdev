@@ -21,7 +21,7 @@ Rastreabilidade de cada requisito até a evidência: `docs/testes/matriz.md`.
 | Agente | Agno (Workflow `ProcessarSolicitacao`) + motor RAG determinístico no chat | ADR-003 |
 | LLM | OpenAI `gpt-5.6-luna` (padrão) e `gpt-5.6-terra` (minuta gerencial) | ADR-001 |
 | Banco | PostgreSQL 16 + pgvector (operacional `app`/`audit`, acervo `rag`, analítico `gold`) | ADR-001, ADR-004 |
-| Execução | Docker Compose local (o deploy não é exigido pelo PDF) | ADR-002 |
+| Execução | Docker Compose local (o deploy não é exigido pelo PDF) | ADR-009 (substitui o ADR-002) |
 
 ## 2. Qualidade e testes
 
@@ -63,7 +63,7 @@ Avaliação do RAG com o gabarito reduzido (20 perguntas, 2 por serviço SEP01�
 
 **Metas (RNF-QUA-04):** até US$ 0,005 por pergunta de chat e até US$ 0,03 por solicitação processada. Custo médio medido na demo **(pendente: demo de 16/12)**.
 
-**Hospedagem:** zero. A entrega roda localmente com Docker Compose; o deploy (Vercel + Neon + Streamlit Cloud) ficou fora do MVP (#10).
+**Hospedagem:** zero. A entrega roda localmente com Docker Compose; o deploy (Vercel + Neon + Streamlit Cloud) ficou fora do escopo (#10, ADR-009).
 
 ## 4. Limitações conhecidas
 
@@ -81,7 +81,7 @@ Eram requisitos da equipe [EQUIPE], não do PDF. As issues cortadas foram fechad
 | Administração e curadoria por tela | usuários da equipe e serviços vêm do seed e de `config/dominio/` | #35, #73, #78 |
 | Voz no chat, TTS, notificações, feedback | o áudio entra só como anexo da solicitação (RF02) | #72, #74 |
 | Teste de usabilidade (SUS) e auditoria completa de acessibilidade | só o checklist básico de acessibilidade | #75, #76 |
-| Deploy público | roda só localmente | #10 |
+| Deploy público | roda só localmente | #10, ADR-009 |
 
 Por causa das duas primeiras linhas, a API recusa subir a autenticação em `preview` e `producao`: responde 503 até existirem SMTP e cifragem real. **A entrega roda no ambiente `desenvolvimento`.**
 

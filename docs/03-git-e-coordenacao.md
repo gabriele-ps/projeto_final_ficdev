@@ -7,7 +7,7 @@
 | Branch | Papel | Quem escreve | Proteção |
 |---|---|---|---|
 | `main` | Versão entregável/produção. Só recebe merge de `develop` em releases. | Gabriele (release) | PR obrigatório, CI verde, 1 aprovação, sem force-push |
-| `develop` | Integração contínua de todos os squads. Gera preview na Vercel. | humanos via merge de PR | PR obrigatório, CI verde, 1 aprovação (CODEOWNER), sem force-push |
+| `develop` | Integração contínua de todos os squads. | humanos via merge de PR | PR obrigatório, CI verde, 1 aprovação (CODEOWNER), sem force-push |
 | `feat/<squad>/<issue>-<slug>` | Funcionalidade | agentes do squad | — |
 | `fix/<squad>/<issue>-<slug>` | Correção | agentes do squad | — |
 | `docs/…`, `test/…`, `chore/…`, `refactor/…` | idem | agentes | — |
