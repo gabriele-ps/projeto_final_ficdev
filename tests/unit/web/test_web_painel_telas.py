@@ -88,7 +88,7 @@ def test_gestao_ve_o_dashboard_completo(perfil):
     assert len([s for s in subtitulos(at) if s != "Filtros"]) == 12
     assert len(at.metric) == 10
     assert len(graficos(at)) == 6
-    assert [t.label for t in at.tabs] == ["Resumo", "Gráficos", "Tabelas"]
+    assert [t.label for t in at.tabs] == ["Visão geral", "Tabelas"]
 
 
 @pytest.mark.parametrize("perfil", ["atendente", "revisor", "solicitante", "curador_acervo"])
@@ -127,8 +127,18 @@ def test_indicador_mostra_valor_base_e_definicao():
     sla = next(m for m in at.metric if m.label == "Cumprimento de SLA")
     assert sla.value.endswith(" %")
     assert any(c.endswith(" de " + c.split(" de ")[-1]) for c in legendas(at))
-    definicoes = [m.value for m in at.expander[0].markdown]
+    como = next(e for e in at.expander if e.label == "Como cada indicador é calculado")
+    definicoes = [m.value for m in como.markdown]
     assert any(d.startswith("**Cumprimento de SLA**: Minutas aprovadas dentro do prazo") for d in definicoes)
+
+
+def test_destaques_vem_primeiro_e_os_demais_ficam_recolhidos():
+    at = abrir()
+    rotulos = [m.label for m in at.metric]
+    assert rotulos[0].startswith("Solicitações")
+    assert rotulos[1:3] == ["Respondidas", "Em análise"]
+    outros = next(e for e in at.expander if e.label.startswith("Outros indicadores"))
+    assert outros.metric and all(m.label not in rotulos[:4] for m in outros.metric)
 
 
 def test_indicador_sem_base_mostra_traco_e_aviso():
