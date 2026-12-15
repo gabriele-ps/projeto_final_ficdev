@@ -38,7 +38,7 @@ python scripts/migrate.py                       # lê o DATABASE_URL do .env
 set -a && source .env && set +a                 # os dois scripts abaixo leem só do ambiente
 python scripts/gerar_dados_ficticios.py --data-referencia 2026-12-17 --carregar   # dados FICTÍCIOS reprodutíveis (seed 43)
 python scripts/ingerir_acervo.py                                                   # grava os lotes de data/acervo/gemini/ no banco (carga e quarentena)
-python scripts/preparar_demo.py                                                    # contas FICTÍCIAS já ativas (pede a senha) e números do painel
+python scripts/preparar_demo.py --autorizar-acervo                                 # contas FICTÍCIAS já ativas (pede a senha), acervo autorizado e números do painel
 
 # 3) API e web (dois terminais)
 uvicorn seplag_ia.api.main:app --reload --env-file .env           # http://localhost:8000/health
@@ -54,8 +54,9 @@ API_URL=http://localhost:8000 streamlit run web/Inicio.py         # http://local
   | `equipe.demo@exemplo.invalid` | atendente, revisor e gestor | fila, edição da minuta, dashboard e relatório gerencial |
   | `aprovacao.demo@exemplo.invalid` | revisor e gestor | aprovação: quem edita a minuta não pode aprová-la (RN10) |
 
+- **Autorizar o acervo:** com `--autorizar-acervo`, quem roda o comando autoriza em lote, pela conta `equipe.demo`, os documentos do banco que têm versão ativa, não estão revogados e têm todos os trechos citados conferidos (129 de 160 em 15/12/2026). Rode depois do `ingerir_acervo.py`. Sem a opção, nenhum documento é autorizado, e a cobertura do acervo no relatório gerencial fica em 0%. Com ela, vai a 100%, que quer dizer "cada serviço tem 3 ou mais documentos em vigor autorizados", e não que o chat responde tudo. A conta ganha o papel `curador_acervo`, e o menu passa a mostrar a página "Acervo", ainda em construção (#78).
 - **Acervo no chat:** neste protótipo, a API indexa os mesmos JSON de `data/acervo/gemini/` em memória ao montar o chat, gerando os embeddings na OpenAI. O `ingerir_acervo.py` alimenta as camadas do banco (bronze/silver, quarentena) usadas pela curadoria e pela governança.
-- **Primeira pergunta do chat:** depois de ligar a API, ela leva mais de um minuto, porque os embeddings do acervo são gerados nessa hora. A tela pode mostrar "O assistente está indisponível agora": espere cerca de 2 minutos e pergunte de novo (#244). Antes de apresentar, ligue a API sem `--reload` (ele reinicia a API quando um arquivo muda), faça uma pergunta de aquecimento e não reinicie mais.
+- **Primeira pergunta do chat:** ao ligar, a API gera os embeddings do acervo em segundo plano, o que leva cerca de um minuto (#244). Uma pergunta feita nesse meio-tempo demora mais para ser respondida. Antes de apresentar, ligue a API sem `--reload` (ele reinicia a API quando um arquivo muda), faça uma pergunta de aquecimento e não reinicie mais.
 - **Só a interface, sem banco e sem chave:** `MOCK=1 MOCK_ENTRAR_COMO=cidadao streamlit run web/Inicio.py` (ou `analista`, `gestor`). As telas usam os dados fictícios de `web/mock/`; detalhes em [`web/README.md`](web/README.md).
 - **Avaliação do RAG:** `python scripts/avaliar.py` (sem custo; `--real` usa a OpenAI) com o gabarito reduzido de `tests/eval/`. Resultados em [`docs/evidencias/avaliacao/`](docs/evidencias/avaliacao/).
 - Sem `DATABASE_URL`, em `desenvolvimento` a API guarda contas e solicitações em memória, e elas se perdem quando ela reinicia.

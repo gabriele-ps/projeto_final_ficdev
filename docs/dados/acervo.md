@@ -15,7 +15,7 @@ Indexar é deixar um documento pronto para o assistente pesquisar e citar. São 
 | 3. Preparar o banco | `migrate.py` | Item 3 | Pronto |
 | 4. Baixar, extrair o texto e conferir os trechos | `ingerir_acervo.py` | Item 4 | Pronto |
 | 5. Tratar o que falhou | Squad Dados e curador | [Quarentena](#o-que-fazer-com-a-quarentena) | Pronto |
-| 6. Autorizar cada documento | Curador | [Autorização](#como-autorizar-um-documento) | O banco está pronto; a rota da API e a tela ficaram fora do MVP (#78) |
+| 6. Autorizar cada documento | Curador | [Autorização](#como-autorizar-um-documento) | O banco está pronto; a rota da API e a tela ficaram fora do MVP (#78). Na demonstração, a autorização é [em lote](#autorização-em-lote-para-a-demonstração) |
 | 7. Dividir em trechos e gerar os vetores da busca | Squad IA | [Gravar e buscar no índice](#como-gravar-e-buscar-no-índice-rag) | **Parcial:** o indexador (#52) e a tabela `rag.chunk` (#152) existem, mas ainda não estão ligados |
 
 No MVP, o assistente não usa o resultado dos passos 3 a 6: a API monta um índice em memória com os trechos literais dos lotes do Gemini, tratados como autorizados. Ligar o texto integral do banco à busca fica para depois da entrega ([relatório técnico](../relatorio-tecnico.md), §4.2). Os itens abaixo detalham os passos 1 a 4.
@@ -195,6 +195,21 @@ UPDATE silver.documento
 O papel `seplag_app`, usado pela API, pode ler o acervo e a quarentena e mudar só esses quatro campos. O pipeline roda com o dono do banco.
 
 Registre as duas ações na auditoria (`audit.evento`, ver [`modelo-operacional.md`](modelo-operacional.md)) e dispare a reindexação depois.
+
+### Autorização em lote para a demonstração
+
+Sem a tela de curadoria, nenhum documento seria autorizado, e a cobertura do acervo ficaria em 0%. `python scripts/preparar_demo.py --autorizar-acervo` (#245) autoriza de uma vez, em nome de `equipe.demo`, que recebe o papel `curador_acervo`. **Não é curadoria: ninguém lê documento por documento.** Só roda em desenvolvimento, com banco local.
+
+| Fica de fora | Documentos em 15/12/2026 |
+|---|---:|
+| Revogado | 4 |
+| Sem versão ativa (o download falhou) | 8 |
+| Com algum trecho não conferido na versão ativa, ou sem trecho | 19 |
+| **Autorizados** | **129 de 160** |
+
+Cada autorização gera um evento `acervo.autorizacao` na auditoria. Rodar de novo só autoriza o que ainda falta, e nada é desautorizado. O comando recusa rodar durante o `ingerir_acervo.py`. Se a carga retirar uma autorização porque o documento mudou, rodar com a opção o autoriza de novo.
+
+Efeito no dashboard: a DQ03 (mesmo arquivo em documentos diferentes) passa a ter o que medir e mostra 40 casos em 129 (68,99%). Em geral é a mesma lei em vários lotes, o que a regra já prevê.
 
 ## O que fazer com a quarentena?
 

@@ -620,6 +620,16 @@ Script `scripts/preparar_demo.py`. Testes em `tests/integration/test_preparar_de
 | O dashboard mostra os dados fictícios e a T5 | `test_painel_mostra_os_dados_ficticios` | Passou | 2026-12-15 |
 | A senha não aparece na saída; contas só com dados fictícios | `test_contas_entram_na_api_com_os_papeis`, `test_contas_sao_ficticias` | Passou | 2026-12-15 |
 
+### Autorização do acervo em lote (#245)
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Sem a opção, nenhum documento é autorizado e a cobertura continua em 0% | `test_sem_a_opcao_nenhum_documento_muda` | Passou | 2026-12-15 |
+| Com a opção, ficam de fora o revogado, o sem versão ativa e o com trecho não conferido; a auditoria registra cada autorização | `test_autoriza_so_o_que_passou_na_conferencia` | Passou | 2026-12-15 |
+| O snapshot do relatório gerencial traz a cobertura calculada | `test_autoriza_so_o_que_passou_na_conferencia`; com o acervo real, de 0% para 100% (10 de 10 serviços) | Passou | 2026-12-15 |
+| Rodar de novo não duplica nada | `test_repetir_a_autorizacao_nao_muda_nada` | Passou | 2026-12-15 |
+| Sem acervo no banco, ou durante a carga, recusa com mensagem clara | `test_sem_acervo_no_banco_diz_o_que_rodar`, `test_nao_autoriza_durante_a_carga_do_acervo` | Passou | 2026-12-15 |
+
 ### Relatório gerencial com as portas reais (#234)
 
 | Cenário | Teste | Resultado | Data |
