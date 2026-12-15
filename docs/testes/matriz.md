@@ -578,5 +578,5 @@ Testes em `tests/unit/test_api_workflow_fontes.py` (sem LLM real).
 | Snapshot do relatório com o mesmo hash do painel | `test_snapshot_do_relatorio_tem_o_hash_do_painel` | Passou | 2026-12-15 |
 | Minuta da IA copiada para a versão; cliente montado uma vez | `test_gerar_copia_a_minuta_da_ia_e_monta_o_cliente_uma_vez` | Passou | 2026-12-15 |
 | Número inventado nas duas tentativas sai com alerta | `test_gerar_com_numero_inventado_duas_vezes_sai_com_alerta` | Passou | 2026-12-15 |
-| Edição humana: Metadados não contam como número inventado | `test_validar_texto_humano_ignora_os_metadados`, `test_sem_metadados` | Passou | 2026-12-15 |
+| Edição humana: Metadados do código não contam como número inventado; título falso no meio do texto não esconde número | `test_validar_texto_humano_ignora_os_metadados`, `test_sem_metadados`, `test_titulo_metadados_no_meio_nao_esconde_numero_inventado` | Passou | 2026-12-15 |
 | Sem chave (ou `LLM_*` inválida), sem redator: 503 | `test_criar_redator_depende_da_chave` | Passou | 2026-12-15 |

@@ -26,15 +26,33 @@ from seplag_ia.ia.relatorio.minuta import gerar_minuta_gerencial
 from seplag_ia.ia.relatorio.validador import numeros_fora_do_snapshot
 
 TITULO_METADADOS = "## Metadados"
+LINHAS_METADADOS = (
+    "- Versão dos dados",
+    "- Filtros:",
+    "- Modelo:",
+    "- Prompt:",
+    "- Gerado em:",
+    "- Minuta gerada por IA",
+)
+"""Começo das linhas que ``minuta._metadados`` escreve."""
 
 
 def sem_metadados(texto: str) -> str:
-    """Texto sem a seção ``## Metadados`` (e o que vier depois dela), que o código escreve."""
+    """Texto sem a seção ``## Metadados`` escrita pelo código.
+
+    Só a **última** seção sai, e só se ela tiver apenas as linhas do código. Se alguém escrever
+    ``## Metadados`` no meio do texto ou acrescentar algo à seção, o texto inteiro é validado: um
+    título não pode esconder número fora do snapshot (RF08).
+    """
     linhas = texto.splitlines()
-    for i, linha in enumerate(linhas):
-        if linha.strip() == TITULO_METADADOS:
-            return "\n".join(linhas[:i])
-    return texto
+    titulos = [i for i, linha in enumerate(linhas) if linha.strip() == TITULO_METADADOS]
+    if not titulos:
+        return texto
+    inicio = titulos[-1]
+    corpo = [linha.strip() for linha in linhas[inicio + 1 :] if linha.strip()]
+    if not corpo or not all(linha.startswith(LINHAS_METADADOS) for linha in corpo):
+        return texto
+    return "\n".join(linhas[:inicio])
 
 
 class RedatorMinutaIA:

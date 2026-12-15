@@ -67,8 +67,18 @@ def test_validar_texto_humano_ignora_os_metadados() -> None:
 
 
 def test_sem_metadados() -> None:
-    assert sem_metadados("## Resumo\n\nx\n\n## Metadados\n\n- 1") == "## Resumo\n\nx\n"
+    meta = "## Metadados\n\n- Modelo: `gpt-5.6-terra`\n- Gerado em: `2026-12-15T10:31:07`"
+    assert sem_metadados(f"## Resumo\n\nx\n\n{meta}") == "## Resumo\n\nx\n"
     assert sem_metadados("## Resumo\n\nx") == "## Resumo\n\nx"
+
+
+def test_titulo_metadados_no_meio_nao_esconde_numero_inventado() -> None:
+    redator = RedatorMinutaIA(Fabrica())
+    meta = "\n\n## Metadados\n\n- Modelo: `gpt-5.6-terra`\n"
+    no_meio = BOM + "\n\n## Metadados\n\nForam 97 pedidos." + meta
+    acrescentado = BOM + meta + "Foram 97 pedidos.\n"
+    assert redator.validar(no_meio, SNAPSHOT, FILTROS) == (ALERTA_NUMERO_FORA,)
+    assert redator.validar(acrescentado, SNAPSHOT, FILTROS) == (ALERTA_NUMERO_FORA,)
 
 
 def test_criar_redator_depende_da_chave() -> None:
