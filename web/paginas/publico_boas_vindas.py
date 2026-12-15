@@ -1,7 +1,8 @@
 """S01 Boas-vindas (RF29). Pública.
 
-Saudação, o que o assistente faz e não faz, cartões dos serviços (`GET /v1/servicos`, sem GERAL,
-com `descricao` na dica), privacidade e leitura dos termos (`GET /v1/termos/vigentes`).
+Saudação e cartões dos serviços (`GET /v1/servicos`, sem GERAL, com `descricao` na dica).
+Os painéis "faz / não faz" e "Sua privacidade" saíram da tela (decisão da Maria Luiza, 15/12);
+os termos continuam no cadastro.
 As perguntas de exemplo ficam no Assistente (S08, #66), como no protótipo (decisão da Maria Luiza, #124).
 O aviso de protótipo é o último bloco (desenhado pelo `Inicio.py`).
 
@@ -17,23 +18,7 @@ from cliente_api import ErroApi, Servico
 from componentes import sessao
 from componentes.layout import mostrar_erro
 from componentes.portal import cartao, destaque, grade, icone_servico, painel
-from componentes.termos import links_documentos, vigentes_ou_nada
 from componentes.texto import escapar_markdown
-
-FAZ = (
-    "Responde dúvidas com citação da fonte",
-    "Registra pedidos formais com protocolo",
-    "Mostra o andamento dos seus pedidos",
-    "Lê as respostas em voz alta",
-)
-NAO_FAZ = (
-    "Não emite holerite, comprovante ou margem consignável",
-    "Não altera cadastro, não concede licença nem progressão",
-    "Não substitui os canais oficiais",
-)
-TEXTO_PRIVACIDADE = (
-    "Neste protótipo, use só dados fictícios. Não informe dados reais seus ou de outras pessoas."
-)
 
 
 def _ir_para_entrar(servico: Servico) -> None:
@@ -97,16 +82,3 @@ with painel("ajuda"):
     st.write("Converse com o assistente virtual para obter orientações.")
     if st.button("Acessar assistente virtual", key="bv_assistente", type="primary"):
         st.switch_page("paginas/publico_entrar.py")
-
-faz, nao_faz = st.columns(2)
-with faz, painel("faz"):
-    st.markdown(":green[:material/check_circle:] **O que o assistente faz**")
-    st.markdown("\n".join(f"- {item}" for item in FAZ))  # lista de verdade para o leitor de tela
-with nao_faz, painel("nao_faz"):
-    st.markdown(":orange[:material/block:] **O que ele não faz**")
-    st.markdown("\n".join(f"- {item}" for item in NAO_FAZ))
-
-with painel("privacidade"):
-    st.header("Sua privacidade", divider=False)
-    st.write(TEXTO_PRIVACIDADE)
-    links_documentos(vigentes_ou_nada())
