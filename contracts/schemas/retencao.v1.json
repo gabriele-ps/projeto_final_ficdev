@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gabriele-ps/projeto_final_ficdev/contracts/schemas/retencao.v1.json",
+  "title": "Regras de retenção de dados",
+  "description": "Contrato de config/dominio/retencao.json (RNF-LGPD-06). Dono: Squad Dados. Consumidores: Núcleo (job retencao_lgpd e GET /v1/admin/retencao). Os itens seguem RegraRetencao de contracts/openapi.yaml. Ver config/dominio/README.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "regras"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "regras": {
+      "type": "array",
+      "description": "Cada categoria aparece exatamente uma vez.",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "$ref": "#/$defs/regra"
+      },
+      "allOf": [
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "categoria"
+            ],
+            "properties": {
+              "categoria": {
+                "const": "conversas"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "categoria"
+            ],
+            "properties": {
+              "categoria": {
+                "const": "otp"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "categoria"
+            ],
+            "properties": {
+              "categoria": {
+                "const": "logs_tecnicos"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "categoria"
+            ],
+            "properties": {
+              "categoria": {
+                "const": "auditoria"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "regra": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "categoria",
+        "prazo_dias",
+        "acao",
+        "base"
+      ],
+      "properties": {
+        "categoria": {
+          "enum": [
+            "conversas",
+            "otp",
+            "logs_tecnicos",
+            "auditoria"
+          ]
+        },
+        "prazo_dias": {
+          "type": "integer",
+          "minimum": 30,
+          "maximum": 3650,
+          "description": "Dias corridos. O mínimo de 30 evita que um erro de digitação apague dados recentes."
+        },
+        "acao": {
+          "const": "excluir",
+          "description": "O contrato da API também prevê anonimizar, que o job ainda não faz."
+        },
+        "base": {
+          "type": "string",
+          "minLength": 10,
+          "description": "Por que este prazo."
+        }
+      }
+    }
+  }
+}

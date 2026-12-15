@@ -315,6 +315,20 @@ Guia: [`docs/dados/qualidade.md`](../dados/qualidade.md). Testes em `tests/integ
 | Toda tabela e coluna com `COMMENT`; regras documentadas | `test_migracoes_base.py::test_toda_tabela_e_coluna_tem_comentario` (inclui `qualidade`), `test_toda_regra_esta_documentada` | Passou | 2026-12-13 |
 | Correções da revisão: 1 falha em 20.001 não vira 100%; DQ01 exige a versão mais recente; item que saiu do lote não mantém falha; DQ10 com JSON ilegível e DQ11 sem prazo são falhas; execuções simultâneas | `test_um_falho_em_20001_*`, `test_dq01_exige_aprovacao_*`, `test_item_que_saiu_do_lote_*`, `test_dq10_json_canonico_*`, `test_dq11_prazo_em_branco_*`, `test_execucoes_simultaneas_*` | Passou | 2026-12-13 |
 
+## Issue #49: LGPD dos dados (Fase F3)
+
+Documentos: [`docs/lgpd/`](../lgpd/inventario.md). Testes em `tests/integration/test_lgpd.py` e `tests/unit/test_retencao.py`.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| `docs/lgpd` completos: inventário cobre toda coluna de texto e os prazos em vigor | `test_toda_coluna_de_texto_esta_classificada_no_inventario`, `test_inventario_traz_os_prazos_em_vigor` | Passou | 2026-12-13 |
+| Prazos do RNF-LGPD-06 num arquivo conferido pelo schema e pelo código | `test_prazos_sao_os_do_requisito`, `test_regras_seguem_o_schema_e_o_contrato_da_api`, `test_arquivo_invalido_e_recusado_*` | Passou | 2026-12-13 |
+| Retenção: limites dos prazos, anexos, sessão em uso, mensagem simultânea, repetição, erro isolado e papel `seplag_app` | `test_conversa_*`, `test_mensagem_que_chega_*`, `test_codigos_*`, `test_logs_tecnicos_*`, `test_repetir_*`, `test_erro_numa_categoria_*` | Passou | 2026-12-13 |
+| Agendamento diário da retenção | Depende do Núcleo (#33) | Pendente | |
+| Anonimização: nada do titular sobra em nenhuma tabela, e o que o órgão precisa continua | `test_nenhum_dado_do_titular_sobra`, `test_anonimizacao_*`, `test_outra_conta_nao_e_afetada`, `test_anonimizar_*` | Passou | 2026-12-13 |
+| Resposta só é removida de conta anonimizada, sem pedido em andamento, e só pela função do banco | `test_resposta_de_conta_ativa_nao_pode_ser_removida`, `test_remover_respostas_recusa_solicitacao_em_andamento`, `test_so_a_aplicacao_pode_remover_respostas` | Passou | 2026-12-13 |
+| Gold sem dado pessoal direto | `test_gold.py::test_gold_nao_tem_valor_pessoal`, `test_gold_so_tem_as_colunas_previstas` | Passou | 2026-12-13 |
+
 ## Issue #44: regras de negócio e campos por serviço (Fase F1)
 
 Os testes estão em `tests/unit/test_regras_negocio.py`.
@@ -487,3 +501,23 @@ Testes em `tests/unit/test_ia_chat_anexos.py` (sem LLM real).
 | Nome com CPF ou injeção não vaza nem é obedecido | `test_nome_com_cpf_nao_vaza`, `test_nome_com_injecao_nao_e_obedecido_nem_vai_ao_llm`, `test_nome_do_anexo_nao_volta_ao_llm_pela_memoria`, `test_nome_fica_curto_e_nunca_vazio` | Passou | 2026-12-14 |
 | Sem anexo, nada muda (testes do #155) | `test_sem_anexo_nada_muda`, `tests/unit/test_ia_agente_chat.py` inteiro | Passou | 2026-12-14 |
 | Só nome e tipo (sem conteúdo) | `test_anexo_so_com_nome_e_tipo` | Passou | 2026-12-14 |
+
+## Issue #208: correções da revisão do #111 (qualidade de dados)
+
+Migração `V202612150100__dados_qualidade_revisao.sql`. Testes em `tests/integration/test_qualidade_revisao.py`, `tests/integration/test_qualidade_limites.py` e `tests/integration/test_qualidade.py`.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| DQ13 acusa trava vencida sem linha em `audit.execucao_agente` | `test_dq13_trava_vencida_sem_linha_de_execucao_falha`, `test_dq13_sem_trava_alem_do_limite_falha` | Passou | 2026-12-14 |
+| DQ13 não acusa trava em dia, tolerância nem a espera normal pela rotina diária | `test_dq13_trava_em_dia_nao_falha`, `test_dq13_trava_vencida_dentro_da_tolerancia_nao_falha`, `test_dq13_espera_normal_pela_rotina_diaria_nao_falha`, `test_dq13_conta_a_ultima_entrada_em_processamento`, `test_dq13_so_avalia_solicitacoes_em_processamento` | Passou | 2026-12-14 |
+| DQ14 conta só itens não resolvidos; item reaberto desde a primeira ocorrência | `test_dq14_ignora_itens_resolvidos`, `test_dq14_item_reaberto_conta_desde_a_primeira_ocorrencia` | Passou | 2026-12-14 |
+| Textos das regras (DQ05, DQ13) e comentários dos objetos | `test_dq05_descricao_aceita_fim_hoje`, `test_dq13_texto_da_regra_atualizado`, `test_objetos_novos_tem_comentario`, `test_toda_regra_esta_documentada` | Passou | 2026-12-14 |
+| `seplag_app` não lê a amostra, mas lê o resto e a T5; PUBLIC sem privilégio | `test_aplicacao_nao_le_a_amostra_mas_le_o_resto_e_a_t5`, `test_public_sem_privilegio_no_schema_qualidade` | Passou | 2026-12-14 |
+| `executado_por` com o papel efetivo | `test_executado_por_e_o_papel_efetivo` | Passou | 2026-12-14 |
+| Retenção de 90 dias, sem apagar a última execução | `test_retencao_apaga_execucao_velha_e_mantem_a_ultima`, `test_retencao_zero_mantem_so_a_execucao_da_t5` | Passou | 2026-12-14 |
+| DQ05 (limite de vigência; revogado e não autorizado ignorados) | `test_dq05_vigencia_termina_hoje_passa`, `test_dq05_vigencia_terminou_ontem_falha`, `test_dq05_revogado_e_nao_autorizado_sao_ignorados` | Passou | 2026-12-14 |
+| DQ07 (cada condição isolada; publicação nula passa) | `test_dq07_cada_condicao_isolada_falha` (3 casos), `test_dq07_acesso_hoje_e_publicacao_nula_passam` | Passou | 2026-12-14 |
+| DQ10 (remoção no meio da cadeia e `hash_anterior` trocado) | `test_dq10_evento_removido_no_meio_da_cadeia_acusa_o_seguinte`, `test_dq10_hash_anterior_trocado_acusa` | Passou | 2026-12-14 |
+| DQ11 (prazo hoje, ontem, nulo; outras situações ignoradas) | `test_dq11_prazo_hoje_passa`, `test_dq11_prazo_de_ontem_falha`, `test_dq11_prazo_nulo_falha`, `test_dq11_outras_situacoes_sao_ignoradas` | Passou | 2026-12-14 |
+| DQ12 (180 dias passa, 181 falha) | `test_dq12_acesso_ha_180_dias_passa_e_ha_181_falha` | Passou | 2026-12-14 |
+| Lote fictício: DQ13 sem falso positivo com a data de referência do dia | `avaliar()` em banco descartável, seeds 3, 5, 8 e 9: DQ13 100% ou sem registros | Passou | 2026-12-14 |

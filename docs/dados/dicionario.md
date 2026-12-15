@@ -440,6 +440,7 @@ Perfis atribuídos a cada usuário
 | `proteger_dicionario()` | `trigger` | Trigger: versão do dicionário não nasce aprovada, só é aprovada a partir de aguardando_revisao e não muda de conteúdo |
 | `proximo_protocolo(p_ano integer)` | `text` | Próximo protocolo do ano. A linha do ano fica travada até o fim da transação: não há colisão nem número pulado |
 | `recusar_saida_de_solicitacao_encerrada()` | `trigger` | Trigger: grava a etapa sem a saída quando a solicitação já terminou |
+| `remover_respostas_do_titular(p_usuario_id uuid)` | `integer` | Troca por {"removido": true} o conteúdo das respostas de uma conta já anonimizada e devolve quantas mudou |
 | `validar_alteracao_solicitacao()` | `trigger` | Trigger: recusa transição fora de app.transicao_permitida e mudança nos dados que identificam a solicitação |
 | `validar_situacao_relatorio()` | `trigger` | Trigger: exige a situação inicial aguardando_revisao, recusa transição fora de app.transicao_relatorio_permitida mudança de conteúdo sem nova revisão e aprovação sem texto |
 | `validar_versao_relatorio()` | `trigger` | Trigger: recusa versão nova em relatório aprovado |
@@ -854,13 +855,13 @@ Regras de qualidade de dados e resultados
 
 ### `qualidade.execucao`
 
-Uma linha por chamada de qualidade.avaliar()
+Uma linha por chamada de qualidade.avaliar(). Retenção: dias_retencao_qualidade (90 dias), apagada pela própria avaliar(); a última execução concluída é sempre mantida
 
 | Coluna | Tipo | Pode faltar | Chave | Descrição |
 |---|---|---|---|---|
 | `id` | `uuid` |  | PK | Identificador da execução |
 | `status` | `text` |  |  | concluida_com_erros: alguma regra falhou ao ser medida; as demais foram medidas. Valores: `em_andamento`, `concluida`, `concluida_com_erros` |
-| `executado_por` | `text` |  |  | Usuário de banco que chamou a avaliação (nome técnico, não é pessoa) |
+| `executado_por` | `text` |  |  | Papel de banco efetivo de quem chamou a avaliação (o SET ROLE; sem ele, o usuário da sessão). Nome técnico, não é pessoa |
 | `iniciada_em` | `timestamp with time zone` |  |  | Início da avaliação |
 | `concluida_em` | `timestamp with time zone` | sim |  | Fim da avaliação |
 
@@ -892,7 +893,7 @@ Regras de qualidade de dados. O cálculo de cada uma está em qualidade.medir(),
 
 ### `qualidade.resultado`
 
-Resultado de cada regra em cada execução. Falha ao medir é erro, nunca 100%
+Resultado de cada regra em cada execução. Falha ao medir é erro, nunca 100%. Retenção: sai junto com a execução (dias_retencao_qualidade)
 
 | Coluna | Tipo | Pode faltar | Chave | Descrição |
 |---|---|---|---|---|
@@ -902,7 +903,7 @@ Resultado de cada regra em cada execução. Falha ao medir é erro, nunca 100%
 | `avaliados` | `bigint` | sim |  | Registros que a regra examinou. Nulo em caso de erro |
 | `falhas` | `bigint` | sim |  | Registros que violam a regra. Nulo em caso de erro |
 | `conformidade` | `numeric(5,2)` | sim |  | Percentual de registros sem falha, de 0 a 100, truncado (100 só se não há falha). Nulo quando não há registros ou houve erro |
-| `amostra` | `text[]` |  |  | Até tamanho_amostra identificadores técnicos de registros com falha (id, protocolo, sequência). Nunca texto nem dado pessoal |
+| `amostra` | `text[]` |  |  | Até tamanho_amostra identificadores técnicos de registros com falha (id, protocolo, sequência). Nunca texto nem dado pessoal. Fora do alcance da API: seplag_app não lê esta coluna |
 | `erro_sqlstate` | `text` | sim |  | Código SQLSTATE do erro ao medir. A mensagem não é guardada, pois pode conter valores dos dados |
 | `medido_em` | `timestamp with time zone` |  |  | Quando a regra foi medida |
 
@@ -926,7 +927,7 @@ Tabela T5: regra, registros avaliados, falhas e % de conformidade da última exe
 
 | Função | Devolve | Descrição |
 |---|---|---|
-| `avaliar()` | `uuid` | Mede todas as regras ativas e devolve o id da execução. A rotina diária deverá chamá-la com o papel seplag_app (depende do Núcleo; ainda não chama) |
+| `avaliar()` | `uuid` | Mede todas as regras ativas, apaga execuções além de dias_retencao_qualidade (mantendo a última concluída) e devolve o id da execução. A rotina diária deverá chamá-la com o papel seplag_app (depende do Núcleo; ainda não chama) |
 | `medir(p_codigo text, OUT avaliados bigint, OUT falhas bigint, OUT amostra text[])` | `record` | Calcula uma regra: registros avaliados, falhas e amostra de identificadores. Uso exclusivo de qualidade.avaliar(), que a chama com os direitos do dono |
 
 ## `audit`
@@ -942,8 +943,8 @@ Ferramentas chamadas em cada execução
 | `id` | `uuid` |  | PK | Identificador |
 | `execucao_id` | `uuid` |  | FK → audit.execucao_agente | Execução |
 | `ferramenta` | `text` |  |  | Nome da ferramenta |
-| `entrada` | `jsonb` | sim |  | Parâmetros, com dados pessoais mascarados |
-| `saida` | `jsonb` | sim |  | Resultado resumido, com dados pessoais mascarados |
+| `entrada` | `jsonb` | sim |  | Parâmetros, com dados pessoais mascarados. Anulado pela retenção ou pela anonimização do titular |
+| `saida` | `jsonb` | sim |  | Resultado resumido, com dados pessoais mascarados. Anulado pela retenção ou pela anonimização do titular |
 | `status` | `text` |  |  | Resultado. Valores: `ok`, `erro`, `timeout` |
 | `tentativa` | `smallint` |  |  | Número da tentativa |
 | `latencia_ms` | `integer` | sim |  | Duração em milissegundos |
@@ -1005,7 +1006,7 @@ Execuções do agente e do workflow (RF12)
 | `status` | `text` |  |  | Andamento. interrompida: encerrada no meio (tempo limite da hospedagem, deploy ou queda). Valores: `em_andamento`, `concluida`, `erro`, `interrompida` |
 | `passos` | `integer` |  |  | Etapas executadas |
 | `custo_usd` | `numeric(14,8)` | sim |  | Custo total em dólares. Nulo se o custo de alguma chamada for desconhecido |
-| `erro` | `text` | sim |  | Só o código do erro (ex.: timeout.ferramenta), nunca a mensagem |
+| `erro` | `text` | sim |  | Código do erro. Anulado pela retenção ou pela anonimização do titular |
 | `correlation_id` | `text` | sim |  | Liga a execução aos logs da requisição |
 | `iniciado_em` | `timestamp with time zone` |  |  | Início |
 | `concluido_em` | `timestamp with time zone` | sim |  | Fim |

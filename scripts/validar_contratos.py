@@ -1,8 +1,9 @@
 """Valida os contratos: JSON Schemas e JSONs de config são JSON válidos, cada
 `contracts/schemas/*.json` segue o metaschema draft 2020-12, cada
 `contracts/exemplos/<nome>.exemplo*.json` valida contra `contracts/schemas/<nome>.json`, o
-`contracts/openapi.yaml` segue o OpenAPI 3.1 (ADR-005), `servicos.json` e `regras.json`
-(config/dominio) seguem os seus schemas e as perguntas de exemplo do catálogo têm resposta no acervo.
+`contracts/openapi.yaml` segue o OpenAPI 3.1 (ADR-005), `servicos.json`, `regras.json` e
+`retencao.json` (config/dominio) seguem os seus schemas e as perguntas de exemplo do catálogo têm
+resposta no acervo.
 
 Os lotes de `data/acervo/gemini` ficam com `scripts/validar_acervo.py` (schema e integridade)."""
 
@@ -152,7 +153,7 @@ def main() -> int:
     falhas = 0
     com_schema = {
         RAIZ / "config" / "dominio" / f"{nome}.json": RAIZ / "contracts" / "schemas" / f"{nome}.v1.json"
-        for nome in ("servicos", "regras")
+        for nome in ("servicos", "regras", "retencao")
     }
     outros = [p for p in RAIZ.glob("config/dominio/*.json") if p not in com_schema]
     for p in [*RAIZ.glob("contracts/schemas/*.json"), *outros]:

@@ -57,7 +57,7 @@ Nulo ou lista vazia quer dizer "todos". O padrão de 30 dias do contrato é apli
 | T2 Resumo por serviço | `tab_t2`: `servico`, `servico_nome`, `quantidade`, `percentual`, `aprovadas`, `reprovadas`, `pendentes`, `mediana_horas` | recebimento |
 | T3 Fila por revisor | `tab_t3`: `revisor`, `em_analise`, `vencendo`, `vencidas` | recebimento |
 | T4 Perguntas sem resposta | `tab_t4`: `servico`, `servico_nome`, `frequencia`, `ultima_ocorrencia` | resposta |
-| T5 Qualidade dos dados | `qualidade.vw_t5` | não se aplica |
+| T5 Qualidade dos dados | `qualidade.vw_t5`: `codigo`, `regra`, `dimensao`, `severidade`, `registros_avaliados`, `falhas`, `conformidade_pct`, `situacao`, `medido_em` | não se aplica |
 | T6 Fontes mais citadas | `tab_t6`: `documento_id`, `titulo`, `vigencia`, `vigencia_inicio`, `vigencia_fim`, `citacoes`, `ultima_atualizacao` | resposta |
 
 | Código | Definição | Nulos e duplicidades |
@@ -70,7 +70,7 @@ Nulo ou lista vazia quer dizer "todos". O padrão de 30 dias do contrato é apli
 
 **Atenção em T1 e T3:** o período filtra pelo recebimento. Com os 30 dias padrão da API, uma pendência de dois meses atrás não aparece. A tela deve deixar isso claro ou pedir um período maior.
 
-**T5:** não entra no snapshot. A API lê `qualidade.vw_t5`, que traz a última execução e não aceita os filtros. Para entrar no snapshot, é preciso outra migração.
+**T5:** não entra no snapshot. A #47 já entrou: a API deverá ler `qualidade.vw_t5`, que traz a última execução e não aceita filtros. A rota ainda não existe (Núcleo, #195), e `qualidade.avaliar()` ainda não é chamado por nenhuma rotina (Núcleo, #10). Sem execução, a view mostra `nao_executada`. Para entrar no snapshot, é preciso outra migração. Regras e limites: [`qualidade.md`](qualidade.md).
 
 ## Indicadores
 

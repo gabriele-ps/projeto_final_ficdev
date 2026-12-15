@@ -247,7 +247,8 @@ def test_script_valida_regras_e_servicos(script: ModuleType, monkeypatch: pytest
         script, "_validar_config_dominio", lambda a, e: chamadas.append((a.name, e.name)) or 0
     )
     assert script.main() == 0
-    assert chamadas == [("servicos.json", "servicos.v1.json"), ("regras.json", "regras.v1.json")]
+    nomes = ("servicos", "regras", "retencao")
+    assert chamadas == [(f"{n}.json", f"{n}.v1.json") for n in nomes]
 
 
 def test_script_acusa_regras_ruins(

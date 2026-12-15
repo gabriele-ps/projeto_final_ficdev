@@ -79,18 +79,51 @@ Tabela nova que a API use precisa de `GRANT` na própria migração, e schema no
   UPDATE app.solicitacao SET processando_ate = now() + interval '5 minutes', processando_execucao_id = :execucao
   WHERE id = :id AND (processando_ate IS NULL OR processando_ate < now());
   ```
-- **Retomada (#148):** `app.processamento_etapa` guarda uma linha por solicitação, rodada, etapa e item (o id do anexo, ou `-`). Reaproveite a linha `concluida` com a mesma `chave_entrada`. Grave sempre com `INSERT ... ON CONFLICT (solicitacao_id, rodada, etapa, item) DO UPDATE`: um `UPDATE` direto da saída pode dar deadlock com o encerramento da solicitação. A saída vai cifrada e some sozinha quando a solicitação chega a uma situação final; a limpeza do fim de cada rodada fica com o workflow. O banco não confere se `execucao_id` existe na auditoria.
+- **Retomada (#148):** `app.processamento_etapa` guarda uma linha por solicitação, rodada, etapa e item (o id do anexo, ou `-`). Reaproveite a linha `concluida` com a mesma `chave_entrada`. Grave sempre com `INSERT ... ON CONFLICT (solicitacao_id, rodada, etapa, item) DO UPDATE`: um `UPDATE` direto da saída pode dar deadlock com o encerramento da solicitação. Se a mesma transação também altera `app.solicitacao` (para liberar a trava, por exemplo), altere a solicitação antes da etapa, pelo mesmo motivo. A saída vai cifrada e some sozinha quando a solicitação chega a uma situação final; a limpeza do fim de cada rodada fica com o workflow. O banco não confere se `execucao_id` existe na auditoria.
 - **Chamadas de LLM:** em `audit.chamada_llm`, custo e tokens desconhecidos ficam nulos, nunca zero. Ao somar, avise quantas chamadas estão sem custo, porque `sum()` ignora nulos. `erro` aceita só o nome da classe, e `prompt_versao`, só `nome@1.2.3`.
 - **Tamanho da descrição:** o banco não lê o texto cifrado. Confira na aplicação o mínimo de 20 caracteres, sem contar espaços nas pontas.
 
 ## Anonimização (LGPD)
 
-Contas com solicitações não são apagadas: anule os campos pessoais de `app.usuario`, preencha `anonimizado_em` e use o status `desativado`. O banco recusa a marcação se sobrar algum dado cifrado, HMAC ou hash de senha. Troque também o `nome_exibicao`, que é obrigatório e o banco não confere.
+Contas com solicitações não são apagadas: anule os campos pessoais de `app.usuario`, preencha `anonimizado_em` e use o status `desativado`. `seplag_ia.dados.titular.anonimizar_titular()` faz isso e tudo o que está abaixo, numa transação. O banco recusa a marcação se sobrar algum dado cifrado, HMAC ou hash de senha. Troque também o `nome_exibicao`, que é obrigatório e o banco não confere.
 
 - **Descrição da solicitação:** é obrigatória. Na anonimização, grave cifrado um texto como `[conteúdo removido a pedido do titular]` e anule `campos_cifrado`.
-- **Resposta:** o conteúdo só pode virar `{"removido": true}`, e só pelo dono do banco. A função que a API chamará vem com a #49.
-- **Processamento automático:** apague as linhas de `app.processamento_etapa` das solicitações da conta. O banco só limpa as saídas em situação final, e uma solicitação com erro pode ter texto de anexo guardado.
+- **Processamento automático:** saem as linhas de `app.processamento_etapa` das solicitações da conta. Uma execução atrasada ainda pode gravar uma linha depois, mas sem a saída.
 - **Anexos:** excluir uma conversa não apaga os anexos dela. Apague antes as linhas de `app.anexo` sem solicitação e, depois, os arquivos de `bronze.arquivo` que ficaram sem uso.
+- **Respostas:** `dicionario_resposta.conteudo` vira `{"removido": true}`, que não segue o schema do dicionário. Quem lê precisa tratar esse caso. A API não tem direito de alterar o conteúdo: a troca é feita por `app.remover_respostas_do_titular()`, que só aceita conta já anonimizada e sem solicitação em andamento.
+- **Pedidos de complementação:** as linhas ficam, com as datas e quem pediu. Saem a mensagem, a resposta e as pendências.
+- **`idempotency_key`** fica: não pode mudar depois do `INSERT`. O contrato pede um UUID v4, mas o formato ainda não é conferido: a API deve recusar outro texto antes de gravar.
+- **Solicitação em andamento:** a função recusa (`Conflito`). Conclua ou cancele antes.
+- **Pedido, senha e auditoria:** são do Núcleo (#39). Grave o evento de auditoria na mesma transação, depois da chamada. Na rotina diária, rode antes de `gold.carregar()`.
+- **Conta removida não pode voltar a receber dado.** O banco não impede: uma solicitação que comece durante a anonimização é gravada depois dela. Por isso, toda escrita em nome do titular deve conferir `SELECT status ... FOR KEY SHARE` na mesma transação e seguir só se for `ativo`.
+- **Excluir uma conversa:** use `excluir_conversa()`, e não um `DELETE`. Sem a conversa, não há como achar o texto que o agente guardou sobre ela.
+
+Os dados, as finalidades e os prazos estão no [inventário](../lgpd/inventario.md).
+
+## Retenção (LGPD)
+
+`seplag_ia.dados.retencao.aplicar_retencao(conn)` apaga o que passou dos prazos de [`config/dominio/retencao.json`](../../config/dominio/retencao.json). A rotina diária `retencao_lgpd` deve chamá-la **antes** de `gold.carregar()`, com a conexão sem transação aberta.
+
+- **Cada categoria tem a própria transação.** O resultado traz `ok` ou `erro` por categoria e quantas linhas mudaram por tabela. Se uma falhar, as outras seguem, e a próxima execução tenta de novo.
+- **Exclui em vez de anonimizar.** O RNF-LGPD-06 fala em anonimizar o que venceu. Escolhemos excluir, que protege mais e não deixa texto livre para trás. O efeito é que o painel perde o histórico do chat com mais de 180 dias. A confirmar com a líder técnica.
+- **Conversas** vencem pela última mensagem. O anexo que foi para uma solicitação fica com ela.
+- **Arquivos originais** de anexos que nada mais usa saem depois de um dia. Isso limpa também o que sobrou de anexo excluído pelo usuário. Ao reaproveitar um anexo antigo (RN05), crie outra linha em `app.anexo`: a antiga pode vencer antes do uso.
+- **Chamadas de ferramenta** são tratadas como log técnico: depois de 90 dias, só o texto é apagado (`entrada`, `saida`), inclusive de solicitação ainda aberta. A confirmar com a líder técnica. O banco aceita apagar, mas não reescrever.
+- **Custos e execuções do agente** ficam, porque alimentam o painel. Só o texto do erro sai.
+- **Auditoria não é apagada.** Cada evento depende do hash do anterior: sem os primeiros, `audit.verificar_cadeia()` acusa adulteração. A rotina só conta os vencidos. Para apagar, será preciso antes guardar os eventos e o último hash fora do banco e mudar a verificação para partir dele. Nada vence antes de dezembro de 2031.
+
+## Travas do banco (advisory locks)
+
+Cada trava precisa de um número próprio: dois processos com o mesmo número bloqueiam um ao outro. Para uma trava nova, use `73000000` + o número da issue.
+
+| Número | Quem usa |
+|---|---|
+| 7300000001 | `scripts/migrate.py` |
+| 7300000002 | gravação em `audit.evento` |
+| 7300000003 | pipeline do acervo |
+| 7300000043 | carga dos dados fictícios |
+| 7300000045 | `gold.carregar()` |
+| 7300000047 | `qualidade.avaliar()` |
 
 ## Travas do banco (advisory locks)
 
@@ -110,5 +143,6 @@ Cada trava precisa de um número próprio: dois processos com o mesmo número bl
 - **O dono das tabelas ainda pode desligar os triggers** e apagar a auditoria. Por isso a API deve usar o `seplag_app`. O RLS fica para a #37.
 - **Ainda há texto em claro:** `historico_situacao.motivo`, `notificacao.texto`, `anexo.nome_arquivo`, `usuario.nome_exibicao`, `revisao.justificativa`, `solicitacao.pendencias`, `pedido_complementacao.pendencias`, `dicionario_resposta.conteudo` e os originais em `bronze.arquivo`. Quais serão cifrados depende do ADR de criptografia.
 - `audit.verificar_cadeia()` não percebe a remoção dos últimos eventos. Para isso, guarde o último hash fora do banco.
-- A retenção de 5 anos da auditoria ainda não tem rotina: o bloqueio de `DELETE` também vale para ela (#49).
-- Ainda não há tabelas para convites, troca de e-mail pendente, pedidos de exclusão, preferências de notificação e de acessibilidade e relatos de acessibilidade.
+- A auditoria com mais de 5 anos é contada, mas não apagada (ver [Retenção](#retenção-lgpd)).
+- Solicitações, contas inativas, avisos e relatórios não têm prazo definido (ver [inventário](../lgpd/inventario.md#por-quanto-tempo)).
+- Ainda não há tabelas para convites, troca de e-mail pendente, pedidos de exclusão, preferências de notificação e de acessibilidade e relatos de acessibilidade (#138).
