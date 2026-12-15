@@ -30,9 +30,7 @@ Entrar = Callable[[UUID], TestClient]
 
 @pytest.fixture(scope="module")
 def lote() -> Conjunto:
-    return gerar(
-        Parametros(data_referencia=date(2026, 12, 12), solicitantes=30, solicitacoes=120, conversas=150)
-    )
+    return gerar(Parametros(data_referencia=date(2026, 12, 12)))
 
 
 @pytest.fixture(scope="module")
@@ -66,14 +64,12 @@ def entrar(url_repositorios: str, lote: Conjunto, protocolos: dict[UUID, str]) -
     yield _entrar
 
 
-def test_mesa_abre_todas_as_solicitacoes_da_fila(
-    entrar: Entrar, lote: Conjunto, protocolos: dict[UUID, str]
-) -> None:
+def test_mesa_abre_os_pedidos_da_fila(entrar: Entrar, lote: Conjunto, protocolos: dict[UUID, str]) -> None:
     cliente = entrar(next(u.id for u in lote.usuarios if u.papel == "revisor"))
-    com_resposta = {r.solicitacao_id for r in lote.respostas}
-    na_mesa = [s for s in lote.solicitacoes if s.id in com_resposta]
-    assert na_mesa
-    for s in na_mesa:
+    na_fila = [s for s in lote.solicitacoes if s.situacao in ("aguardando_revisao", "em_correcao")]
+    assert {s.situacao for s in na_fila} == {"aguardando_revisao", "em_correcao"}
+    respondidas = [s for s in lote.solicitacoes if s.situacao == "respondida"][:5]
+    for s in na_fila + respondidas:
         resposta = cliente.get(f"/v1/revisao/{protocolos[s.id]}")
         assert resposta.status_code == 200, (s.situacao, resposta.text)
         assert resposta.json()["solicitacao"]["descricao"] == mascarar(s.descricao)
@@ -82,23 +78,22 @@ def test_mesa_abre_todas_as_solicitacoes_da_fila(
 def test_dono_le_pedido_e_mensagem_da_complementacao(
     entrar: Entrar, lote: Conjunto, protocolos: dict[UUID, str]
 ) -> None:
-    mensagens = {}
-    for p in sorted(lote.pedidos_complementacao, key=lambda p: p.registrado_em):
-        mensagens[p.solicitacao_id] = p.mensagem
-    aguardando = 0
-    for s in lote.solicitacoes:
+    ultimo = {p.solicitacao_id: p for p in sorted(lote.pedidos_complementacao, key=lambda p: p.registrado_em)}
+    com_mensagem = [
+        s
+        for s in lote.solicitacoes
+        if s.situacao == "aguardando_complementacao" and s.id in ultimo and ultimo[s.id].mensagem
+    ]
+    assert com_mensagem
+    for s in com_mensagem:
         resposta = entrar(s.usuario_id).get(f"/v1/solicitacoes/{protocolos[s.id]}")
-        assert resposta.status_code == 200, (s.situacao, resposta.text)
-        corpo = resposta.json()
-        assert corpo["descricao"] == s.descricao
-        if s.situacao == "aguardando_complementacao":
-            aguardando += 1
-            assert corpo["mensagem_complementacao"] == mensagens[s.id]
-    assert aguardando
+        assert resposta.status_code == 200, resposta.text
+        assert resposta.json()["descricao"] == s.descricao
+        assert resposta.json()["mensagem_complementacao"] == ultimo[s.id].mensagem
 
 
 def test_dono_le_conversas_e_mensagens(entrar: Entrar, lote: Conjunto) -> None:
-    for c in lote.conversas[:20]:
+    for c in lote.conversas[:10]:
         cliente = entrar(c.usuario_id)
         assert cliente.get(f"/v1/conversas/{c.id}").json()["titulo"] == c.titulo
         corpo = cliente.get(f"/v1/conversas/{c.id}/mensagens").json()

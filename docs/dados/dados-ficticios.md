@@ -56,7 +56,7 @@ Com `--data-referencia 2026-12-12`:
 - Não rode a rotina diária (job) em banco com dados fictícios: ela pode criar notificações e reprocessar os pedidos.
 - Repetir o mesmo lote não altera nada. Parâmetros diferentes somam outro lote; para trocar, use um banco novo.
 - As contas entram como `pendente`, sem senha, e não permitem login. CPF, e-mail e telefone não são gravados: a cifra depende da #26. Telas que mostram o CPF mascarado não terão o que mostrar.
-- Títulos, mensagens, descrições e complementações são fictícios e entram com o cifrador de teste da API (`CifradorDeTeste`), que não dá sigilo. Assim as telas e a API conseguem lê-los (#235). Um banco carregado antes dessa correção precisa ser recriado: repetir o mesmo lote não altera nada. Quando a #37 trouxer o cifrador definitivo, a carga deve passar a usá-lo.
+- Títulos, mensagens, descrições e complementações são fictícios e entram com o cifrador de teste da API (`CifradorDeTeste`), que não dá sigilo. Assim as telas e a API conseguem lê-los (#235). Um banco carregado antes dessa correção precisa ser recriado: repetir o mesmo lote não altera nada. Se a #37 (fora do MVP) for retomada, a carga deve usar o cifrador novo.
 - `app.notificacao` e `audit.evento` ficam vazios: a primeira dispararia e-mails, a segunda não aceita exclusão.
 - Use `app.historico_situacao.ocorrido_em` para as datas do andamento. `app.solicitacao.atualizado_em` mostra a hora da carga.
 - O protocolo é numerado pelo banco. Ele só coincide com o dos arquivos se o banco não tinha solicitações.
