@@ -29,7 +29,7 @@ Os prazos vêm de [`config/dominio/retencao.json`](../../config/dominio/retencao
 | Categoria | Prazo | Como termina |
 |---|---|---|
 | `conversas` | 180 dias | Exclusão, contada da última mensagem. Leva junto os anexos que não foram para uma solicitação |
-| `otp` | 90 dias | Exclusão |
+| `otp` | 90 dias | Exclusão. O desafio fictício (sem destinatário, #143) sai 1 dia depois de expirar |
 | `logs_tecnicos` | 90 dias | Sessões, contadores e chaves: exclusão. Texto das ferramentas e códigos de erro do agente: apagados, e a linha fica sem ele |
 | `auditoria` | 1825 dias | **Ainda não é apagada:** a rotina só conta o que venceu ([motivo](../dados/modelo-operacional.md#retenção-lgpd)) |
 
