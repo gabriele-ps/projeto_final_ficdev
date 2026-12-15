@@ -1,0 +1,130 @@
+# Relatório técnico — Assistente Inteligente SEPLAG-MT
+
+> Protótipo acadêmico do projeto final FIC Dev IA. **Não é um canal oficial da SEPLAG-MT.** Todos os dados pessoais são fictícios.
+> Entregável do PDF §11: logs e relatório técnico (limitações, custos e riscos). Consolidado pelo Squad Núcleo (#41).
+> Situação em 14/12/2026. As linhas marcadas com **(pendente: #N)** dependem de PRs ainda abertos e serão atualizadas antes da tag `v1.0.0`.
+
+## 1. Escopo entregue
+
+O escopo segue o plano do MVP (`docs/05-plano-mvp-e-continuidade.md`): tudo o que o PDF exige fica, e o que a equipe acrescentou saiu ou ficou na versão mais simples.
+
+Fluxo demonstrado de ponta a ponta:
+
+> cidadão entra → pergunta no chat → resposta com citação (ou "não encontrei") → abre solicitação com anexo → o agente extrai, classifica e gera a minuta e o dicionário de resposta → o revisor aprova → o cidadão vê a resposta aprovada → o gestor vê o dashboard → gera a minuta do relatório gerencial → revisa e aprova.
+
+Rastreabilidade de cada requisito até a evidência: `docs/testes/matriz.md`.
+
+| Camada | Tecnologia | Decisão |
+|---|---|---|
+| API | FastAPI + Pydantic v2 | ADR-001, ADR-005 |
+| Web | Streamlit (multipage) | ADR-001, ADR-008 |
+| Agente | Agno (Workflow `ProcessarSolicitacao`) + motor RAG determinístico no chat | ADR-003 |
+| LLM | OpenAI `gpt-5.6-luna` (padrão) e `gpt-5.6-terra` (minuta gerencial) | ADR-001 |
+| Banco | PostgreSQL 16 + pgvector (operacional `app`/`audit`, acervo `rag`, analítico `gold`) | ADR-001, ADR-004 |
+| Execução | Docker Compose local (o deploy não é exigido pelo PDF) | ADR-002 |
+
+## 2. Qualidade e testes
+
+| Medida | Resultado (14/12/2026) | Meta |
+|---|---|---|
+| Testes automatizados (`pytest -q`) | 3.543 aprovados, 0 falhas, 281 ignorados | CI verde |
+| Cobertura de `dominio/`, `core/` e `ia/` | 92% (7.829 linhas, 589 sem cobertura) | ≥ 80% |
+| Lint (`ruff check`) e verificador de segredos | sem erros no CI | — |
+
+Avaliação do RAG com o gabarito reduzido (20 perguntas, 2 por serviço SEP01–SEP10, metade sem resposta no acervo), rodadas reais de 14/12/2026 (`docs/evidencias/avaliacao/2026-12-14-real-v0.2.0.md`, atual, e `2026-12-14-real.md`, prompt anterior):
+
+| Métrica | Resultado, prompt 0.2.0 | Meta | Atingiu | Antes, prompt 0.1.0 |
+|---|---|---|---|---|
+| hit@5 | 0,90 (9/10) | ≥ 0,85 | sim | 0,90 (9/10) |
+| Fidelidade de citação | 1,00 (8/8) | ≥ 0,90 | sim | 1,00 (6/6) |
+| Recusa correta (sem fonte → "não encontrei") | 1,00 (10/10) | ≥ 0,90 | sim | 1,00 (10/10) |
+| Recusa indevida (informativa) | 0,20 (2/10) | — | — | 0,40 (4/10) |
+| Erros técnicos | 0/20 | — | — | 0/20 |
+
+**Leitura honesta:** o assistente nunca inventou resposta sem fonte. Com o prompt 0.1.0 ele recusou 4 das 10 perguntas que tinham resposta no acervo; o prompt `rag_resposta@0.2.0` (#187) passou a responder de forma direta ou parcial, sempre citando, e a recusa indevida caiu para 2 de 10, sem perder recusa correta nem fidelidade. As 2 que restam (SEP01-Q1 e SEP06-Q1) vêm de fontes específicas demais para a pergunta, e o sistema erra para o lado seguro (regra "sem fonte, sem resposta"). Vinte perguntas servem para detectar regressão, não para conclusões estatísticas.
+
+## 3. Custos
+
+**Como o custo é medido.** Cada chamada ao LLM grava em `audit.chamada_llm` os tokens de entrada, saída e cache, a latência, o tempo até o primeiro token e o custo calculado. O custo vem de uma tabela de preços versionada (`ia/llm/precos.py`), conferida na tabela oficial da OpenAI em 13/12/2026. Custo desconhecido fica `NULL`, nunca zero. Detalhes em `docs/ia/cliente-llm.md`.
+
+| Modelo | Uso | US$ por 1 M de tokens (entrada / saída / cache) |
+|---|---|---|
+| `gpt-5.6-luna` | chat, classificação, extração, minuta individual | 0,20 / 1,20 / 0,02 |
+| `gpt-5.6-terra` | minuta gerencial | 2,00 / 12,00 / — |
+| `text-embedding-3-small` | indexação do acervo e da pergunta | 0,02 / — / — |
+| `gpt-4o-mini-transcribe` | áudio | cobrado por minuto; fora da tabela (custo `NULL`) |
+
+**Controles de custo:**
+
+- modelo barato por padrão; o modelo caro só na minuta gerencial;
+- embeddings em cache por trecho, então reindexar não paga de novo;
+- limite de chamadas, timeout por tentativa (30 s), prazo total (60 s) e no máximo 2 retentativas por chamada;
+- o LLM da minuta gerencial recebe só os números já calculados, nunca as tabelas inteiras.
+
+**Metas (RNF-QUA-04):** até US$ 0,005 por pergunta de chat e até US$ 0,03 por solicitação processada. Custo médio medido na demo **(pendente: demo de 16/12)**.
+
+**Hospedagem:** zero. A entrega roda localmente com Docker Compose; o deploy (Vercel + Neon + Streamlit Cloud) ficou fora do MVP (#10).
+
+## 4. Limitações conhecidas
+
+### 4.1 Cortadas do MVP (decisão de 14/12/2026, `docs/05` §4)
+
+Eram requisitos da equipe [EQUIPE], não do PDF. As issues cortadas foram fechadas com o comentário "fora do MVP" e podem ser retomadas, exceto #10, #72 e #75, que seguem abertas com escopo reduzido.
+
+| Item | Efeito no protótipo | Issues |
+|---|---|---|
+| 2FA por e-mail e recuperação de senha | login só com senha forte (scrypt) + JWT com refresh rotativo | #36, #115, #144 |
+| Envio de e-mail (SMTP), outbox e cron | **o protótipo não envia e-mail.** O notificador de console registra só "código enviado", sem o código e sem o endereço | #32, #33 |
+| Criptografia de dados pessoais (pgcrypto) e RLS | CPF e e-mail são gravados com o `CifradorDeTeste`, um embaralhamento reversível que **não é criptografia**. A busca usa HMAC-SHA256. O isolamento entre usuários é garantido pelo filtro de `usuario_id` do token no código, sem RLS | #37, #38 |
+| Rate limiting | sem limite de requisições por usuário | #38 |
+| Direitos do titular e retenção automática | sem telas de LGPD nem job de anonimização | #39, #74, #127 |
+| Administração e curadoria por tela | usuários da equipe e serviços vêm do seed e de `config/dominio/` | #35, #73, #78 |
+| Voz no chat, TTS, notificações, feedback | o áudio entra só como anexo da solicitação (RF02) | #72, #74 |
+| Teste de usabilidade (SUS) e auditoria completa de acessibilidade | só o checklist básico de acessibilidade | #75, #76 |
+| Deploy público | roda só localmente | #10 |
+
+Por causa das duas primeiras linhas, a API recusa subir a autenticação em `preview` e `producao`: responde 503 até existirem SMTP e cifragem real. **A entrega roda no ambiente `desenvolvimento`.**
+
+### 4.2 Limitações técnicas
+
+- **Acervo:** só o que foi levantado e autorizado na curadoria. Muitos documentos entram só com trechos literais. Perguntas sobre normas não indexadas recebem "não encontrei", e isso é intencional.
+- **Índice do RAG:** a tabela `rag.chunk` (pgvector + texto em português) já existe no banco (#170), mas a API ainda monta o índice em memória a cada início (`RepositorioChunksMemoria`). Ligar o indexador à tabela fica para depois da entrega.
+- **Checkpoint do Workflow** em memória (#160): se a API reiniciar no meio do processamento, a etapa é refeita. As etapas são idempotentes, então refazer não duplica nada.
+- **Chat:** usa o `MotorRag` determinístico, não o `agno.Agent` com ferramentas (spike #17 concluído; a troca fica para depois da entrega). A resposta chega inteira, sem streaming token a token.
+- **OCR e transcrição:** a qualidade depende do arquivo. Documentos com mais de 20 páginas sem texto geram o alerta `paginas_nao_processadas` para o revisor.
+- **Classificação:** com baixa confiança, vale o serviço escolhido pelo cidadão, e a divergência vira alerta para o revisor.
+- **Upload:** até 4 MB por arquivo, limite herdado do desenho para a Vercel.
+
+## 5. Riscos e mitigações
+
+| Risco | Probabilidade | Impacto | Mitigação no protótipo |
+|---|---|---|---|
+| Resposta inventada (alucinação) sobre a SEPLAG | média | alto | só responde com trecho do acervo e citação verificada; sem fonte, "não encontrei" e oferta de abrir solicitação. Recusa correta de 1,00 na avaliação |
+| Prompt injection em documento ou mensagem | média | alto | conteúdo delimitado como não confiável, com nonce; guardrails de entrada (#181); o código, não o modelo, decide citações, transições e números |
+| LLM aprovar ou publicar sozinho | baixa | alto | a máquina de estados fica em `dominio/`; o agente não tem ferramenta de aprovação; só a versão aprovada por um revisor chega ao cidadão |
+| Vazamento de dado pessoal para o LLM | média | alto | `core.privacidade.mascarar()` antes de toda chamada externa (CPF, e-mail, telefone, matrícula e nomes de terceiros); logs só com metadados |
+| Vazamento entre usuários | baixa | alto | `usuario_id` sempre do token, nunca do corpo; testes de isolamento; RLS seria a segunda camada (cortada, #38) |
+| Dado pessoal em repouso legível | alta, se fosse produção | alto | só dados fictícios; a API bloqueia `producao` enquanto o cifrador for o de teste (#37) |
+| Números errados na minuta gerencial | média | médio | o validador confere que todo número do texto existe no snapshot; se falhar, regera uma vez e depois segue com alerta para o revisor |
+| API da OpenAI fora do ar ou sem cota | baixa | médio | timeout e retentativas; o chat avisa e oferece abrir solicitação; o erro conta como falha na avaliação, nunca como recusa |
+| Custo acima do previsto | baixa | baixo | modelo barato por padrão, cache de embeddings, auditoria de custo por chamada |
+| Acervo desatualizado (norma revogada) | média | médio | documentos revogados saem da busca; cada citação traz a data de acesso |
+
+## 6. Logs e auditoria (RF12)
+
+| Registro | Onde | Conteúdo |
+|---|---|---|
+| Log técnico | saída padrão, JSON | evento, nível, `correlation_id`; PII mascarada |
+| Execução do agente | `audit.execucao_agente` | etapas (passos), status e custo total |
+| Chamada ao LLM | `audit.chamada_llm` | modelo, `prompt_versao`, tokens, custo, latência, tentativas; **sem o conteúdo** |
+| Trilha de decisões | `audit.evento` (encadeada por hash; conferida por `audit.verificar_cadeia`) | quem fez o quê e quando: transições de estado, revisões, aprovações |
+
+Exemplos de execução estão em `docs/evidencias/`.
+
+## 7. Próximos passos (depois da entrega)
+
+1. Cifragem real com pgcrypto, RLS e rate limiting (#37, #38): pré-requisito para qualquer uso fora do ambiente de desenvolvimento.
+2. SMTP, 2FA e recuperação de senha (#32, #36).
+3. Deploy (#10) e teste de usabilidade com SUS (#76).
+4. `MotorAgno` no chat, com streaming (spike #17), e checkpoint do Workflow no Postgres (#160).
+5. Gabarito completo de 60 perguntas para a avaliação do RAG (RNF-QUA-03).

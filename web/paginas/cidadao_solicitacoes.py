@@ -24,12 +24,11 @@ from componentes.entrada import aviso, erros_da_api, mostrar_aviso
 from componentes.formulario import rotulo_campo
 from componentes.layout import mostrar_erro
 from componentes.pedido import (
-    NOVA_ORIGEM,
     aviso_do_erro,
     campo_servico,
     catalogo_ou_vazio,
     nome_servico,
-    reiniciar_nova_solicitacao,
+    preparar_reabertura,
     situacao_com_apoio,
     texto_do_erro,
     valor_legivel,
@@ -368,8 +367,7 @@ def _encerramento(detalhe: SolicitacaoDetalhe) -> None:
             icon=":material/event_busy:",
         )
         if st.button("Abrir nova solicitação", key="detalhe_reabrir", icon=":material/add_circle:"):
-            reiniciar_nova_solicitacao()  # S13 do zero: nada de um rascunho anterior vai junto
-            st.session_state[NOVA_ORIGEM] = protocolo
+            preparar_reabertura(protocolo)  # S13 do zero: nada de um rascunho anterior vai junto
             st.switch_page(PAGINA_NOVA)
 
 

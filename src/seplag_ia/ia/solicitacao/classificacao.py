@@ -81,7 +81,6 @@ def classificar(texto: str, cliente: ClienteLLM | None = None) -> Classificacao:
             ],
             SaidaClassificacao,
             prompt_versao=prompt.prompt_versao,
-            temperatura=0,
         )
     except ErroLLM:
         return por_palavras

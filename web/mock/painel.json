@@ -1,0 +1,193 @@
+{
+  "_comentario": "MOCK do dashboard (#70): textos de GET /v1/dashboard/resumo e GET /v1/dashboard/visualizacoes/{codigo} (schemas ResumoDashboard e Visualizacao) e sementes do gerador de web/painel_mock.py. Tudo FICTÍCIO: pseudônimos, perguntas (já mascaradas), regras e documentos são exemplos de demonstração, não dados da SEPLAG-MT. Definições seguem docs/01 §8; a fonte final é docs/dados/metricas.md (Squad Dados).",
+  "pesos_servico": {"SEP01": 5, "SEP06": 3, "SEP07": 3, "SEP09": 2},
+  "pesos_chat": {
+    "SEP01": 6, "SEP02": 3, "SEP03": 4, "SEP04": 6, "SEP05": 3, "SEP06": 3,
+    "SEP07": 3, "SEP08": 2, "SEP09": 2, "SEP10": 4, "GERAL": 2
+  },
+  "revisores": ["Revisor A1", "Revisor B2", "Revisor C3", "Revisor D4"],
+  "documentos_vigentes_por_servico": {
+    "SEP01": 4, "SEP02": 3, "SEP03": 3, "SEP04": 3, "SEP05": 2, "SEP06": 3,
+    "SEP07": 4, "SEP08": 1, "SEP09": 2, "SEP10": 1
+  },
+  "perguntas_sem_evidencia": {
+    "SEP01": ["Quando sai o resultado do concurso [NOME_CONCURSO]?", "Posso trocar a cidade de prova depois da inscrição?"],
+    "SEP02": ["Quais exames preciso levar na posse do cargo [CARGO]?"],
+    "SEP03": ["Por que meu salário de [MÊS] veio diferente?"],
+    "SEP04": ["Não consigo abrir o holerite de [MÊS], o que faço?", "O holerite antigo de [ANO] ainda fica disponível?"],
+    "SEP05": ["Onde pego o informe de rendimentos de [ANO]?"],
+    "SEP06": ["Minha progressão de [DATA] já foi publicada?"],
+    "SEP07": ["Posso emendar licença-prêmio com férias?"],
+    "SEP08": ["Qual é a margem consignável do servidor [NOME]?"],
+    "SEP09": ["Como atualizo o endereço [ENDEREÇO] no cadastro?"],
+    "SEP10": ["Qual a situação do processo [NÚMERO_PROCESSO]?"],
+    "GERAL": ["Qual o horário de atendimento presencial?"]
+  },
+  "regras_qualidade": [
+    {"regra": "DQ01 · Protocolo único por solicitação", "base": "solicitacoes", "taxa_falha": 0.0},
+    {"regra": "DQ02 · Serviço do catálogo preenchido", "base": "solicitacoes", "taxa_falha": 0.01},
+    {"regra": "DQ03 · Prazo calculado na recepção", "base": "solicitacoes", "taxa_falha": 0.03},
+    {"regra": "DQ04 · Interação do chat com tema", "base": "conversas", "taxa_falha": 0.05},
+    {"regra": "DQ05 · Citação com data de acesso", "base": "conversas", "taxa_falha": 0.02}
+  ],
+  "documentos": [
+    {"documento": "Edital fictício nº 001/2026 (demonstração)", "servico": "SEP01", "vigencia": "2026-01-15", "atualizado_em": "2026-03-02", "peso": 3},
+    {"documento": "Guia fictício de inscrição em concursos", "servico": "SEP01", "vigencia": "2025-08-01", "atualizado_em": "2026-02-10", "peso": 1},
+    {"documento": "Manual fictício da posse (demonstração)", "servico": "SEP02", "vigencia": "2025-05-20", "atualizado_em": "2025-11-04", "peso": 2},
+    {"documento": "Tabela fictícia de verbas da remuneração", "servico": "SEP03", "vigencia": "2026-01-01", "atualizado_em": "2026-01-05", "peso": 2},
+    {"documento": "Passo a passo fictício do holerite digital", "servico": "SEP04", "vigencia": "2025-10-01", "atualizado_em": "2026-04-18", "peso": 3},
+    {"documento": "Orientação fictícia sobre informe de rendimentos", "servico": "SEP05", "vigencia": "2026-02-01", "atualizado_em": "2026-02-01", "peso": 2},
+    {"documento": "Norma fictícia de progressão funcional", "servico": "SEP06", "vigencia": "2024-07-01", "atualizado_em": "2025-09-12", "peso": 2},
+    {"documento": "Cartilha fictícia de licenças", "servico": "SEP07", "vigencia": "2025-03-10", "atualizado_em": "2026-05-22", "peso": 2},
+    {"documento": "Regras fictícias de consignação", "servico": "SEP08", "vigencia": "2025-06-01", "atualizado_em": "2025-06-01", "peso": 1},
+    {"documento": "Formulário fictício de atualização cadastral", "servico": "SEP09", "vigencia": "2025-01-20", "atualizado_em": "2026-01-20", "peso": 1},
+    {"documento": "Guia fictício de consulta de processos", "servico": "SEP10", "vigencia": "2025-09-01", "atualizado_em": "2026-03-30", "peso": 2},
+    {"documento": "Carta fictícia de serviços (demonstração)", "servico": "GERAL", "vigencia": "2026-01-01", "atualizado_em": "2026-01-01", "peso": 1}
+  ],
+  "indicadores": {
+    "solicitacoes_recebidas": {"nome": "Solicitações", "unidade": "contagem", "definicao": "Contagem distinta de protocolos com data de recebimento no período. Protocolo repetido conta uma vez."},
+    "respondidas": {"nome": "Respondidas", "unidade": "contagem", "definicao": "Solicitações recebidas no período cuja situação atual é respondida."},
+    "em_analise": {"nome": "Em análise", "unidade": "contagem", "definicao": "Solicitações recebidas no período em processamento, revisão, correção ou com erro de processamento."},
+    "aguardando_complementacao": {"nome": "Complementação", "unidade": "contagem", "definicao": "Solicitações recebidas no período que aguardam documentos ou dados do solicitante."},
+    "cumprimento_sla": {"nome": "Cumprimento de SLA", "unidade": "percentual", "definicao": "Minutas aprovadas dentro do prazo ÷ minutas aprovadas, entre as solicitações recebidas no período. Sem minuta aprovada, não há base de cálculo."},
+    "taxa_complementacao": {"nome": "Taxa de complementação", "unidade": "percentual", "definicao": "Solicitações que passaram por aguardando complementação ÷ solicitações recebidas no período."},
+    "taxa_resolucao_sem_escalonamento": {"nome": "Resolução sem escalonamento", "unidade": "percentual", "definicao": "Conversas encerradas sem abrir solicitação e sem avaliação negativa ÷ total de conversas do período. O filtro de situação não se aplica ao chat."},
+    "satisfacao": {"nome": "Satisfação", "unidade": "percentual", "definicao": "Avaliações positivas ÷ (positivas + negativas) das respostas do chat no período. Sem avaliação, não há base de cálculo."},
+    "cobertura_acervo": {"nome": "Cobertura do acervo", "unidade": "percentual", "definicao": "Serviços SEP com 3 ou mais documentos vigentes autorizados ÷ 10 serviços. Retrato atual do acervo: não depende dos filtros."},
+    "custo_medio_atendimento": {"nome": "Custo médio por atendimento", "unidade": "dolares", "definicao": "Soma do custo das chamadas ao modelo (audit.chamada_llm) ÷ solicitações processadas no período, em dólares."}
+  },
+  "visualizacoes": {
+    "G1": {
+      "titulo": "Solicitações recebidas por dia",
+      "tipo": "linha",
+      "colunas": [
+        {"nome": "data", "rotulo": "Data", "tipo": "data"},
+        {"nome": "recebidas", "rotulo": "Solicitações recebidas", "tipo": "inteiro"}
+      ],
+      "definicao": "Contagem distinta de protocolos por data de recebimento (fuso America/Cuiaba). Dias sem solicitação aparecem com zero. Protocolo repetido conta uma vez."
+    },
+    "G2": {
+      "titulo": "Distribuição por serviço",
+      "tipo": "barras_horizontais",
+      "colunas": [
+        {"nome": "servico", "rotulo": "Serviço", "tipo": "texto"},
+        {"nome": "quantidade", "rotulo": "Solicitações", "tipo": "inteiro"},
+        {"nome": "percentual", "rotulo": "% do total", "tipo": "percentual"}
+      ],
+      "definicao": "Contagem de solicitações recebidas no período por serviço. Percentual = solicitações do serviço ÷ total de solicitações do filtro."
+    },
+    "G3": {
+      "titulo": "Distribuição por situação, por semana",
+      "tipo": "barras_empilhadas",
+      "colunas": [
+        {"nome": "semana", "rotulo": "Semana (início)", "tipo": "data"},
+        {"nome": "situacao", "rotulo": "Situação atual", "tipo": "texto"},
+        {"nome": "quantidade", "rotulo": "Solicitações", "tipo": "inteiro"}
+      ],
+      "definicao": "Contagem de solicitações por situação atual, agrupadas pela semana de recebimento (semana começa na segunda-feira). Cada solicitação conta uma vez, na situação em que está hoje."
+    },
+    "G4": {
+      "titulo": "Tempo de processamento por serviço",
+      "tipo": "barras",
+      "colunas": [
+        {"nome": "servico", "rotulo": "Serviço", "tipo": "texto"},
+        {"nome": "mediana_horas", "rotulo": "Mediana (horas)", "tipo": "decimal"},
+        {"nome": "p90_horas", "rotulo": "Percentil 90 (horas)", "tipo": "decimal"},
+        {"nome": "concluidas", "rotulo": "Solicitações respondidas", "tipo": "inteiro"}
+      ],
+      "definicao": "Horas entre recebida e respondida, só das solicitações respondidas e recebidas no período. Mediana e percentil 90 (posição mais próxima) por serviço; o denominador é a quantidade de respondidas."
+    },
+    "G5": {
+      "titulo": "Aprovação e reprovação de minutas por semana",
+      "tipo": "linha_dupla",
+      "colunas": [
+        {"nome": "semana", "rotulo": "Semana (início)", "tipo": "data"},
+        {"nome": "aprovadas", "rotulo": "Minutas aprovadas", "tipo": "inteiro"},
+        {"nome": "reprovadas", "rotulo": "Minutas reprovadas", "tipo": "inteiro"},
+        {"nome": "taxa_aprovacao", "rotulo": "Taxa de aprovação", "tipo": "percentual"},
+        {"nome": "taxa_reprovacao", "rotulo": "Taxa de reprovação", "tipo": "percentual"}
+      ],
+      "definicao": "Decisões de revisão registradas no período, por semana da decisão. Taxa de aprovação = aprovadas ÷ (aprovadas + reprovadas); taxa de reprovação = reprovadas ÷ (aprovadas + reprovadas). Pedidos de correção não entram no denominador."
+    },
+    "G6": {
+      "titulo": "Perguntas do chat sem evidência por tema",
+      "tipo": "barras",
+      "colunas": [
+        {"nome": "tema", "rotulo": "Tema", "tipo": "texto"},
+        {"nome": "perguntas", "rotulo": "Perguntas sem evidência", "tipo": "inteiro"}
+      ],
+      "definicao": "Contagem de interações do chat no período com teve_evidencia = falso, por tema (tag do serviço). O filtro de situação não se aplica ao chat."
+    },
+    "T1": {
+      "titulo": "Pendências abertas",
+      "tipo": "tabela",
+      "colunas": [
+        {"nome": "protocolo", "rotulo": "Protocolo", "tipo": "texto"},
+        {"nome": "servico", "rotulo": "Serviço", "tipo": "texto"},
+        {"nome": "situacao", "rotulo": "Situação", "tipo": "texto"},
+        {"nome": "dias_em_aberto", "rotulo": "Dias em aberto", "tipo": "inteiro"},
+        {"nome": "prazo", "rotulo": "Prazo", "tipo": "data"},
+        {"nome": "responsavel", "rotulo": "Responsável", "tipo": "texto"}
+      ],
+      "definicao": "Solicitações recebidas no período que ainda não foram respondidas nem canceladas, da mais próxima do prazo para a mais distante. Dias em aberto = hoje − data de recebimento. Responsável por pseudônimo."
+    },
+    "T2": {
+      "titulo": "Resumo por serviço",
+      "tipo": "tabela",
+      "colunas": [
+        {"nome": "servico", "rotulo": "Serviço", "tipo": "texto"},
+        {"nome": "quantidade", "rotulo": "Solicitações", "tipo": "inteiro"},
+        {"nome": "percentual", "rotulo": "% do total", "tipo": "percentual"},
+        {"nome": "aprovadas", "rotulo": "Aprovadas", "tipo": "inteiro"},
+        {"nome": "reprovadas", "rotulo": "Reprovadas", "tipo": "inteiro"},
+        {"nome": "pendentes", "rotulo": "Pendentes", "tipo": "inteiro"},
+        {"nome": "tempo_mediano_horas", "rotulo": "Tempo mediano (horas)", "tipo": "decimal"}
+      ],
+      "definicao": "Solicitações recebidas no período por serviço. % = do serviço ÷ total do filtro. Aprovadas e reprovadas contam decisões de revisão; pendentes = não respondidas nem canceladas. Tempo mediano só das respondidas (vazio quando não há)."
+    },
+    "T3": {
+      "titulo": "Fila por revisor",
+      "tipo": "tabela",
+      "colunas": [
+        {"nome": "revisor", "rotulo": "Revisor (pseudônimo)", "tipo": "texto"},
+        {"nome": "em_analise", "rotulo": "Em análise", "tipo": "inteiro"},
+        {"nome": "vencendo_d2", "rotulo": "Vencendo em até 2 dias", "tipo": "inteiro"},
+        {"nome": "vencidas", "rotulo": "Vencidas", "tipo": "inteiro"}
+      ],
+      "definicao": "Solicitações recebidas no período aguardando revisão ou em correção, por revisor responsável. Vencendo = prazo entre hoje e daqui a 2 dias; vencidas = prazo antes de hoje."
+    },
+    "T4": {
+      "titulo": "Perguntas sem resposta ou com baixa confiança",
+      "tipo": "tabela",
+      "colunas": [
+        {"nome": "pergunta", "rotulo": "Pergunta (mascarada)", "tipo": "texto"},
+        {"nome": "tag", "rotulo": "Tema", "tipo": "texto"},
+        {"nome": "frequencia", "rotulo": "Frequência", "tipo": "inteiro"},
+        {"nome": "ultima_ocorrencia", "rotulo": "Última ocorrência", "tipo": "data_hora"}
+      ],
+      "definicao": "Perguntas do chat sem evidência no período, agrupadas pelo texto normalizado e mascarado (dados pessoais viram marcadores). O filtro de situação não se aplica ao chat."
+    },
+    "T5": {
+      "titulo": "Qualidade dos dados",
+      "tipo": "tabela",
+      "colunas": [
+        {"nome": "regra", "rotulo": "Regra de qualidade", "tipo": "texto"},
+        {"nome": "avaliados", "rotulo": "Registros avaliados", "tipo": "inteiro"},
+        {"nome": "falhas", "rotulo": "Falhas", "tipo": "inteiro"},
+        {"nome": "conformidade", "rotulo": "% de conformidade", "tipo": "percentual"}
+      ],
+      "definicao": "Para cada regra: conformidade = (avaliados − falhas) ÷ avaliados. Avaliados = solicitações ou conversas do período, conforme a regra. Sem registros avaliados, a conformidade fica vazia."
+    },
+    "T6": {
+      "titulo": "Fontes mais citadas",
+      "tipo": "tabela",
+      "colunas": [
+        {"nome": "documento", "rotulo": "Documento", "tipo": "texto"},
+        {"nome": "vigencia", "rotulo": "Vigente desde", "tipo": "data"},
+        {"nome": "citacoes", "rotulo": "Citações", "tipo": "inteiro"},
+        {"nome": "ultima_atualizacao", "rotulo": "Última atualização", "tipo": "data"}
+      ],
+      "definicao": "Citações de cada documento nas respostas do chat no período, da mais citada para a menos citada. O filtro de situação não se aplica ao chat."
+    }
+  }
+}

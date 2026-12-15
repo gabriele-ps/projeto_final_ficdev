@@ -40,4 +40,6 @@ Prompts não contêm segredo nem dado pessoal real. Prompts atuais:
 | Nome | Versão | Descrição |
 |---|---|---|
 | `persona_assistente` | 0.1.0 | Identidade (assistente virtual, protótipo acadêmico, não é canal oficial), tom simples, só com fonte, "não encontrei", recusa fora do escopo (RN06, RN12, RN13). Nome do assistente a definir com a Experiência. |
-| `rag_resposta` | 0.1.0 | Responder só com os trechos numerados do acervo, citar cada informação com `[n]`, sinalizar norma revogada e responder `NAO_ENCONTREI` sem evidência; as citações são conferidas por código (#53). |
+| `rag_resposta` | 0.2.0 | Responder só com os trechos numerados do acervo, de forma direta ou parcial, citar cada informação com `[n]`, dizer o que a fonte não cobre, sinalizar norma revogada e responder `NAO_ENCONTREI` quando nenhum trecho traz o ponto central da pergunta; as citações são conferidas por código (#53). A 0.2.0 calibra a recusa indevida medida na avaliação real (#61); a 0.1.0 continua no repositório para comparação. |
+| `titulo_conversa` | 0.1.0 | Título de 3 a 6 palavras para a 1ª pergunta, sem dados pessoais (#54). |
+| `resumo_conversa` | 0.1.0 | Resumo da conversa para a memória (até 8 frases), sem dados pessoais e sem inventar (#54). |
