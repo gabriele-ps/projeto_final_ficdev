@@ -1669,7 +1669,8 @@ Página `web/paginas/equipe_relatorio.py` · Permissão `relatorio:gerar` · **R
 │                              │ │ {rate_review} Aguardando revisão             │ │
 │                              │ │ Período 12/11/2026 a 12/12/2026 · Todos os   │ │
 │                              │ │ serviços · versão 1 · criado em 12/12/2026   │ │
-│                              │ │ [ Abrir relatório de 12/11 a 12/12/2026 ]    │ │
+│                              │ │ [ Abrir relatório de 12/11 a 12/12, versão 1,│ │
+│                              │ │   criado em 12/12 10:00 ]                    │ │
 │                              │ └──────────────────────────────────────────────┘ │
 │                              │ ┌ {verified} Aprovado · 01/10 a 31/10/2026 … ┐   │
 ├──────────────────────────────┴──────────────────────────────────────────────────┤
@@ -1685,7 +1686,7 @@ Página `web/paginas/equipe_relatorio.py` · Permissão `relatorio:gerar` · **R
 └───────────────────────────────────────────────────────────┘
 ```
 
-**Componentes**: `st.button(type="primary")` → `@st.dialog` com `st.date_input` (intervalo, obrigatório), `st.multiselect` e `st.button`; geração com `st.status` em três etapas (fluxos §8); `st.segmented_control` de situação; um `st.container(border=True)` por relatório com situação de fluxos §6.4 (ícone + texto); `st.button` "Abrir relatório de ‹período›" → E07 (`?relatorio=<id>`). Vindo de E05, o diálogo abre já com os filtros do painel. `Idempotency-Key` criada ao abrir o diálogo.
+**Componentes**: `st.button(type="primary")` → `@st.dialog` com `st.date_input` (intervalo, obrigatório), `st.multiselect` e `st.button`; geração com `st.status` em três etapas (fluxos §8); `st.segmented_control` de situação; um `st.container(border=True)` por relatório com situação de fluxos §6.4 (ícone + texto); `st.button` "Abrir relatório de ‹período›, versão N, criado em dd/mm hh:mm" (nome único por relatório) → E07 (`?relatorio=<id>`). Vindo de E05, o diálogo abre já com os filtros do painel. `Idempotency-Key` criada ao abrir o diálogo.
 
 **Microtextos**: subtítulo como no wireframe; vazio: "Nenhum relatório gerado ainda. Gere a primeira minuta a partir dos indicadores." + Gerar minuta; 409 em andamento: "Ainda estamos registrando. Não feche esta página." (espera `Retry-After`); 5xx/LLM fora: "Não foi possível gerar agora. Tente de novo em alguns minutos."; período sem início ou fim: "Informe o período do relatório."
 
@@ -1725,11 +1726,11 @@ Mesma página de E06, `web/paginas/equipe_relatorio.py`, com `?relatorio=<id>` (
 │ ── Decisão ──────────────────────────────────────────────────────────────────    │
 │ (aguardando_revisao) [[ Aprovar versão 2 ]] [ Reprovar ] [ Pedir correção ]      │
 │ (reprovado / em_correcao) [ Regerar minuta ]   (em_correcao também: aba Editar)  │
-│ (aprovado) [ {download} Exportar Markdown ] [ {download} Exportar PDF ]          │
-│            {verified} Aprovado por ‹revisor› em 12/12/2026. Versão congelada.    │
+│ (aprovado) [ {download} Exportar Markdown ]                                      │
+│            Aprovado por ‹revisor› em 12/12/2026 (versão 2). Versão congelada.    │
 ```
 
-**Componentes**: `st.info` fixo (RN09) e `st.warning` por alerta, **antes** do texto; `st.tabs`; aba Texto com `st.markdown(texto_markdown)` (texto gerado pelo próprio sistema a partir do snapshot; sem HTML); aba Editar com `st.text_area` + `st.button` (só em `aguardando_revisao` e `em_correcao`); aba Dados usados com `st.caption` e `st.expander` + `st.json`; aba Versões com `st.table`, dois `st.selectbox`, a contagem "N linhas adicionadas, N removidas" antes do diff e `st.code(language="diff")` (AC-19); decisões com `@st.dialog` (mesmo padrão de E04: justificativa obrigatória para reprovar e pedir correção); `st.download_button` para MD e PDF (só `aprovado`).
+**Componentes**: `st.info` fixo (RN09) e `st.warning` por alerta, **antes** do texto; `st.tabs`; aba Texto com `st.markdown(texto_markdown)` (texto gerado pelo próprio sistema a partir do snapshot; sem HTML); aba Editar com `st.text_area` + `st.button` (só em `aguardando_revisao` e `em_correcao`); aba Dados usados com `st.caption` e `st.expander` + `st.json`; aba Versões com `st.table`, dois `st.selectbox`, a contagem "N linhas adicionadas, N removidas" antes do diff e `st.code(language="diff")` (AC-19); decisões com `@st.dialog` (mesmo padrão de E04: justificativa obrigatória para reprovar e pedir correção); `st.download_button` só para Markdown (só `aprovado`; o PDF não é requisito e a API do MVP só exporta Markdown).
 
 **Microtextos**
 
@@ -1746,7 +1747,7 @@ Mesma página de E06, `web/paginas/equipe_relatorio.py`, com `?relatorio=<id>` (
 
 **Acessibilidade — ordem**: (1) Voltar → (2) título com o período → (3) situação, versão e filtros → (4) aviso RN09 → (5) alertas → (6) abas e conteúdo → (7) barra de decisão (Aprovar → Reprovar → Pedir correção; ou Regerar; ou Exportar). Título da aba: "Relatório de 12/11/2026 a 12/12/2026 — Relatório gerencial — Assistente SEPLAG-MT" (§1.5, item 17). O texto do relatório usa cabeçalhos `##` das seções fixas, navegáveis pelo leitor de tela.
 
-**Contrato**: `GET /v1/relatorios/{id}` (`Relatorio`: `texto_markdown`, `snapshot`, `indicadores_usados`, `alertas`, `modelo`, `prompt_versao`, `revisao`); `GET`/`POST .../versoes`; `GET .../diff?de=&para=`; `POST .../decisao` (`aprovar` | `reprovar` | `corrigir`, `relatorio:aprovar`); `POST .../regeracao`; `GET .../exportacao?formato=md|pdf`.
+**Contrato**: `GET /v1/relatorios/{id}` (`Relatorio`: `texto_markdown`, `snapshot`, `indicadores_usados`, `alertas`, `modelo`, `prompt_versao`, `revisao`); `GET`/`POST .../versoes`; `GET .../diff?de=&para=`; `POST .../decisao` (`aprovar` | `reprovar` | `corrigir`, `relatorio:aprovar`); `POST .../regeracao`; `GET .../exportacao?formato=md` (a tela não pede `pdf`).
 
 ---
 

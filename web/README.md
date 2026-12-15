@@ -73,9 +73,14 @@ só apresenta o que vem do cliente: não calcula indicador.
 Os Relatórios gerenciais (E06/E07, #71) também são do gestor (`relatorio:gerar` e
 `relatorio:aprovar`). No MOCK, `relatorio_mock.py` imita as regras do domínio (idempotência,
 versões com 409 `versao-desatualizada`, decisões com justificativa, bloqueio da aprovação com
-número fora do snapshot, RN10, regeração e exportação só em Markdown do aprovado) e começa com três
+número fora do snapshot, regeração, exportação só em Markdown do aprovado e a situação
+`substituida` das versões antigas não decididas) e começa com três
 relatórios FICTÍCIOS: um aguardando revisão com duas versões, um com o alerta de número e um
 aprovado. O snapshot sai do mesmo gerador do dashboard e a minuta é um texto-modelo (sem LLM).
+A RN10 no MOCK (403 `segregacao-de-funcoes` quando quem editou a versão atual tenta aprová-la) é
+o **comportamento-alvo, pendente em #202**: a API real ainda não recusa essa aprovação
+(divergência registrada na #71). A tela desabilita "Aprovar" por `pode_aprovar` quando a API
+mandar o campo e, até lá, pelo nome de quem editou.
 
 Variáveis de ambiente lidas pela web (nenhum segredo):
 

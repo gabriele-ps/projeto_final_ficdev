@@ -376,7 +376,7 @@ flowchart TD
     E07 --> VIEW["Texto (Markdown) · snapshot e indicadores usados<br/>alertas do validador · versões e diferenças"]
     E07 -- "Editar texto" --> ED["POST .../versoes → validador roda de novo"] --> E07
     E07 -- "Aprovar (relatorio:aprovar)" --> AP["st.dialog → POST .../decisao {aprovar}<br/>situação aprovado (final)"]
-    AP --> EXP["Exportar Markdown / PDF<br/>GET .../exportacao?formato="]
+    AP --> EXP["Exportar Markdown<br/>GET .../exportacao?formato=md"]
     E07 -- "Reprovar" --> RP["justificativa → reprovado"] --> RG["Regerar<br/>POST .../regeracao"] --> E07
     E07 -- "Pedir correção" --> CO["justificativa → em_correcao"] --> ED
     CO --> RG
@@ -466,7 +466,7 @@ As rotas da equipe (`revisao_*`, painel) continuam com o estado interno (`Situac
 
 ### 6.4 Situação do relatório (`SituacaoRelatorio`)
 
-`aguardando_revisao` "Aguardando revisão" (`:material/rate_review:`), `em_correcao` "Em correção" (`:material/edit_note:`), `aprovado` "Aprovado" (`:material/verified:`), `reprovado` "Reprovado" (`:material/block:`).
+`aguardando_revisao` "Aguardando revisão" (`:material/rate_review:`), `em_correcao` "Em correção" (`:material/edit_note:`), `aprovado` "Aprovado" (`:material/verified:`), `reprovado` "Reprovado" (`:material/block:`). Só na tabela de versões: `substituida` "Substituída" (`:material/history:`), a versão antiga que ninguém decidiu (o domínio devolve esse valor em `VersaoResumo.situacao`).
 
 ### 6.5 Código e prazo da pendência (`CodigoPendencia`, ADR-007)
 
