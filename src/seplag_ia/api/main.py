@@ -26,6 +26,7 @@ from seplag_ia.api import (
     auth,
     catalogo,
     conversas,
+    dashboard,
     processamento,
     relatorios,
     revisao,
@@ -42,6 +43,7 @@ from seplag_ia.core.correlacao import CABECALHO
 from seplag_ia.core.logs import configurar_logs
 from seplag_ia.dominio.autenticacao import ServicoAutenticacao
 from seplag_ia.dominio.conversas import ServicoConversas
+from seplag_ia.dominio.dashboard import FonteDashboard
 from seplag_ia.dominio.relatorios import ServicoRelatorios
 from seplag_ia.dominio.revisao import ServicoRevisao
 from seplag_ia.dominio.solicitacoes import ServicoSolicitacoes
@@ -56,6 +58,7 @@ router_v1.include_router(solicitacoes.router)
 router_v1.include_router(solicitacoes.router_anexos)
 router_v1.include_router(revisao.router)
 router_v1.include_router(relatorios.router)
+router_v1.include_router(dashboard.router)
 router_v1.include_router(conversas.router)
 
 
@@ -68,6 +71,7 @@ def criar_app(
     servico_conversas: ServicoConversas | None = None,
     servico_chat: ServicoChatIA | None = None,
     disparo_processamento: DisparoProcessamento | None = None,
+    fonte_dashboard: FonteDashboard | None = None,
 ) -> FastAPI:
     """Fábrica da aplicação. ``config`` e os serviços explícitos facilitam os testes.
 
@@ -78,6 +82,7 @@ def criar_app(
     sem a chave o envio de mensagem responde 503 (ver ``conversas.preparar_assistente``).
     ``disparo_processamento`` dispara o Workflow ``ProcessarSolicitacao`` depois de criar uma
     solicitação; sem ele, é montado sobre a mesma persistência (ver ``processamento``).
+    ``fonte_dashboard`` substitui a leitura da gold no Postgres; sem banco, o dashboard responde 503.
 
     Raises:
         ChaveJwtAusente: ``JWT_SEGREDO`` curto, ou ausente onde o serviço padrão o exige.
@@ -106,6 +111,7 @@ def criar_app(
         fabrica=partial(processamento.montar_workflow_padrao, acervo=acervo),
     )
     app.state.relatorios = relatorios.preparar_relatorios(config, app.state.solicitacoes, servico_relatorios)
+    app.state.dashboard = dashboard.preparar_dashboard(app.state.solicitacoes, fonte_dashboard)
     app.state.conversas = conversas.preparar_conversas(config, servico_conversas, app.state.solicitacoes)
     app.state.assistente = conversas.preparar_assistente(
         servico_chat, fabrica=partial(conversas.montar_servico_chat_padrao, acervo)
