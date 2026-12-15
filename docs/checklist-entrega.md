@@ -17,7 +17,7 @@ Atualize esta página a cada merge até a entrega de 17/12/2026. O detalhe por c
 | Dicionário de dados, glossário e linhagem | `docs/dados/dicionario.md` (gerado de `COMMENT ON` por `scripts/gerar_dicionario.py`), `docs/dados/glossario.md`, `docs/dados/linhagem.md`; testes `test_governanca`, `test_gerar_dicionario` | OK (#117) |
 | Acervo e instruções de indexação | `data/acervo/`, `docs/dados/acervo.md`, `docs/ia/rag.md` | OK (tabela `rag.chunk`: #170; a API ainda monta o índice em memória, ver relatório técnico §4.2) |
 | Arquitetura | `docs/02-arquitetura-e-fluxogramas.md`, `docs/adr/` | OK |
-| Agente: quadro PEAS | resumo em `docs/02-arquitetura-e-fluxogramas.md`; `docs/ia/agente-peas.md` | FALTA (#64) |
+| Agente: quadro PEAS | resumo em `docs/02-arquitetura-e-fluxogramas.md`; `docs/ia/agente-peas.md` | OK (#64) |
 | Matriz de testes e evidências | `docs/testes/matriz.md`, `docs/evidencias/`, esta página | OK |
 | Exemplos de dashboard, minutas, decisões e respostas | `docs/evidencias/exemplos/`, `docs/dados/exemplos-kpis.md` | FALTA (demo de 16/12; KPIs no PR #137) |
 | Logs e relatório técnico (limitações, custos, riscos) | `docs/relatorio-tecnico.md` (#199) | OK (custos reais após a demo) |
@@ -38,7 +38,7 @@ Atualize esta página a cada merge até a entrega de 17/12/2026. O detalhe por c
 | RF08 Minuta gerencial | `ia/relatorio/`, `dominio/relatorios.py`, `api/relatorios.py` | `test_ia_relatorio_minuta`, `test_dominio_relatorios` | OK (snapshot real: #112) |
 | RF09 Revisão humana | `dominio/revisao.py`, `api/revisao.py` | `test_dominio_revisao`, `test_api_ressalvas_revisao` | OK (fila da equipe: #176; mesa de revisão: #183) |
 | RF10 Dicionário e entrega | `contracts/schemas/`, `dominio/situacao_publica.py`, `dominio/maquina_estados.py` | `test_contrato_dicionario_resposta`, `test_dominio_situacao_publica`, `test_dominio_maquina_estados`; [`F1/82`](evidencias/F1/82-contrato-dicionario-resposta.md), [`F1/29`](evidencias/F1/29-maquina-estados.md) | OK |
-| RF11 Agente coordenador | `ia/workflow/`, `ia/agente/`, `ia/ferramentas/`; `docs/ia/workflow.md`, `docs/ia/ferramentas.md` | `test_ia_workflow_processar`, `test_ia_ferramenta_andamento` | OK (PEAS: FALTA, #64) |
+| RF11 Agente coordenador | `ia/workflow/`, `ia/agente/`, `ia/ferramentas/`; `docs/ia/workflow.md`, `docs/ia/ferramentas.md` | `test_ia_workflow_processar`, `test_ia_ferramenta_andamento`; quadro PEAS: [`agente-peas.md`](ia/agente-peas.md) | OK (PEAS: #64) |
 | RF12 Auditoria e falhas | `dominio/auditoria.py`, `ia/llm/` (`RegistradorPostgres`) | `test_dominio_auditoria`, `test_ia_registro_postgres`, `test_ia_llm_openai` | OK |
 | RNF Segurança e LGPD | `dominio/autenticacao.py`, `core/privacidade.py`, `dominio/permissoes.py` | `test_seguranca_cpf_senhas`, `test_seguranca_tokens`, `test_privacidade`, `test_api_conformidade_rbac`; [`F1/26`](evidencias/F1/26-auth.md), [`F1/27`](evidencias/F1/27-rbac.md) | OK (retenção e titular: PR #118) |
 | RNF Qualidade | CI com ruff, pytest, cobertura e segredos; regras de qualidade de dados em `db/migrations/V202612131000__dados_qualidade.sql`, `docs/dados/qualidade.md` | [`F1/22`](evidencias/F1/22-cobertura.md), `test_ci_workflow`, `test_qualidade` | OK (regras de DQ: #111) |
