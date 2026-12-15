@@ -56,7 +56,8 @@ Testes em `tests/unit/test_dados_ficticios.py` e, com banco, `tests/integration/
 | Transições iguais às do domínio (revisão do PR #88) | `test_transicoes_iguais_as_do_dominio` | Passou | 2026-12-13 |
 | Serviços e prazos lidos do catálogo, sem fonte inventada (revisão do PR #88) | `test_mudar_o_catalogo_muda_os_servicos_e_os_prazos`, `test_prazo_da_pendencia_vem_do_catalogo_sem_fonte_inventada` | Passou | 2026-12-13 |
 | `eh_cpf_ficticio()` e marca nas perguntas e pendências (revisão do PR #88) | `test_reconhece_cpf_ficticio`, `test_todo_cpf_gerado_e_reconhecido`, `test_textos_marcados_e_sem_senha` | Passou | 2026-12-13 |
-| Carga nas regras novas do banco: títulos cifrados, complementações, resposta que não nasce aprovada | `test_titulos_e_complementacoes_entram_marcados_como_sem_cifra`, `test_versoes_da_resposta_terminam_na_situacao_gerada`, `test_pedidos_de_complementacao_batem_com_o_historico` | Passou (10 testes de integração) | 2026-12-13 |
+| Carga nas regras novas do banco: títulos cifrados, complementações, resposta que não nasce aprovada | `test_titulos_e_complementacoes_entram_com_o_cifrador_da_api`, `test_versoes_da_resposta_terminam_na_situacao_gerada`, `test_pedidos_de_complementacao_batem_com_o_historico` | Passou (10 testes de integração) | 2026-12-13 |
+| A API lê os dados fictícios: mesa, pedidos, conversas e complementações (#235) | `tests/integration/test_ficticios_na_api.py` | Passou (4 testes de integração) | 2026-12-15 |
 
 ## Issue #13: validador do acervo (Fase F0)
 
@@ -329,6 +330,29 @@ Documentos: [`docs/lgpd/`](../lgpd/inventario.md). Testes em `tests/integration/
 | Resposta só é removida de conta anonimizada, sem pedido em andamento, e só pela função do banco | `test_resposta_de_conta_ativa_nao_pode_ser_removida`, `test_remover_respostas_recusa_solicitacao_em_andamento`, `test_so_a_aplicacao_pode_remover_respostas` | Passou | 2026-12-13 |
 | Gold sem dado pessoal direto | `test_gold.py::test_gold_nao_tem_valor_pessoal`, `test_gold_so_tem_as_colunas_previstas` | Passou | 2026-12-13 |
 
+## Issue #50: desempenho do banco (Fase F3)
+
+Guia e medições: [`docs/dados/desempenho.md`](../dados/desempenho.md). Testes em `tests/integration/test_desempenho.py`.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| EXPLAIN das consultas críticas: fila e KPIs | `scripts/medir_desempenho.py`, `test_toda_consulta_critica_roda_com_o_papel_da_api`, `test_volume_e_coerente_*` | Passou | 2026-12-13 |
+| EXPLAIN das consultas críticas: RAG | As tabelas `rag.*` já existem (#152); falta incluir a busca em `scripts/medir_desempenho.py` | Pendente | |
+| Índices ajustados | `test_tela_usa_o_indice_e_traz_linhas` (9 consultas), `test_indice_de_execucoes_comeca_pelo_identificador`, `test_jit_desligado_so_onde_a_compilacao_pesa` | Passou | 2026-12-13 |
+| Refresh concorrente: não há view materializada; a leitura segue durante a carga | `test_painel_continua_respondendo_durante_a_carga` | Passou | 2026-12-13 |
+
+## Issue #51: documentação final de dados (Fase F4)
+
+Evidências: [`docs/evidencias/F4/51-documentacao-dados.md`](../evidencias/F4/51-documentacao-dados.md).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Instruções de indexação, da pesquisa à autorização | `docs/dados/acervo.md`; `test_consultas_da_documentacao_rodam_sobre_dados_carregados` | Passou | 2026-12-13 |
+| Instruções de indexação, trechos e vetores | SQL de gravação e busca em `docs/dados/acervo.md`, testado por `test_rag_indice.py::test_consultas_da_documentacao` (#152). Falta ligar o indexador (#52) à `rag.chunk`, depois da entrega | Parcial | 2026-12-15 |
+| Exemplos de KPIs | `docs/dados/exemplos-kpis.md` (lote anterior, só ilustrativo); cálculo conferido com pandas sobre o lote atual, nas evidências | Passou | 2026-12-14 |
+| Evidências de qualidade | Lote fictício, com e sem falhas plantadas (4 de 4 encontradas), em 14/12; acervo real (154 documentos) em 13/12, com a DQ14 refeita em 14/12 | Passou | 2026-12-14 |
+
+
 ## Issue #44: regras de negócio e campos por serviço (Fase F1)
 
 Os testes estão em `tests/unit/test_regras_negocio.py`.
@@ -522,6 +546,46 @@ Migração `V202612150100__dados_qualidade_revisao.sql`. Testes em `tests/integr
 | DQ12 (180 dias passa, 181 falha) | `test_dq12_acesso_ha_180_dias_passa_e_ha_181_falha` | Passou | 2026-12-14 |
 | Lote fictício: DQ13 sem falso positivo com a data de referência do dia | `avaliar()` em banco descartável, seeds 3, 5, 8 e 9: DQ13 100% ou sem registros | Passou | 2026-12-14 |
 
+## Issue #151: ajustes do banco da revisão do #86 (itens 2 a 4)
+
+Migração `V202612150200__dados_ajustes_revisao_86.sql`. Testes em `tests/integration/test_ajustes_151.py`; lista de colunas em `tests/integration/test_migracoes_base.py`. O item 1 (código de erro com letra no início) espera o contrato do Núcleo.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Banco recusa desafio fictício com `usado_em` (no `INSERT` e no `UPDATE`); o real continua consumível | `test_desafio_ficticio_nao_pode_ser_consumido` | Passou | 2026-12-14 |
+| `seplag_app` sem `UPDATE` em `ficticio`, `usuario_id`, `finalidade`, `criado_em` e `id` | `test_aplicacao_nao_muda_marca_destinatario_nem_finalidade` (5 casos), `test_aplicacao_tem_update_so_por_coluna_em_otp` | Passou | 2026-12-14 |
+| As atualizações do repositório da autenticação continuam permitidas | `test_aplicacao_altera_as_colunas_que_o_repositorio_usa`, `test_colunas_que_a_aplicacao_pode_alterar`, `tests/integration/test_repositorio_autenticacao.py` | Passou | 2026-12-14 |
+| Vírgula no comentário de `app.validar_situacao_relatorio()` | `test_comentarios_corrigidos` | Passou | 2026-12-14 |
+| Retenção apaga o fictício 1 dia depois de `expira_em`; o real segue 90 dias; repetir não apaga mais | `test_retencao_apaga_ficticio_um_dia_depois_de_expirar`, `test_codigos_por_email_vencem_em_90_dias` | Passou | 2026-12-14 |
+
+## Issue #217: fontes do acervo no Workflow da API (Fase F4)
+
+Testes em `tests/unit/test_api_workflow_fontes.py` (sem LLM real).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Dicionário com fontes e minuta citando `[n]`; CPF não vai ao LLM | `test_minuta_sai_com_citacao_do_acervo` | Passou | 2026-12-15 |
+| Só fontes do serviço, vigentes e autorizadas; `GERAL` busca em tudo | `test_fontes_so_do_servico_vigentes_e_autorizadas`, `test_servico_geral_busca_em_todo_o_acervo` | Passou | 2026-12-15 |
+| Sem evidência → `encaminhar_humano` (RN06) | `test_sem_evidencia_encaminha_humano_sem_fontes`, `test_minuta_sem_citacao_vale_como_sem_evidencia` | Passou | 2026-12-15 |
+| Índice único para o chat e o Workflow, montado uma vez e refeito se falhar | `test_criar_app_usa_o_mesmo_acervo_no_chat_e_no_workflow`, `test_acervo_indexado_uma_vez_mesmo_com_consultas_simultaneas`, `test_falha_na_indexacao_nao_fica_guardada_nem_repete_o_que_ja_foi_pago` | Passou | 2026-12-15 |
+| OpenAI fora ou acervo ilegível: o pedido segue para a revisão | `test_falha_da_busca_nao_trava_o_pedido` | Passou | 2026-12-15 |
+| Sem chave, só as regras | `test_workflow_padrao_sem_chave_usa_so_regras` | Passou | 2026-12-15 |
+
+## Issue #229: contas da demonstração (Fase F4)
+
+Script `scripts/preparar_demo.py`. Testes em `tests/integration/test_preparar_demo.py`.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| As três contas entram pela API, com os papéis e os aceites em dia | `test_contas_entram_na_api_com_os_papeis` | Passou | 2026-12-15 |
+| Repetir não duplica contas nem encerra sessões | `test_repetir_nao_duplica_nem_encerra_sessao` | Passou | 2026-12-15 |
+| Senha nova troca a antiga, tira o bloqueio e encerra as sessões | `test_senha_nova_troca_desbloqueia_e_encerra_sessoes` | Passou | 2026-12-15 |
+| Conta pendente é ativada e papel retirado volta; conta desativada é recusada | `test_conta_pendente_e_ativada_e_papel_retirado_volta`, `test_conta_desativada_nao_e_reativada` | Passou | 2026-12-15 |
+| Recusa, sem gravar, outro ambiente, banco remoto, `JWT_SEGREDO` ausente ou curto e senha fraca | `test_recusa_sem_gravar` (8 casos), `test_sem_terminal_e_sem_variavel_recusa` | Passou | 2026-12-15 |
+| Banco fora do ar e CPF da demo em outra conta: mensagem clara, sem traceback | `test_banco_fora_do_ar_sai_com_mensagem`, `test_cpf_da_demo_em_outra_conta_recusa` | Passou | 2026-12-15 |
+| O dashboard mostra os dados fictícios e a T5 | `test_painel_mostra_os_dados_ficticios` | Passou | 2026-12-15 |
+| A senha não aparece na saída; contas só com dados fictícios | `test_contas_entram_na_api_com_os_papeis`, `test_contas_sao_ficticias` | Passou | 2026-12-15 |
+
 ## Issue #218: chamadas ao LLM em `audit.chamada_llm` pela API (Fase F4)
 
 Testes em `tests/unit/test_api_auditoria_llm.py` e `tests/integration/test_api_auditoria_llm_banco.py` (LLM falso; Postgres real).
@@ -533,4 +597,5 @@ Testes em `tests/unit/test_api_auditoria_llm.py` e `tests/integration/test_api_a
 | Workflow: chamadas ligadas à execução da solicitação | `test_workflow_liga_as_chamadas_a_execucao_da_solicitacao`, `test_workflow_padrao_recebe_o_registrador_do_banco` | Passou | 2026-12-15 |
 | Banco fora ou ausente: cai no log e a resposta sai | `test_auditoria_fora_do_ar_nao_derruba_a_resposta`, `test_sem_banco_o_chat_responde_sem_auditoria_em_tabela`, `test_ia_registro_postgres.py` | Passou | 2026-12-15 |
 | Falha fecha a execução com `erro` (custo `NULL` se o da chamada que falhou é desconhecido); execução morta vira `interrompida` | `test_chat_com_falha_fecha_a_execucao_com_erro`, `test_agno_quebrado_fecha_a_execucao`, `test_execucao_morta_vira_interrompida_na_proxima` | Passou | 2026-12-15 |
+| Indexação do acervo na primeira busca fica avulsa, fora do custo do pedido | `test_indexacao_do_acervo_fica_fora_do_custo_do_pedido` | Passou | 2026-12-15 |
 | Custo desconhecido nunca vira 0; execução encerrada não muda | `test_custo_desconhecido_nao_vira_zero`, `test_execucao_encerrada_nao_muda` | Passou | 2026-12-15 |

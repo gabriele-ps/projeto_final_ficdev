@@ -14,10 +14,11 @@ Guia para quem vai ler ou gravar nas tabelas dos schemas `app` e `audit` (e em `
 | `..1805__dados_papeis_permissoes` | papéis e permissões de `docs/01` §5 |
 | `..1806__dados_papel_aplicacao` | papel `seplag_app` e os direitos dele |
 | `V202612141000__dados_controle_processamento` | trava e checkpoint do processamento automático da solicitação (#148) |
+| `V202612150200__dados_ajustes_revisao_86` | desafio fictício sem uso e `UPDATE` por coluna em `app.otp`, texto de comentário (#151) |
 
 Todas as tabelas e colunas estão no [dicionário de dados](dicionario.md); os termos, no [glossário](glossario.md); o caminho dos dados, na [linhagem](linhagem.md).
 
-Outras camadas: acervo (`silver`, `quarentena`) e índice da busca (`rag`) em [`acervo.md`](acervo.md), gold em [`gold.md`](gold.md) e [`metricas.md`](metricas.md), e qualidade em [`qualidade.md`](qualidade.md).
+Outras camadas: acervo (`silver`, `quarentena`) e índice da busca (`rag`) em [`acervo.md`](acervo.md), gold em [`gold.md`](gold.md) e [`metricas.md`](metricas.md), e qualidade em [`qualidade.md`](qualidade.md). Medições: [`desempenho.md`](desempenho.md).
 
 ## O que o banco faz sozinho
 
@@ -107,6 +108,7 @@ Os dados, as finalidades e os prazos estão no [inventário](../lgpd/inventario.
 - **Cada categoria tem a própria transação.** O resultado traz `ok` ou `erro` por categoria e quantas linhas mudaram por tabela. Se uma falhar, as outras seguem, e a próxima execução tenta de novo.
 - **Exclui em vez de anonimizar.** O RNF-LGPD-06 fala em anonimizar o que venceu. Escolhemos excluir, que protege mais e não deixa texto livre para trás. O efeito é que o painel perde o histórico do chat com mais de 180 dias. A confirmar com a líder técnica.
 - **Conversas** vencem pela última mensagem. O anexo que foi para uma solicitação fica com ela.
+- **Códigos por e-mail** saem 90 dias depois de criados. O desafio fictício (#143), que não tem destinatário e nunca é consumido, sai 1 dia depois de `expira_em` (#151). Esse prazo fica no código, não em `retencao.json`, para não mudar o contrato `retencao.v1.json`.
 - **Arquivos originais** de anexos que nada mais usa saem depois de um dia. Isso limpa também o que sobrou de anexo excluído pelo usuário. Ao reaproveitar um anexo antigo (RN05), crie outra linha em `app.anexo`: a antiga pode vencer antes do uso.
 - **Chamadas de ferramenta** são tratadas como log técnico: depois de 90 dias, só o texto é apagado (`entrada`, `saida`), inclusive de solicitação ainda aberta. A confirmar com a líder técnica. O banco aceita apagar, mas não reescrever.
 - **Custos e execuções do agente** ficam, porque alimentam o painel. Só o texto do erro sai.

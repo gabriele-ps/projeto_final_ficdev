@@ -66,10 +66,10 @@ Se algo aqui conflitar com o PDF do professor (`docs/referencias/`), **o PDF ven
 ## 6. Comandos úteis
 
 ```bash
-docker compose -f infra/docker-compose.yml up -d db   # Postgres + pgvector local
+docker compose --env-file .env -f infra/docker-compose.yml up -d db   # Postgres + pgvector local
 python scripts/migrate.py                              # aplica migrações
-uvicorn seplag_ia.api.main:app --reload                # API em :8000
-streamlit run web/Inicio.py                            # Web em :8501
+uvicorn seplag_ia.api.main:app --reload --env-file .env   # API em :8000 (sem --env-file ela roda sem banco)
+API_URL=http://localhost:8000 streamlit run web/Inicio.py # Web em :8501
 pytest -q && ruff check .                              # qualidade
 ```
 

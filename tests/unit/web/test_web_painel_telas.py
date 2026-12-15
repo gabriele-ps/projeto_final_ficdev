@@ -88,7 +88,7 @@ def test_gestao_ve_o_dashboard_completo(perfil):
     assert len([s for s in subtitulos(at) if s != "Filtros"]) == 12
     assert len(at.metric) == 10
     assert len(graficos(at)) == 6
-    assert [t.label for t in at.tabs] == ["Resumo", "Gráficos", "Tabelas"]
+    assert [t.label for t in at.tabs] == ["Visão geral", "Tabelas"]
 
 
 @pytest.mark.parametrize("perfil", ["atendente", "revisor", "solicitante", "curador_acervo"])
@@ -107,12 +107,11 @@ def test_so_quem_gera_relatorio_ve_o_botao():
 def test_gerar_relatorio_leva_os_filtros_efetivos():
     at = abrir("gestor", filtros(servicos=("SEP01",)))
     botao(at, "Gerar relatório com estes filtros").click().run()
-    assert at.session_state["relatorio_filtros_iniciais"] == {
-        "inicio": "2026-11-15",
-        "fim": "2026-12-14",
-        "servicos": ["SEP01"],
-    }
+    # A tela de relatório (#71) consome os filtros uma vez e abre o diálogo de geração preenchido.
+    assert "relatorio_filtros_iniciais" not in at.session_state
     assert [t.value for t in at.title] == ["Relatórios gerenciais"]
+    assert at.date_input(key="rel_dlg_periodo").value == (date(2026, 11, 15), date(2026, 12, 14))
+    assert at.multiselect(key="rel_dlg_servicos").value == ["SEP01"]
 
 
 # ------------------------------------------------------------------ cabeçalho e indicadores
@@ -128,8 +127,18 @@ def test_indicador_mostra_valor_base_e_definicao():
     sla = next(m for m in at.metric if m.label == "Cumprimento de SLA")
     assert sla.value.endswith(" %")
     assert any(c.endswith(" de " + c.split(" de ")[-1]) for c in legendas(at))
-    definicoes = [m.value for m in at.expander[0].markdown]
+    como = next(e for e in at.expander if e.label == "Como cada indicador é calculado")
+    definicoes = [m.value for m in como.markdown]
     assert any(d.startswith("**Cumprimento de SLA**: Minutas aprovadas dentro do prazo") for d in definicoes)
+
+
+def test_destaques_vem_primeiro_e_os_demais_ficam_recolhidos():
+    at = abrir()
+    rotulos = [m.label for m in at.metric]
+    assert rotulos[0].startswith("Solicitações")
+    assert rotulos[1:3] == ["Respondidas", "Em análise"]
+    outros = next(e for e in at.expander if e.label.startswith("Outros indicadores"))
+    assert outros.metric and all(m.label not in rotulos[:4] for m in outros.metric)
 
 
 def test_indicador_sem_base_mostra_traco_e_aviso():
@@ -233,7 +242,7 @@ def test_erro_num_bloco_nao_derruba_os_outros(monkeypatch):
     assert [e.value for e in at.error] == ["Não conseguimos carregar este gráfico."]
     assert any(b.label == "Tentar de novo" for b in at.button)
     assert len(graficos(at)) == 5
-    assert "Código para suporte: abcdef12. Informe este código em Ajuda." in legendas(at)
+    assert "Código para suporte: abcdef12. Informe este código à equipe do projeto." in legendas(at)
 
 
 def test_erro_no_resumo_mantem_graficos_e_tabelas(monkeypatch):

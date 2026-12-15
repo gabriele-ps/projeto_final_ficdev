@@ -67,6 +67,7 @@ from seplag_ia.dominio.processamento_postgres import ProcessamentoPostgres
 from seplag_ia.dominio.solicitacoes import ServicoSolicitacoes
 from seplag_ia.ia.agente import EntradaChat, MensagemConversa, ResultadoChat
 from seplag_ia.ia.llm import ErroLLM, carregar_configuracao_llm, na_execucao, registrador_padrao
+from seplag_ia.ia.rag import AcervoCompartilhado
 from seplag_ia.ia.workflow import ExecucaoAgente, codigo_erro_execucao
 
 log = logging.getLogger("seplag_ia.api.conversas")
@@ -237,28 +238,20 @@ class AssistenteChat:
 
 def montar_servico_chat_padrao(  # pragma: no cover - chama a OpenAI de verdade
     banco: Banco | None = None,
+    acervo: AcervoCompartilhado | None = None,
 ) -> ServicoChatIA:
-    """Monta o ``ServicoChat`` como em ``docs/ia/guia-integracao.md`` §1 (acervo Gemini em memória).
+    """Monta o ``ServicoChat`` como em ``docs/ia/guia-integracao.md`` §1.
 
-    ``banco``: grava as chamadas em ``audit.chamada_llm``; sem ele, só no log.
+    ``banco``: grava as chamadas em ``audit.chamada_llm``; sem ele, só no log (#218).
+    ``acervo``: índice em memória compartilhado com o Workflow (#217; padrão: um só do chat).
     """
     from seplag_ia.dominio.catalogo import carregar_catalogo
     from seplag_ia.ia.agente import MotorRag, ServicoChat
     from seplag_ia.ia.llm import ClienteOpenAI
-    from seplag_ia.ia.rag import (
-        MAX_TOKENS_ACERVO_GEMINI,
-        BuscadorMemoria,
-        Indexador,
-        RepositorioChunksMemoria,
-        carregar_acervo_gemini,
-    )
 
     cliente = ClienteOpenAI(carregar_configuracao_llm(), registrador=registrador_padrao(banco))
-    repo = RepositorioChunksMemoria()
-    Indexador(cliente, repo, max_tokens=MAX_TOKENS_ACERVO_GEMINI).indexar(
-        carregar_acervo_gemini(autorizar=True)
-    )
-    return ServicoChat(MotorRag(BuscadorMemoria(repo, cliente), cliente), cliente, carregar_catalogo())
+    buscador = (acervo or AcervoCompartilhado()).buscador(cliente)
+    return ServicoChat(MotorRag(buscador, cliente), cliente, carregar_catalogo())
 
 
 def preparar_assistente(
@@ -266,11 +259,13 @@ def preparar_assistente(
     ambiente: Mapping[str, str] | None = None,
     fabrica: Callable[[], ServicoChatIA] | None = None,
     banco: Banco | None = None,
+    acervo: AcervoCompartilhado | None = None,
 ) -> AssistenteChat | None:
     """Assistente da API: o injetado; senão, montado na 1ª mensagem se houver ``OPENAI_API_KEY``.
 
     Sem os dois, ``None``: o envio de mensagem responde 503. ``banco`` (o das conversas) liga a
-    auditoria em ``audit.execucao_agente`` e ``audit.chamada_llm``; sem ele, só o log.
+    auditoria em ``audit.execucao_agente`` e ``audit.chamada_llm``; sem ele, só o log. ``acervo`` é
+    o índice compartilhado com o Workflow.
     """
     registrar = ProcessamentoPostgres(banco).registrar_execucao if banco is not None else None
     if servico_chat is not None:
@@ -281,7 +276,7 @@ def preparar_assistente(
         log.error("assistente_indisponivel", extra={"dados": {"motivo": type(erro).__name__}})
         return None
     if api_key is not None:
-        fabrica = fabrica or partial(montar_servico_chat_padrao, banco)
+        fabrica = fabrica or partial(montar_servico_chat_padrao, banco, acervo)
         return AssistenteChat(fabrica=fabrica, registrar_execucao=registrar)
     log.warning("assistente_indisponivel", extra={"dados": {"motivo": "OPENAI_API_KEY ausente"}})
     return None

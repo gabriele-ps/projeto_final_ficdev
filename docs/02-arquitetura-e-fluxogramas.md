@@ -14,17 +14,17 @@ flowchart LR
         EQ["Equipe SEPLAG<br/>(atendente, revisor, gestor,<br/>curador, auditor, admin)"]
     end
 
-    subgraph STC["Streamlit Community Cloud (grátis)"]
+    subgraph STC["Web local :8501 (streamlit run)"]
         WEB["Web Streamlit<br/>boas-vindas · chat · minhas solicitações<br/>fila de minutas · dashboards · admin"]
     end
 
-    subgraph VER["Vercel (grátis)"]
+    subgraph VER["API local :8000 (uvicorn)"]
         API["API FastAPI<br/>auth · RBAC · domínio · máquina de estados"]
         AG["Agno<br/>Agent (chat) + Workflow (solicitação)"]
-        JOBS["/internal/jobs<br/>(Vercel Cron diário)"]
+        JOBS["/internal/jobs<br/>(disparo manual por POST)"]
     end
 
-    subgraph NEON["Neon (Postgres 16 grátis)"]
+    subgraph NEON["Docker Compose (Postgres 16 + pgvector)"]
         DB[("PostgreSQL<br/>app · rag(pgvector) · bronze · silver · gold · audit")]
     end
 
@@ -678,9 +678,8 @@ flowchart LR
     PR["PR → develop"] --> CI["GitHub Actions<br/>ruff · pytest · checagem de segredos · migrações num Postgres efêmero · validação dos contratos"]
     CI --> REV["Revisor do squad (agente) + CODEOWNERS (humano)"]
     REV --> MRG["Merge (humano)"]
-    MRG --> PREV["Preview Vercel da develop"]
-    PREV --> REL["Release: develop → main (Gabriele)<br/>tag vX.Y.Z + CHANGELOG"]
-    REL --> PROD["Produção: Vercel (API) · Streamlit Cloud (web) · migração Neon"]
+    MRG --> REL["Release: develop → main (Gabriele)<br/>tag vX.Y.Z + CHANGELOG"]
+    REL --> LOC["Execução local: docker compose + migrate + API + web (ADR-009, sem hospedagem)"]
 ```
 
 ## 17. Coordenação das equipes (humanos + agentes)

@@ -64,4 +64,5 @@ SELECT regra_codigo, amostra FROM qualidade.resultado WHERE execucao_id = '<id>'
 - **Retenção:** resultados com mais de 90 dias (`dias_retencao_qualidade`) são apagados por `qualidade.avaliar()`. Como nada chama a função ainda, a limpeza só acontece quando a rotina diária existir (Núcleo, #10).
 - Os testes estão em `tests/integration/test_qualidade.py`, `test_qualidade_revisao.py` (correções da #208) e `test_qualidade_limites.py` (limites de DQ05, DQ07, DQ10, DQ11 e DQ12).
 - Sem o parâmetro `dias_retencao_qualidade`, `avaliar()` inteira falha (a retenção roda fora do tratamento de erro por regra). É de propósito: o parâmetro vem da migração e só o dono mexe.
+- Resultado medido sobre o lote fictício, com falhas plantadas para conferir a detecção: [evidências da #51](../evidencias/F4/51-documentacao-dados.md#qualidade-dos-dados).
 - Se o RLS (#37) for ativado, as funções precisam continuar enxergando todas as linhas (o dono não pode estar sujeito às políticas).

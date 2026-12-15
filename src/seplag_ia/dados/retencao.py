@@ -18,6 +18,10 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 log = logging.getLogger(__name__)
 
+DIAS_OTP_FICTICIO = 1
+"""Dias depois de expirar em que o desafio fictício (#143) é apagado (#151). Fora do retencao.json:
+o fictício não tem destinatário nem dado pessoal, então o prazo não é configurável."""
+
 ARQUIVO_REGRAS = Path(__file__).resolve().parents[3] / "config" / "dominio" / "retencao.json"
 
 Categoria = Literal["conversas", "otp", "logs_tecnicos", "auditoria"]
@@ -114,8 +118,12 @@ def _conversas(conn: psycopg.Connection[Any], dias: int) -> dict[str, int]:
 
 def _otp(conn: psycopg.Connection[Any], dias: int) -> dict[str, int]:
     # O código vale 10 minutos, então o que passou do prazo (mínimo de 30 dias) já expirou.
-    comando = "DELETE FROM app.otp WHERE criado_em < now() - make_interval(days => %s)"
-    return {"otp": conn.execute(comando, (dias,)).rowcount}
+    # O desafio fictício (#143) não tem destinatário nem uso: sai 1 dia depois de expirar (#151).
+    comando = (
+        "DELETE FROM app.otp WHERE criado_em < now() - make_interval(days => %s)"
+        " OR (ficticio AND expira_em < now() - make_interval(days => %s))"
+    )
+    return {"otp": conn.execute(comando, (dias, DIAS_OTP_FICTICIO)).rowcount}
 
 
 def _logs_tecnicos(conn: psycopg.Connection[Any], dias: int) -> dict[str, int]:

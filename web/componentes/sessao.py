@@ -9,7 +9,7 @@ Chaves documentadas (todas definidas aqui; nenhuma outra parte da web inventa ch
 | `preferencias_acessibilidade` | `PreferenciasAcessibilidade` da S20 (ver `componentes/acessibilidade.py`). |
 | `mensagem_topo` | `(tipo, texto)` mostrado uma vez no topo da área principal + toast (wireframes §1.4). |
 | `ir_para_pagina_inicial` | `True`: o `Inicio.py` vai para a página inicial (depois de entrar ou sair). |
-| `ultimo_correlation_id` | correlation_id da última chamada à API ("código para suporte" na Ajuda). |
+| `ultimo_correlation_id` | correlation_id da última chamada à API ("código para suporte" dos erros). |
 | `sessao_trava_refresh` | `threading.Lock` da sessão: serializa o `POST /v1/auth/refresh` (RNF-SEG-04). |
 | `mock_estado` | Só com `MOCK=1`: contas, desafios e sessões do `ClienteMock` (sem CPF/e-mail/senha). |
 | `intencao_pos_login` | `IntencaoPosLogin` da S01 (cartão ou pergunta de exemplo), para #66 e #67. |

@@ -20,7 +20,7 @@ Relacionados: [RIPD](ripd.md), [política de privacidade](politica-privacidade.m
 | Acervo | Nomes de autoridades que aparecem em normas e páginas oficiais | Fundamentar as respostas | Art. 7º, § 3º (acesso público) | Todos, nas citações |
 | Painel e relatório | Nada direto: contagens, protocolos e pseudônimos | Gestão do serviço | Art. 7º, III, e art. 23 | `dashboard:ver` |
 
-**Com quem é compartilhado:** OpenAI (modelo de IA: texto mascarado, e áudio, foto e PDF digitalizado como foram enviados), Vercel (API), Neon (banco), Streamlit Community Cloud (telas) e Gmail (e-mails). Eles podem processar dados fora do Brasil, o que exige uma das garantias do art. 33. Não há compartilhamento com outros órgãos.
+**Com quem é compartilhado:** OpenAI (modelo de IA: texto mascarado, e áudio, foto e PDF digitalizado como foram enviados), e Gmail (e-mails). A API, as telas e o banco rodam localmente (ADR-009), sem hospedagem de terceiros. Eles podem processar dados fora do Brasil, o que exige uma das garantias do art. 33. Não há compartilhamento com outros órgãos.
 
 ## Por quanto tempo
 
@@ -29,18 +29,19 @@ Os prazos vêm de [`config/dominio/retencao.json`](../../config/dominio/retencao
 | Categoria | Prazo | Como termina |
 |---|---|---|
 | `conversas` | 180 dias | Exclusão, contada da última mensagem. Leva junto os anexos que não foram para uma solicitação |
-| `otp` | 90 dias | Exclusão |
+| `otp` | 90 dias | Exclusão. O desafio fictício (sem destinatário, #143) sai 1 dia depois de expirar |
 | `logs_tecnicos` | 90 dias | Sessões, contadores e chaves: exclusão. Texto das ferramentas e códigos de erro do agente: apagados, e a linha fica sem ele |
 | `auditoria` | 1825 dias | **Ainda não é apagada:** a rotina só conta o que venceu ([motivo](../dados/modelo-operacional.md#retenção-lgpd)) |
+
+**Resultados de qualidade** (`qualidade.execucao` e `qualidade.resultado`, com a `amostra` de protocolos): 90 dias, pelo parâmetro `dias_retencao_qualidade` em `qualidade.parametro`, fora do `retencao.json`. A própria `qualidade.avaliar()` apaga as execuções mais antigas e os resultados delas, nunca a última execução concluída ([`qualidade.md`](../dados/qualidade.md)). Hoje nada chama a função: a limpeza depende da rotina diária (Núcleo, #10).
 
 **Sem prazo definido.** O RNF-LGPD-06 não trata destes dados, e a equipe precisa decidir:
 
 - conta inativa e cadastro nunca confirmado;
 - solicitações, com anexos, etapas do processamento, minutas e revisões;
-- avisos, aceites e relatórios;
-- resultados de qualidade.
+- avisos, aceites e relatórios.
 
-Até lá, se o titular pedir a exclusão da conta, os avisos dele são apagados e as solicitações perdem os textos e os anexos. Aceites, relatórios e resultados de qualidade ficam sem prazo.
+Até lá, se o titular pedir a exclusão da conta, os avisos dele são apagados e as solicitações perdem os textos e os anexos. Aceites e relatórios ficam sem prazo.
 
 ## Quando o titular pede a exclusão
 
@@ -81,7 +82,7 @@ Tudo que é texto, JSON ou binário no banco está em uma das duas listas abaixo
 | `app.relatorio_versao` | `texto_markdown` | Texto editável pelo gestor. Não deveria ter dado pessoal |
 | `audit.evento` | `entidade_id`, `dados`, `canonico` | Identificadores internos. Não deveria ter dado pessoal direto |
 | `audit.chamada_ferramenta` | `entrada`, `saida` | Pergunta e resultado, mascarados |
-| `qualidade.resultado` | `amostra` | Protocolos e identificadores |
+| `qualidade.resultado` | `amostra` | Protocolos e identificadores (pseudônimo). Só o dono do banco lê: `seplag_app` não tem acesso à coluna (#208) |
 | `app.citacao` | `trecho` | Nomes de autoridades em norma pública |
 | `bronze.acervo_catalogo_raw` | `conteudo` | Idem |
 | `silver.documento_pagina` | `texto` | Idem |

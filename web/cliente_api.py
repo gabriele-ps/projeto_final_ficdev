@@ -193,29 +193,6 @@ class Servico(TypedDict):
     canais_oficiais: NotRequired[list[CanalOficial]]
 
 
-class Notificacao(TypedDict):
-    """Schema `Notificacao`."""
-
-    id: str
-    tipo: str
-    titulo: str
-    criada_em: str
-    lida: bool
-    texto: NotRequired[str]
-    protocolo: NotRequired[str | None]
-    relatorio_id: NotRequired[str | None]  # em `relatorio_pronto_revisao` (1.3.0)
-
-
-class PaginaNotificacoes(TypedDict):
-    """Resposta 200 de `GET /v1/notificacoes` (`Paginacao` + `nao_lidas`)."""
-
-    itens: list[Notificacao]
-    total: int
-    pagina: int
-    por_pagina: int
-    nao_lidas: int
-
-
 # -- solicitações e anexos (RF01, RF02, RF19). O solicitante só recebe a `SituacaoPublica` (ADR-006).
 SituacaoPublica = Literal[
     "recebida",
@@ -652,6 +629,84 @@ EventoChat = dict[str, Any]
 TIPOS_EVENTO_CHAT: tuple[str, ...] = ("inicio", "delta", "citacoes", "fim", "erro")
 
 
+# ------------------------------------------------------------------ relatório gerencial (RF08, RF09)
+SituacaoRelatorio = Literal["aguardando_revisao", "em_correcao", "aprovado", "reprovado"]
+SITUACOES_RELATORIO: tuple[str, ...] = get_args(SituacaoRelatorio)
+DecisaoRelatorio = Literal["aprovar", "reprovar", "corrigir"]
+FormatoExportacao = Literal["md", "pdf"]
+
+
+class RelatorioResumo(TypedDict):
+    """Schema `RelatorioResumo` (item da lista)."""
+
+    id: str
+    situacao: SituacaoRelatorio
+    filtros: FiltrosIndicadores
+    versao_atual: int
+    criado_em: str
+
+
+class RevisaoRelatorio(TypedDict, total=False):
+    """Campo `Relatorio.revisao` (última decisão humana)."""
+
+    decisao: DecisaoRelatorio
+    revisor: str
+    decidido_em: str
+    justificativa: str
+    versao: int
+
+
+class Relatorio(RelatorioResumo):
+    """Schema `Relatorio`: versão atual, snapshot usado como única entrada do LLM e alertas."""
+
+    texto_markdown: str
+    versao_dados: str
+    snapshot: dict[str, Any]
+    alertas: list[str]
+    indicadores_usados: NotRequired[list[str]]
+    modelo: NotRequired[str]
+    prompt_versao: NotRequired[str]
+    revisao: NotRequired[RevisaoRelatorio | None]
+
+
+class VersaoRelatorio(TypedDict):
+    """Schema `VersaoResumo`."""
+
+    versao: int
+    criada_em: str
+    origem: Literal["ia", "edicao_humana"]
+    editado_por: NotRequired[str | None]
+    situacao: str
+
+
+# O relatório usa o mesmo schema `Diff` da mesa de revisão.
+DiffRelatorio = Diff
+
+
+class PaginaRelatorios(TypedDict):
+    """Resposta 200 de `GET /v1/relatorios` (`Paginacao` de `RelatorioResumo`)."""
+
+    itens: list[RelatorioResumo]
+    total: int
+    pagina: int
+    por_pagina: int
+
+
+def corpo_relatorio(
+    inicio: date, fim: date, servicos: Sequence[str] = (), situacoes: Sequence[str] = ()
+) -> FiltrosIndicadores:
+    """Corpo `FiltrosIndicadores` de `POST /v1/relatorios` (aqui `inicio` e `fim` são obrigatórios).
+
+    Lista vazia não vai (a API entende "todos").
+    """
+    corpo: FiltrosIndicadores = {"inicio": inicio.isoformat(), "fim": fim.isoformat()}
+    if servicos:
+        corpo["servicos"] = list(dict.fromkeys(servicos))
+    if situacoes:
+        corpo["situacoes"] = list(dict.fromkeys(situacoes))
+    return corpo
+
+
 # ------------------------------------------------------------------ erro RFC 7807
 _MENSAGENS_POR_TIPO = {
     "sem-permissao": "Você não tem acesso a esta área. Se precisar, fale com o administrador.",
@@ -829,16 +884,6 @@ class ClienteApi(Protocol):
 
     def catalogo_termos_vigentes(self) -> list[TermoVigente]:
         """`GET /v1/termos/vigentes` (`publico`): versão e texto/endereço dos dois documentos LGPD."""
-        ...
-
-    def listar_notificacoes(
-        self, nao_lidas: bool = False, pagina: int = 1, por_pagina: int = 20
-    ) -> PaginaNotificacoes:
-        """`GET /v1/notificacoes` (`conta:propria`)."""
-        ...
-
-    def contar_notificacoes_nao_lidas(self) -> int:
-        """Número do sino: campo `nao_lidas` de `GET /v1/notificacoes?nao_lidas=true&por_pagina=1`."""
         ...
 
     # -- entrada (S02–S07). Rotas públicas: sem token e sem renovação no 401.
@@ -1025,6 +1070,46 @@ class ClienteApi(Protocol):
 
     def mensagens_registrar_feedback(self, conversa_id: str, mensagem_id: str, feedback: Feedback) -> None:
         """`PUT .../mensagens/{mensagem_id}/feedback` (204, idempotente: substitui o anterior)."""
+        ...
+
+    def relatorios_listar(
+        self, situacao: str | None = None, pagina: int = 1, por_pagina: int = 20
+    ) -> PaginaRelatorios:
+        """`GET /v1/relatorios` (`relatorio:gerar`), do mais novo para o mais antigo."""
+        ...
+
+    def relatorios_gerar(self, filtros: FiltrosIndicadores, chave_idempotencia: str) -> Relatorio:
+        """`POST /v1/relatorios` com `Idempotency-Key`: snapshot + minuta da IA em aguardando revisão."""
+        ...
+
+    def relatorios_obter(self, relatorio_id: str) -> Relatorio:
+        """`GET /v1/relatorios/{id}`: versão atual, snapshot, alertas e última revisão."""
+        ...
+
+    def relatorios_versoes(self, relatorio_id: str) -> list[VersaoRelatorio]:
+        """`GET /v1/relatorios/{id}/versoes`."""
+        ...
+
+    def relatorios_editar(self, relatorio_id: str, versao_base: int, texto_markdown: str) -> Relatorio:
+        """`POST /v1/relatorios/{id}/versoes`: nova versão humana (409 `versao-desatualizada`)."""
+        ...
+
+    def relatorios_diff(self, relatorio_id: str, de: int, para: int) -> DiffRelatorio:
+        """`GET /v1/relatorios/{id}/diff?de=&para=`."""
+        ...
+
+    def relatorios_decidir(
+        self, relatorio_id: str, decisao: str, versao: int, justificativa: str | None = None
+    ) -> Relatorio:
+        """`POST /v1/relatorios/{id}/decisao` (`relatorio:aprovar`). Quem decide é a pessoa."""
+        ...
+
+    def relatorios_regerar(self, relatorio_id: str) -> Relatorio:
+        """`POST /v1/relatorios/{id}/regeracao` (de reprovado ou em correção)."""
+        ...
+
+    def relatorios_exportar(self, relatorio_id: str, formato: str = "md") -> bytes:
+        """`GET /v1/relatorios/{id}/exportacao?formato=`: só o aprovado (409); bytes do arquivo."""
         ...
 
 
@@ -1310,17 +1395,6 @@ class ClienteHttp:
     def catalogo_termos_vigentes(self) -> list[TermoVigente]:
         """`GET /v1/termos/vigentes` (público, sem token)."""
         return self._requisitar("GET", "/v1/termos/vigentes", autenticado=False)
-
-    def listar_notificacoes(
-        self, nao_lidas: bool = False, pagina: int = 1, por_pagina: int = 20
-    ) -> PaginaNotificacoes:
-        """`GET /v1/notificacoes`."""
-        params = {"nao_lidas": str(nao_lidas).lower(), "pagina": pagina, "por_pagina": por_pagina}
-        return self._requisitar("GET", "/v1/notificacoes", params=params)
-
-    def contar_notificacoes_nao_lidas(self) -> int:
-        """Número do sino."""
-        return int(self.listar_notificacoes(nao_lidas=True, por_pagina=1)["nao_lidas"])
 
     # -- entrada (rotas públicas: `autenticado=False`, então um 401 não tenta renovar token)
     def _publica(self, caminho: str, corpo: Mapping[str, Any]) -> Any:
@@ -1614,6 +1688,62 @@ class ClienteHttp:
         )
         self._requisitar("PUT", caminho, corpo=dict(feedback))
 
+    def relatorios_listar(
+        self, situacao: str | None = None, pagina: int = 1, por_pagina: int = 20
+    ) -> PaginaRelatorios:
+        """`GET /v1/relatorios`."""
+        params: dict[str, Any] = {"pagina": pagina, "por_pagina": por_pagina}
+        if situacao:
+            params["situacao"] = situacao
+        return self._requisitar("GET", "/v1/relatorios", params=params)
+
+    def relatorios_gerar(self, filtros: FiltrosIndicadores, chave_idempotencia: str) -> Relatorio:
+        """`POST /v1/relatorios` com `Idempotency-Key` (a mesma na repetição)."""
+        cabecalhos = {"Idempotency-Key": chave_idempotencia}
+        return self._requisitar("POST", "/v1/relatorios", corpo=dict(filtros), cabecalhos=cabecalhos)
+
+    def relatorios_obter(self, relatorio_id: str) -> Relatorio:
+        """`GET /v1/relatorios/{id}`."""
+        return self._requisitar("GET", f"/v1/relatorios/{_uuid(relatorio_id)}")
+
+    def relatorios_versoes(self, relatorio_id: str) -> list[VersaoRelatorio]:
+        """`GET /v1/relatorios/{id}/versoes`."""
+        return self._requisitar("GET", f"/v1/relatorios/{_uuid(relatorio_id)}/versoes")
+
+    def relatorios_editar(self, relatorio_id: str, versao_base: int, texto_markdown: str) -> Relatorio:
+        """`POST /v1/relatorios/{id}/versoes`."""
+        corpo = {"versao_base": versao_base, "texto_markdown": texto_markdown}
+        return self._requisitar("POST", f"/v1/relatorios/{_uuid(relatorio_id)}/versoes", corpo=corpo)
+
+    def relatorios_diff(self, relatorio_id: str, de: int, para: int) -> DiffRelatorio:
+        """`GET /v1/relatorios/{id}/diff`."""
+        params = {"de": de, "para": para}
+        return self._requisitar("GET", f"/v1/relatorios/{_uuid(relatorio_id)}/diff", params=params)
+
+    def relatorios_decidir(
+        self, relatorio_id: str, decisao: str, versao: int, justificativa: str | None = None
+    ) -> Relatorio:
+        """`POST /v1/relatorios/{id}/decisao` (corpo `DecisaoEntrada`; justificativa só se houver)."""
+        corpo: dict[str, Any] = {"decisao": decisao, "versao": versao}
+        if justificativa:
+            corpo["justificativa"] = justificativa
+        return self._requisitar("POST", f"/v1/relatorios/{_uuid(relatorio_id)}/decisao", corpo=corpo)
+
+    def relatorios_regerar(self, relatorio_id: str) -> Relatorio:
+        """`POST /v1/relatorios/{id}/regeracao`."""
+        return self._requisitar("POST", f"/v1/relatorios/{_uuid(relatorio_id)}/regeracao")
+
+    def relatorios_exportar(self, relatorio_id: str, formato: str = "md") -> bytes:
+        """`GET /v1/relatorios/{id}/exportacao` (bytes). `ValueError` para formato fora de md/pdf."""
+        if formato not in get_args(FormatoExportacao):
+            raise ValueError(f"Formato desconhecido: {formato!r}")
+        return self._requisitar(
+            "GET",
+            f"/v1/relatorios/{_uuid(relatorio_id)}/exportacao",
+            params={"formato": formato},
+            bruto=True,
+        )
+
 
 # ------------------------------------------------------------------ cliente MOCK
 @lru_cache(maxsize=8)
@@ -1677,7 +1807,8 @@ class ClienteMock:
     **Entrada simulada (S02–S07).** Tudo FICTÍCIO e só deste modo:
 
     - contas em `CONTAS_FICTICIAS`, todas com a senha `SENHA_FICTICIA`; a de
-      `termos.pendentes@exemplo.gov.br` entra com aceite de termos pendente (S07);
+      `termos.pendentes@exemplo.gov.br` entra com aceite de termos pendente (S07); as da equipe
+      (`analista.ficticia@`, `gestor.ficticia@`... #215) entram com o perfil delas;
     - o código de verificação de qualquer desafio é `CODIGO_FICTICIO` (não existe e-mail no MOCK);
     - cadastro com CPF ou e-mail já usado responde o mesmo 202 (o contrato não deixa revelar que a
       conta existe), mas o código desse desafio nunca confere;
@@ -1713,6 +1844,49 @@ class ClienteMock:
             "perfil": "solicitante",
             "nome_exibicao": "Tereza",
             "aceite_pendente": True,
+        },
+        # Equipe (#215): para trocar de perfil pela página Entrar numa demonstração.
+        {
+            "email": "analista.ficticia@exemplo.gov.br",
+            "cpf": "05143108632",  # gerado ao acaso com dígitos verificadores válidos
+            "perfil": "revisor",
+            "nome_exibicao": "Bruno",
+            "aceite_pendente": False,
+        },
+        {
+            "email": "atendente.ficticia@exemplo.gov.br",
+            "cpf": "40192418726",  # gerado ao acaso com dígitos verificadores válidos
+            "perfil": "atendente",
+            "nome_exibicao": "Ana",
+            "aceite_pendente": False,
+        },
+        {
+            "email": "gestor.ficticia@exemplo.gov.br",
+            "cpf": "68279963600",  # gerado ao acaso com dígitos verificadores válidos
+            "perfil": "gestor",
+            "nome_exibicao": "Carla",
+            "aceite_pendente": False,
+        },
+        {
+            "email": "curador.ficticio@exemplo.gov.br",
+            "cpf": "24975308908",  # gerado ao acaso com dígitos verificadores válidos
+            "perfil": "curador_acervo",
+            "nome_exibicao": "Davi",
+            "aceite_pendente": False,
+        },
+        {
+            "email": "auditor.ficticio@exemplo.gov.br",
+            "cpf": "32350036308",  # gerado ao acaso com dígitos verificadores válidos
+            "perfil": "auditor",
+            "nome_exibicao": "Elena",
+            "aceite_pendente": False,
+        },
+        {
+            "email": "admin.ficticio@exemplo.gov.br",
+            "cpf": "40629503915",  # gerado ao acaso com dígitos verificadores válidos
+            "perfil": "admin",
+            "nome_exibicao": "Servidor Fictício",
+            "aceite_pendente": False,
         },
     )
     VERSOES_VIGENTES: ClassVar[dict[str, str]] = {"termo_uso": "1.1", "politica_privacidade": "1.1"}
@@ -1901,30 +2075,6 @@ class ClienteMock:
         """Termos FICTÍCIOS de `web/mock/termos_vigentes.json` (versões = `VERSOES_VIGENTES`)."""
         self._registrar()
         return _mock("termos_vigentes.json")
-
-    def listar_notificacoes(
-        self, nao_lidas: bool = False, pagina: int = 1, por_pagina: int = 20
-    ) -> PaginaNotificacoes:
-        """Notificações fictícias: as de solicitante para todos e as de equipe para quem tem `fila:ver`."""
-        perfil = self._perfil()
-        dados = _mock("notificacoes.json")
-        todas: list[Notificacao] = dados["solicitante"]
-        if "fila:ver" in _mock("usuarios.json")[perfil]["permissoes"]:
-            todas = todas + dados["equipe"]
-        todas.sort(key=lambda n: n["criada_em"], reverse=True)
-        filtradas = [n for n in todas if not n["lida"]] if nao_lidas else todas
-        inicio = (pagina - 1) * por_pagina
-        return {
-            "itens": filtradas[inicio : inicio + por_pagina],
-            "total": len(filtradas),
-            "pagina": pagina,
-            "por_pagina": por_pagina,
-            "nao_lidas": sum(1 for n in todas if not n["lida"]),
-        }
-
-    def contar_notificacoes_nao_lidas(self) -> int:
-        """Número do sino."""
-        return self.listar_notificacoes(nao_lidas=True, por_pagina=1)["nao_lidas"]
 
     def auth_cadastrar(
         self, nome: str, cpf: str, email: str, senha: str, aceite_termos: AceiteTermos
@@ -2938,6 +3088,114 @@ class ClienteMock:
         ):
             self._recusar_422([{"campo": "feedback", "mensagem": "Avaliação inválida."}])
         mensagem["feedback"] = dict(feedback)
+
+    # -- relatório gerencial (regras em `relatorio_mock.py`, minuta-modelo sem LLM)
+    def _relatorios(self, permissao: str = "relatorio:gerar") -> tuple[Any, dict[str, Any], dict[str, Any]]:
+        """Confere a permissão (403) e devolve (módulo, estado, conta) com as sementes FICTÍCIAS."""
+        import relatorio_mock  # aqui dentro: só o MOCK carrega o gerador fictício
+
+        conta = _mock("usuarios.json")[self._perfil()]
+        if permissao not in conta["permissoes"]:
+            raise self._erro(403, "sem-permissao", "Sem permissão", "Você não pode usar os relatórios.")
+        estado = self._secao("relatorios")
+        relatorio_mock.semear(estado, _agora().astimezone(FUSO_CUIABA).date(), _agora())
+        return relatorio_mock, estado, conta
+
+    def _recusa(self, recusa: Any) -> ErroApi:
+        return ErroApi(
+            recusa.status,
+            type=f"{_PREFIXO_PROBLEMA}{recusa.tipo}",
+            title=recusa.titulo,
+            detail=recusa.detalhe,
+            correlation_id=self._registrar(),
+            erros=recusa.erros,
+            extras=recusa.extras,
+        )
+
+    def _no_relatorio(self, permissao: str, relatorio_id: str, acao: Callable[..., Any]) -> Any:
+        modulo, estado, conta = self._relatorios(permissao)
+        try:
+            identificador = _uuid(relatorio_id)
+        except ValueError as erro:  # a API responde 422 para id que não é UUID
+            raise self._erro(422, "validacao", "Dados inválidos", "Identificador inválido.") from erro
+        try:
+            return acao(modulo, modulo.obter(estado, identificador), conta)
+        except modulo.Recusa as recusa:
+            raise self._recusa(recusa) from recusa
+
+    def relatorios_listar(
+        self, situacao: str | None = None, pagina: int = 1, por_pagina: int = 20
+    ) -> PaginaRelatorios:
+        """Lista FICTÍCIA (3 sementes + as geradas na sessão)."""
+        modulo, estado, _conta = self._relatorios()
+        try:
+            return modulo.listar(estado, situacao, pagina, por_pagina)
+        except modulo.Recusa as recusa:
+            raise self._recusa(recusa) from recusa
+
+    def relatorios_gerar(self, filtros: FiltrosIndicadores, chave_idempotencia: str) -> Relatorio:
+        """Snapshot do gerador do dashboard + minuta-modelo. Mesma chave e corpo → mesmo relatório."""
+        modulo, estado, _conta = self._relatorios()
+        erros = []
+        if not 16 <= len(chave_idempotencia) <= 64:
+            erros.append({"campo": "Idempotency-Key", "mensagem": "Chave de 16 a 64 caracteres."})
+        if any(s not in CODIGOS_SERVICO for s in filtros.get("servicos") or []):
+            erros.append({"campo": "servicos", "mensagem": "Serviço fora do catálogo."})
+        if any(s not in SITUACOES_SOLICITACAO for s in filtros.get("situacoes") or []):
+            erros.append({"campo": "situacoes", "mensagem": "Situação desconhecida."})
+        self._recusar_422(erros)
+        try:
+            relatorio, _repetido = modulo.gerar(
+                estado, filtros, chave_idempotencia, _agora().astimezone(FUSO_CUIABA).date(), _agora()
+            )
+        except modulo.Recusa as recusa:
+            raise self._recusa(recusa) from recusa
+        return relatorio
+
+    def relatorios_obter(self, relatorio_id: str) -> Relatorio:
+        return self._no_relatorio("relatorio:gerar", relatorio_id, lambda m, item, _c: m.detalhe(item))
+
+    def relatorios_versoes(self, relatorio_id: str) -> list[VersaoRelatorio]:
+        return self._no_relatorio("relatorio:gerar", relatorio_id, lambda m, item, _c: m.versoes(item))
+
+    def relatorios_editar(self, relatorio_id: str, versao_base: int, texto_markdown: str) -> Relatorio:
+        return self._no_relatorio(
+            "relatorio:gerar",
+            relatorio_id,
+            lambda m, item, conta: m.editar(
+                item, versao_base, texto_markdown, conta["nome_exibicao"], _agora(), conta["id"]
+            ),
+        )
+
+    def relatorios_diff(self, relatorio_id: str, de: int, para: int) -> DiffRelatorio:
+        return self._no_relatorio("relatorio:gerar", relatorio_id, lambda m, item, _c: m.diff(item, de, para))
+
+    def relatorios_decidir(
+        self, relatorio_id: str, decisao: str, versao: int, justificativa: str | None = None
+    ) -> Relatorio:
+        """Decisão humana (403 sem `relatorio:aprovar`).
+
+        RN10 → 403 `segregacao-de-funcoes` é o comportamento-alvo, pendente em #202: a API real
+        ainda não recusa; o MOCK já simula.
+        """
+        return self._no_relatorio(
+            "relatorio:aprovar",
+            relatorio_id,
+            lambda m, item, conta: m.decidir(
+                item, decisao, versao, justificativa, conta["nome_exibicao"], _agora(), conta["id"]
+            ),
+        )
+
+    def relatorios_regerar(self, relatorio_id: str) -> Relatorio:
+        return self._no_relatorio(
+            "relatorio:gerar", relatorio_id, lambda m, item, _c: m.regerar(item, _agora())
+        )
+
+    def relatorios_exportar(self, relatorio_id: str, formato: str = "md") -> bytes:
+        """Markdown do aprovado; `pdf` → 422 (como o MVP da API). A tela só pede `md`."""
+        return self._no_relatorio(
+            "relatorio:gerar", relatorio_id, lambda m, item, _c: m.exportar(item, formato)
+        )
 
 
 # ------------------------------------------------------------------ fábrica

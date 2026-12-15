@@ -3,6 +3,8 @@
 > Issue #18 · Squad Experiência · versão 0.2 (F0) · 13/12/2026 (alinhada ao contrato 1.3.0)
 > Protótipo acadêmico — **não é canal oficial da SEPLAG-MT**.
 >
+> **Nota (#201):** as telas S18 Notificações, S19 Meus dados e S21 Ajuda saíram da interface por decisão da Maria Luiza (não são requisito dos PDFs do professor; RF21, RF22 e RF25 são da equipe). As seções abaixo ficam como registro; as rotas do contrato continuam.
+>
 > Fontes da verdade usadas aqui (não contrariar sem issue): `docs/01-requisitos-e-regras.md` (RF, RN, perfis §5, estados §10, §10.1 e §10.2, dicionário §11), `docs/02-arquitetura-e-fluxogramas.md` (§3, §4, §5, §6, §10, §11), `contracts/openapi.yaml` **1.3.0**, as decisões do Núcleo na issue #84 (tabela L01–L21), `docs/adr/ADR-006-situacao-publica.md`, `docs/adr/ADR-007-prazo-da-pendencia.md` e `docs/perguntas-professor.md`.
 > Nomes de arquivo das páginas: os do esqueleto da issue #20 (`web/paginas/`).
 > Wireframes de cada tela: [`wireframes.md`](wireframes.md). Os códigos de tela (`S01`, `E03` etc.) são os mesmos nos dois arquivos.
@@ -74,7 +76,7 @@ O painel de acessibilidade (S20) não é página: é o componente `web/component
 
 ### 3.2 Depois do login: página × permissão × perfil
 
-As seções do `st.navigation` são **Atendimento**, **Equipe SEPLAG**, **Gestão** e **Conta**. Uma seção sem páginas visíveis não aparece. A Ajuda (S21) não pertence a nenhuma seção: fica no item (5) da barra lateral, como no D5.
+As seções do `st.navigation` são **Atendimento**, **Equipe SEPLAG**, **Gestão** e **Conta**. Uma seção sem páginas visíveis não aparece. A Ajuda (S21) não pertence a nenhuma seção: fica no item (5) da barra lateral, como no D5. Desde a #201, a seção Conta (S18, S19) e a Ajuda (S21) não aparecem na interface.
 
 | Seção | Página (menu) | Arquivo (`web/paginas/`) | Telas | Permissão exigida | solicitante | atendente | revisor | gestor | curador_acervo | auditor | admin |
 |---|---|---|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
@@ -373,10 +375,10 @@ flowchart TD
     GEN -- "201" --> E07
     GEN -- "409 em andamento" --> W["st.status 'Gerando a minuta...'<br/>repete com a mesma chave após Retry-After"] --> GEN
     E06 -- "clica na linha" --> E07["E07 Revisão do relatório<br/>GET /v1/relatorios/{id}"]
-    E07 --> VIEW["Texto (Markdown) · snapshot e indicadores usados<br/>alertas do validador · versões e diferenças"]
+    E07 --> VIEW["Texto (seções, sem Markdown) · snapshot e indicadores usados<br/>alertas do validador · versões e diferenças"]
     E07 -- "Editar texto" --> ED["POST .../versoes → validador roda de novo"] --> E07
     E07 -- "Aprovar (relatorio:aprovar)" --> AP["st.dialog → POST .../decisao {aprovar}<br/>situação aprovado (final)"]
-    AP --> EXP["Exportar Markdown / PDF<br/>GET .../exportacao?formato="]
+    AP --> EXP["Exportar Markdown<br/>GET .../exportacao?formato=md"]
     E07 -- "Reprovar" --> RP["justificativa → reprovado"] --> RG["Regerar<br/>POST .../regeracao"] --> E07
     E07 -- "Pedir correção" --> CO["justificativa → em_correcao"] --> ED
     CO --> RG
@@ -466,7 +468,7 @@ As rotas da equipe (`revisao_*`, painel) continuam com o estado interno (`Situac
 
 ### 6.4 Situação do relatório (`SituacaoRelatorio`)
 
-`aguardando_revisao` "Aguardando revisão" (`:material/rate_review:`), `em_correcao` "Em correção" (`:material/edit_note:`), `aprovado` "Aprovado" (`:material/verified:`), `reprovado` "Reprovado" (`:material/block:`).
+`aguardando_revisao` "Aguardando revisão" (`:material/rate_review:`), `em_correcao` "Em correção" (`:material/edit_note:`), `aprovado` "Aprovado" (`:material/verified:`), `reprovado` "Reprovado" (`:material/block:`). Só na tabela de versões: `substituida` "Substituída" (`:material/history:`), a versão antiga que ninguém decidiu (o domínio devolve esse valor em `VersaoResumo.situacao`).
 
 ### 6.5 Código e prazo da pendência (`CodigoPendencia`, ADR-007)
 
@@ -508,7 +510,7 @@ Implementado uma vez em `web/cliente_api.py` e num componente de mensagem. Todos
 | 422 `codigo-invalido` (código de confirmação do novo e-mail, S19) | Mantém a sessão (nunca 401) e limpa o campo do código. | "Código incorreto ou vencido. Confira o novo e-mail ou peça outro código." |
 | 429 | Mantém o botão **ativo** e mostra o aviso com o horário liberado (`Retry-After`); clicar antes da hora só repete o aviso, sem chamar a API (decisão da #65; wireframes §1.5, item 13). | "Muitas tentativas seguidas. Tente de novo em N segundos." |
 | 503 `servico-indisponivel` | A autenticação está sem persistência no ambiente; o resto da API pode estar no ar. Mantém o que foi digitado e mostra o aviso com "Tentar de novo" e o código para suporte. Nas telas protegidas, a página continua aberta (não vai para S04). | Entrada (S02–S07, E01): "Login temporariamente indisponível. Tente de novo mais tarde." Telas protegidas: "Este serviço está temporariamente indisponível. Tente de novo mais tarde. Código para suporte: 0b8f3c2e." |
-| 5xx, sem conexão, timeout | Estado de erro com "Tentar de novo". No chat, oferece abrir solicitação (RNF-QUA-06). | "Não conseguimos falar com o servidor agora. Tente de novo em instantes. Código para suporte: 0b8f3c2e. Informe este código em Ajuda." |
+| 5xx, sem conexão, timeout | Estado de erro com "Tentar de novo". No chat, oferece abrir solicitação (RNF-QUA-06). | "Não conseguimos falar com o servidor agora. Tente de novo em instantes. Código para suporte: 0b8f3c2e. Informe este código à equipe do projeto." |
 
 ## 8. Estados de cada tela
 
@@ -558,7 +560,7 @@ Padrões visuais (detalhados em [`wireframes.md` §1.4](wireframes.md#14-padrõe
 | # | Item | Situação | Fonte | Efeito na interface |
 |---|---|---|---|---|
 | P1 | Quem pode **pedir correção** e **pedir complementação** | Pendente de resposta do professor (conversa prevista para 14/12/2026) | `docs/perguntas-professor.md`, item 1; `contracts/openapi.yaml` (`revisao_decidir`, `revisao_pedir_complementacao`) | Nenhuma mudança de tela: os botões seguem a permissão (D1). Os wireframes marcam os dois botões como "pendente". |
-| P2 | Hospedagem dividida | Pendente de resposta do professor | `docs/perguntas-professor.md`, item 3 | Não muda os fluxos. Pode mudar o limite de upload (hoje 4 MB por causa da Vercel). |
+| P2 | Hospedagem dividida | Resolvida: sem hospedagem, entrega local (ADR-009) | `docs/perguntas-professor.md`, item 3 | Não muda os fluxos. Pode mudar o limite de upload (hoje 4 MB por causa da Vercel). |
 | P3 | Rotas de curadoria do acervo | Issue #78 aberta; a 1.3.0 já trouxe `GET /v1/acervo/perguntas-sem-evidencia` (L01) | `contracts/openapi.yaml` (tag `acervo`) | E08: a aba de perguntas sem evidência usa a rota; documentos, versões, autorização e reindexação usam MOCK até a #78. |
 | P4 | Texto do termo de uso e da política de privacidade | Versão e endereço já têm rota: `GET /v1/termos/vigentes` (L02, 1.3.0). O texto em si depende do Núcleo publicar `url` ou `texto_markdown`. | RNF-LGPD-04, RNF-LGPD-07 (`docs/lgpd/`); `TermoVigente` | S01, S02, S07 e E01 mostram a versão e o link que vêm da rota; sem `url`, mostram o `texto_markdown` num `st.expander`. |
 | P5 | Persona e tom de voz do assistente | A definir com o Squad IA (`ia-prompts-guardrails`) | Playbook do squad, "Interfaces com os outros squads" | Os microtextos deste documento são a proposta da Experiência; o guia final vai para `docs/ux/microtextos.md`. |

@@ -181,6 +181,19 @@ def na_execucao(execucao_id: uuid.UUID) -> Iterator[ExecucaoEmCurso]:
         execucao_atual.reset(token)
 
 
+@contextmanager
+def fora_da_execucao() -> Iterator[None]:
+    """Deixa avulsas as chamadas feitas dentro do bloco, mesmo com uma execução em curso.
+
+    Para custos que não são do atendimento, como a indexação do acervo na primeira busca.
+    """
+    token = execucao_atual.set(None)
+    try:
+        yield
+    finally:
+        execucao_atual.reset(token)
+
+
 @runtime_checkable
 class RegistradorExecucao(Protocol):
     """Destino dos registros. Falha do registrador nunca derruba a chamada ao LLM."""

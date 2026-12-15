@@ -139,6 +139,27 @@ def test_custo_desconhecido_nao_vira_zero() -> None:
     assert em_curso.custo_usd() is None
 
 
+def test_indexacao_do_acervo_fica_fora_do_custo_do_pedido() -> None:
+    from test_ia_rag_busca import DOCS, FalsoBow
+
+    from seplag_ia.ia.rag import AcervoCompartilhado
+
+    registrador = BancoQueGuarda()
+
+    class ClienteQueRegistra(FalsoBow):
+        def embeddings(self, *args: Any, **kwargs: Any) -> Any:
+            registrador.registrar(_chamada("embeddings", 0.001))
+            return super().embeddings(*args, **kwargs)
+
+    with na_execucao(uuid4()) as em_curso:
+        buscador = AcervoCompartilhado(lambda: DOCS).buscador(ClienteQueRegistra())
+        assert registrador.linhas and {e for _, e in registrador.linhas} == {None}
+        assert em_curso.registros == []
+        buscador.buscar("licença para capacitação")
+    assert registrador.linhas[-1] == ("embeddings", em_curso.id)  # a busca é do pedido
+    assert em_curso.custo_usd() == pytest.approx(0.001)
+
+
 def test_execucao_do_registrador_vale_mais_que_a_do_bloco() -> None:
     registrador, propria = BancoQueGuarda(), uuid4()
     registrador._execucao_id = propria
@@ -176,7 +197,7 @@ def test_workflow_padrao_recebe_o_registrador_do_banco(monkeypatch: pytest.Monke
     monkeypatch.setattr(
         api_processamento,
         "montar_workflow_padrao",
-        lambda porta, ck, *, registrador: recebidos.append(registrador) or object(),
+        lambda porta, ck, *, registrador, acervo: recebidos.append(registrador) or object(),
     )
     cen, config = Cenario(), carregar_configuracao({"AMBIENTE": "teste"})
     api_processamento.preparar_processamento(config, cen.solicitacoes, cen.revisao)._obter_workflow()  # type: ignore[union-attr]

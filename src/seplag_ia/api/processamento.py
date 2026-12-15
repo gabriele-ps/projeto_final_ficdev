@@ -13,8 +13,9 @@ Montagem (:func:`preparar_processamento`), sobre a **mesma** persistência das s
 
 O Workflow em si (extrator, LLM) é montado na primeira execução (:func:`montar_workflow_padrao`):
 com ``OPENAI_API_KEY``, OCR, transcrição e LLM da OpenAI; sem ela, só as regras determinísticas
-(classificação por palavras, sem OCR nem transcrição). Com banco, cada chamada ao LLM vai para
-``audit.chamada_llm``, ligada à execução (#218); sem banco, para o log.
+(classificação por palavras, sem OCR nem transcrição). Com a chave, as fontes da minuta vêm da
+mesma busca do chat, sobre um só índice do acervo (``AcervoCompartilhado``, #217). Com banco, cada
+chamada ao LLM vai para ``audit.chamada_llm``, ligada à execução (#218); sem banco, para o log.
 
 ``motivo`` (tabela de ``docs/ia/workflow.md``): ``criacao`` no ``POST /v1/solicitacoes`` e
 ``complementacao`` no ``POST /v1/solicitacoes/{protocolo}/complementacao`` (#114). Os outros
@@ -45,12 +46,15 @@ from seplag_ia.dominio.revisao import ServicoRevisao
 from seplag_ia.dominio.solicitacoes import ServicoSolicitacoes
 from seplag_ia.dominio.solicitacoes_memoria import PersistenciaSolicitacoesEmMemoria
 from seplag_ia.dominio.solicitacoes_postgres import PersistenciaSolicitacoesPostgres
+from seplag_ia.ia.extracao import Extrator
 from seplag_ia.ia.llm import (
+    ClienteLLM,
     ConfiguracaoLLM,
     RegistradorExecucao,
     carregar_configuracao_llm,
     registrador_padrao,
 )
+from seplag_ia.ia.rag import AcervoCompartilhado
 from seplag_ia.ia.workflow import (
     CheckpointMemoria,
     CheckpointPostgres,
@@ -59,6 +63,7 @@ from seplag_ia.ia.workflow import (
     PortaSolicitacao,
     ProcessarSolicitacao,
     ResultadoWorkflow,
+    fontes_do_acervo,
 )
 
 log = logging.getLogger("seplag_ia.api.processamento")
@@ -145,28 +150,47 @@ class DisparoProcessamento:
             return self._workflow
 
 
+def montar_workflow(
+    porta: PortaSolicitacao,
+    checkpoint: PortaCheckpoint,
+    extrator: Extrator,
+    cliente: ClienteLLM,
+    acervo: AcervoCompartilhado,
+) -> ProcessarSolicitacao:
+    """Workflow com LLM e com as fontes do acervo (T1): a minuta sai com citações (#217)."""
+    return ProcessarSolicitacao(
+        porta,
+        extrator,
+        checkpoint=checkpoint,
+        cliente=cliente,
+        buscar_fontes=fontes_do_acervo(lambda: acervo.buscador(cliente)),
+    )
+
+
 def montar_workflow_padrao(
     porta: PortaSolicitacao,
     checkpoint: PortaCheckpoint,
     ambiente: Mapping[str, str] | None = None,
     registrador: RegistradorExecucao | None = None,
+    acervo: AcervoCompartilhado | None = None,
 ) -> ProcessarSolicitacao:
     """Workflow com o extrator e o LLM disponíveis no ambiente (``OPENAI_API_KEY``).
 
     ``registrador``: destino das chamadas ao LLM, ao OCR e à transcrição (padrão: só o log).
-
-    Com ou sem chave, o Workflow ainda roda sem ``buscar_fontes`` (padrão ``sem_fontes``): todo
-    dicionário sai ``encaminhar_humano`` (regra 4).
-    TODO(#152): ligar a T1 do RAG (buscar_fontes) quando a busca estiver no Postgres.
+    ``acervo``: índice compartilhado com o chat (padrão: um só deste Workflow). Sem a chave não há
+    embeddings, então o Workflow roda sem fontes e sem pendência sai ``encaminhar_humano`` (RN06).
     """
-    from seplag_ia.ia.extracao import Extrator
-
     configuracao = carregar_configuracao_llm(ambiente)
     if configuracao.api_key is None:
         log.warning("workflow_sem_llm", extra={"dados": {"motivo": "OPENAI_API_KEY ausente"}})
         return ProcessarSolicitacao(porta, Extrator(), checkpoint=checkpoint)
-    registrador = registrador or registrador_padrao(None)  # pragma: no cover - OpenAI de verdade
-    return _workflow_openai(porta, checkpoint, configuracao, registrador)  # pragma: no cover
+    return _workflow_openai(  # pragma: no cover - OpenAI de verdade
+        porta,
+        checkpoint,
+        configuracao,
+        registrador or registrador_padrao(None),
+        acervo or AcervoCompartilhado(),
+    )
 
 
 def _workflow_openai(  # pragma: no cover - chama a OpenAI de verdade
@@ -174,24 +198,26 @@ def _workflow_openai(  # pragma: no cover - chama a OpenAI de verdade
     checkpoint: PortaCheckpoint,
     configuracao: ConfiguracaoLLM,
     registrador: RegistradorExecucao,
+    acervo: AcervoCompartilhado,
 ) -> ProcessarSolicitacao:
     import openai
 
-    from seplag_ia.ia.extracao import Extrator, TranscritorOpenAI, VisaoOpenAI
+    from seplag_ia.ia.extracao import TranscritorOpenAI, VisaoOpenAI
     from seplag_ia.ia.llm import ClienteOpenAI
 
     assert configuracao.api_key is not None
     sdk = openai.OpenAI(
         api_key=configuracao.api_key.get_secret_value(), timeout=configuracao.timeout_s, max_retries=0
     )
-    return ProcessarSolicitacao(
+    return montar_workflow(
         porta,
+        checkpoint,
         Extrator(
             visao=VisaoOpenAI(sdk, registrador=registrador),
             transcritor=TranscritorOpenAI(sdk, registrador=registrador),
         ),
-        checkpoint=checkpoint,
-        cliente=ClienteOpenAI(configuracao, registrador=registrador, cliente_sdk=sdk),
+        ClienteOpenAI(configuracao, registrador=registrador, cliente_sdk=sdk),
+        acervo,
     )
 
 
@@ -204,12 +230,13 @@ def preparar_processamento(
     revisao: ServicoRevisao | None,
     processamento: DisparoProcessamento | None = None,
     fabrica: FabricaWorkflow | None = None,
+    acervo: AcervoCompartilhado | None = None,
 ) -> DisparoProcessamento | None:
     """Disparo que a API vai usar: o injetado; senão, montado sobre a persistência das solicitações.
 
     Sem solicitações ou sem revisão (ambiente publicado inseguro, 503) → ``None``: nada é disparado.
     ``fabrica``: monta o Workflow (padrão: :func:`montar_workflow_padrao`, com as chamadas ao LLM
-    auditadas no mesmo banco das solicitações).
+    auditadas no mesmo banco das solicitações e com as fontes do ``acervo``).
     """
     del config  # a decisão de segurança já foi tomada em ``preparar_solicitacoes``
     if processamento is not None:
@@ -230,7 +257,7 @@ def preparar_processamento(
     else:
         return None
     porta = PortaSolicitacaoDominio(revisao, armazenamento)
-    montar = fabrica or partial(montar_workflow_padrao, registrador=registrador_padrao(banco))
+    montar = fabrica or partial(montar_workflow_padrao, registrador=registrador_padrao(banco), acervo=acervo)
 
     def resolver(protocolo: str) -> UUID | None:
         registro = repositorio.obter_por_protocolo(protocolo)

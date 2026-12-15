@@ -53,7 +53,6 @@ def schema(nome: str) -> str:
     return f"/components/schemas/{nome}"
 
 
-RESPOSTA_NOTIFICACOES = "/paths/~1v1~1notificacoes/get/responses/200/content/application~1json/schema"
 RESPOSTA_SERVICOS = "/paths/~1v1~1servicos/get/responses/200/content/application~1json/schema"
 
 
@@ -66,17 +65,6 @@ def test_mock_auth_eu_valido_contra_usuario_sessao(contrato, perfil):
     assert usuario["papeis"] == [perfil]
     assert usuario["email_mascarado"].endswith("@exemplo.gov.br")
     assert "***" in usuario["email_mascarado"]
-
-
-@pytest.mark.parametrize("perfil", PERFIS)
-def test_mock_notificacoes_valido_contra_resposta_do_contrato(contrato, perfil):
-    cliente = ClienteMock(ClienteMock.entrar_como(perfil))
-    pagina = cliente.listar_notificacoes()
-    validar(contrato, pagina, RESPOSTA_NOTIFICACOES)
-    nao_lidas = cliente.listar_notificacoes(nao_lidas=True, por_pagina=1)
-    validar(contrato, nao_lidas, RESPOSTA_NOTIFICACOES)
-    assert len(nao_lidas["itens"]) == 1
-    assert cliente.contar_notificacoes_nao_lidas() == pagina["nao_lidas"] == nao_lidas["total"]
 
 
 def test_mock_servicos_valido_e_com_os_rotulos_do_catalogo(contrato):
@@ -303,16 +291,6 @@ def test_http_catalogo_e_publico_sem_token():
     assert "Authorization" not in pedidos[0].headers
 
 
-def test_http_sino_pede_so_nao_lidas_com_uma_por_pagina():
-    def rota(pedido: httpx.Request) -> httpx.Response:
-        assert dict(pedido.url.params) == {"nao_lidas": "true", "pagina": "1", "por_pagina": "1"}
-        return httpx.Response(
-            200, json={"itens": [], "total": 4, "pagina": 1, "por_pagina": 1, "nao_lidas": 4}
-        )
-
-    assert cliente_http(rota).contar_notificacoes_nao_lidas() == 4
-
-
 def test_http_erro_7807_vira_excecao_tipada(contrato):
     resposta = problema(403, "sem-permissao", permissao="minuta:aprovar")
     validar(contrato, resposta.json(), schema("Problema"))
@@ -336,7 +314,7 @@ def test_http_erro_7807_vira_excecao_tipada(contrato):
 def test_http_422_guarda_erros_por_campo():
     resposta = problema(422, "validacao", erros=[{"campo": "descricao", "mensagem": "Curta demais."}])
     with pytest.raises(ErroApi) as erro:
-        cliente_http(lambda _: resposta).listar_notificacoes()
+        cliente_http(lambda _: resposta).auth_eu()
     assert erro.value.erros == [{"campo": "descricao", "mensagem": "Curta demais."}]
     assert erro.value.mensagem_amigavel == "Detalhe da API."
 

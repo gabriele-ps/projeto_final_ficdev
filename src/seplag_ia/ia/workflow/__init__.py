@@ -2,6 +2,7 @@
 
 from seplag_ia.ia.workflow.checkpoint import CheckpointMemoria, EtapaGravada, PortaCheckpoint, chave_entrada
 from seplag_ia.ia.workflow.checkpoint_postgres import CheckpointPostgres
+from seplag_ia.ia.workflow.fontes import fontes_do_acervo
 from seplag_ia.ia.workflow.portas import (
     AnexoParaProcessar,
     BuscarFontes,
@@ -28,5 +29,6 @@ __all__ = [
     "ResultadoWorkflow",
     "chave_entrada",
     "codigo_erro_execucao",
+    "fontes_do_acervo",
     "sem_fontes",
 ]
