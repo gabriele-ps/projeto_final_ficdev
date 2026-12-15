@@ -5,7 +5,9 @@ Sem rede: embeddings de saco de palavras e LLM falso. Só dados fictícios.
 
 from __future__ import annotations
 
+import logging
 import threading
+import time
 from typing import Any
 from uuid import uuid4
 
@@ -84,15 +86,65 @@ def test_servico_geral_busca_em_todo_o_acervo() -> None:
     assert all(f.documento_id != "SEP01-DOC-001" for f in buscar(CodigoServico.SEP07, consulta))
 
 
+def test_minuta_sem_citacao_vale_como_sem_evidencia() -> None:
+    """O LLM não citou porque os trechos não respondem: nada de orientação sem fonte (RN06)."""
+    inventada = "Olá, sua licença é de 90 dias.\nAtenciosamente,\nAssistente"
+    dicionario, cliente, _ = _rodar(DOCS, [CLASSE, inventada])
+    assert cliente.chamadas[-1].operacao == "completar"  # a minuta foi pedida, e não aproveitada
+    assert "90 dias" not in dicionario.minuta_resposta and dicionario.fontes == []
+    assert dicionario.resultado_proposto is ResultadoProposto.ENCAMINHAR_HUMANO
+    assert [p.codigo for p in dicionario.pendencias] == [CodigoPendencia.FUNDAMENTACAO_INSUFICIENTE]
+
+
+class Instavel(FalsoBow):
+    """Os embeddings falham na chamada ``falha_em`` (a partir dela, se ``sempre``)."""
+
+    def __init__(self, falha_em: int, sempre: bool = False, **kw: Any) -> None:
+        super().__init__(**kw)
+        self.falha_em, self.sempre, self.pedidos = falha_em, sempre, 0
+
+    def embeddings(self, textos: Any, *, modelo: Any = None) -> Any:
+        self.pedidos += 1
+        if self.pedidos == self.falha_em or (self.sempre and self.pedidos > self.falha_em):
+            raise ErroLLM("APIConnectionError")
+        return super().embeddings(textos, modelo=modelo)
+
+
+def _acervo_ilegivel() -> Any:
+    raise ValueError("conteúdo do arquivo")
+
+
+@pytest.mark.parametrize("caso", ["openai_fora", "acervo_ilegivel"])
+def test_falha_da_busca_nao_trava_o_pedido(caso: str, caplog: pytest.LogCaptureFixture) -> None:
+    cen, cliente = Cenario(), Instavel(1, sempre=True, roteiro=[CLASSE])
+    acervo = AcervoCompartilhado((lambda: DOCS) if caso == "openai_fora" else _acervo_ilegivel)
+    workflow = api_processamento.montar_workflow(
+        cen.porta, CheckpointMemoria(CifradorDeTeste()), Extrator(), cliente, acervo
+    )
+    sid, _ = cen.nova()
+    with caplog.at_level(logging.WARNING):
+        assert workflow.executar(sid, motivo="criacao").status == "concluida"
+    assert cen.situacao(sid) is S.AGUARDANDO_REVISAO
+    (registro,) = [r for r in caplog.records if r.message == "falha_busca_fontes"]
+    esperado = "APIConnectionError" if caso == "openai_fora" else "ValueError"
+    assert registro.dados == {"erro_tipo": esperado}  # type: ignore[attr-defined]
+
+
 def test_acervo_indexado_uma_vez_mesmo_com_consultas_simultaneas() -> None:
     cargas: list[int] = []
 
     def carregar() -> Any:
         cargas.append(1)
+        time.sleep(0.02)  # tempo para as outras threads chegarem durante a montagem
         return DOCS
 
-    acervo = AcervoCompartilhado(carregar)
-    threads = [threading.Thread(target=lambda: acervo.buscador(FalsoBow())) for _ in range(8)]
+    acervo, largada = AcervoCompartilhado(carregar), threading.Barrier(8)
+
+    def consultar() -> None:
+        largada.wait()
+        acervo.buscador(FalsoBow())
+
+    threads = [threading.Thread(target=consultar) for _ in range(8)]
     for t in threads:
         t.start()
     for t in threads:
@@ -100,20 +152,15 @@ def test_acervo_indexado_uma_vez_mesmo_com_consultas_simultaneas() -> None:
     assert cargas == [1]
 
 
-def test_falha_na_indexacao_nao_fica_guardada() -> None:
-    class Instavel(FalsoBow):
-        falhar = True
-
-        def embeddings(self, textos: Any, *, modelo: Any = None) -> Any:
-            if self.falhar:
-                raise ErroLLM("APIConnectionError")
-            return super().embeddings(textos, modelo=modelo)
-
-    cliente, acervo = Instavel(), AcervoCompartilhado(lambda: DOCS)
+def test_falha_na_indexacao_nao_fica_guardada_nem_repete_o_que_ja_foi_pago() -> None:
+    direto = FalsoBow()
+    AcervoCompartilhado(lambda: DOCS).buscador(direto)
+    cliente, acervo = Instavel(2), AcervoCompartilhado(lambda: DOCS)
     with pytest.raises(ErroLLM):
         acervo.buscador(cliente)
-    cliente.falhar = False
-    assert acervo.buscador(cliente).buscar("licença para capacitação").encontrado
+    buscador = acervo.buscador(cliente)
+    assert cliente.pedidos == len(direto.chamadas) + 1  # só a chamada que falhou foi refeita
+    assert buscador.buscar("licença para capacitação").encontrado
 
 
 def test_criar_app_usa_o_mesmo_acervo_no_chat_e_no_workflow(monkeypatch: pytest.MonkeyPatch) -> None:

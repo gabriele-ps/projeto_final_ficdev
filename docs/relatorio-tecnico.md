@@ -89,7 +89,7 @@ Por causa das duas primeiras linhas, a API recusa subir a autenticação em `pre
 
 - **Acervo:** só o que foi levantado e autorizado na curadoria. Muitos documentos entram só com trechos literais. Perguntas sobre normas não indexadas recebem "não encontrei", e isso é intencional.
 - **Índice do RAG:** a tabela `rag.chunk` (pgvector + texto em português) já existe no banco (#170), mas a API ainda monta o índice em memória (`RepositorioChunksMemoria`), uma vez a cada início, no primeiro uso. O chat e o Workflow compartilham esse índice (#217). Ligar o indexador à tabela fica para depois da entrega.
-- **Minuta individual:** cita as fontes do acervo encontradas para a descrição do pedido (#217). Sem fonte, ou sem `OPENAI_API_KEY`, sai um texto fixo para o revisor completar.
+- **Minuta individual:** cita as fontes do acervo encontradas para a descrição do pedido (#217). Sem fonte que responda, com a busca fora do ar ou sem `OPENAI_API_KEY`, sai um texto fixo e o pedido vai para análise humana. Se só a redação falhar ou citar fonte inexistente, o texto fixo traz o trecho da primeira fonte.
 - **Retomada do Workflow:** com banco, o checkpoint fica cifrado em `app.processamento_etapa`; sem banco, em memória. A API só dispara o Workflow ao criar ou complementar a solicitação. Não há job diário nem rota de reprocessamento no MVP, então uma execução que parou no meio ou com erro não é retomada sozinha.
 - **Chat:** usa o `MotorRag` determinístico, não o `agno.Agent` com ferramentas (spike #17 concluído; a troca fica para depois da entrega). A resposta chega inteira, sem streaming token a token.
 - **OCR e transcrição:** a qualidade depende do arquivo. Documentos com mais de 20 páginas sem texto geram o alerta `paginas_nao_processadas` para o revisor.

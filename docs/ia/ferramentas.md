@@ -771,6 +771,7 @@ Regras:
 
 - **Sem retentativa no Workflow.** Erros de LLM já chegam com as tentativas do `ClienteLLM` esgotadas (§2.4), e falha de banco não é retentada dentro da invocação.
 - `TEMPO_ESGOTADO`, `FALHA_EXTERNA`, `ARGUMENTO_INVALIDO` ou `SEM_PERMISSAO` numa etapa: o tratador de falhas pede ao domínio `em_processamento → erro_processamento` (ator sistema, `motivo` = etapa + código, sem PII), grava `audit.execucao_agente.status = erro`, libera o lease e devolve `status = "falhou"`. O checkpoint preserva o que já foi feito (docs/02 §7: "estado preservado → retentativa idempotente"). A nova tentativa é uma rodada `retentativa` disparada pelo job ou manualmente.
+- **Exceção: busca de fontes (T1) no MVP (#217).** Se ela falhar, o Workflow segue sem fontes e a solicitação vai para a revisão como `encaminhar_humano`. Ainda não há retentativa de `erro_processamento`, e o pedido ficaria parado.
 - **`CONFLITO_ESTADO`** (o domínio recusou a transição): `status = "falhou"`, **sem** pedir `erro_processamento`.
 - Erros que **não** levam a `erro_processamento`: `ARQUIVO_INVALIDO` (vira pendência), `SAIDA_INVALIDA` em T9 (vai à revisão com alerta), `LIMITE_EXCEDIDO` (alerta).
 - Quantas vezes o job tenta de novo uma solicitação em `erro_processamento`, e com que espaçamento, é política do job (Núcleo): pergunta 14.

@@ -14,7 +14,7 @@ from seplag_ia.ia.llm.tipos import ClienteLLM
 from seplag_ia.ia.rag.busca import BuscadorMemoria
 from seplag_ia.ia.rag.chunking import DocumentoAcervo
 from seplag_ia.ia.rag.fonte_gemini import MAX_TOKENS_ACERVO_GEMINI, carregar_acervo_gemini
-from seplag_ia.ia.rag.indexador import Indexador, RepositorioChunksMemoria
+from seplag_ia.ia.rag.indexador import CacheEmbeddingsMemoria, Indexador, RepositorioChunksMemoria
 
 
 def _acervo_do_mvp() -> list[DocumentoAcervo]:
@@ -31,12 +31,14 @@ class AcervoCompartilhado:
     def __init__(self, carregar: Callable[[], Sequence[DocumentoAcervo]] = _acervo_do_mvp) -> None:
         self._carregar = carregar
         self._trava = threading.Lock()
+        self._cache = CacheEmbeddingsMemoria()  # o que já foi pago sobrevive a uma falha no meio
         self._repositorio: RepositorioChunksMemoria | None = None
 
     def buscador(self, cliente: ClienteLLM) -> BuscadorMemoria:
         """Buscador sobre o índice; a primeira chamada indexa o acervo com ``cliente``.
 
-        Uma falha na indexação não fica guardada: a próxima chamada tenta de novo.
+        Uma falha na indexação não fica guardada: a próxima chamada tenta de novo, e só
+        pede os embeddings que faltaram.
 
         Raises:
             ErroLLM: os embeddings do acervo falharam.
@@ -46,8 +48,8 @@ class AcervoCompartilhado:
             with self._trava:
                 if self._repositorio is None:
                     repositorio = RepositorioChunksMemoria()
-                    Indexador(cliente, repositorio, max_tokens=MAX_TOKENS_ACERVO_GEMINI).indexar(
-                        self._carregar()
-                    )
+                    Indexador(
+                        cliente, repositorio, cache=self._cache, max_tokens=MAX_TOKENS_ACERVO_GEMINI
+                    ).indexar(self._carregar())
                     self._repositorio = repositorio
         return BuscadorMemoria(self._repositorio, cliente)

@@ -530,6 +530,7 @@ Testes em `tests/unit/test_api_workflow_fontes.py` (sem LLM real).
 |---|---|---|---|
 | Dicionário com fontes e minuta citando `[n]`; CPF não vai ao LLM | `test_minuta_sai_com_citacao_do_acervo` | Passou | 2026-12-15 |
 | Só fontes do serviço, vigentes e autorizadas; `GERAL` busca em tudo | `test_fontes_so_do_servico_vigentes_e_autorizadas`, `test_servico_geral_busca_em_todo_o_acervo` | Passou | 2026-12-15 |
-| Sem evidência → `encaminhar_humano` (RN06) | `test_sem_evidencia_encaminha_humano_sem_fontes` | Passou | 2026-12-15 |
-| Índice único para o chat e o Workflow, montado uma vez e refeito se falhar | `test_criar_app_usa_o_mesmo_acervo_no_chat_e_no_workflow`, `test_acervo_indexado_uma_vez_mesmo_com_consultas_simultaneas`, `test_falha_na_indexacao_nao_fica_guardada` | Passou | 2026-12-15 |
+| Sem evidência → `encaminhar_humano` (RN06) | `test_sem_evidencia_encaminha_humano_sem_fontes`, `test_minuta_sem_citacao_vale_como_sem_evidencia` | Passou | 2026-12-15 |
+| Índice único para o chat e o Workflow, montado uma vez e refeito se falhar | `test_criar_app_usa_o_mesmo_acervo_no_chat_e_no_workflow`, `test_acervo_indexado_uma_vez_mesmo_com_consultas_simultaneas`, `test_falha_na_indexacao_nao_fica_guardada_nem_repete_o_que_ja_foi_pago` | Passou | 2026-12-15 |
+| OpenAI fora ou acervo ilegível: o pedido segue para a revisão | `test_falha_da_busca_nao_trava_o_pedido` | Passou | 2026-12-15 |
 | Sem chave, só as regras | `test_workflow_padrao_sem_chave_usa_so_regras` | Passou | 2026-12-15 |
