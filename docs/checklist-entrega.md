@@ -1,6 +1,6 @@
 # Checklist da entrega (PDF §11) e rastreabilidade dos requisitos
 
-Situação em 15/12/2026. Legenda: **OK** = já está em `develop`; **PR #N** = pronto, aguardando merge; **FALTA** = ainda não existe (issue indicada).
+Situação em 16/12/2026. Legenda: **OK** = já está em `develop`; **PR #N** = pronto, aguardando merge; **FALTA** = ainda não existe (issue indicada).
 Atualize esta página a cada merge até a entrega de 17/12/2026. O detalhe por critério de aceite fica em [`docs/testes/matriz.md`](testes/matriz.md).
 
 ## 1. Entregáveis do PDF §11 (docs/01 §12)
@@ -19,7 +19,7 @@ Atualize esta página a cada merge até a entrega de 17/12/2026. O detalhe por c
 | Arquitetura | `docs/02-arquitetura-e-fluxogramas.md`, `docs/adr/` | OK |
 | Agente: quadro PEAS | resumo em `docs/02-arquitetura-e-fluxogramas.md`; `docs/ia/agente-peas.md` | OK (#64) |
 | Matriz de testes e evidências | `docs/testes/matriz.md`, `docs/evidencias/`, esta página | OK |
-| Exemplos de dashboard, minutas, decisões e respostas | [`docs/evidencias/exemplos/`](evidencias/exemplos/) (IA: `scripts/gerar_exemplos_ia.py`), `docs/dados/exemplos-kpis.md` | Respostas e minutas da IA: OK (#64). KPIs: OK (#137). FALTA: telas do dashboard e decisões (demo de 16/12) |
+| Exemplos de dashboard, minutas, decisões e respostas | [`docs/evidencias/exemplos/`](evidencias/exemplos/) (IA: `scripts/gerar_exemplos_ia.py`), `docs/dados/exemplos-kpis.md` | Respostas e minutas da IA: OK (#64). KPIs: OK (#137). Telas do dashboard, da revisão e das decisões: OK ([`telas-da-demo.md`](evidencias/exemplos/telas-da-demo.md), 16/12) |
 | Logs e relatório técnico (limitações, custos, riscos) | `docs/relatorio-tecnico.md` (#199) | OK (custos reais após a demo) |
 | Avaliação do RAG | `docs/ia/avaliacao.md`, `docs/evidencias/avaliacao/` | OK (prompt 0.2.0: #187; números na documentação do Squad IA: #185) |
 | Tag de versão | `v1.0.0` | FALTA (#41, no fim) |
