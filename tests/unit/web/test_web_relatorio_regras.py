@@ -140,30 +140,16 @@ def test_so_edita_com_permissao_e_em_situacao_editavel():
     assert not pode_editar("aguardando_revisao", ("relatorio:aprovar",))
 
 
-def _versoes(editor: str | None = "Carla", origem: str = "edicao_humana") -> list[dict]:
-    return [
-        {"versao": 1, "origem": "ia", "editado_por": None},
-        {"versao": 2, "origem": origem, "editado_por": editor},
-    ]
-
-
 def test_aprovar_bloqueado_pelo_alerta_de_numero_fora_do_snapshot():
-    relatorio = {"alertas": ["numero_fora_do_snapshot"]}
-    assert motivo_bloqueio_aprovar(relatorio, _versoes("Outra"), "Carla") == MSG_BLOQUEIO_NUMEROS
+    relatorio = {"alertas": ["numero_fora_do_snapshot"], "pode_aprovar": True}
+    assert motivo_bloqueio_aprovar(relatorio) == MSG_BLOQUEIO_NUMEROS
 
 
-def test_aprovar_bloqueado_para_quem_editou_a_ultima_versao():
-    assert motivo_bloqueio_aprovar({"alertas": []}, _versoes("Carla"), "Carla") == MSG_SEGREGACAO
-    assert motivo_bloqueio_aprovar({"alertas": []}, _versoes("Bruno"), "Carla") is None
-    assert motivo_bloqueio_aprovar({"alertas": []}, _versoes(None, "ia"), "Carla") is None
-
-
-def test_pode_aprovar_da_api_vence_e_o_motivo_vem_escapado():
+def test_pode_aprovar_da_api_decide_e_o_motivo_vem_escapado():
     bloqueado = {"alertas": [], "pode_aprovar": False, "motivo_nao_pode_aprovar": MALICIOSO}
-    assert motivo_bloqueio_aprovar(bloqueado, _versoes("Bruno"), "Carla") == escapar_markdown(MALICIOSO)
-    assert motivo_bloqueio_aprovar({"alertas": [], "pode_aprovar": False}, [], None) == MSG_SEGREGACAO
-    liberado = {"alertas": [], "pode_aprovar": True}
-    assert motivo_bloqueio_aprovar(liberado, _versoes("Carla"), "Carla") is None
+    assert motivo_bloqueio_aprovar(bloqueado) == escapar_markdown(MALICIOSO)
+    assert motivo_bloqueio_aprovar({"alertas": [], "pode_aprovar": False}) == MSG_SEGREGACAO
+    assert motivo_bloqueio_aprovar({"alertas": [], "pode_aprovar": True}) is None
 
 
 def test_periodo_obrigatorio_e_em_ordem():

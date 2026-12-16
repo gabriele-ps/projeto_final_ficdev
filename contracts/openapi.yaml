@@ -37,7 +37,7 @@
 openapi: 3.1.0
 info:
   title: API Assistente Inteligente SEPLAG-MT
-  version: 1.6.0
+  version: 1.7.0
   summary: Contrato v1 entre a API (Squad Núcleo), a web (Squad Experiência) e a IA (Squad IA).
   description: |
     Protótipo acadêmico (projeto final FIC Dev IA). **Não é canal oficial da SEPLAG-MT.**
@@ -1996,7 +1996,8 @@ paths:
         libera a exportação. `reprovar` → `reprovado` (justificativa obrigatória): impede a
         exportação; o próximo passo é regerar. `corrigir` → `em_correcao` (justificativa
         obrigatória): o gestor edita ou regera. Aprovar o relatório **não** aprova solicitações
-        individuais (RN09). Transições em `SituacaoRelatorio`.
+        individuais (RN09). Quem editou a versão atual não a aprova (RN10, 403, `type`
+        `.../segregacao-de-funcoes`); pode reprovar ou pedir correção. Transições em `SituacaoRelatorio`.
       x-permissao: relatorio:aprovar
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -4182,7 +4183,14 @@ components:
         criada_em: {type: string, format: date-time}
         origem: {type: string, enum: [ia, edicao_humana]}
         editado_por: {type: [string, "null"], description: Nome de exibição (null quando gerada pela IA).}
-        situacao: {type: string, description: "Situação registrada para a versão (ex.: aguardando_revisao, aprovada, reprovada)."}
+        situacao:
+          type: string
+          description: |
+            Situação registrada para a versão. No dicionário da solicitação, um valor de
+            `SituacaoSolicitacao` (ex.: `aguardando_revisao`, `em_correcao`, `aprovada`, `reprovada`).
+            No relatório gerencial: a decisão tomada sobre a versão (`aprovado`, `reprovado`,
+            `em_correcao`); na versão atual sem decisão, a situação do relatório
+            (`aguardando_revisao`); numa versão anterior sem decisão, `substituida`.
     DicionarioResposta:
       type: object
       description: |
@@ -4379,7 +4387,7 @@ components:
       allOf:
         - $ref: "#/components/schemas/RelatorioResumo"
         - type: object
-          required: [texto_markdown, versao_dados, snapshot, alertas]
+          required: [texto_markdown, versao_dados, snapshot, alertas, pode_aprovar]
           properties:
             texto_markdown:
               type: string
@@ -4401,6 +4409,15 @@ components:
                 decidido_em: {type: string, format: date-time}
                 justificativa: {type: string}
                 versao: {type: integer}
+            pode_aprovar:
+              type: boolean
+              description: |
+                Se quem fez a requisição pode aprovar a versão atual agora: tem `relatorio:aprovar`,
+                o relatório está em `aguardando_revisao`, não foi essa pessoa quem editou a versão
+                atual (RN10) e o validador não a bloqueou. A web usa este campo para habilitar "Aprovar".
+            motivo_nao_pode_aprovar:
+              type: [string, "null"]
+              description: Motivo em linguagem simples quando `pode_aprovar` é false.
 
     # ------------------------------------------------ admin
     ConviteEntrada:
