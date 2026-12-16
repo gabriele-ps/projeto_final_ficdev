@@ -718,3 +718,17 @@ Testes em `tests/unit/test_ia_workflow_processar.py` (PR #274).
 |---|---|---|---|
 | Descrição genérica com áudio sobre qualificação profissional traz a fonte de qualificação profissional, e a consulta sai sem a matrícula | `test_fontes_da_minuta_vem_do_anexo_quando_a_descricao_e_generica` | Passou | 2026-12-16 |
 | A consulta junta a descrição, o tipo de licença e o trecho do anexo, com tamanho limitado; sem anexo, vale só a descrição | `test_montar_consulta_junta_campos_e_anexos_mascarados_e_limitados` | Passou | 2026-12-16 |
+
+## Issue #281: conteúdo dos anexos no dicionário de resposta (RF03, Fase F4)
+
+Testes em `tests/unit/test_ia_solicitacao_registros.py`. Sem LLM: extratores locais e OCR falso.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| CSV: um registro por linha, com `arquivo_id` e `linha` do arquivo | `test_csv_registra_linha_do_arquivo` | Passou | 2026-12-16 |
+| XLSX: linha e intervalo de células (`Aba!A2:B2`) | `test_xlsx_registra_linha_e_celulas` | Passou | 2026-12-16 |
+| PDF textual e PDF digitalizado (OCR): página de origem | `test_pdf_registra_pagina`, `test_pdf_digitalizado_por_ocr_registra_pagina` | Passou | 2026-12-16 |
+| JSON: caminho (`$.servidor.lotacao`) na `celula`; CPF mascarado | `test_json_registra_caminho_e_mascara_cpf` | Passou | 2026-12-16 |
+| Áudio: só o arquivo; numeração por anexo | `test_audio_so_com_arquivo_e_numeracao_por_anexo` | Passou | 2026-12-16 |
+| Não infla o dicionário: até 20 registros por anexo, trecho até 200 caracteres, parte vazia fora | `test_limites_de_tamanho_e_quantidade_e_parte_vazia_fora`, `test_sem_anexos_nao_ha_registros` | Passou | 2026-12-16 |
+| Dicionário segue o contrato, os registros ficam fora da resposta pública e não vão para o log | `test_dicionario_traz_registros_e_resposta_publica_nao` | Passou | 2026-12-16 |
