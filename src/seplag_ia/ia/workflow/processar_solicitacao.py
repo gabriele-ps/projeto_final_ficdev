@@ -60,6 +60,7 @@ from seplag_ia.ia.llm.registro import RegistroExecucao, na_execucao
 from seplag_ia.ia.llm.tipos import ClienteLLM, ErroLLM
 from seplag_ia.ia.solicitacao import EntradaDicionario, gerar_dicionario
 from seplag_ia.ia.workflow.checkpoint import SEM_ITEM, EtapaGravada, PortaCheckpoint, chave_entrada
+from seplag_ia.ia.workflow.fontes import montar_consulta
 from seplag_ia.ia.workflow.portas import (
     AnexoParaProcessar,
     BuscarFontes,
@@ -525,9 +526,16 @@ class _Contexto:
         )
 
         def calcular() -> Mapping[str, Any]:
+            consulta = montar_consulta(  # descrição + campos + anexos, mascarada (#268)
+                dados.descricao,
+                [TextoExtraido.model_validate(v) for v in self.extraidos.values()],
+                dados.campos,
+                dados.complementacoes,
+            )
+
             def buscar() -> Any:
                 try:
-                    return list(self.wf._buscar_fontes(dados.servico, dados.descricao))
+                    return list(self.wf._buscar_fontes(dados.servico, consulta))
                 except ErroLLM as erro:
                     raise _FalhaTransitoria(erro.tipo) from None
 

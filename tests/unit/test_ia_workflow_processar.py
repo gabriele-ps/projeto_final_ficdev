@@ -500,3 +500,70 @@ def test_execucao_agente_recusa_o_que_o_banco_recusa(trocas: dict[str, Any]) -> 
 def test_codigo_de_erro_no_formato_do_banco(texto: str, codigo: str) -> None:
     assert codigo_erro_execucao(texto) == codigo
     assert re.fullmatch(r"[a-z0-9_.]{1,60}", codigo)
+
+
+# --------------------------------------------------------------- #268: consulta das fontes
+
+
+class TranscritorQualificacao(Transcritor):
+    def transcrever(self, audio: bytes, nome_arquivo: str) -> tuple[str, float | None, str]:
+        return (
+            "Sou servidor, matrícula 123456, e quero pedir licença para qualificação profissional "
+            "a partir de março de 2027",
+            1.0,
+            "gpt-4o-mini-transcribe",
+        )
+
+
+def fonte_sobre(titulo: str, trecho: str) -> Citacao:
+    return Citacao(
+        indice=1,
+        documento_id=titulo,
+        chunk_id=f"{titulo}#1",
+        titulo=titulo,
+        url="https://www.seplag.mt.gov.br/licencas",
+        trecho=trecho,
+        data_acesso=date(2026, 12, 10),
+    )
+
+
+def test_fontes_da_minuta_vem_do_anexo_quando_a_descricao_e_generica() -> None:
+    """#268: "segue anexo" + áudio sobre qualificação profissional → fontes de qualificação."""
+    porta = montar(anexos=(AUDIO,))
+    porta.dados = replace(porta.dados, descricao="Pedido gravado em áudio, segue anexo para análise.")
+    consultas: list[str] = []
+
+    def acervo(servico: CodigoServico, consulta: str) -> list[Citacao]:
+        consultas.append(consulta)
+        if "qualificação profissional" in consulta.lower():
+            return [fonte_sobre("Licença para qualificação profissional", "A licença para qualificação...")]
+        return [fonte_sobre("Perícia médica", "Tratamento da própria saúde...")]
+
+    extrator = Extrator(visao=VisaoContada(), transcritor=TranscritorQualificacao())
+    r = wf(porta, extrator=extrator, buscar_fontes=acervo).executar(porta.dados.solicitacao_id)
+
+    assert r.status == "concluida"
+    assert [f.titulo for f in porta.dicionarios[0].fontes] == ["Licença para qualificação profissional"]
+    assert "123456" not in consultas[0]  # a consulta sai mascarada
+
+
+def test_montar_consulta_junta_campos_e_anexos_mascarados_e_limitados() -> None:
+    from seplag_ia.ia.extracao import ParteExtraida, TextoExtraido
+    from seplag_ia.ia.extracao.modelos import TipoArquivo
+    from seplag_ia.ia.workflow.fontes import TAMANHO_MAXIMO_CONSULTA, montar_consulta
+
+    anexo = TextoExtraido(
+        anexo_id=uuid4(),
+        sha256="0" * 64,
+        tipo=TipoArquivo("text/plain"),
+        extrator="texto@1",
+        partes=(ParteExtraida(texto="Matrícula 123456. Quero licença para capacitação. " + "x " * 2000),),
+        total_caracteres=4000,
+    )
+    consulta = montar_consulta("Segue anexo.", [anexo])
+    assert consulta.startswith("Segue anexo.")
+    assert "tipo de licença pedida: qualificação profissional" in consulta
+    assert "123456" not in consulta
+    assert len(consulta) <= TAMANHO_MAXIMO_CONSULTA + len(" (qualificação profissional)")
+    # só a descrição: igual ao comportamento antigo (com a expansão de sinônimos)
+    assert montar_consulta("Como pedir férias?") == "Como pedir férias?"
