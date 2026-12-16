@@ -121,6 +121,29 @@ def test_ciclo_completo_e_isolamento(cenario):
         assert dono.execute("SELECT count(*) FROM app.citacao").fetchone()[0] == 0
 
 
+def test_marca_de_resposta_do_sistema_e_gravada(cenario):
+    """#222: com a marca, a DQ02, o G6 e a T4 não contam a resposta; sem ela, contam."""
+    svc, novo_usuario, dono, _ = cenario
+    u = novo_usuario()
+    c = svc.criar(u)
+    for do_sistema in (True, False):
+        turno = svc.preparar_turno(u, c.id, "Como está meu pedido?")
+        svc.concluir_turno(turno, _resposta(citacoes=(), resposta_do_sistema=do_sistema))
+    gravadas, _ = svc.repositorio.mensagens(u, c.id, None, 0)
+    assert [m.resposta_do_sistema for m in gravadas] == [False, True, False, False]
+    if dono is not None:
+        linhas = dono.execute(
+            "SELECT papel, resposta_do_sistema FROM app.mensagem WHERE conversa_id = %s ORDER BY ordem",
+            (c.id,),
+        ).fetchall()
+        assert [tuple(linha) for linha in linhas] == [
+            ("usuario", False),
+            ("assistente", True),
+            ("usuario", False),
+            ("assistente", False),
+        ]
+
+
 def test_listagem_por_atualizacao_e_troca_em_conversa_excluida(cenario):
     svc, novo_usuario, _, _ = cenario
     u = novo_usuario()

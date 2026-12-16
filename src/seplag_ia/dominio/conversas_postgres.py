@@ -40,7 +40,7 @@ _PAGINA_CONVERSAS = (
 
 _SELECT_MENSAGEM = """
 SELECT m.id, m.conversa_id, m.papel, m.conteudo_cifrado, m.tags, m.teve_evidencia, m.oferta_solicitacao,
-       m.bloqueada_por_guardrail, m.criado_em
+       m.bloqueada_por_guardrail, m.resposta_do_sistema, m.criado_em
 FROM app.mensagem m
 JOIN app.conversa c ON c.id = m.conversa_id
 WHERE m.conversa_id = %(conversa)s AND c.usuario_id = %(usuario)s
@@ -173,6 +173,7 @@ class RepositorioConversasPostgres:
                 bloqueada_por_guardrail=linha["bloqueada_por_guardrail"],
                 citacoes=tuple(citacoes.get(linha["id"], ())),
                 anexo_ids=tuple(anexos.get(linha["id"], ())),
+                resposta_do_sistema=linha["resposta_do_sistema"],
             )
             for linha in linhas
         ]
@@ -229,8 +230,8 @@ class RepositorioConversasPostgres:
     def _inserir_mensagem(conn: Conexao, m: RegistroMensagem) -> None:
         conn.execute(
             "INSERT INTO app.mensagem (id, conversa_id, papel, conteudo_cifrado, tags, teve_evidencia, "
-            "oferta_solicitacao, bloqueada_por_guardrail, criado_em) "
-            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+            "oferta_solicitacao, bloqueada_por_guardrail, resposta_do_sistema, criado_em) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
             (
                 m.id,
                 m.conversa_id,
@@ -240,6 +241,7 @@ class RepositorioConversasPostgres:
                 m.teve_evidencia,
                 m.oferta_solicitacao,
                 m.bloqueada_por_guardrail,
+                m.resposta_do_sistema,
                 m.criada_em,
             ),
         )

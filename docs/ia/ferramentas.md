@@ -524,6 +524,7 @@ class ResultadoChat(BaseModel):
     resumo_atualizado: str | None  # novo resumo, JÁ MASCARADO, quando recalculado (7.4)
     execucao_id: UUID
     erro: ErroChat | None  # preenchido quando o fluxo terminou com "erro"
+    resposta_do_sistema: bool = False  # andamento ou apresentação, sem acervo; só é gravada (#222)
 ```
 
 A API passa o `ContextoRequisicao` com `usuario_id` do token, `correlation_id` e `prazo_final = agora + 30 s`. A IA monta o `ContextoExecucao` (`origem="chat"`, `conversa_id`, `execucao_id`) e reduz as permissões a `{chat:usar, solicitacao:propria}` (§2.2).

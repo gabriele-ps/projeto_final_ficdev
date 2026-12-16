@@ -29,7 +29,7 @@ Confira no retorno:
 | `fato_solicitacao` | solicitação | Situação, responsável e prazos são os atuais |
 | `fato_transicao` | mudança de situação | |
 | `fato_revisao` | decisão sobre minuta individual | Decisão sobre relatório gerencial não entra |
-| `fato_interacao_chat` | pergunta do chat com a resposta | Mensagens seguidas do usuário são uma pergunta só. Sem resposta, com resposta bloqueada por guardrail ou com resposta do sistema (andamento de protocolo, #222), `teve_evidencia` é nulo e a pergunta não entra no G6 |
+| `fato_interacao_chat` | pergunta do chat com a resposta | Mensagens seguidas do usuário são uma pergunta só. Sem resposta, com resposta bloqueada por guardrail ou com resposta do sistema (andamento de protocolo ou apresentação do assistente, #222), `teve_evidencia` é nulo e a pergunta não entra no G6 |
 | `fato_citacao` | citação em resposta | A mesma resposta pode citar o documento mais de uma vez |
 
 Dimensões: `dim_tempo`, `dim_servico`, `dim_situacao`, `dim_canal`, `dim_documento` e `dim_revisor`. Para filtrar transições e revisões por serviço ou situação, junte com `fato_solicitacao` pelo protocolo; citações, com `fato_interacao_chat`.
