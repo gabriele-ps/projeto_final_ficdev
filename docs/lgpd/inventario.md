@@ -28,7 +28,7 @@ Relacionados: [RIPD](ripd.md), [política de privacidade](politica-privacidade.m
 
 ## Por quanto tempo
 
-Os prazos vêm de [`config/dominio/retencao.json`](../../config/dominio/retencao.json) e são aplicados pela rotina diária (RNF-LGPD-06).
+Os prazos vêm de [`config/dominio/retencao.json`](../../config/dominio/retencao.json) (RNF-LGPD-06). A rotina que os aplica está pronta e testada, mas **nada a executa todo dia**: o agendamento ficou fora do MVP (#33).
 
 | Categoria | Prazo | Como termina |
 |---|---|---|

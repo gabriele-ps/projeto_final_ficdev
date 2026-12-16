@@ -22,7 +22,7 @@ A lista completa, com finalidade, base legal, prazo e acesso, está no [inventá
 | Princípio (art. 6º) | Como é atendido |
 |---|---|
 | Finalidade | Só para responder dúvidas e solicitações. Os dados não treinam modelos nem servem a outro fim |
-| Necessidade | Para abrir uma solicitação, só o serviço e a descrição são obrigatórios. O que faltar para a análise é pedido depois, como complementação. Telefone é opcional |
+| Necessidade | Para abrir uma solicitação, só o serviço e a descrição são obrigatórios. O que faltar para a análise é pedido depois, como complementação. O cadastro não pede telefone |
 | Transparência | Política e termo em linguagem simples, com versão e aceite registrado |
 | Segurança | Ver abaixo |
 
@@ -30,7 +30,7 @@ A lista completa, com finalidade, base legal, prazo e acesso, está no [inventá
 
 O titular digita os dados ou envia arquivos pela tela, e a API os grava no Postgres. Antes de ir ao modelo de IA, o texto passa por `core.privacidade.mascarar()`. Áudio, foto e PDF digitalizado vão como estão, porque é o modelo que os transforma em texto.
 
-**A cifra usada hoje não dá sigilo.** Os dados pessoais passam por um embaralhamento reversível (`CifradorDeTeste`), e quem tiver acesso ao banco e ao código consegue lê-los. Isso só é aceitável porque todos os dados são fictícios. Em `preview` e `producao`, a API se recusa a usar essa cifra e responde 503.
+**A cifra usada hoje não dá sigilo.** CPF, nome, e-mail, mensagens e descrições passam por um embaralhamento reversível (`CifradorDeTeste`), e quem tiver acesso ao banco e ao código consegue lê-los. Isso só é aceitável porque todos os dados são fictícios. Em `preview` e `producao`, a API se recusa a usar essa cifra e responde 503.
 
 ### Medidas em funcionamento
 
@@ -41,11 +41,11 @@ O titular digita os dados ou envia arquivos pela tela, e a API os grava no Postg
 | Permissão por perfil em cada operação | Pronto (#27), inclusive nas rotas de solicitação, revisão e chat |
 | Cada pessoa só acessa o que é dela | Pronto: a API filtra pelo usuário do token, com testes de isolamento |
 | Dados pessoais mascarados antes da IA e nos logs | Pronto para CPF, e-mail, telefone, matrícula e nomes (#107). Matrícula e nome só são reconhecidos depois de um rótulo, como "matrícula" ou "Sr." |
-| Conteúdo de documentos e mensagens tratado como não confiável | Pronto: os trechos de documentos vão delimitados para a IA, e o chat bloqueia tentativas de injeção antes de chamá-la (#55) |
+| Conteúdo de documentos e mensagens tratado como não confiável | Pronto: os trechos de documentos vão delimitados para a IA, e o chat bloqueia padrões conhecidos de injeção antes de chamá-la (#55) |
 | Auditoria que não pode ser alterada | Pronto no banco (#11) |
 | API sem poder de dono do banco | Pronto: cada conexão assume o papel `seplag_app` |
 | Painel e relatório sem dado pessoal direto | Pronto, com teste automático (#45) |
-| Decisão sempre humana | Pronto: a IA não aprova nem publica, e quem editou a minuta não a aprova |
+| Decisão sempre humana | Pronto: a IA não aprova nem publica, e quem fez a última edição da minuta não a aprova |
 
 ### Fora do MVP
 
@@ -67,7 +67,7 @@ Probabilidade e impacto são estimativas da equipe, supondo as medidas da coluna
 
 | # | Risco | Prob. | Impacto | O que reduz | O que sobra |
 |---|---|---|---|---|---|
-| R1 | Dado pessoal chega ao modelo de IA fora do país | Média | Alto | Mascaramento antes do envio | Nome ou matrícula sem rótulo e dado de saúde em texto livre ainda passam. Áudio, foto e PDF digitalizado vão inteiros, por exemplo a foto de um RG |
+| R1 | Dado pessoal chega ao modelo de IA fora do país | Média | Alto | Mascaramento antes do envio | Nome ou matrícula sem rótulo, nome em minúsculas, endereço, RG e dado de saúde em texto livre ainda passam. Áudio, foto e PDF digitalizado vão inteiros, por exemplo a foto de um RG |
 | R2 | Vazamento do banco | Baixa | Alto | Hash de senha, papel sem privilégios e só dados fictícios | A cifra atual não protege: CPF, nome, e-mail, mensagens e descrições podem ser lidos. Anexos, minutas, justificativas, preferências de acessibilidade e outros dados continuam em claro ([lista](../dados/modelo-operacional.md#limitações-conhecidas)). A cifragem real ficou fora do MVP (#37) |
 | R3 | Alguém da equipe consulta dado sem precisar | Média | Alto | Permissão por perfil. Sem `solicitacao:ver_conteudo`, a descrição não aparece e os dados extraídos vêm mascarados | Quem tem `solicitacao:ver_conteudo` vê qualquer solicitação, e a consulta não fica registrada |
 | R4 | Um usuário vê dado de outro | Baixa | Alto | A API confere o dono do recurso, com testes de isolamento | Não há segunda barreira no banco (#37, fora do MVP) |
@@ -75,7 +75,7 @@ Probabilidade e impacto são estimativas da equipe, supondo as medidas da coluna
 | R6 | A IA erra e prejudica o titular | Média | Alto | Resposta só com fonte e aprovação humana obrigatória | O chat responde dúvidas sem revisão humana, com citação e aviso |
 | R7 | Documento malicioso manda a IA revelar dados | Média | Médio | Conteúdo tratado como não confiável, guardrails (#55) | Não houve teste de ataque dedicado (#62, fora do MVP) |
 | R8 | Pessoa identificada pelo painel | Baixa | Médio | Só contagens e pseudônimos | Com poucos casos, protocolo e datas podem indicar a pessoa a quem conhece o caso |
-| R9 | Sobra de dado depois da exclusão | Baixa | Alto | Teste procura o dado do titular em todas as tabelas | O contador de login guarda um hash do CPF que pode ser revertido. O prazo dele é de 90 dias, mas depende da rotina que não está agendada. O texto de um relato de acessibilidade não pode ser ligado ao titular para ser apagado. Cópias de segurança do banco seguem o prazo do fornecedor. Quando o usuário exclui uma conversa, a API apaga as mensagens, mas não os anexos enviados nela, que só saem pela rotina de prazo |
+| R9 | Sobra de dado depois da exclusão | Baixa | Alto | Teste procura o dado do titular em todas as tabelas | O contador de login guarda um hash do CPF que pode ser revertido. O prazo dele é de 90 dias, mas depende da rotina que não está agendada. O texto de um relato de acessibilidade não pode ser ligado ao titular para ser apagado. Cópias de segurança do banco seguem o prazo do fornecedor. Quando o usuário exclui uma conversa, a API apaga as mensagens, mas os anexos enviados nela não são apagados junto |
 
 ## Conclusão
 
