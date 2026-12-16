@@ -3618,9 +3618,10 @@ components:
         documentos:
           type: array
           description: |
-            Documentos que o acervo mostra como exigidos, cada um com a fonte (1.8.0, #44). Com `quando`,
+            Documentos que o acervo exige no pedido do serviço, cada um com a fonte (1.8.0, #44). Com `quando`,
             o documento só é pedido naquele caso; sem `quando`, vale sempre e o nome também está em
-            `anexos_obrigatorios`. Lista ausente ou vazia = nada encontrado no acervo, e não "nada é exigido".
+            `anexos_obrigatorios`. Lista ausente ou vazia = nenhum documento registrado no catálogo. Não
+            quer dizer que nada é exigido, nem que o acervo não trate do assunto.
           items:
             type: object
             required: [nome, fonte]
@@ -3679,7 +3680,7 @@ components:
           - required: [prazos, sla_revisao_dias_uteis]
     FonteDocumento:
       type: object
-      description: Trecho de documento do acervo que sustenta um dado do catálogo (canal, prazo).
+      description: Trecho de documento do acervo que sustenta um dado do catálogo (canal, prazo, campo, documento).
       required: [documento_id, trecho]
       properties:
         documento_id: {type: string, example: SEP07-DOC-001}

@@ -249,8 +249,8 @@ Só T1, T2 e T3 são registradas no `Agent` do chat (ADR-003). No Workflow, as e
 `RequisitoServico`: `nome`, `rotulo`, `tipo` (só campos), `oficial: bool`, `fonte` (`documento_id`, `trecho`, `url` ou `null`).
 
 **Comportamento na v1 (catálogo `servicos.v1.json` atual, D21):**
-- O catálogo v1 não tem `fonte` nem `parametro_interno_simulacao` por requisito, e `anexos_obrigatorios` é lista de texto. Por isso, na v1, **todo requisito sai com `oficial = false` e `fonte = null`**, e cada anexo vira `RequisitoServico(nome=<texto>, rotulo=<texto>)`.
-- `requisitos_levantados` não existe no catálogo v1. Fica derivado: `false` quando as duas listas estão vazias **[proposta v1]**. Hoje todas estão vazias.
+- T2 ainda não lê a `fonte` nem o `parametro_interno_simulacao` de cada requisito, que entraram no catálogo com a #44, e `anexos_obrigatorios` é lista de texto. Por isso, na v1, **todo requisito sai com `oficial = false` e `fonte = null`**, e cada anexo vira `RequisitoServico(nome=<texto>, rotulo=<texto>)`.
+- `requisitos_levantados` não existe no catálogo v1. Fica derivado: `false` quando as duas listas estão vazias **[proposta v1]**. Hoje o código devolve sempre `false`, o valor seguro (regra 3).
 - A #44 acrescentou ao catálogo, sem quebrar a v1, `parametro_interno_simulacao` e `fonte` em cada campo, e a lista `documentos` (`nome`, `quando`, `fonte`). `requisitos_levantados` não entrou no catálogo. T2 ainda não lê esses campos.
 - O carregador do catálogo (leitura e validação de `config/dominio/servicos.json` contra `contracts/schemas/servicos.v1.json`) é criado na #54 ou pelo Squad Dados, o que vier primeiro. T2 não lê o arquivo por conta própria.
 
@@ -878,7 +878,7 @@ Nada abaixo está decidido. Até a resposta, vale a proposta indicada no texto. 
 | D18 | docs/02 §8 (a API chama os guardrails e grava a auditoria) × §7.11 deste contrato | Quem chama os guardrails e grava `audit.*` | Na IA (§7.11) |
 | D19 | RF12 e ADR-003 ("2 novas tentativas com backoff" por etapa) × camada única no `ClienteLLM` | Onde retentar; no chat são 0 retentativas | Só o `ClienteLLM` retenta erro transitório de LLM; ferramentas e Workflow não; no chat, 0 (§2.4) |
 | D20 | §T12 ("grava a versão e transiciona na mesma transação") × `MaquinaEstados.transicionar` (abre a própria UoW, `maquina_estados.py:293`) | O domínio atual não permite uma transação só | Pergunta 2 |
-| D21 | Issue #44 (fonte e `parametro_interno_simulacao` por requisito, `requisitos_levantados`, anexos como objeto) × `servicos.v1.json` atual (sem esses campos; `anexos_obrigatorios: string[]`) | T2 não sabe o que é oficial | v1: todo requisito `oficial = false`, `fonte = null`; anexo vira `nome = rotulo = <texto>` (§T2) |
+| D21 | Issue #44 (fonte e `parametro_interno_simulacao` por requisito, `requisitos_levantados`, anexos como objeto) × `servicos.v1.json` (a #44 trouxe `fonte`, `parametro_interno_simulacao` e `documentos`; `requisitos_levantados` não entrou, e `anexos_obrigatorios` segue `string[]`) | T2 ainda não lê o que é oficial | v1: todo requisito `oficial = false`, `fonte = null`; anexo vira `nome = rotulo = <texto>` (§T2) |
 
 ---
 

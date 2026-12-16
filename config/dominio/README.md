@@ -15,13 +15,17 @@ Catálogo SEP01–SEP10 + GERAL (`docs/01-requisitos-e-regras.md` §2). Schema: 
 | `sla_revisao_dias_uteis` | Dias úteis. Padrão 5 (RN04). |
 | `prazo_interno_simulacao` | `true` enquanto os prazos não tiverem fonte. Com `false`, `fonte_prazo` é obrigatória. |
 | `campos_obrigatorios` | Dados pedidos no formulário. Cada um tem `fonte` ou `parametro_interno_simulacao: true`. Hoje todos são da simulação: nenhum documento do acervo os exige. São os mesmos que a IA procura (`CAMPOS_ESPERADOS`). |
-| `documentos` | Documentos que o acervo mostra como exigidos, sempre com `fonte`. `quando` diz em que caso valem. |
+| `documentos` | Documentos que o acervo exige nos pedidos que o sistema recebe, sempre com `fonte`. `quando` diz em que caso valem. |
 | `anexos_obrigatorios` | Nomes dos `documentos` sem `quando`, ou seja, exigidos em todo pedido. Hoje vazia: todos os encontrados dependem do caso. |
 | `canais_oficiais` | Vazia: ainda não levantado. |
 
-**Lista vazia significa "nada encontrado no acervo"**, e não "nada é exigido". Nenhum canal, documento ou prazo legal entra sem trecho do acervo que o sustente, e o que é da simulação nunca pode ser citado como requisito da SEPLAG.
+**Lista vazia significa "nada registrado no catálogo"**. Não quer dizer que nada é exigido, nem que o acervo não trate do assunto. Nenhum canal, documento ou prazo legal entra sem trecho do acervo que o sustente, e o que é da simulação nunca pode ser citado como requisito da SEPLAG.
 
-A `fonte` repete, sem mudar, o `documento_id` e o `trecho_literal` de um fato em `data/acervo/gemini/`. `scripts/validar_contratos.py` confere isso. Uma exceção a saber: o SEP07-DOC-013 (comprovante de parentesco e CASS) é uma cartilha antiga, marcada como `alterado` no acervo. Ela segue como única fonte encontrada para os dois.
+A `fonte` repete, sem mudar, o `documento_id` e o `trecho_literal` de um fato em `data/acervo/gemini/`. `scripts/validar_contratos.py` confere isso.
+
+`documentos` cobre só os serviços com solicitação formal, e neles só o que acompanha o pedido. O acervo cita outros documentos, que o chat responde com a fonte: os da inscrição em concurso e da posse (SEP01, SEP02), os do atendimento presencial (SEP04, GERAL) e o formato dos arquivos do Censo do MTPrev (SEP09).
+
+Dois pontos a saber na SEP07. O SEP07-DOC-013 (comprovante de parentesco e CASS) é uma cartilha antiga, marcada como `alterado` no acervo. Ela segue como única fonte encontrada para os dois. E, nesses dois, o caso em `quando` vem da seção da cartilha registrada no fato, e não do trecho literal.
 
 `prazo_interno_simulacao` e `fonte_prazo` valem para os dois prazos ao mesmo tempo, como nos campos comuns do OpenAPI; o formato `prazos` da 1.3.0 entra quando um prazo ganhar fonte (#105).
 
