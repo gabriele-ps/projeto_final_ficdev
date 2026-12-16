@@ -7,7 +7,7 @@ Código: `src/seplag_ia/ia/workflow/`. Decisão: ADR-003 (veja "Resultado do spi
 | Etapa | O que faz | Checkpoint (`app.processamento_etapa`) |
 |---|---|---|
 | `extrair` | T4/T5 (#56) em cada anexo. O conteúdo vem de `PortaSolicitacao.conteudo_anexo`, que só devolve anexo da própria solicitação. Falha → `marcar_extracao(erro)` e segue | uma linha por anexo; chave = sha256 do arquivo |
-| `gerar_dicionario` | T1 (`buscar_fontes`) + `gerar_dicionario` (#58); grava pela porta | chave = sha256 de descrição, campos, extrações e anexos com erro |
+| `gerar_dicionario` | T1 (`buscar_fontes`) + `gerar_dicionario` (#58); grava pela porta. A consulta de T1 (`montar_consulta`, em `fontes.py`, #268) junta a descrição, as complementações, o tipo de licença, a consignatária ou o concurso extraídos e até 400 caracteres do texto dos anexos. Ela passa por `mascarar()`, tem no máximo 1.000 caracteres e recebe os sinônimos do acervo (`expandir_consulta`) | chave = sha256 de descrição, campos, extrações e anexos com erro |
 | `encaminhar` | `transicionar(em_processamento → aguardando_revisao)` pelo domínio | chave = sha256 do dicionário |
 
 Antes das etapas, `recebida → em_processamento`. Se houver erro definitivo, `em_processamento → erro_processamento`. Uma solicitação em outra situação é **ignorada** (idempotência).

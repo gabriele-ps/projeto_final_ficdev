@@ -694,3 +694,12 @@ Migração `V202612150300__dados_origem_resposta.sql`.
 | O chat marca andamento e apresentação; resposta do acervo, lacuna e bloqueio ficam sem a marca | `test_marca_de_resposta_do_sistema_chega_a_mensagem_gravada` | Passou | 2026-12-15 |
 | A marca chega à linha de `app.mensagem` | `test_marca_de_resposta_do_sistema_e_gravada` | Passou | 2026-12-15 |
 | Comentários de `audit` iguais ao comportamento da #218 | `docs/dados/dicionario.md`, `test_governanca` | Passou | 2026-12-15 |
+
+## Issue #268: fontes da minuta pelo texto dos anexos (Fase F4)
+
+Testes em `tests/unit/test_ia_workflow_processar.py` (PR #274).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Descrição genérica com áudio sobre qualificação profissional traz a fonte de qualificação profissional, e a consulta sai sem a matrícula | `test_fontes_da_minuta_vem_do_anexo_quando_a_descricao_e_generica` | Passou | 2026-12-16 |
+| A consulta junta a descrição, o tipo de licença e o trecho do anexo, com tamanho limitado; sem anexo, vale só a descrição | `test_montar_consulta_junta_campos_e_anexos_mascarados_e_limitados` | Passou | 2026-12-16 |
