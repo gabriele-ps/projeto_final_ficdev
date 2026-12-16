@@ -112,6 +112,7 @@ def test_identidade_com_anexo_tambem_avisa(buscador: BuscadorMemoria) -> None:
     r = chat_servico.responder(entrada("Quem é você?", AnexoChat(nome_arquivo="x.pdf", tipo=TipoArquivo.PDF)))
     assert r.texto.startswith(APRESENTACAO) and "“x.pdf”" in r.texto
     assert r.oferta_solicitacao and chat.chamadas == []
+    assert r.resposta_do_sistema  # #222: o anexo não muda a origem da resposta
 
 
 def test_sem_anexo_nada_muda(buscador: BuscadorMemoria) -> None:
