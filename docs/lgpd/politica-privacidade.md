@@ -20,6 +20,7 @@ Não pedimos dados de saúde, religião ou outros dados sensíveis. Suas escolha
 - Mostrar a tela do jeito que você escolheu e corrigir barreiras de acessibilidade.
 - Proteger sua conta e registrar quem fez o quê.
 - Contar atendimentos, sem mostrar quem você é.
+- Descobrir o que falta nos documentos que o chat consulta.
 
 Não vendemos seus dados nem os usamos para propaganda. O tratamento se apoia na execução de políticas públicas e no cumprimento de obrigação legal (arts. 7º, 11 e 23 da LGPD).
 
@@ -32,6 +33,8 @@ A IA **não decide** sobre a sua solicitação. Uma pessoa da equipe revisa e ap
 ## Com quem compartilhamos
 
 O protótipo roda no computador da equipe, e o banco de dados fica nessa máquina. Usamos duas empresas que processam dados: OpenAI (IA) e Google (e-mail). Elas podem guardar dados fora do Brasil.
+
+Quem cuida dos documentos do chat vê as perguntas que ele não conseguiu responder. Só aparecem as feitas por duas ou mais pessoas, sem mostrar quem perguntou e com CPF, e-mail e telefone escondidos.
 
 Na equipe, só vê sua solicitação quem tem permissão para analisá-la. Quem abre seu CPF completo ou baixa um anexo fica registrado.
 

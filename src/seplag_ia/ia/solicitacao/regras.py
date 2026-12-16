@@ -2,8 +2,8 @@
 
 **Parâmetro interno da simulação**, sem fonte legal: servem para a IA saber que campos procurar
 e que palavras indicam cada serviço. Quando o catálogo (``config/dominio/servicos.json``) trouxer
-``campos_obrigatorios`` de um serviço, eles **prevalecem** sobre :data:`CAMPOS_ESPERADOS`
-(o catálogo da ``develop`` ainda vem vazio; ver #44).
+``campos_obrigatorios`` de um serviço, eles **prevalecem** sobre :data:`CAMPOS_ESPERADOS`.
+Hoje os dois têm os mesmos campos nos serviços com solicitação formal (#44, há teste).
 """
 
 from __future__ import annotations

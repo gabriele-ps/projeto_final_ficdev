@@ -27,7 +27,7 @@ FORMATO_PROTOCOLO: Final = "SEPLAG-{ano:04d}-{numero:06d}"
 
 DESCRICAO_MINIMA_CARACTERES: Final = 20
 """Mesmo critério do ``minLength`` de ``SolicitacaoEntrada.descricao`` (conta todos os caracteres)."""
-# TODO(#44): ler de config/dominio/regras.json (descricao_minima_caracteres) quando o PR #99 entrar.
+# O valor oficial está em config/dominio/regras.json; test_regras_negocio confere que os três são iguais.
 MSG_DESCRICAO_CURTA: Final = f"Descreva o pedido com pelo menos {DESCRICAO_MINIMA_CARACTERES} caracteres."
 
 MAX_CAMPOS: Final = 50

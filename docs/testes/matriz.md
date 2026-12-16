@@ -377,7 +377,9 @@ Os testes estão em `tests/unit/test_regras_negocio.py`.
 | Prazos por serviço só em `servicos.json`, coerentes com os alertas | `test_prazos_simulados_dos_servicos_seguem_o_padrao_dos_requisitos`, `test_alertas_saem_antes_do_vencimento`, `test_schema_rejeita` | Passou | 2026-12-12 |
 | Schema validado no CI | `test_script_valida_regras_e_servicos`, `test_script_acusa_regras_ruins`, `test_script_main_aceita_a_copia_do_repositorio`, `test_script_main_falha_com_regras_ruins` (ausente, JSON malformado, campo faltando); `python scripts/validar_contratos.py` | Passou | 2026-12-12 |
 | Prazo legal só com fonte verificada (revisão do PR #99) | `test_prazo_legal_sem_fonte_verificada_e_recusado`, `test_schema_aceita_prazo_legal_verificado`. O da LAI ficou fora do arquivo | Passou; o valor da LAI depende da #14 | 2026-12-13 |
-| Campos e anexos obrigatórios por serviço | Listas vazias em `servicos.json` ("ainda não levantado") | Pendente (#14 e mudança de contrato) | 2026-12-12 |
+| Campos e documentos por serviço com fonte ou marca de simulação | `test_schema_rejeita`, `test_exigencias_do_repositorio_tem_fonte_no_acervo`, `test_fonte_com_trecho_mudado_e_recusada`, `test_anexo_obrigatorio_e_so_o_documento_sem_condicao`, `test_servicos_trazem_a_origem_de_cada_exigencia` (em `test_catalogo_servicos.py` e `test_api_catalogo.py`) | Passou | 2026-12-16 |
+| Catálogo só se apoia em trecho conferido e documento não revogado, inclusive nas perguntas de exemplo (#105) | `test_catalogo_so_usa_trecho_conferido_e_vigente`, `test_perguntas_do_repositorio_vem_do_acervo` | Passou | 2026-12-16 |
+| Formulário pede os mesmos campos que a IA procura | `test_campos_do_catalogo_sao_os_que_a_ia_procura` | Passou | 2026-12-16 |
 
 ## Issue #16: cliente LLM com auditoria, prompts versionados e cliente falso (Fase F0)
 
@@ -707,3 +709,12 @@ Testes em `tests/unit/test_perguntas_sem_evidencia.py` e `tests/integration/test
 | Período no fuso de Cuiabá e filtro de serviço | `test_periodo_no_fuso_de_cuiaba_e_filtro_de_servico` | Passou | 2026-12-16 |
 | Conversa excluída some na hora (RNF-LGPD-05) | `test_conversa_excluida_some_na_hora` | Passou | 2026-12-16 |
 | Rota igual ao contrato; 401, 403, 400/422 e 503 | `test_resposta_segue_o_contrato_e_pagina`, `test_sem_acervo_gerenciar_da_403`, `test_sem_token_da_401`, `test_parametro_invalido_nao_consulta`, `test_sem_banco_da_503` | Passou | 2026-12-16 |
+
+## Issue #268: fontes da minuta pelo texto dos anexos (Fase F4)
+
+Testes em `tests/unit/test_ia_workflow_processar.py` (PR #274).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Descrição genérica com áudio sobre qualificação profissional traz a fonte de qualificação profissional, e a consulta sai sem a matrícula | `test_fontes_da_minuta_vem_do_anexo_quando_a_descricao_e_generica` | Passou | 2026-12-16 |
+| A consulta junta a descrição, o tipo de licença e o trecho do anexo, com tamanho limitado; sem anexo, vale só a descrição | `test_montar_consulta_junta_campos_e_anexos_mascarados_e_limitados` | Passou | 2026-12-16 |

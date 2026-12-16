@@ -13,4 +13,4 @@ Código: `src/seplag_ia/ia/solicitacao/`. Contrato de saída: `DicionarioRespost
 
 ## Campos esperados
 
-O catálogo (`config/dominio/servicos.json`) prevalece quando traz `campos_obrigatorios`. Enquanto ele vier vazio (#44), valem os `CAMPOS_ESPERADOS` de `ia/solicitacao/regras.py`, que são **parâmetro interno da simulação**, sem fonte legal.
+O catálogo (`config/dominio/servicos.json`) prevalece quando traz `campos_obrigatorios`. Hoje o catálogo traz os mesmos campos nos serviços com solicitação formal, marcados como simulação (#44). O Workflow ainda não os recebe: valem os `CAMPOS_ESPERADOS` de `ia/solicitacao/regras.py`, que são **parâmetro interno da simulação**, sem fonte legal.
