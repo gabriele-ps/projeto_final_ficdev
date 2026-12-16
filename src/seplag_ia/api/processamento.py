@@ -20,7 +20,9 @@ chamada ao LLM vai para ``audit.chamada_llm``, ligada à execução (#218); sem 
 ``motivo`` (tabela de ``docs/ia/workflow.md``): ``criacao`` no ``POST /v1/solicitacoes`` e
 ``complementacao`` no ``POST /v1/solicitacoes/{protocolo}/complementacao`` (#114);
 ``reprocessamento`` (de ``em_correcao``) e ``retentativa`` (de ``erro_processamento``) no
-``POST /v1/revisao/{protocolo}/reprocessamento`` (#256). Um job diário usaria ``retomada``.
+``POST /v1/revisao/{protocolo}/reprocessamento`` (#256); ``retomada`` ao ligar a API
+(:meth:`DisparoProcessamento.retomar_parados`, #244): o ``BackgroundTasks`` morre com o processo, e
+uma solicitação que estava sendo processada ficaria parada em ``em_processamento``.
 
 Log: só ids, motivo, status e o **tipo** do erro. Nunca descrição, campos ou conteúdo de anexo.
 """
@@ -29,7 +31,8 @@ from __future__ import annotations
 
 import logging
 import threading
-from collections.abc import Callable, Mapping
+import time
+from collections.abc import Callable, Mapping, Sequence
 from functools import partial
 from typing import Protocol
 from uuid import UUID
@@ -65,6 +68,10 @@ from seplag_ia.ia.workflow import (
     ResultadoWorkflow,
     fontes_do_acervo,
 )
+from seplag_ia.ia.workflow.processar_solicitacao import MARGEM_TRAVA_S
+
+ESPERA_TRAVA_S = 240.0 + MARGEM_TRAVA_S + 5.0
+"""Quanto a retomada espera para tentar de novo: a trava de uma execução morta vence nesse tempo."""
 
 log = logging.getLogger("seplag_ia.api.processamento")
 
@@ -83,13 +90,21 @@ class DisparoProcessamento:
     Args:
         fabrica: monta o Workflow na primeira execução (o mesmo objeto é reaproveitado).
         resolver: ``protocolo -> solicitacao_id`` (ou ``None`` se não existir).
+        listar_parados: ids das solicitações em ``em_processamento`` (padrão: nenhuma).
+        dormir: injetável nos testes da retomada.
     """
 
     def __init__(
-        self, fabrica: Callable[[], ExecutorWorkflow], resolver: Callable[[str], UUID | None]
+        self,
+        fabrica: Callable[[], ExecutorWorkflow],
+        resolver: Callable[[str], UUID | None],
+        listar_parados: Callable[[], Sequence[UUID]] | None = None,
+        dormir: Callable[[float], None] = time.sleep,
     ) -> None:
         self._fabrica = fabrica
         self._resolver = resolver
+        self._listar_parados = listar_parados
+        self._dormir = dormir
         self._workflow: ExecutorWorkflow | None = None
         self._trava = threading.Lock()
 
@@ -142,6 +157,45 @@ class DisparoProcessamento:
             },
         )
         return resultado
+
+    def retomar_parados(self) -> int:
+        """Retoma (motivo ``retomada``) as solicitações paradas em ``em_processamento`` (#244).
+
+        Chamada ao ligar a API, em segundo plano. O Workflow continua do último checkpoint. Se a
+        trava ainda está com a execução que morreu (``em_andamento_por_outro``), espera ela vencer
+        (:data:`ESPERA_TRAVA_S`) e tenta uma vez mais. Falha ao listar → só log.
+
+        Returns:
+            Quantas solicitações foram processadas (as que ainda estavam com outra execução não contam).
+        """
+        if self._listar_parados is None:
+            return 0
+        try:
+            ids = list(self._listar_parados())
+        except Exception as erro:  # banco fora do ar ao ligar: a API sobe mesmo assim
+            log.error("retomada_falhou", extra={"dados": {"erro_tipo": type(erro).__name__}})
+            return 0
+        log.info("retomada_iniciada", extra={"dados": {"solicitacoes": len(ids)}})
+        processadas, ocupadas = self._retomar(ids)
+        if ocupadas:
+            self._dormir(ESPERA_TRAVA_S)
+            mais, ocupadas = self._retomar(ocupadas)
+            processadas += mais
+        log.info(
+            "retomada_concluida",
+            extra={"dados": {"processadas": processadas, "com_outra_execucao": len(ocupadas)}},
+        )
+        return processadas
+
+    def _retomar(self, ids: Sequence[UUID]) -> tuple[int, list[UUID]]:
+        processadas, ocupadas = 0, []
+        for solicitacao_id in ids:
+            resultado = self.processar(solicitacao_id, "retomada")
+            if resultado is not None and resultado.status == "em_andamento_por_outro":
+                ocupadas.append(solicitacao_id)
+            elif resultado is not None:
+                processadas += 1
+        return processadas, ocupadas
 
     def _obter_workflow(self) -> ExecutorWorkflow:
         with self._trava:
@@ -250,9 +304,11 @@ def preparar_processamento(
     if isinstance(repositorio, PersistenciaSolicitacoesPostgres):
         banco = repositorio.banco
         armazenamento = ProcessamentoPostgres(banco)
+        listar_parados: Callable[[], Sequence[UUID]] = armazenamento.ids_em_processamento
         checkpoint = CheckpointPostgres(banco, repositorio.cifrador)
     elif isinstance(repositorio, PersistenciaSolicitacoesEmMemoria):
         armazenamento = ProcessamentoEmMemoria(repositorio)
+        listar_parados = armazenamento.ids_em_processamento
         checkpoint = CheckpointMemoria(solicitacoes.cifrador)
     else:
         return None
@@ -263,4 +319,4 @@ def preparar_processamento(
         registro = repositorio.obter_por_protocolo(protocolo)
         return registro.id if registro is not None else None
 
-    return DisparoProcessamento(lambda: montar(porta, checkpoint), resolver)
+    return DisparoProcessamento(lambda: montar(porta, checkpoint), resolver, listar_parados)

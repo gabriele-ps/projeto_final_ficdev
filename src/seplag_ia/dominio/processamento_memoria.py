@@ -12,6 +12,7 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 from uuid import UUID
 
+from seplag_ia.dominio.estados import SituacaoSolicitacao
 from seplag_ia.dominio.processamento import SituacaoExtracao
 from seplag_ia.dominio.solicitacoes_memoria import PersistenciaSolicitacoesEmMemoria
 
@@ -60,3 +61,13 @@ class ProcessamentoEmMemoria:
                 self.execucoes[execucao.id] = LinhaExecucao(
                     replace(execucao, iniciado_em=anterior.execucao.iniciado_em), anterior.correlation_id
                 )
+
+    def ids_em_processamento(self) -> list[UUID]:
+        """Ids das solicitações em ``em_processamento`` (como no Postgres)."""
+        armazenamento = self._persistencia.armazenamento
+        with armazenamento.trava:
+            return [
+                s.id
+                for s in armazenamento.solicitacoes.values()
+                if s.situacao is SituacaoSolicitacao.EM_PROCESSAMENTO
+            ]

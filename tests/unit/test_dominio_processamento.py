@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
@@ -17,7 +18,12 @@ from apoio_auth import entrar_como, servico_teste
 from fastapi.testclient import TestClient
 
 from seplag_ia.api.main import PREFIXO_V1, criar_app
-from seplag_ia.api.processamento import DisparoProcessamento, montar_workflow_padrao, preparar_processamento
+from seplag_ia.api.processamento import (
+    ESPERA_TRAVA_S,
+    DisparoProcessamento,
+    montar_workflow_padrao,
+    preparar_processamento,
+)
 from seplag_ia.api.revisao import criar_servico_revisao
 from seplag_ia.core.config import carregar_configuracao
 from seplag_ia.core.correlacao import correlation_id_atual
@@ -367,6 +373,81 @@ def test_preparar_processamento(cen: Cenario) -> None:
     outro = ServicoSolicitacoes(object(), cen.persistencia.anexos(), carregar_catalogo(), CifradorDeTeste())  # type: ignore[arg-type]
     assert preparar_processamento(config, outro, cen.revisao) is None
     assert isinstance(preparar_processamento(config, cen.solicitacoes, cen.revisao), DisparoProcessamento)
+
+
+# ------------------------------------------------------------------ retomada ao ligar (#244)
+class WorkflowOcupado(WorkflowFalso):
+    """Devolve ``em_andamento_por_outro`` nas primeiras ``ocupadas`` chamadas."""
+
+    def __init__(self, ocupadas: int) -> None:
+        super().__init__()
+        self.ocupadas = ocupadas
+
+    def executar(self, solicitacao_id: UUID, *, motivo: str = "retomada") -> ResultadoWorkflow:
+        self.chamadas.append((solicitacao_id, motivo, None))
+        if self.ocupadas > 0:
+            self.ocupadas -= 1
+            return ResultadoWorkflow("exec", "em_andamento_por_outro", C.EM_PROCESSAMENTO, ())
+        return ResultadoWorkflow("exec", "concluida", C.AGUARDANDO_REVISAO, ())
+
+
+def test_ids_em_processamento_so_lista_os_parados(cen: Cenario) -> None:
+    parada, _ = cen.nova(com_anexo=False)
+    cen.nova(com_anexo=False)  # recebida: o POST ainda vai disparar
+    cen.porta.transicionar(parada, C.RECEBIDA, C.EM_PROCESSAMENTO, "início do processamento automático")
+    assert cen.armazenamento.ids_em_processamento() == [parada]
+
+
+def test_retomar_parados_usa_o_motivo_retomada_e_espera_a_trava_vencer() -> None:
+    a, b = uuid4(), uuid4()
+    wf, esperas = WorkflowOcupado(ocupadas=1), []
+    disparo = DisparoProcessamento(lambda: wf, lambda p: None, lambda: [a, b], dormir=esperas.append)
+    assert disparo.retomar_parados() == 2
+    assert [(sid, motivo) for sid, motivo, _ in wf.chamadas] == [
+        (a, "retomada"),
+        (b, "retomada"),
+        (a, "retomada"),
+    ]
+    assert esperas == [ESPERA_TRAVA_S]
+
+
+def test_retomar_parados_sem_parados_nao_espera_nem_monta() -> None:
+    montagens: list[int] = []
+    disparo = DisparoProcessamento(lambda: montagens.append(1), lambda p: None, list, dormir=pytest.fail)  # type: ignore[arg-type,return-value]
+    assert disparo.retomar_parados() == 0 and montagens == []
+    assert DisparoProcessamento(WorkflowFalso, lambda p: None).retomar_parados() == 0  # sem listagem
+
+
+def test_retomar_parados_com_banco_fora_so_loga(caplog: pytest.LogCaptureFixture) -> None:
+    def listar() -> list[UUID]:
+        raise ConnectionError("banco fora")
+
+    disparo = DisparoProcessamento(WorkflowFalso, lambda p: None, listar)
+    with caplog.at_level(logging.ERROR, logger="seplag_ia.api.processamento"):
+        assert disparo.retomar_parados() == 0
+    (registro,) = [r for r in caplog.records if r.getMessage() == "retomada_falhou"]
+    assert registro.dados["erro_tipo"] == "ConnectionError"
+
+
+def test_api_ao_ligar_retoma_a_solicitacao_parada(cen: Cenario) -> None:
+    sid, _ = cen.nova(com_anexo=False)
+    cen.porta.transicionar(sid, C.RECEBIDA, C.EM_PROCESSAMENTO, "início do processamento automático")
+    disparo = DisparoProcessamento(
+        lambda: cen.workflow(_llm_falso()), lambda p: None, cen.armazenamento.ids_em_processamento
+    )
+    app = criar_app(
+        carregar_configuracao({"AMBIENTE": "teste"}),
+        autenticacao=servico_teste(),
+        servico_solicitacoes=cen.solicitacoes,
+        servico_revisao=cen.revisao,
+        disparo_processamento=disparo,
+    )
+    with TestClient(app):  # o lifespan roda ao entrar
+        for _ in range(200):
+            if cen.situacao(sid) is not S.EM_PROCESSAMENTO:
+                break
+            time.sleep(0.05)
+    assert cen.situacao(sid) is S.AGUARDANDO_REVISAO
 
 
 def test_workflow_padrao_sem_chave_usa_so_regras(cen: Cenario) -> None:

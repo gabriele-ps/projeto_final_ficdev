@@ -66,16 +66,22 @@ router_v1.include_router(conversas.router)
 
 @asynccontextmanager
 async def _ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
-    """Ao ligar, prepara o assistente do chat em segundo plano (#244).
+    """Ao ligar, prepara o chat e retoma as solicitações paradas, em segundo plano (#244).
 
     A indexação do acervo leva cerca de 1 minuto; feita aqui, a 1ª pergunta não espera por ela.
     Se a pergunta chegar no meio, a trava do ``AssistenteChat`` a faz esperar, sem repetir. Sem
     ``OPENAI_API_KEY`` (assistente ``None``) não faz nada. Fica no ``lifespan``, e não em
     :func:`criar_app`, para os testes que só criam a app não chamarem a OpenAI.
+
+    As solicitações que estavam em ``em_processamento`` quando a API caiu voltam ao Workflow com
+    o motivo ``retomada`` (ver ``DisparoProcessamento.retomar_parados``).
     """
     assistente = getattr(app.state, "assistente", None)
     if assistente is not None:
         threading.Thread(target=assistente.aquecer, name="aquecer-assistente", daemon=True).start()
+    disparo = getattr(app.state, "processamento", None)
+    if disparo is not None:
+        threading.Thread(target=disparo.retomar_parados, name="retomar-parados", daemon=True).start()
     yield
 
 

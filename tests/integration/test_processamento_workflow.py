@@ -73,6 +73,8 @@ class Ambiente:
                 porta, Extrator(), checkpoint=ck, cliente=self.llm
             ),
         )
+        assert disparo is not None
+        self.disparo = disparo
         self.auth = servico_teste()
         app = criar_app(
             config,
@@ -208,3 +210,19 @@ def test_carregar_decifra_e_marcar_extracao(amb: Ambiente) -> None:
     assert amb.um("SELECT situacao_extracao FROM app.anexo WHERE id = %s", anexo) == "erro"
     with pytest.raises(LookupError):
         amb.porta.carregar(uuid4())
+
+
+def test_retomada_ao_ligar_processa_a_solicitacao_parada(amb: Ambiente) -> None:
+    """#244: a API reiniciou com a solicitação em em_processamento; ao ligar, o Workflow a retoma."""
+    uid, _ = amb.cidadao()
+    entrada = EntradaSolicitacao(servico="SEP07", descricao=DESCRICAO, campos={"matricula": "123456"})
+    criada = amb.solicitacoes.criar(uid, entrada, uuid4().hex)  # pelo serviço: nada é disparado
+    registro = amb.persistencia.obter_por_protocolo(criada.detalhe.resumo.protocolo)
+    assert registro is not None
+    sid = registro.id
+    amb.porta.transicionar(sid, C.RECEBIDA, C.EM_PROCESSAMENTO, "início do processamento automático")
+    assert sid in ProcessamentoPostgres(amb.banco).ids_em_processamento()
+
+    assert amb.disparo.retomar_parados() >= 1
+    assert amb.um("SELECT situacao FROM app.solicitacao WHERE id = %s", sid) == "aguardando_revisao"
+    assert sid not in ProcessamentoPostgres(amb.banco).ids_em_processamento()
