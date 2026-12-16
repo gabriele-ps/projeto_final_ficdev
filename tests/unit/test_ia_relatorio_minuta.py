@@ -171,3 +171,10 @@ def test_validador_ignora_definicao_versao_e_gerado_em(inventado: str) -> None:
 
 def test_validador_aceita_valores_e_percentual_0_a_100_da_gold() -> None:
     assert numeros_fora_do_snapshot("SEP07 teve 13 (40,6%); aprovação de 81,3%.", SNAPSHOT_GOLD) == []
+
+
+@pytest.mark.parametrize("palavra", ["e2e", "gpt-5", "SEP06", "B2B", "v1", "2FA"])
+def test_digito_colado_em_letra_nao_e_numero(palavra: str) -> None:
+    """#279: ``e2e`` numa nota do gestor não vira o número 2."""
+    assert numeros_do_texto(f"Nota ({palavra}) conferida.") == []
+    assert numeros_fora_do_snapshot(f"Nota ({palavra}) conferida.", SNAPSHOT) == []
