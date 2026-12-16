@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import UTC, date, datetime
 
+import pytest
 from apoio_relatorios import snapshot_ficticio
 
 from seplag_ia.api.relatorios import criar_redator, criar_servico_relatorios
@@ -11,6 +12,7 @@ from seplag_ia.api.solicitacoes import preparar_solicitacoes
 from seplag_ia.core.config import carregar_configuracao
 from seplag_ia.dominio.relatorios_portas import ALERTA_NUMERO_FORA, FiltrosRelatorio, Snapshot
 from seplag_ia.ia.llm import ClienteFalso
+from seplag_ia.ia.relatorio.minuta import _metadados
 from seplag_ia.ia.relatorio.redator import RedatorMinutaIA, sem_metadados
 
 FILTROS = FiltrosRelatorio(date(2026, 11, 1), date(2026, 11, 30), ("SEP07",))
@@ -66,10 +68,43 @@ def test_validar_texto_humano_ignora_os_metadados() -> None:
     assert redator.validar("Período de 01/11/2026 a 30/11/2026.", SNAPSHOT, FILTROS) == ()
 
 
-def test_sem_metadados() -> None:
+def test_sem_metadados_tira_so_titulo_hash_e_horario() -> None:
     meta = "## Metadados\n\n- Modelo: `gpt-5.6-terra`\n- Gerado em: `2026-12-15T10:31:07`"
-    assert sem_metadados(f"## Resumo\n\nx\n\n{meta}") == "## Resumo\n\nx\n"
+    assert sem_metadados(f"## Resumo\n\nx\n\n{meta}") == "## Resumo\n\nx\n\n\n- Modelo: `gpt-5.6-terra`"
     assert sem_metadados("## Resumo\n\nx") == "## Resumo\n\nx"
+    assert sem_metadados("- Gerado em: 97 pedidos") == "- Gerado em: 97 pedidos"  # prefixo não esconde número
+
+
+def _metadados_reais() -> str:
+    return _metadados(
+        "9f3e0c12" * 8,
+        FILTROS.como_json(),
+        "gpt-5.6-terra",
+        "relatorio_gerencial.v1",
+        datetime(2026, 12, 16, 10, 31, 7, tzinfo=UTC),
+    )
+
+
+def test_nota_depois_dos_metadados_nao_gera_alerta() -> None:
+    """#279: nota do gestor no fim do texto (depois de ## Metadados) não bloqueia a aprovação."""
+    redator = RedatorMinutaIA(Fabrica())
+    editado = f"{BOM}\n\n{_metadados_reais()}\n\n> Nota do gestor: texto conferido na revisão (e2e).\n"
+    assert redator.validar(editado, SNAPSHOT, FILTROS) == ()
+
+
+def test_numero_inventado_depois_dos_metadados_gera_alerta() -> None:
+    redator = RedatorMinutaIA(Fabrica())
+    editado = f"{BOM}\n\n{_metadados_reais()}\n\n> Nota do gestor: foram 97 pedidos.\n"
+    assert redator.validar(editado, SNAPSHOT, FILTROS) == (ALERTA_NUMERO_FORA,)
+
+
+@pytest.mark.parametrize(
+    "linha", ["- Gerado em: `97`", "- Versão dos dados (hash do snapshot): `97 pedidos`"]
+)
+def test_linha_que_imita_metadados_com_numero_inventado_gera_alerta(linha: str) -> None:
+    redator = RedatorMinutaIA(Fabrica())
+    editado = f"{BOM}\n\n{_metadados_reais()}\n{linha}\n"
+    assert redator.validar(editado, SNAPSHOT, FILTROS) == (ALERTA_NUMERO_FORA,)
 
 
 def test_titulo_metadados_no_meio_nao_esconde_numero_inventado() -> None:

@@ -2,7 +2,8 @@
 
 Fluxo de :func:`responder_com_acervo`:
 
-1. :meth:`BuscadorMemoria.buscar`; sem evidência → "não encontrei" **sem chamar o modelo de chat**.
+1. :meth:`Buscador.buscar` (memória ou Postgres); sem evidência → "não encontrei" **sem chamar o
+   modelo de chat**.
 2. Mensagens: ``system`` = persona + ``rag_resposta``; ``user`` = pergunta (mascarada pelo cliente)
    + um :class:`TrechoAcervo` por chunk, numerado ``[n]`` e delimitado como não confiável.
 3. **Verificação das citações** (feita por código, não pelo LLM): a resposta precisa citar ao
@@ -24,7 +25,7 @@ from seplag_ia.ia.carregador_prompts import carregar_prompt
 from seplag_ia.ia.delimitador import delimitar_nao_confiavel
 from seplag_ia.ia.llm.registro import RegistroExecucao
 from seplag_ia.ia.llm.tipos import ClienteLLM, Mensagem, Parte, TrechoAcervo
-from seplag_ia.ia.rag.busca import BuscadorMemoria, Encontrado, expandir_consulta
+from seplag_ia.ia.rag.busca import Buscador, Encontrado, expandir_consulta
 
 MENSAGEM_NAO_ENCONTREI = (
     "Não encontrei essa informação no acervo. Posso abrir uma solicitação para a equipe da "
@@ -120,7 +121,7 @@ def montar_mensagens(
 def responder_com_acervo(
     pergunta: str,
     *,
-    buscador: BuscadorMemoria,
+    buscador: Buscador,
     cliente: ClienteLLM,
     servicos: Sequence[str] = (),
     contexto_conversa: str | None = None,

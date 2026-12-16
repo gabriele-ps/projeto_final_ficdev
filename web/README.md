@@ -104,8 +104,13 @@ salvar uma versão nova faz de você o último editor (e o "Aprovar" fica desabi
 desatualizada dá 409; reprovar e pedir correção sem justificativa dão 422; aprovar publica. Os itens
 `SEPLAG-2026-000203` e `000205` têm duas versões para ver o diff. Com a API real, o `ClienteHttp`
 declara o que o backend ainda não tem e a tela esconde o controle: `diff_disponivel` (sem ele, a web
-calcula o diff com `difflib` a partir das duas versões), `reprocessamento_disponivel` ("Regerar com
-IA..." e "Tentar processar de novo...") e `cpf_completo_disponivel` ("Ver CPF completo...").
+calcula o diff com `difflib` a partir das duas versões) e `cpf_completo_disponivel` ("Ver CPF
+completo..."). `reprocessamento_disponivel` está ligado nos dois clientes (#257): com `minuta:editar`,
+"Regerar com IA..." aparece em `em_correcao` e "Tentar processar de novo..." em `erro_processamento`.
+Os dois chamam `POST /v1/revisao/{protocolo}/reprocessamento` sem orientação (a API responde 422 se
+ela vier, #256; o MOCK também). Depois do 202 a mesa fica aberta em "Em processamento" com o botão
+"Atualizar": a nova minuta chega em alguns segundos. Um pedido repetido recebe 409 e a tela avisa que o
+pedido pode já ter voltado ao processamento.
 
 Variáveis de ambiente lidas pela web (nenhum segredo):
 

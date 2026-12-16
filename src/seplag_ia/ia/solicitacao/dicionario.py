@@ -8,6 +8,8 @@ Contrato de entrada/saída:
         contrato (#94), na ``situacao`` ``aguardando_revisao``, e os registros de LLM (RF12).
 
 Regras (o LLM nunca decide estado, aprovação nem pendência; ADR-003):
+    * ``dados_extraidos`` = campos encontrados + um registro curto e mascarado por parte de cada
+      anexo lido, com arquivo, página, linha ou célula de origem (RF03, #281; ``registros.py``);
     * campo esperado ausente → verificação ``nao_atende`` + pendência pública ``CAMPO_AUSENTE``;
     * anexo que falhou na extração → pendência ``DOC_ILEGIVEL`` + alerta ``anexo_ilegivel``;
     * descrição curta e sem anexos legíveis → ``DESCRICAO_INSUFICIENTE``;
@@ -52,6 +54,7 @@ from seplag_ia.ia.llm.registro import RegistroExecucao, consolidar_execucao
 from seplag_ia.ia.llm.tipos import ClienteLLM, ErroLLM, Mensagem, TrechoAcervo
 from seplag_ia.ia.solicitacao.campos import FonteTexto, extrair_campos, fontes_de
 from seplag_ia.ia.solicitacao.classificacao import Classificacao, classificar
+from seplag_ia.ia.solicitacao.registros import registros_de_anexos
 from seplag_ia.ia.solicitacao.regras import (
     CAMPOS_ESPERADOS,
     CONFIANCA_MINIMA_DIVERGENCIA,
@@ -283,7 +286,7 @@ def gerar_dicionario(entrada: EntradaDicionario, cliente: ClienteLLM | None = No
         schema_version="1.0",
         protocolo=entrada.protocolo,
         categoria=entrada.servico,
-        dados_extraidos=dict(campos),
+        dados_extraidos={**campos, **registros_de_anexos(entrada.extraidos)},
         verificacoes=verificacoes,
         fontes=fontes,
         pendencias=pendencias,

@@ -60,7 +60,7 @@ from seplag_ia.ia.ferramentas.auditoria import chamar_auditada
 from seplag_ia.ia.guardrails import avaliar_entrada
 from seplag_ia.ia.llm.registro import RegistroExecucao, execucao_atual
 from seplag_ia.ia.llm.tipos import ClienteLLM, ErroLLM
-from seplag_ia.ia.rag.busca import BuscadorMemoria, ResultadoBusca
+from seplag_ia.ia.rag.busca import Buscador, ResultadoBusca
 from seplag_ia.ia.rag.resposta import CitacaoRag, RespostaRag, responder_com_acervo
 
 APRESENTACAO = (
@@ -213,14 +213,14 @@ class BuscadorAuditado:
     filtro e ``k`` (a pergunta é texto do usuário e nunca vai para a auditoria).
     """
 
-    def __init__(self, buscador: BuscadorMemoria) -> None:
+    def __init__(self, buscador: Buscador) -> None:
         self._buscador = buscador
 
     def __getattr__(self, nome: str) -> Any:
         return getattr(self._buscador, nome)
 
     def buscar(self, pergunta: str, **opcoes: Any) -> ResultadoBusca:
-        """Mesma assinatura de ``BuscadorMemoria.buscar``. Erros: os dele, intactos."""
+        """Mesma assinatura de ``Buscador.buscar``. Erros: os dele, intactos."""
         servicos = [s for s in opcoes.get("servicos", ()) if _CODIGO_SERVICO.fullmatch(str(s))]
         entrada = {"tamanho_consulta": len(pergunta), "servicos": servicos, "k": opcoes.get("k", 5)}
         return chamar_auditada(
@@ -237,7 +237,7 @@ class MotorRag:
     A busca passa pelo :class:`BuscadorAuditado`: cada T1 fica em ``audit.chamada_ferramenta``.
     """
 
-    def __init__(self, buscador: BuscadorMemoria, cliente: ClienteLLM, *, k: int = 6) -> None:
+    def __init__(self, buscador: Buscador, cliente: ClienteLLM, *, k: int = 6) -> None:
         self._buscador: Any = BuscadorAuditado(buscador)
         self._cliente = cliente
         self._k = k

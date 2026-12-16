@@ -23,7 +23,7 @@ Issues #52 (chunking e indexação) e #53 (busca híbrida e resposta citada) · 
 
 `BuscadorMemoria(repo, cliente).buscar(pergunta, servicos=(), incluir_revogados=False, k=5)`:
 
-1. **Filtros antes de pontuar** (no Postgres serão o `WHERE`): só chunks ativos e autorizados, do mesmo modelo de embedding e de ao menos um dos `servicos` pedidos (tags do chat). Revogados entram só com `incluir_revogados=True` (RN07).
+1. **Filtros antes de pontuar** (no Postgres, o `WHERE`): só chunks ativos e autorizados, do mesmo modelo de embedding e de ao menos um dos `servicos` pedidos (tags do chat). Revogados entram só com `incluir_revogados=True` (RN07).
 2. **Vetor:** cosseno com o embedding da pergunta. A pergunta vai como `str`, então o cliente mascara CPF, e-mail e telefone antes do envio.
 3. **Texto:** TF-IDF sobre termos sem acento, minúsculos, sem palavras vazias e com radical de 6 letras. É uma aproximação do `to_tsvector('portuguese', unaccent(...))`.
 4. **RRF:** `Σ 1/(60 + posição)` nas duas listas.
@@ -36,8 +36,16 @@ Issues #52 (chunking e indexação) e #53 (busca híbrida e resposta citada) · 
 - **Citações verificadas por código:** a resposta precisa citar ao menos um `[n]`, e todos precisam existir entre os trechos enviados. Se o modelo responder `NAO_ENCONTREI`, não citar nada ou citar um número inexistente, a resposta vira "não encontrei" (`motivo`: `modelo_nao_encontrou` ou `citacao_invalida`).
 - `RespostaRag.citacoes` traz só as fontes usadas, com as chaves de `Citacao` do contrato (documento, chunk, título, URL, trecho, data de acesso, revogado). `registro` traz o custo e a latência da chamada de chat.
 
+## Índice no Postgres (#282)
+
+Com banco, a API usa `AcervoCompartilhado(banco=...)` (`ia/rag/compartilhado.py`, `ia/rag/postgres.py`):
+
+- **Indexação** (`RepositorioChunksPostgres` + `CacheEmbeddingsPostgres`): os documentos do Gemini entram **não autorizados** e são gravados em `rag.chunk`, presos à versão ativa do arquivo (`silver.documento_versao`). Documento fora de `silver.documento` ou sem versão ativa fica de fora, com o log `rag_documento_ignorado`. A chave é `(sha256 do documento, versão do chunker, modelo)` + `versao_id`: com a mesma chave, nada é gravado nem pago; com outra, os trechos antigos ficam `ativo = false` e os novos entram (o papel `seplag_app` só insere e muda `ativo`). Os vetores ficam em `rag.embedding_cache` e sobrevivem ao reinício da API.
+- **Curadoria ao vivo:** autorizado, revogado e vigente não ficam no trecho. A view `rag.chunk_ativo` lê de `silver.documento` na hora: o curador autoriza, desautoriza ou revoga e isso vale na próxima pergunta, sem reindexar. Por isso `atualizar_situacao` não faz nada no banco.
+- **Busca** (`BuscadorPostgres`, mesmo protocolo `Buscador` do `BuscadorMemoria`): top-20 por vetor (`embedding <=> vetor`, HNSW, `hnsw.iterative_scan = strict_order`) e top-20 por texto (`tsv @@ websearch_to_tsquery('portuguese', unaccent(...))`, com `or` entre as palavras, ordenado por `ts_rank`), ambas com `autorizado AND (incluir_revogados OR NOT revogado)`, mesmo modelo e serviços no `WHERE`. A fusão RRF e a política de "não encontrei" são as mesmas da memória (`fundir_rrf`; a cobertura usa os mesmos `termos()`).
+- Sem banco (testes e modo local sem `DATABASE_URL`), tudo continua em memória, com os documentos tratados como autorizados.
+
 ## Pendências
 
-- `rag.chunk` no Postgres (pgvector + tsvector, HNSW e GIN): issue #152 (Squad Dados). Depois, a IA escreve `RepositorioChunksPostgres` e a busca em SQL com os mesmos filtros e a mesma fusão RRF.
 - Calibração dos limiares e do `k` com o gabarito das `perguntas_exemplo` (avaliação do RAG).
 - Texto integral por página (silver, PR #92) no lugar dos trechos do Gemini, quando o pipeline entrar.

@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, Validation
 
 from seplag_ia.dominio.catalogo import Catalogo
 from seplag_ia.ia.llm.tipos import ErroLLM
-from seplag_ia.ia.rag.busca import BuscadorMemoria
+from seplag_ia.ia.rag.busca import Buscador
 
 CodigoServico = Literal[
     "GERAL", "SEP01", "SEP02", "SEP03", "SEP04", "SEP05", "SEP06", "SEP07", "SEP08", "SEP09", "SEP10"
@@ -73,9 +73,7 @@ class ResultadoBuscaAcervo(BaseModel):
     versao_indice: str
 
 
-def buscar_acervo(
-    dados: dict[str, object] | EntradaBuscaAcervo, buscador: BuscadorMemoria
-) -> ResultadoBuscaAcervo:
+def buscar_acervo(dados: dict[str, object] | EntradaBuscaAcervo, buscador: Buscador) -> ResultadoBuscaAcervo:
     """T1: busca híbrida no acervo autorizado (RF05, RN06, RN07).
 
     Entrada: :class:`EntradaBuscaAcervo` (ou ``dict`` vindo do modelo, validado aqui).

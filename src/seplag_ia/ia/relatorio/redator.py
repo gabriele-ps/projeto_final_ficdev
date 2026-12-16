@@ -4,14 +4,15 @@ O domínio do relatório (Núcleo) fala com a IA só por esta porta:
 
 * ``gerar`` chama :func:`~seplag_ia.ia.relatorio.minuta.gerar_minuta_gerencial` com o snapshot e os
   filtros (RF08). Os registros de LLM já foram enviados ao registrador do cliente (RF12);
-* ``validar`` roda o validador de números na edição humana, **sem** chamar o LLM. A seção
-  ``## Metadados`` fica de fora: ela é escrita pelo código e traz hash, datas e o nome do modelo.
+* ``validar`` roda o validador de números na edição humana, **sem** chamar o LLM. As linhas
+  de hash e horário de ``## Metadados`` ficam de fora: são escritas pelo código (#279).
 
 O cliente é montado na primeira geração (``fabrica_cliente``): a API sobe sem abrir conexão com a OpenAI.
 """
 
 from __future__ import annotations
 
+import re
 import threading
 from collections.abc import Callable
 
@@ -26,33 +27,32 @@ from seplag_ia.ia.relatorio.minuta import gerar_minuta_gerencial
 from seplag_ia.ia.relatorio.validador import numeros_fora_do_snapshot
 
 TITULO_METADADOS = "## Metadados"
-LINHAS_METADADOS = (
-    "- Versão dos dados",
-    "- Filtros:",
-    "- Modelo:",
-    "- Prompt:",
-    "- Gerado em:",
-    "- Minuta gerada por IA",
+LINHAS_METADADOS_IGNORADAS = (
+    re.compile(r"- Versão dos dados \(hash do snapshot\): `[0-9a-f]{16,}`"),
+    re.compile(r"- Gerado em: `\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?`"),
 )
-"""Começo das linhas que ``minuta._metadados`` escreve."""
+"""Linhas de ``minuta._metadados`` com hash e horário, que o validador leria como números soltos.
+
+Cada padrão casa a linha **inteira**, no formato exato escrito pelo código. As outras linhas dos
+metadados (filtros, modelo, prompt, aviso) não têm número solto e continuam sendo validadas.
+"""
 
 
 def sem_metadados(texto: str) -> str:
-    """Texto sem a seção ``## Metadados`` escrita pelo código.
+    """Texto sem as linhas de metadados escritas pelo código, para validar só o texto humano (#279).
 
-    Só a **última** seção sai, e só se ela tiver apenas as linhas do código. Se alguém escrever
-    ``## Metadados`` no meio do texto ou acrescentar algo à seção, o texto inteiro é validado: um
-    título não pode esconder número fora do snapshot (RF08).
+    Sai o título ``## Metadados`` e as linhas de :data:`LINHAS_METADADOS_IGNORADAS`, **onde quer que
+    estejam**: o gestor pode escrever uma nota depois da seção. Todo o resto é validado, inclusive
+    o que vier depois dos metadados, e uma linha que imite o prefixo com outro conteúdo (ex.:
+    ``- Gerado em: 97 pedidos``) também: nenhum título ou prefixo esconde número fora do snapshot (RF08).
     """
-    linhas = texto.splitlines()
-    titulos = [i for i, linha in enumerate(linhas) if linha.strip() == TITULO_METADADOS]
-    if not titulos:
-        return texto
-    inicio = titulos[-1]
-    corpo = [linha.strip() for linha in linhas[inicio + 1 :] if linha.strip()]
-    if not corpo or not all(linha.startswith(LINHAS_METADADOS) for linha in corpo):
-        return texto
-    return "\n".join(linhas[:inicio])
+    linhas = [
+        linha
+        for linha in texto.splitlines()
+        if linha.strip() != TITULO_METADADOS
+        and not any(padrao.fullmatch(linha.strip()) for padrao in LINHAS_METADADOS_IGNORADAS)
+    ]
+    return "\n".join(linhas)
 
 
 class RedatorMinutaIA:

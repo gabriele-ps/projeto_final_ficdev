@@ -341,7 +341,7 @@ flowchart TD
     CO --> EC
     EC --> NEXT{"Próximo passo (minuta:editar)"}
     NEXT -- "Editar" --> NV
-    NEXT -- "Regerar com IA" --> RG["st.dialog com orientação opcional<br/>POST .../reprocessamento → 202 em_processamento"]
+    NEXT -- "Regerar com IA" --> RG["st.dialog sem orientação (#257)<br/>POST .../reprocessamento → 202 em_processamento"]
     DEC -- "Pedir complementação (minuta:editar — pendente)" --> PC["st.dialog: pendências (código da lista CodigoPendencia + descrição)<br/>+ mensagem ao solicitante · prazo calculado pelo domínio<br/>POST .../complementacao → aguardando_complementacao"]
     COL -- "Ver CPF completo (cpf:ver_completo)" --> CPF["st.dialog com motivo (≥ 10 caracteres)<br/>POST .../solicitante/cpf<br/>CPF só na tela, não vai para session_state"]
     COL -- "Baixar anexo (solicitacao:ver_conteudo)" --> DL["GET .../anexos/{id}/conteudo<br/>aviso: 'O download fica registrado.'"]

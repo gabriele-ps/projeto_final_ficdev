@@ -41,6 +41,7 @@ from seplag_ia.api.erros import registrar_tratadores
 from seplag_ia.api.middleware import CorrelacaoMiddleware
 from seplag_ia.api.processamento import DisparoProcessamento
 from seplag_ia.api.saude import versao_api
+from seplag_ia.core.banco import banco_da_configuracao
 from seplag_ia.core.config import Configuracao, carregar_configuracao
 from seplag_ia.core.correlacao import CABECALHO
 from seplag_ia.core.logs import configurar_logs
@@ -71,7 +72,8 @@ router_v1.include_router(acervo.router)
 async def _ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
     """Ao ligar, prepara o chat e retoma as solicitações paradas, em segundo plano (#244).
 
-    A indexação do acervo leva cerca de 1 minuto; feita aqui, a 1ª pergunta não espera por ela.
+    A 1ª indexação do acervo leva cerca de 1 minuto; feita aqui, a 1ª pergunta não espera por ela.
+    Com banco, o índice fica em ``rag.chunk`` (#282) e, nos próximos inícios, só é conferido.
     Se a pergunta chegar no meio, a trava do ``AssistenteChat`` a faz esperar, sem repetir. Sem
     ``OPENAI_API_KEY`` (assistente ``None``) não faz nada. Fica no ``lifespan``, e não em
     :func:`criar_app`, para os testes que só criam a app não chamarem a OpenAI.
@@ -132,7 +134,9 @@ def criar_app(
     app.state.autenticacao = auth.preparar_autenticacao(config, autenticacao)
     app.state.solicitacoes = solicitacoes.preparar_solicitacoes(config, servico_solicitacoes)
     app.state.revisao = revisao.preparar_revisao(config, app.state.solicitacoes, servico_revisao)
-    indice = AcervoCompartilhado()  # um só índice para o chat e o Workflow; indexa no primeiro uso
+    # Um só índice para o chat e o Workflow; indexa no primeiro uso. Com banco, fica em rag.chunk (#282).
+    url_banco = config.database_url.get_secret_value() if config.database_url else None
+    indice = AcervoCompartilhado(banco=banco_da_configuracao(url_banco, config.database_papel))
     app.state.processamento = processamento.preparar_processamento(
         config,
         app.state.solicitacoes,

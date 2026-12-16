@@ -1,15 +1,19 @@
 """Busca híbrida em memória (vetor + texto) com fusão RRF e filtros (RF05, RN06, RN07; issue #53).
 
+A versão no Postgres (:class:`~seplag_ia.ia.rag.postgres.BuscadorPostgres`, #282) faz as duas
+listas em SQL e usa a mesma fusão (:func:`fundir_rrf`) e a mesma política de evidência; as duas
+seguem o protocolo :class:`Buscador`.
+
 Etapas de :meth:`BuscadorMemoria.buscar`:
 
-1. **Filtros** (antes de pontuar, como o ``WHERE`` do SQL futuro): só chunks ``ativo`` e
+1. **Filtros** (antes de pontuar, como o ``WHERE`` do ``BuscadorPostgres``): só chunks ``ativo`` e
    ``autorizado``; com ``servicos`` informados, o chunk precisa ter ao menos um deles; revogados só com
    ``incluir_revogados=True`` (RN07: contexto histórico).
 2. **Vetor:** similaridade de cosseno entre o embedding da pergunta e o do chunk. A pergunta vai
    como ``str`` ao ``ClienteLLM`` e por isso é **mascarada** antes do envio.
 3. **Texto:** pontuação TF-IDF sobre termos normalizados (minúsculas, sem acento, sem palavras
    vazias, radical aproximado pelos 6 primeiros caracteres). É uma aproximação do
-   ``to_tsvector('portuguese', unaccent(...))`` que a versão Postgres vai usar (#152).
+   ``to_tsvector('portuguese', unaccent(...))`` que a versão Postgres usa (#282).
 4. **Fusão RRF:** ``score = Σ 1 / (60 + posição)`` nas duas listas.
 5. **Limiar de evidência:** há evidência se o melhor resultado tem similaridade ≥
    ``limiar_similaridade`` **ou** cobre ≥ ``limiar_cobertura`` dos termos da pergunta. Sem
@@ -24,7 +28,8 @@ import math
 import re
 import unicodedata
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from typing import Protocol
 
 from pydantic import BaseModel, ConfigDict
 
@@ -46,7 +51,7 @@ SINONIMOS_CONSULTA = (
     ),
 )
 
-_PALAVRAS_VAZIAS = frozenset(
+PALAVRAS_VAZIAS = frozenset(
     {
         "a",
         "ao",
@@ -113,7 +118,7 @@ def termos(texto: str) -> list[str]:
     return [
         palavra[:TAMANHO_RADICAL]
         for palavra in re.findall(r"[a-z0-9]+", sem_acento)
-        if len(palavra) >= 3 and palavra not in _PALAVRAS_VAZIAS
+        if len(palavra) >= 3 and palavra not in PALAVRAS_VAZIAS
     ]
 
 
@@ -159,6 +164,72 @@ class ResultadoBusca(BaseModel):
 
     encontrados: list[Encontrado]
     encontrado: bool
+
+
+class Buscador(Protocol):
+    """O que o chat, o Workflow e a avaliação esperam de uma busca do acervo.
+
+    Implementações: :class:`BuscadorMemoria` (testes e modo sem banco) e
+    :class:`~seplag_ia.ia.rag.postgres.BuscadorPostgres` (``rag.chunk_ativo``, #282).
+    """
+
+    @property
+    def limiar_similaridade(self) -> float: ...
+
+    def buscar(
+        self,
+        pergunta: str,
+        *,
+        servicos: Sequence[str] = (),
+        incluir_revogados: bool = False,
+        k: int = 5,
+        candidatos: int = 20,
+    ) -> ResultadoBusca: ...
+
+
+def cobertura(termos_pergunta: set[str], texto: str) -> float:
+    """Fração dos ``termos_pergunta`` que aparecem em ``texto`` (0.0 sem termos)."""
+    if not termos_pergunta:
+        return 0.0
+    presentes = termos_pergunta & set(termos(texto))
+    return round(len(presentes) / len(termos_pergunta), 6)
+
+
+def fundir_rrf(
+    por_vetor: Sequence[ChunkIndexado],
+    por_texto: Sequence[ChunkIndexado],
+    similaridades: Mapping[str, float],
+    coberturas: Mapping[str, float],
+    *,
+    k: int,
+    limiar_similaridade: float,
+    limiar_cobertura: float,
+) -> ResultadoBusca:
+    """Funde as duas listas por RRF (``K_RRF``), corta em ``k`` e aplica a política de evidência.
+
+    ``similaridades`` e ``coberturas`` são por ``chunk_id`` e precisam cobrir todos os candidatos.
+    Sem evidência (nenhum dos ``k`` com similaridade ou cobertura no limiar), a lista vem vazia.
+    """
+    pos_vetor = {c.chunk.chunk_id: i for i, c in enumerate(por_vetor, start=1)}
+    pos_texto = {c.chunk.chunk_id: i for i, c in enumerate(por_texto, start=1)}
+    unicos = {c.chunk.chunk_id: c for c in [*por_vetor, *por_texto]}
+    encontrados = [
+        Encontrado(
+            item=c,
+            score_rrf=sum(1 / (K_RRF + p[cid]) for p in (pos_vetor, pos_texto) if cid in p),
+            similaridade=round(similaridades[cid], 6),
+            cobertura_termos=coberturas[cid],
+            posicao_vetor=pos_vetor.get(cid),
+            posicao_texto=pos_texto.get(cid),
+        )
+        for cid, c in unicos.items()
+    ]
+    encontrados.sort(key=lambda e: (-e.score_rrf, e.item.chunk.chunk_id))
+    encontrados = encontrados[:k]
+    evidencia = any(
+        e.similaridade >= limiar_similaridade or e.cobertura_termos >= limiar_cobertura for e in encontrados
+    )
+    return ResultadoBusca(encontrados=encontrados if evidencia else [], encontrado=evidencia)
 
 
 class BuscadorMemoria:
@@ -220,26 +291,15 @@ class BuscadorMemoria:
             key=lambda c: -pontos_texto[c.chunk.chunk_id],
         )[:candidatos]
 
-        pos_vetor = {c.chunk.chunk_id: i for i, c in enumerate(por_vetor, start=1)}
-        pos_texto = {c.chunk.chunk_id: i for i, c in enumerate(por_texto, start=1)}
-        unicos = {c.chunk.chunk_id: c for c in [*por_vetor, *por_texto]}
-        encontrados = [
-            Encontrado(
-                item=c,
-                score_rrf=sum(1 / (K_RRF + p[cid]) for p in (pos_vetor, pos_texto) if cid in p),
-                similaridade=round(similaridades[cid], 6),
-                cobertura_termos=coberturas[cid],
-                posicao_vetor=pos_vetor.get(cid),
-                posicao_texto=pos_texto.get(cid),
-            )
-            for cid, c in unicos.items()
-        ]
-        encontrados.sort(key=lambda e: (-e.score_rrf, e.item.chunk.chunk_id))
-        encontrados = encontrados[:k]
-        evidencia = any(
-            e.similaridade >= self._limiar_sim or e.cobertura_termos >= self._limiar_cob for e in encontrados
+        return fundir_rrf(
+            por_vetor,
+            por_texto,
+            similaridades,
+            coberturas,
+            k=k,
+            limiar_similaridade=self._limiar_sim,
+            limiar_cobertura=self._limiar_cob,
         )
-        return ResultadoBusca(encontrados=encontrados if evidencia else [], encontrado=evidencia)
 
     # ------------------------------------------------------------------ internos
 

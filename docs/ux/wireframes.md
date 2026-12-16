@@ -1557,10 +1557,10 @@ Quais botões aparecem (fluxos §5.3, docs/01 §10):
 └───────────────────────────────────────────────────────┘ │ [__________________________________]  0/2000   │
                                                           │ Prazo: calculado pelo sistema (só leitura).    │
 ┌ Regerar a minuta com IA? ─────────────────────────────┐ │ [ Cancelar ]  [[ Pedir complementação ]]       │
-│ Orientação para a nova minuta (opcional)              │ └────────────────────────────────────────────────┘
-│ [__________________________________________] 0/2000   │
-│ {info} Se você escrever uma orientação, passa a ser   │ ┌ Ver CPF completo ──────────────────────────────┐
-│ o último editor e não poderá aprovar esta minuta.     │ │ Por que você precisa do CPF completo?          │
+│ O pedido volta ao processamento e a IA prepara uma    │ └────────────────────────────────────────────────┘
+│ nova versão da minuta.                                │
+│ {info} Ainda não dá para mandar orientação à IA: para │ ┌ Ver CPF completo ──────────────────────────────┐
+│ mudar algo específico, edite a minuta na aba Minuta.  │ │ Por que você precisa do CPF completo?          │
 │ [ Cancelar ]  [[ Regerar ]]                           │ │ (mínimo 10 caracteres)                         │
 └───────────────────────────────────────────────────────┘ │ [__________________________________]           │
                                                           │ {info} Este acesso fica registrado e aparece   │
@@ -1572,7 +1572,7 @@ Quais botões aparecem (fluxos §5.3, docs/01 §10):
                                                           └────────────────────────────────────────────────┘
 ```
 
-**Componentes**: barra com `st.columns` e `st.button` (Aprovar como `type="primary"`, `disabled=not pode_aprovar`); `st.caption` com `motivo_nao_pode_aprovar` **antes** da barra de botões (sem depender de tooltip; §1.5, item 13); diálogos com campos começam com a frase de abertura (§1.5, item 15) e marcam "(opcional)" na orientação da regeração e na mensagem ao solicitante; um `@st.dialog` por ação; `st.text_area` (justificativa, orientação, mensagem); cada pendência com `st.selectbox("Tipo da pendência")` sobre `CodigoPendencia` (um rótulo por código, fluxos §6.5; `FUNDAMENTACAO_INSUFICIENTE` fica fora da lista, porque é interna e o contrato responde 422) + `st.text_input("Detalhe (o solicitante vai ler)")` para a `descricao`, e `st.button` "Adicionar outra pendência"; o prazo é **só leitura** (`st.caption` "Prazo: calculado pelo sistema conforme o serviço."): não há campo de data, porque `Pendencia.prazo` é calculado pelo domínio e um valor enviado pela web seria ignorado (ADR-007); `st.spinner` no botão de confirmar; `st.toast` com o resultado. O CPF completo aparece só dentro do diálogo e **não** vai para `st.session_state` (contrato; `Cache-Control: no-store`).
+**Componentes**: barra com `st.columns` e `st.button` (Aprovar como `type="primary"`, `disabled=not pode_aprovar`); `st.caption` com `motivo_nao_pode_aprovar` **antes** da barra de botões (sem depender de tooltip; §1.5, item 13); diálogos com campos começam com a frase de abertura (§1.5, item 15) e marcam "(opcional)" na mensagem ao solicitante; a regeração não tem campo de orientação enquanto o Workflow não a usa (a API responde 422, #256/#257) e, depois do 202, a mesa fica em "Em processamento" com o botão "Atualizar"; um `@st.dialog` por ação; `st.text_area` (justificativa, mensagem); cada pendência com `st.selectbox("Tipo da pendência")` sobre `CodigoPendencia` (um rótulo por código, fluxos §6.5; `FUNDAMENTACAO_INSUFICIENTE` fica fora da lista, porque é interna e o contrato responde 422) + `st.text_input("Detalhe (o solicitante vai ler)")` para a `descricao`, e `st.button` "Adicionar outra pendência"; o prazo é **só leitura** (`st.caption` "Prazo: calculado pelo sistema conforme o serviço."): não há campo de data, porque `Pendencia.prazo` é calculado pelo domínio e um valor enviado pela web seria ignorado (ADR-007); `st.spinner` no botão de confirmar; `st.toast` com o resultado. O CPF completo aparece só dentro do diálogo e **não** vai para `st.session_state` (contrato; `Cache-Control: no-store`).
 
 **Microtextos**
 

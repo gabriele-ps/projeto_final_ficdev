@@ -16,9 +16,9 @@ Indexar é deixar um documento pronto para o assistente pesquisar e citar. São 
 | 4. Baixar, extrair o texto e conferir os trechos | `ingerir_acervo.py` | Item 4 | Pronto |
 | 5. Tratar o que falhou | Squad Dados e curador | [Quarentena](#o-que-fazer-com-a-quarentena) | Pronto |
 | 6. Autorizar cada documento | Curador | [Autorização](#como-autorizar-um-documento) | O banco está pronto; a rota da API e a tela ficaram fora do MVP (#78). Na demonstração, a autorização é [em lote](#autorização-em-lote-para-a-demonstração) |
-| 7. Dividir em trechos e gerar os vetores da busca | Squad IA | [Gravar e buscar no índice](#como-gravar-e-buscar-no-índice-rag) | **Parcial:** o indexador (#52) e a tabela `rag.chunk` (#152) existem, mas ainda não estão ligados |
+| 7. Dividir em trechos e gerar os vetores da busca | Squad IA | [Gravar e buscar no índice](#como-gravar-e-buscar-no-índice-rag) | Pronto: a API indexa em `rag.chunk` e busca em `rag.chunk_ativo` (#282) |
 
-No MVP, o assistente não usa o resultado dos passos 3 a 6: a API monta um índice em memória com os trechos literais dos lotes do Gemini, tratados como autorizados. Ligar o texto integral do banco à busca fica para depois da entrega ([relatório técnico](../relatorio-tecnico.md), §4.2). Os itens abaixo detalham os passos 1 a 4.
+Com banco, o assistente usa o resultado dos passos 3 a 6 (#282): a API grava em `rag.chunk` os trechos literais dos lotes do Gemini, presos à versão ativa de cada documento, e a busca só vê o que o curador autorizou. Ligar o texto integral do banco à busca fica para depois da entrega ([relatório técnico](../relatorio-tecnico.md), §4.2). Os itens abaixo detalham os passos 1 a 4.
 
 1. Salve o JSON do Gemini em `data/acervo/gemini/<LOTE>.json` (ex.: `SEP03.json`). O prompt está em [`docs/prompts/gemini-pesquisa-fontes.md`](../prompts/gemini-pesquisa-fontes.md).
 2. Valide:

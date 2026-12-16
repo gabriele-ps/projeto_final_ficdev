@@ -9,8 +9,11 @@ novo gera chamada paga.
 Os trechos do acervo vão ao ``ClienteLLM`` como :class:`TrechoAcervo` (acervo público: sem
 mascaramento, para não apagar telefones e e-mails oficiais).
 
-Persistência: :class:`RepositorioChunksMemoria` serve aos testes e ao MVP local. A versão Postgres
-(``rag.chunk`` com HNSW e GIN) depende da tabela pedida ao Squad Dados: TODO(#152).
+Persistência: :class:`RepositorioChunksMemoria` serve aos testes e ao modo sem banco;
+:class:`~seplag_ia.ia.rag.postgres.RepositorioChunksPostgres` grava em ``rag.chunk`` (HNSW e GIN,
+#282). No banco a situação do documento (autorizado, revogado, vigente) não fica no trecho: a view
+``rag.chunk_ativo`` a lê da curadoria na hora. Por isso esse repositório declara
+``situacao_ao_vivo = True`` e a chave de idempotência dele se resume a texto, chunker e modelo.
 """
 
 from __future__ import annotations
@@ -71,7 +74,13 @@ class ResumoIndexacao(BaseModel):
 
 
 class RepositorioChunks(Protocol):
-    """Onde os chunks ficam (memória agora; ``rag.chunk`` depois)."""
+    """Onde os chunks ficam (memória ou ``rag.chunk``).
+
+    ``situacao_ao_vivo``: ``True`` quando o repositório lê autorizado/revogado/vigente da curadoria
+    na hora da busca (Postgres). Aí só os três primeiros itens da chave decidem a reindexação.
+    """
+
+    situacao_ao_vivo: bool
 
     def chave_ativa(self, documento_id: str) -> ChaveIndexacao | None:
         """Chave da versão ativa do documento, ou ``None`` se nunca indexado."""
@@ -121,6 +130,8 @@ class CacheEmbeddingsMemoria:
 
 class RepositorioChunksMemoria:
     """Repositório em memória; guarda também as versões inativas (histórico, como no banco)."""
+
+    situacao_ao_vivo = False
 
     def __init__(self) -> None:
         self._chaves: dict[str, ChaveIndexacao] = {}
@@ -194,7 +205,8 @@ class Indexador:
         for doc in documentos:
             chave = (doc.sha256, self.versao_chunker, self._modelo, doc.autorizado, doc.revogado, doc.vigente)
             atual = self._repo.chave_ativa(doc.documento_id)
-            if atual == chave:
+            ao_vivo = self._repo.situacao_ao_vivo and atual is not None and atual[:3] == chave[:3]
+            if atual == chave or ao_vivo:
                 resumo.documentos_sem_mudanca += 1
                 continue
             if atual is not None and atual[:3] == chave[:3]:

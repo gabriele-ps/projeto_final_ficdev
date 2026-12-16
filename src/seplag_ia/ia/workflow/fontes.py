@@ -9,7 +9,7 @@ from seplag_ia.core.privacidade import mascarar
 from seplag_ia.dominio.contratos import Citacao, CodigoServico
 from seplag_ia.ia.extracao import TextoExtraido
 from seplag_ia.ia.llm.tipos import ErroLLM
-from seplag_ia.ia.rag.busca import BuscadorMemoria, expandir_consulta
+from seplag_ia.ia.rag.busca import Buscador, expandir_consulta
 from seplag_ia.ia.solicitacao import extrair_campos, fontes_de
 from seplag_ia.ia.solicitacao.campos import sem_acento
 from seplag_ia.ia.solicitacao.regras import ROTULOS
@@ -54,7 +54,7 @@ def montar_consulta(
     return expandir_consulta(consulta)
 
 
-def fontes_do_acervo(obter_buscador: Callable[[], BuscadorMemoria], *, k: int = MAX_FONTES) -> BuscarFontes:
+def fontes_do_acervo(obter_buscador: Callable[[], Buscador], *, k: int = MAX_FONTES) -> BuscarFontes:
     """``BuscarFontes`` sobre a busca híbrida do chat.
 
     Args:
