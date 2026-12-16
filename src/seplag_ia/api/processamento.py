@@ -41,7 +41,7 @@ from fastapi import BackgroundTasks
 
 from seplag_ia.core.banco import Banco
 from seplag_ia.core.config import Configuracao
-from seplag_ia.core.correlacao import correlation_id_atual
+from seplag_ia.core.correlacao import correlation_id_atual, validar_ou_gerar
 from seplag_ia.dominio.processamento import ArmazenamentoProcessamento, PortaSolicitacaoDominio
 from seplag_ia.dominio.processamento_memoria import ProcessamentoEmMemoria
 from seplag_ia.dominio.processamento_postgres import ProcessamentoPostgres
@@ -166,12 +166,20 @@ class DisparoProcessamento:
         (:data:`ESPERA_TRAVA_S`) e tenta uma vez mais. Falha ao listar → só log.
 
         Returns:
-            Quantas solicitações foram processadas (as que ainda estavam com outra execução não contam).
+            Quantas solicitações o Workflow processou. Não contam as que ainda estavam com outra
+            execução nem as ``ignorada`` (já tinham saído de ``em_processamento``).
         """
         if self._listar_parados is None:
             return 0
+        token = correlation_id_atual.set(validar_ou_gerar(None))  # liga os logs da retomada
         try:
-            ids = list(self._listar_parados())
+            return self._retomar_todos(self._listar_parados)
+        finally:
+            correlation_id_atual.reset(token)
+
+    def _retomar_todos(self, listar: Callable[[], Sequence[UUID]]) -> int:
+        try:
+            ids = list(listar())
         except Exception as erro:  # banco fora do ar ao ligar: a API sobe mesmo assim
             log.error("retomada_falhou", extra={"dados": {"erro_tipo": type(erro).__name__}})
             return 0
@@ -193,7 +201,7 @@ class DisparoProcessamento:
             resultado = self.processar(solicitacao_id, "retomada")
             if resultado is not None and resultado.status == "em_andamento_por_outro":
                 ocupadas.append(solicitacao_id)
-            elif resultado is not None:
+            elif resultado is not None and resultado.status != "ignorada":
                 processadas += 1
         return processadas, ocupadas
 

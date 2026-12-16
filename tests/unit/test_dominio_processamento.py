@@ -411,6 +411,15 @@ def test_retomar_parados_usa_o_motivo_retomada_e_espera_a_trava_vencer() -> None
     assert esperas == [ESPERA_TRAVA_S]
 
 
+def test_retomar_parados_nao_conta_a_ignorada() -> None:
+    class WorkflowIgnora(WorkflowFalso):
+        def executar(self, solicitacao_id: UUID, *, motivo: str = "retomada") -> ResultadoWorkflow:
+            return ResultadoWorkflow("exec", "ignorada", C.AGUARDANDO_REVISAO, ())
+
+    disparo = DisparoProcessamento(WorkflowIgnora, lambda p: None, lambda: [uuid4()])
+    assert disparo.retomar_parados() == 0
+
+
 def test_retomar_parados_sem_parados_nao_espera_nem_monta() -> None:
     montagens: list[int] = []
     disparo = DisparoProcessamento(lambda: montagens.append(1), lambda p: None, list, dormir=pytest.fail)  # type: ignore[arg-type,return-value]
