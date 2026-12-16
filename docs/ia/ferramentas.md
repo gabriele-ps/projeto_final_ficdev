@@ -251,7 +251,7 @@ Só T1, T2 e T3 são registradas no `Agent` do chat (ADR-003). No Workflow, as e
 **Comportamento na v1 (catálogo `servicos.v1.json` atual, D21):**
 - O catálogo v1 não tem `fonte` nem `parametro_interno_simulacao` por requisito, e `anexos_obrigatorios` é lista de texto. Por isso, na v1, **todo requisito sai com `oficial = false` e `fonte = null`**, e cada anexo vira `RequisitoServico(nome=<texto>, rotulo=<texto>)`.
 - `requisitos_levantados` não existe no catálogo v1. Fica derivado: `false` quando as duas listas estão vazias **[proposta v1]**. Hoje todas estão vazias.
-- A mudança de formato (fonte por item, `parametro_interno_simulacao`, `requisitos_levantados`, anexos como objetos) está em discussão na #44 com a Gabriele. Quando for aprovada, T2 passa a ler esses campos (mudança compatível na saída).
+- A #44 acrescentou ao catálogo, sem quebrar a v1, `parametro_interno_simulacao` e `fonte` em cada campo, e a lista `documentos` (`nome`, `quando`, `fonte`). `requisitos_levantados` não entrou no catálogo. T2 ainda não lê esses campos.
 - O carregador do catálogo (leitura e validação de `config/dominio/servicos.json` contra `contracts/schemas/servicos.v1.json`) é criado na #54 ou pelo Squad Dados, o que vier primeiro. T2 não lê o arquivo por conta própria.
 
 **Regras (resposta do Squad IA na issue #44):**

@@ -50,6 +50,16 @@ class CampoObrigatorio(BaseModel):
     rotulo: str
     tipo: Literal["texto", "data", "numero", "opcao"]
     opcoes: list[str] | None = None
+    parametro_interno_simulacao: bool | None = None
+    fonte: FonteDocumento | None = None
+
+
+class DocumentoServico(BaseModel):
+    """Item de ``Servico.documentos``: exigência com fonte no acervo, em todo pedido ou só em um caso."""
+
+    nome: str
+    quando: str | None = None
+    fonte: FonteDocumento
 
 
 class CanalOficial(BaseModel):
@@ -72,6 +82,7 @@ class Servico(BaseModel):
     aceita_solicitacao_formal: bool
     campos_obrigatorios: list[CampoObrigatorio] = Field(default_factory=list)
     anexos_obrigatorios: list[str] = Field(default_factory=list)
+    documentos: list[DocumentoServico] = Field(default_factory=list)
     canais_oficiais: list[CanalOficial] = Field(default_factory=list)
 
 

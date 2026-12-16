@@ -75,6 +75,16 @@ def test_servicos_sao_os_ativos_do_catalogo_do_dominio() -> None:
     assert formais and all(catalogo.aceita_solicitacao(c) for c in formais)
 
 
+def test_servicos_trazem_a_origem_de_cada_exigencia() -> None:
+    """#44: campo da simulação marcado; documento sempre com fonte e, hoje, só em certos casos."""
+    sep07 = next(s for s in _cliente().get("/v1/servicos").json() if s["codigo"] == "SEP07")
+    assert [c["nome"] for c in sep07["campos_obrigatorios"]] == ["matricula", "tipo_licenca"]
+    assert all(c["parametro_interno_simulacao"] and "fonte" not in c for c in sep07["campos_obrigatorios"])
+    assert sep07["anexos_obrigatorios"] == []
+    assert len(sep07["documentos"]) == 4
+    assert all(d["quando"] and d["fonte"]["trecho"] for d in sep07["documentos"])
+
+
 def test_servicos_omite_inativos_e_canais_sem_fonte() -> None:
     fonte = {"documento_id": "SEP07-DOC-001", "trecho": "Portal oficial."}
     base = {

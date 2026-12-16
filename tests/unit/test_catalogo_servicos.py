@@ -15,6 +15,8 @@ import jsonschema
 import pytest
 import yaml
 
+from seplag_ia.ia.solicitacao.regras import CAMPOS_ESPERADOS
+
 RAIZ = Path(__file__).resolve().parents[2]
 CATALOGO = RAIZ / "config" / "dominio" / "servicos.json"
 ESQUEMA = RAIZ / "contracts" / "schemas" / "servicos.v1.json"
@@ -102,7 +104,25 @@ def _canal_sem_fonte(c: dict) -> None:
 
 
 def _opcao_sem_opcoes(c: dict) -> None:
-    c["servicos"][0]["campos_obrigatorios"] = [{"nome": "tipo", "rotulo": "Tipo", "tipo": "opcao"}]
+    c["servicos"][0]["campos_obrigatorios"] = [
+        {"nome": "tipo", "rotulo": "Tipo", "tipo": "opcao", "parametro_interno_simulacao": True}
+    ]
+
+
+def _campo_sem_origem(c: dict) -> None:
+    del c["servicos"][0]["campos_obrigatorios"][0]["parametro_interno_simulacao"]
+
+
+def _campo_oficial_sem_fonte(c: dict) -> None:
+    c["servicos"][0]["campos_obrigatorios"][0]["parametro_interno_simulacao"] = False
+
+
+def _campo_simulado_com_fonte(c: dict) -> None:
+    c["servicos"][0]["campos_obrigatorios"][0]["fonte"] = FONTE
+
+
+def _documento_sem_fonte(c: dict) -> None:
+    c["servicos"][0]["documentos"] = [{"nome": "Documento fictício"}]
 
 
 def _prazo_zero(c: dict) -> None:
@@ -116,6 +136,7 @@ def _campo_desconhecido(c: dict) -> None:
 def _opcoes_em_campo_texto(c: dict) -> None:
     c["servicos"][0]["campos_obrigatorios"] = [
         {"nome": "tipo", "rotulo": "Tipo", "tipo": "texto", "opcoes": ["A"]}
+        | {"parametro_interno_simulacao": True}
     ]
 
 
@@ -148,6 +169,10 @@ def _pergunta_repetida(c: dict) -> None:
         _simulacao_com_fonte,
         _canal_sem_fonte,
         _opcao_sem_opcoes,
+        _campo_sem_origem,
+        _campo_oficial_sem_fonte,
+        _campo_simulado_com_fonte,
+        _documento_sem_fonte,
         _prazo_zero,
         _campo_desconhecido,
         _opcoes_em_campo_texto,
@@ -174,7 +199,15 @@ def test_servico_preenchido_atende_ao_schema_e_a_api(
         perguntas_exemplo=["Pergunta fictícia de teste?"],
         fonte_prazo=FONTE,
         canais_oficiais=[{"nome": "Canal fictício", "url": "https://exemplo.gov.br", "fonte": FONTE}],
-        campos_obrigatorios=[{"nome": "tipo", "rotulo": "Tipo", "tipo": "opcao", "opcoes": ["A"]}],
+        campos_obrigatorios=[
+            {"nome": "tipo", "rotulo": "Tipo", "tipo": "opcao", "opcoes": ["A"]}
+            | {"parametro_interno_simulacao": False, "fonte": FONTE}
+        ],
+        anexos_obrigatorios=["Documento fictício"],
+        documentos=[
+            {"nome": "Documento fictício", "fonte": FONTE},
+            {"nome": "Outro documento", "quando": "Caso fictício", "fonte": FONTE},
+        ],
     )
     assert esquema.is_valid(catalogo)
     api = {"$ref": "#/components/schemas/ServicoAdmin", "components": openapi["components"]}
@@ -237,6 +270,7 @@ def test_pergunta_de_exemplo_precisa_ter_resposta_no_acervo(
     erros: int,
 ) -> None:
     pergunta = "Pergunta fictícia de teste?"
+    _sem_perguntas(catalogo)
     catalogo["servicos"][0]["perguntas_exemplo"] = [pergunta]
     arquivo = tmp_path / "servicos.json"
     arquivo.write_text(json.dumps(catalogo), encoding="utf-8")
@@ -252,7 +286,14 @@ def test_pergunta_de_exemplo_precisa_ter_resposta_no_acervo(
     assert (pergunta in capsys.readouterr().out) == bool(erros)
 
 
+def _sem_perguntas(catalogo: dict) -> None:
+    """Tira as perguntas reais, para o teste conferir só as que ele põe."""
+    for servico in catalogo["servicos"]:
+        servico["perguntas_exemplo"] = []
+
+
 def _gravar_catalogo(pasta: Path, catalogo: dict, perguntas: dict[int, list[str]]) -> Path:
+    _sem_perguntas(catalogo)
     for indice, textos in perguntas.items():
         catalogo["servicos"][indice]["perguntas_exemplo"] = textos
     arquivo = pasta / "servicos.json"
@@ -353,3 +394,76 @@ def test_limites_das_perguntas(catalogo: dict, esquema: jsonschema.Draft202012Va
 
 def test_perguntas_do_repositorio_vem_do_acervo(script: ModuleType) -> None:
     assert script._validar_perguntas(CATALOGO, sorted(RAIZ.glob("data/acervo/gemini/*.json"))) == 0
+
+
+# --- exigências com fonte (#44) ---
+LOTES = sorted(RAIZ.glob("data/acervo/gemini/*.json"))
+
+
+def test_exigencias_do_repositorio_tem_fonte_no_acervo(script: ModuleType) -> None:
+    assert script._validar_fontes(CATALOGO, LOTES) == 0
+
+
+def test_fonte_com_trecho_mudado_e_recusada(
+    script: ModuleType, catalogo: dict, tmp_path: Path, capsys: pytest.CaptureFixture
+) -> None:
+    sep07 = next(s for s in catalogo["servicos"] if s["codigo"] == "SEP07")
+    sep07["documentos"][0]["fonte"]["trecho"] += " mudado"
+    arquivo = _gravar_catalogo(tmp_path, catalogo, {})
+    assert script._validar_fontes(arquivo, LOTES) == 1
+    assert "SEP07" in capsys.readouterr().out
+
+
+def test_lote_ilegivel_nao_sustenta_fonte(script: ModuleType, tmp_path: Path) -> None:
+    ruim = tmp_path / "SEP07.json"
+    ruim.write_text("{", encoding="utf-8")
+    documentos = sum(
+        len(s.get("documentos", [])) for s in json.loads(CATALOGO.read_text(encoding="utf-8"))["servicos"]
+    )
+    assert script._validar_fontes(CATALOGO, [ruim]) == documentos > 0
+
+
+def test_anexo_obrigatorio_e_so_o_documento_sem_condicao(
+    script: ModuleType, catalogo: dict, tmp_path: Path
+) -> None:
+    """Documento que depende do caso não pode ser cobrado de todos."""
+    sep07 = next(s for s in catalogo["servicos"] if s["codigo"] == "SEP07")
+    sep07["anexos_obrigatorios"] = [sep07["documentos"][0]["nome"]]
+    assert script._validar_fontes(_gravar_catalogo(tmp_path, catalogo, {}), LOTES) == 1
+    del sep07["documentos"][0]["quando"]
+    assert script._validar_fontes(_gravar_catalogo(tmp_path, catalogo, {}), LOTES) == 0
+
+
+def test_script_confere_as_fontes(script: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(script, "_validar_fontes", lambda catalogo, lotes: 1)
+    assert script.main() == 1
+
+
+def test_campos_do_catalogo_sao_os_que_a_ia_procura(catalogo: dict) -> None:
+    """Se divergirem, o formulário pede uma coisa e a IA cobra outra."""
+    for servico in catalogo["servicos"]:
+        nomes = tuple(c["nome"] for c in servico["campos_obrigatorios"])
+        formal = servico["aceita_solicitacao_formal"]
+        assert nomes == (CAMPOS_ESPERADOS[servico["codigo"]] if formal else ()), servico["codigo"]
+
+
+def test_catalogo_so_usa_trecho_conferido_e_vigente(catalogo: dict) -> None:
+    """Nada do catálogo se apoia em trecho da lista de lacunas nem em documento revogado (#105)."""
+    lacunas = (RAIZ / "docs" / "dados" / "lacunas-acervo.md").read_text(encoding="utf-8")
+    a_conferir = set(re.findall(r"^\| ((?:SEP\d{2}|GERAL)-FATO-\d{3}) \|", lacunas, re.M))
+    assert a_conferir
+    for servico in catalogo["servicos"]:
+        lote = json.loads(
+            (RAIZ / "data" / "acervo" / "gemini" / f"{servico['codigo']}.json").read_text(encoding="utf-8")
+        )
+        usados = {
+            fato
+            for q in lote["perguntas_exemplo"]
+            if q["pergunta"] in servico["perguntas_exemplo"]
+            for fato in q["fatos_ids"]
+        }
+        trechos = {(d["fonte"]["documento_id"], d["fonte"]["trecho"]) for d in servico.get("documentos", [])}
+        usados |= {f["id"] for f in lote["fatos"] if (f["documento_id"], f.get("trecho_literal")) in trechos}
+        assert len(servico["perguntas_exemplo"]) == 2 and not usados & a_conferir, servico["codigo"]
+        revogados = {d["id"] for d in lote["documentos"] if d["vigencia"]["situacao"] == "revogado"}
+        assert not {f["documento_id"] for f in lote["fatos"] if f["id"] in usados} & revogados

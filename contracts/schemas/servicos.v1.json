@@ -280,7 +280,8 @@
             "required": [
               "nome",
               "rotulo",
-              "tipo"
+              "tipo",
+              "parametro_interno_simulacao"
             ],
             "properties": {
               "nome": {
@@ -309,6 +310,13 @@
                   "pattern": "\\S"
                 },
                 "uniqueItems": true
+              },
+              "parametro_interno_simulacao": {
+                "type": "boolean",
+                "description": "true = exigência só da simulação, sem fonte no acervo. Nunca pode ser citada como requisito da SEPLAG."
+              },
+              "fonte": {
+                "$ref": "#/$defs/fonte"
               }
             },
             "if": {
@@ -327,7 +335,28 @@
               "properties": {
                 "opcoes": false
               }
-            }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "parametro_interno_simulacao": {
+                      "const": false
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "fonte"
+                  ]
+                },
+                "else": {
+                  "properties": {
+                    "fonte": false
+                  }
+                }
+              }
+            ]
           }
         },
         "anexos_obrigatorios": {
@@ -338,6 +367,34 @@
             "pattern": "\\S"
           },
           "uniqueItems": true
+        },
+        "documentos": {
+          "type": "array",
+          "description": "Documentos que o acervo mostra como exigidos, sempre com fonte (#44). Opcional. `quando` ausente = vale para todo pedido do serviço e o nome também entra em anexos_obrigatorios.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "nome",
+              "fonte"
+            ],
+            "properties": {
+              "nome": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "quando": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S",
+                "description": "Caso em que o documento é pedido."
+              },
+              "fonte": {
+                "$ref": "#/$defs/fonte"
+              }
+            }
+          }
         },
         "canais_oficiais": {
           "type": "array",

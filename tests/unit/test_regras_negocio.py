@@ -14,6 +14,9 @@ import jsonschema
 import pytest
 import yaml
 
+from seplag_ia.dominio import solicitacoes_modelos
+from seplag_ia.ia.solicitacao import regras as regras_ia
+
 RAIZ = Path(__file__).resolve().parents[2]
 DOMINIO = RAIZ / "config" / "dominio"
 ESQUEMAS = RAIZ / "contracts" / "schemas"
@@ -116,6 +119,8 @@ def test_valores_iguais_ao_openapi(regras: dict) -> None:
     assert parametros["descricao_minima_caracteres"]["valor"] == descricao["minLength"], (
         "descricao_minima_caracteres difere do minLength de SolicitacaoEntrada.descricao no OpenAPI"
     )
+    valor = parametros["descricao_minima_caracteres"]["valor"]
+    assert valor == solicitacoes_modelos.DESCRICAO_MINIMA_CARACTERES == regras_ia.DESCRICAO_MINIMA_CARACTERES
     minutos = parametros["retomada_solicitacao_parada_minutos"]["valor"]
     _conferir_trecho(
         f"(config, padrão {minutos})",
@@ -405,9 +410,10 @@ def test_schema_aceita_limites(
 
 @pytest.fixture
 def raiz_falsa(script: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Cópia de contracts/ e config/ numa raiz temporária, para o main() do script."""
+    """Cópia de contracts/, config/ e data/acervo/ numa raiz temporária, para o main() do script."""
     shutil.copytree(RAIZ / "contracts", tmp_path / "contracts")
     shutil.copytree(DOMINIO, tmp_path / "config" / "dominio")
+    shutil.copytree(RAIZ / "data" / "acervo", tmp_path / "data" / "acervo")
     monkeypatch.setattr(script, "RAIZ", tmp_path)
     return tmp_path
 

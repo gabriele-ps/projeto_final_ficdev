@@ -3,12 +3,13 @@
 `contracts/exemplos/<nome>.exemplo*.json` valida contra `contracts/schemas/<nome>.json`, o
 `contracts/openapi.yaml` segue o OpenAPI 3.1 (ADR-005), `servicos.json`, `regras.json` e
 `retencao.json` (config/dominio) seguem os seus schemas e as perguntas de exemplo do catálogo têm
-resposta no acervo.
+resposta no acervo. A fonte de cada exigência do catálogo repete um trecho literal do acervo.
 
 Os lotes de `data/acervo/gemini` ficam com `scripts/validar_acervo.py` (schema e integridade)."""
 
 from __future__ import annotations
 
+import contextlib
 import json
 import sys
 from pathlib import Path
@@ -149,6 +150,41 @@ def _validar_perguntas(catalogo: Path, lotes: list[Path]) -> int:
     return erros
 
 
+def _trechos_do_lote(lote: Path) -> set[tuple[str, str]]:
+    """Pares (documento, trecho literal) que os fatos do lote sustentam."""
+    dados = json.loads(lote.read_text(encoding="utf-8"))
+    return {(f["documento_id"], f["trecho_literal"]) for f in dados["fatos"] if f.get("trecho_literal")}
+
+
+def _validar_fontes(catalogo: Path, lotes: list[Path]) -> int:
+    """Confere as exigências do catálogo (#44) e devolve o número de erros.
+
+    Toda ``fonte`` precisa repetir, sem mudar, o trecho literal de um fato do acervo. E
+    ``anexos_obrigatorios`` precisa ter exatamente os documentos sem ``quando``. O catálogo já deve ter
+    passado pelo schema. Lote ilegível já é acusado em :func:`_validar_perguntas`;
+    aqui, ele não sustenta nada.
+    """
+    trechos: set[tuple[str, str]] = set()
+    for lote in lotes:
+        with contextlib.suppress(OSError, ValueError, KeyError, TypeError):
+            trechos |= _trechos_do_lote(lote)
+    erros = 0
+    for servico in json.loads(catalogo.read_text(encoding="utf-8"))["servicos"]:
+        codigo, documentos = servico["codigo"], servico.get("documentos", [])
+        for item in [*servico["campos_obrigatorios"], *documentos]:
+            fonte = item.get("fonte")
+            if fonte and (fonte["documento_id"], fonte["trecho"]) not in trechos:
+                nome = json.dumps(item["nome"][:80], ensure_ascii=False)
+                print(f"ERRO {_rel(catalogo)} {codigo}: fonte de {nome} não confere com o acervo")
+                erros += 1
+        if sorted(servico["anexos_obrigatorios"]) != sorted(
+            d["nome"] for d in documentos if "quando" not in d
+        ):
+            print(f"ERRO {_rel(catalogo)} {codigo}: anexos_obrigatorios difere dos documentos sem `quando`")
+            erros += 1
+    return erros
+
+
 def main() -> int:
     falhas = 0
     com_schema = {
@@ -168,7 +204,7 @@ def main() -> int:
     for arquivo, esquema in com_schema.items():
         erros = _validar_config_dominio(arquivo, esquema)
         if not erros and arquivo.name == "servicos.json":
-            erros = _validar_perguntas(arquivo, lotes)
+            erros = _validar_perguntas(arquivo, lotes) + _validar_fontes(arquivo, lotes)
         falhas += erros
     print("contratos ok" if not falhas else f"{falhas} erro(s)")
     return 1 if falhas else 0

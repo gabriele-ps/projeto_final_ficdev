@@ -1,7 +1,7 @@
 # =====================================================================================
 # Contrato da API REST — Assistente Inteligente SEPLAG-MT (protótipo acadêmico)
 #
-# Versão do contrato: 1.7.0 (caminhos com prefixo /v1; ver info.version). Dono: Squad Núcleo.
+# Versão do contrato: 1.8.0 (caminhos com prefixo /v1; ver info.version). Dono: Squad Núcleo.
 # Consumidores: Squad Experiência (web/cliente_api.py) e Squad IA (serviço de chat).
 #
 # Regra de mudança (docs/03-git-e-coordenacao.md §5):
@@ -37,7 +37,7 @@
 openapi: 3.1.0
 info:
   title: API Assistente Inteligente SEPLAG-MT
-  version: 1.7.0
+  version: 1.8.0
   summary: Contrato v1 entre a API (Squad Núcleo), a web (Squad Experiência) e a IA (Squad IA).
   description: |
     Protótipo acadêmico (projeto final FIC Dev IA). **Não é canal oficial da SEPLAG-MT.**
@@ -3605,7 +3605,29 @@ components:
               rotulo: {type: string}
               tipo: {type: string, enum: [texto, data, numero, opcao]}
               opcoes: {type: array, items: {type: string}}
-        anexos_obrigatorios: {type: array, items: {type: string}}
+              parametro_interno_simulacao:
+                type: boolean
+                description: |
+                  true = exigência só da simulação, sem fonte no acervo (1.8.0, #44). Não pode ser
+                  apresentada nem citada como requisito da SEPLAG.
+              fonte: {$ref: "#/components/schemas/FonteDocumento"}
+        anexos_obrigatorios:
+          type: array
+          description: Nomes dos documentos exigidos em **todo** pedido do serviço. Os que dependem do caso ficam em `documentos`.
+          items: {type: string}
+        documentos:
+          type: array
+          description: |
+            Documentos que o acervo mostra como exigidos, cada um com a fonte (1.8.0, #44). Com `quando`,
+            o documento só é pedido naquele caso; sem `quando`, vale sempre e o nome também está em
+            `anexos_obrigatorios`. Lista ausente ou vazia = nada encontrado no acervo, e não "nada é exigido".
+          items:
+            type: object
+            required: [nome, fonte]
+            properties:
+              nome: {type: string}
+              quando: {type: string, example: Licença para tratamento da própria saúde}
+              fonte: {$ref: "#/components/schemas/FonteDocumento"}
         canais_oficiais:
           type: array
           items:

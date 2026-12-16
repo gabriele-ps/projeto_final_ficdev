@@ -10,13 +10,18 @@ Catálogo SEP01–SEP10 + GERAL (`docs/01-requisitos-e-regras.md` §2). Schema: 
 |---|---|
 | `descricao` | Texto curto em linguagem simples para os cartões de serviço. |
 | `aceita_solicitacao_formal` | `true` só onde o §2 prevê solicitação: SEP01, SEP06, SEP07 e SEP09. |
-| `perguntas_exemplo` | Sugestões da tela de boas-vindas e do chat vazio (RF29). Opcional, até 5, de 10 a 200 caracteres. **Vazia até a curadoria da #14.** Veja abaixo como preencher. |
+| `perguntas_exemplo` | Sugestões da tela de boas-vindas e do chat vazio (RF29). Opcional, até 5, de 10 a 200 caracteres. Duas por serviço. Veja abaixo como preencher. |
 | `prazo_complementacao_dias` | Dias corridos. Padrão 10 (RN02). |
 | `sla_revisao_dias_uteis` | Dias úteis. Padrão 5 (RN04). |
 | `prazo_interno_simulacao` | `true` enquanto os prazos não tiverem fonte. Com `false`, `fonte_prazo` é obrigatória. |
-| `campos_obrigatorios`, `anexos_obrigatorios`, `canais_oficiais` | **Lista vazia significa "ainda não levantado"**, e não "nada é exigido". O preenchimento depende do acervo curado (#14). |
+| `campos_obrigatorios` | Dados pedidos no formulário. Cada um tem `fonte` ou `parametro_interno_simulacao: true`. Hoje todos são da simulação: nenhum documento do acervo os exige. São os mesmos que a IA procura (`CAMPOS_ESPERADOS`). |
+| `documentos` | Documentos que o acervo mostra como exigidos, sempre com `fonte`. `quando` diz em que caso valem. |
+| `anexos_obrigatorios` | Nomes dos `documentos` sem `quando`, ou seja, exigidos em todo pedido. Hoje vazia: todos os encontrados dependem do caso. |
+| `canais_oficiais` | Vazia: ainda não levantado. |
 
-Nenhum canal, campo, anexo ou prazo legal entra sem documento do acervo que o sustente. O schema já exige a fonte de canais e prazos; campos e anexos ainda não têm onde registrar fonte nem a marca de simulação, por isso **não os preencha** antes da mudança de contrato proposta na #44.
+**Lista vazia significa "nada encontrado no acervo"**, e não "nada é exigido". Nenhum canal, documento ou prazo legal entra sem trecho do acervo que o sustente, e o que é da simulação nunca pode ser citado como requisito da SEPLAG.
+
+A `fonte` repete, sem mudar, o `documento_id` e o `trecho_literal` de um fato em `data/acervo/gemini/`. `scripts/validar_contratos.py` confere isso. Uma exceção a saber: o SEP07-DOC-013 (comprovante de parentesco e CASS) é uma cartilha antiga, marcada como `alterado` no acervo. Ela segue como única fonte encontrada para os dois.
 
 `prazo_interno_simulacao` e `fonte_prazo` valem para os dois prazos ao mesmo tempo, como nos campos comuns do OpenAPI; o formato `prazos` da 1.3.0 entra quando um prazo ganhar fonte (#105).
 
@@ -41,7 +46,7 @@ O que **não** está aqui, de propósito:
 
 ### Como preencher `perguntas_exemplo`
 
-Copie a pergunta, sem mudar o texto, de `perguntas_exemplo` no lote do mesmo serviço em `data/acervo/gemini/`. Ela precisa ter `respondivel: true` e pelo menos um fato em `fatos_ids`, existente no lote. O validador confere isso e recusa pergunta com CPF, e-mail ou telefone, ou com quebra de linha. Se um lote estiver ilegível, o validador acusa o erro e não confere as perguntas daquele serviço. Cabe ao curador conferir que esses fatos foram verificados e que os documentos estão autorizados: o arquivo do lote não traz essa informação.
+Copie a pergunta, sem mudar o texto, de `perguntas_exemplo` no lote do mesmo serviço em `data/acervo/gemini/`. Ela precisa ter `respondivel: true` e pelo menos um fato em `fatos_ids`, existente no lote. O validador confere isso e recusa pergunta com CPF, e-mail ou telefone, ou com quebra de linha. Se um lote estiver ilegível, o validador acusa o erro e não confere as perguntas daquele serviço. Os fatos também não podem estar na lista de trechos a conferir de [`lacunas-acervo.md`](../../docs/dados/lacunas-acervo.md), nem vir de documento revogado (há teste). Cabe ao curador conferir que os documentos estão autorizados: o arquivo do lote não traz essa informação.
 
 Para validar: `python scripts/validar_contratos.py` (também roda no CI).
 
