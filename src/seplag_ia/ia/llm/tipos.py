@@ -76,6 +76,7 @@ class RespostaTexto(BaseModel):
 
     texto: str
     registro: RegistroExecucao
+    truncada: bool = False  # True: o modelo parou pelo teto de tokens (finish_reason="length")
 
 
 class RespostaEstruturada[T: BaseModel](BaseModel):
@@ -121,14 +122,23 @@ class FluxoTexto:
             enviar_sse(pedaco)
         fluxo.registro  # RegistroExecucao (tokens, custo, primeiro_token_ms) após o último pedaço
 
-    ``registro`` é ``None`` até o iterador terminar (ou ser fechado). Itere uma vez só.
+    ``registro`` é ``None`` até o iterador terminar (ou ser fechado). ``truncada`` fica ``True``
+    se o modelo parou pelo teto de tokens (``finish_reason="length"``).
+
+    Itere **uma vez só**: a segunda iteração lança ``RuntimeError`` (repetiria a chamada paga e
+    sobrescreveria o ``registro``).
     """
 
     def __init__(self, produtor: Callable[[FluxoTexto], Iterator[str]]) -> None:
         self._produtor = produtor
+        self._iniciado = False
         self.registro: RegistroExecucao | None = None
+        self.truncada = False
 
     def __iter__(self) -> Iterator[str]:
+        if self._iniciado:
+            raise RuntimeError("FluxoTexto só pode ser iterado uma vez")
+        self._iniciado = True
         return self._produtor(self)
 
 

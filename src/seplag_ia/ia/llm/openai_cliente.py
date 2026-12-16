@@ -2,17 +2,27 @@
 
 Responsabilidades: mascaramento de PII antes do envio (RNF-LGPD-03; ``TrechoAcervo`` é o opt-out),
 timeout por tentativa e **prazo total** por chamada (``prazo_total_s``, inclusive no streaming),
-retentativa limitada com backoff exponencial (RF12), medição de
+retentativa limitada com backoff exponencial e jitter (RF12; respeita ``Retry-After`` e não
+retenta cota esgotada), medição de
 latência e de tempo até o primeiro token, leitura de ``usage``, custo por tabela de preços e
 registro de metadados via :class:`RegistradorExecucao`. A chave vem de :class:`ConfiguracaoLLM`.
 
 Segurança: erros do SDK são convertidos em :class:`ErroLLM` com **só o nome da classe**
 (``raise ... from None``); a mensagem original pode conter trecho do prompt.
+
+``erro_tipo`` → ``audit.chamada_llm.status`` (``registro_postgres.status_da_chamada``, #100):
+
+* sucesso (``erro_tipo=None``) → ``ok``;
+* ``PrazoEsgotado`` (prazo total) e ``APITimeoutError`` (timeout do SDK) → ``timeout``;
+* qualquer outro nome de classe → ``erro``: ``RateLimitError`` (429 depois das tentativas),
+  ``CotaEsgotada`` (429 ``insufficient_quota``, sem retentativa), ``APIConnectionError``,
+  ``InternalServerError``, ``BadRequestError``, ``SaidaInvalida`` e ``StreamInterrompido``.
 """
 
 from __future__ import annotations
 
 import logging
+import random
 import time
 from collections.abc import Callable, Iterator, Sequence
 from typing import Any
@@ -44,6 +54,8 @@ from seplag_ia.ia.llm.tipos import (
 
 BACKOFF_BASE_S = 0.5
 BACKOFF_MAX_S = 8.0
+JITTER = 0.25  # até +25% na espera, para clientes em paralelo não retentarem juntos
+RETRY_AFTER_MAX_S = 30.0  # Retry-After maior que isso é tratado como este teto (o prazo total ainda vale)
 
 Tokens = tuple[int, int, int] | None  # (entrada, saída, entrada em cache); None = desconhecido
 
@@ -70,16 +82,55 @@ _ERROS_DE_SAIDA = (openai.LengthFinishReasonError, openai.ContentFilterFinishRea
 _TRANSITORIOS = (openai.APIConnectionError, openai.RateLimitError, openai.InternalServerError)
 
 
+def _cota_esgotada(erro: Exception) -> bool:
+    """429 por falta de crédito (``insufficient_quota``): não passa esperando, então não se retenta."""
+    return isinstance(erro, openai.RateLimitError) and getattr(erro, "code", None) == "insufficient_quota"
+
+
 def _transitorio(erro: Exception) -> bool:
     # APITimeoutError herda de APIConnectionError.
-    return isinstance(erro, _TRANSITORIOS)
+    return isinstance(erro, _TRANSITORIOS) and not _cota_esgotada(erro)
+
+
+def _retry_after_s(erro: Exception) -> float | None:
+    """Segundos pedidos pelo servidor (``retry-after-ms`` ou ``retry-after`` em segundos), se válidos."""
+    resposta = getattr(erro, "response", None)
+    cabecalhos = getattr(resposta, "headers", None)
+    if cabecalhos is None:
+        return None
+    for nome, escala in (("retry-after-ms", 1000.0), ("retry-after", 1.0)):
+        bruto = cabecalhos.get(nome)
+        if bruto is None:
+            continue
+        try:
+            valor = float(bruto) / escala
+        except (TypeError, ValueError):
+            continue  # data HTTP ou lixo: fica o backoff normal
+        if valor >= 0 and valor == valor:  # descarta negativo e NaN
+            return min(valor, RETRY_AFTER_MAX_S)
+    return None
 
 
 def _nome_do_erro(erro: Exception) -> str:
-    """Só o nome da classe; esquema violado (Pydantic/SDK) é normalizado para ``SaidaInvalida``."""
+    """Só o nome da classe; esquema violado (Pydantic/SDK) é normalizado para ``SaidaInvalida``.
+
+    429 por cota esgotada vira ``CotaEsgotada`` (não é limite de taxa: esperar não resolve).
+    """
     if isinstance(erro, (SaidaInvalida, ValidationError, *_ERROS_DE_SAIDA)):
         return "SaidaInvalida"
+    if _cota_esgotada(erro):
+        return "CotaEsgotada"
     return type(erro).__name__
+
+
+def _uso_do_erro(erro: Exception) -> Any:
+    """``usage`` gasto numa chamada que falhou: ``SaidaInvalida.resposta`` ou ``completion`` do SDK
+    (``LengthFinishReasonError``/``ContentFilterFinishReasonError``)."""
+    for atributo in ("resposta", "completion"):
+        uso = getattr(getattr(erro, atributo, None), "usage", None)
+        if uso is not None:
+            return uso
+    return None
 
 
 def _ms(inicio: float, fim: float) -> int:
@@ -96,6 +147,7 @@ class ClienteOpenAI:
         tabela_precos: tabela de custo (padrão: :data:`TABELA_PADRAO`, conferida em 13/12/2026).
         cliente_sdk: instância de ``openai.OpenAI`` (injetável em testes).
         dormir / relogio: injetáveis para testar backoff e latência sem esperar.
+        aleatorio: fonte de ``[0, 1)`` para o jitter do backoff (injetável; ``lambda: 0.0`` tira o jitter).
 
     Raises:
         ValueError: sem ``api_key`` e sem ``cliente_sdk``.
@@ -110,12 +162,14 @@ class ClienteOpenAI:
         cliente_sdk: Any | None = None,
         dormir: Callable[[float], None] = time.sleep,
         relogio: Callable[[], float] = time.perf_counter,
+        aleatorio: Callable[[], float] = random.random,  # jitter do backoff, não é criptografia
     ) -> None:
         self._cfg = configuracao
         self._registrador = registrador or RegistradorLog()
         self._precos = tabela_precos or TABELA_PADRAO
         self._dormir = dormir
         self._relogio = relogio
+        self._aleatorio = aleatorio
         if cliente_sdk is None:
             if configuracao.api_key is None:
                 raise ValueError("OPENAI_API_KEY não configurada")
@@ -150,7 +204,10 @@ class ClienteOpenAI:
             return resposta
 
         resposta, registro = self._chamar("completar", modelo, prompt_versao, chamada)
-        return RespostaTexto(texto=resposta.choices[0].message.content, registro=registro)
+        truncada = getattr(resposta.choices[0], "finish_reason", None) == "length"
+        if truncada:
+            LOGGER.warning("resposta_truncada", extra={"dados": {"chamada_id": registro.chamada_id}})
+        return RespostaTexto(texto=resposta.choices[0].message.content, registro=registro, truncada=truncada)
 
     def completar_estruturado[T: BaseModel](
         self,
@@ -215,6 +272,8 @@ class ClienteOpenAI:
                         tokens = self._tokens(pedaco.usage)
                     if not pedaco.choices:
                         continue
+                    if getattr(pedaco.choices[0], "finish_reason", None) == "length":
+                        fluxo.truncada = True
                     texto = pedaco.choices[0].delta.content
                     if texto:
                         if primeiro_token is None:
@@ -242,10 +301,16 @@ class ClienteOpenAI:
     ) -> RespostaEmbeddings:
         modelo = modelo or self._cfg.modelo_embedding
         if not textos:
+            # Nada foi chamado: o registro volta para quem pediu, mas não vai à auditoria
+            # (seria uma linha fantasma em audit.chamada_llm).
             registro = RegistroExecucao(
-                operacao="embeddings", modelo=modelo, tokens_entrada=0, tokens_saida=0, custo_usd=0.0
+                operacao="embeddings",
+                modelo=modelo,
+                tokens_entrada=0,
+                tokens_saida=0,
+                custo_usd=0.0,
+                latencia_ms=0,
             )
-            self._registrar(registro)
             return RespostaEmbeddings(vetores=[], registro=registro)
 
         lote = self._cfg.tamanho_lote_embeddings
@@ -291,10 +356,12 @@ class ClienteOpenAI:
 
     # ------------------------------------------------------------------ internos
 
-    @staticmethod
     def _parametros_chat(
-        mensagens: Sequence[Mensagem], modelo: str, temperatura: float | None, max_tokens: int | None
+        self, mensagens: Sequence[Mensagem], modelo: str, temperatura: float | None, max_tokens: int | None
     ) -> dict[str, Any]:
+        """Parâmetros do Chat Completions; sem ``max_tokens``, vale ``LLM_MAX_TOKENS_SAIDA`` (se houver)."""
+        if max_tokens is None:
+            max_tokens = self._cfg.max_tokens_saida
         parametros: dict[str, Any] = {
             "model": modelo,
             "messages": [{"role": m.papel, "content": preparar_conteudo(m)} for m in mensagens],
@@ -346,7 +413,7 @@ class ClienteOpenAI:
                 return chamada(min(self._cfg.timeout_s, restante)), tentativa
             except Exception as erro:
                 if _transitorio(erro) and tentativa <= self._cfg.tentativas_extras:
-                    espera = min(BACKOFF_BASE_S * 2 ** (tentativa - 1), BACKOFF_MAX_S)
+                    espera = self._espera(tentativa, erro)
                     if self._relogio() + espera >= limite:
                         raise _FalhaTentativas("PrazoEsgotado", tentativa) from None
                     LOGGER.log(
@@ -356,8 +423,19 @@ class ClienteOpenAI:
                     )
                     self._dormir(espera)
                     continue
-                uso = self._tokens(getattr(getattr(erro, "resposta", None), "usage", None))
+                uso = self._tokens(_uso_do_erro(erro))
                 raise _FalhaTentativas(_nome_do_erro(erro), tentativa, uso) from None
+
+    def _espera(self, tentativa: int, erro: Exception) -> float:
+        """Backoff exponencial com até ``JITTER`` a mais, limitado a ``BACKOFF_MAX_S``.
+
+        Se o servidor mandou ``Retry-After`` maior, ele vale (o prazo total continua valendo:
+        espera que estoura o prazo vira ``PrazoEsgotado`` sem dormir).
+        """
+        base = BACKOFF_BASE_S * 2 ** (tentativa - 1)
+        espera = min(base * (1 + JITTER * self._aleatorio()), BACKOFF_MAX_S)
+        pedido = _retry_after_s(erro)
+        return espera if pedido is None else max(espera, pedido)
 
     def _chamar(
         self, operacao: Operacao, modelo: str, prompt_versao: str | None, chamada: Callable[[float], Any]

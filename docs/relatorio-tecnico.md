@@ -137,6 +137,8 @@ Por causa das duas primeiras linhas, a API recusa subir a autenticação em `pre
 | Chamada ao LLM | `audit.chamada_llm` | modelo, `prompt_versao`, tokens, custo, latência, tentativas; **sem o conteúdo** |
 | Trilha de decisões | `audit.evento` (encadeada por hash; conferida por `audit.verificar_cadeia`) | quem fez o quê e quando: transições de estado, revisões, aprovações |
 
+**Limites de execução (RF12).** No chat, até 8 chamadas de ferramenta por mensagem e 30 s (o motor atual faz 1 busca e 1 redação). No Workflow, `max_chamadas = 20` por execução e 240 s: o número conta cada tentativa de extração de anexo, a busca de fontes e a geração do dicionário. Uma solicitação com 10 anexos já faz 12 chamadas, então o teto de 8 do chat cortaria solicitações normais; os 20 deixam folga para as novas tentativas. Se estourar, a execução para como `interrompida` e a próxima retoma dos checkpoints. Toda chamada ao LLM tem timeout por tentativa, prazo total e 2 novas tentativas com backoff e jitter; respeita o `Retry-After` do servidor e não retenta 429 de cota esgotada.
+
 Exemplos de execução estão em `docs/evidencias/`.
 
 ## 7. Próximos passos (depois da entrega)

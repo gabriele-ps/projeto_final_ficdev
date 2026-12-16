@@ -43,12 +43,34 @@ def test_roteiro_por_funcao():
     assert falso.completar(MSGS).texto == "eco:12345678"
 
 
-def test_tokens_simulados_custo_zero_e_registrador():
+def test_sem_tabela_custo_e_latencia_sao_desconhecidos():
+    """#150 (6 e 7): sem tabela de preços o custo é None (nunca 0 inventado); latência não medida é None."""
     registrador = RegistradorMemoria()
     falso = ClienteFalso(["abcdefgh"], registrador=registrador)
     r = falso.completar(MSGS, prompt_versao="p@1.0.0").registro
-    assert (r.tokens_entrada, r.tokens_saida, r.custo_usd, r.latencia_ms) == (2, 2, 0.0, 0)
-    assert registrador.registros == [r] and registrador.custo_total_usd == 0.0
+    assert (r.tokens_entrada, r.tokens_saida, r.custo_usd, r.latencia_ms) == (2, 2, None, None)
+    assert registrador.registros == [r]
+    assert registrador.custo_total_usd is None and registrador.custos_desconhecidos == 1
+
+
+def test_custo_total_soma_quando_todos_sao_conhecidos():
+    tabela = TabelaPrecos(modelos={"falso": PrecoModelo(entrada_por_1m=1_000_000, saida_por_1m=1_000_000)})
+    registrador = RegistradorMemoria()
+    falso = ClienteFalso(["abcd", "abcd"], tabela_precos=tabela, registrador=registrador)
+    falso.completar(MSGS)
+    falso.completar(MSGS)
+    assert registrador.custo_total_usd == 6.0 and registrador.custos_desconhecidos == 0
+    assert registrador.registros[0].tabela_precos_versao == tabela.versao
+
+
+def test_registrador_que_falha_nao_derruba_a_chamada(caplog):
+    class Quebrado:
+        def registrar(self, registro):
+            raise RuntimeError("banco fora")
+
+    falso = ClienteFalso(["ok"], registrador=Quebrado())
+    assert falso.completar(MSGS).texto == "ok"
+    assert "falha_registrar_execucao" in caplog.text
 
 
 def test_custo_calculado_quando_ha_tabela():
@@ -192,7 +214,8 @@ def test_embeddings_vazio_e_registrador():
     registrador = RegistradorMemoria()
     falso = ClienteFalso(registrador=registrador)
     resp = falso.embeddings([])
-    assert resp.vetores == [] and registrador.registros == [resp.registro]
+    # #150: lista vazia não chama nada e não deixa linha fantasma na auditoria
+    assert resp.vetores == [] and registrador.registros == [] and falso.chamadas == []
 
 
 def test_embeddings_aceitam_excecao_no_roteiro_sem_consumir_texto():

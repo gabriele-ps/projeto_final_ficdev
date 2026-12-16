@@ -4,7 +4,7 @@ Data: 2026-12-13 · Branch: `feat/ia/16-cliente-llm` · Windows (Git Bash), Pyth
 
 ## Como reproduzir
 ```bash
-export PATH="$PWD/.venv/Scripts:$PATH"
+export PATH="$PWD/.venv/Scripts:$PATH"   # Windows (Git Bash); no Linux/WSL: source .venv/bin/activate
 python scripts/verificar_segredos.py --todos
 ruff check . && ruff format --check .
 pytest -q --cov=seplag_ia.ia --cov-report=term-missing
@@ -27,3 +27,28 @@ Configuração de cobertura da `develop` (`omit = ["*/ia/prompts/*"]` + `fail_un
 - **B2** arquivo não UTF-8: corrigido (`ErroPrompt`). **B3** diretório com nome de prompt: corrigido (`is_file()`).
 - **R1** tokens/custo 0 sem `usage`: corrigido (`None` = desconhecido; `tabela_precos_versao` e `custo_conferido` no registro).
 - **R2** tamanho do arquivo de prompt: limite de 256 KB (`ErroPrompt`).
+
+## Atualização de 16/12/2026: itens não bloqueantes da revisão (#150)
+
+Os números de testes e cobertura acima são de 13/12. Mudanças feitas depois, na #150 (branch `fix/ia/150-ajustes-cliente-llm`):
+
+| Item | Situação |
+|---|---|
+| 5. Preço da transcrição | **Não incluído.** Não há preço oficial conferido no repositório e o registro não guarda a duração do áudio; o custo da transcrição continua `None` (desconhecido). Limitação documentada em `ia/llm/precos.py` |
+| 6. Custo no `ClienteFalso` | Sem tabela de preços o custo é `None`, não 0. `RegistradorMemoria.custo_total_usd` devolve `None` se algum custo for desconhecido; `custos_desconhecidos` conta quantos |
+| 7. Latência | `RegistroExecucao.latencia_ms` é `None` quando não medida (cliente falso). `consolidar_execucao(..., duracao_ms=...)` usa a duração da execução; sem ela, a soma das chamadas (um piso) |
+| 8. `prompt_versao` → `prompt_semver` | **Não feito**, para não mexer às vésperas da entrega em um nome usado pelo log JSON, pelo cliente de mídia e pelos testes de outros módulos. O banco e o contrato já usam `nome@semver` (`prompt_versao_completa`); a docstring do módulo explica a diferença |
+| 10. `LLM_MAX_TOKENS_SAIDA` | Novo campo `max_tokens_saida` da configuração; vazio = sem teto (comportamento anterior) |
+| 11. `finish_reason="length"` | `RespostaTexto.truncada` e `FluxoTexto.truncada`, com aviso no log. Na saída estruturada o SDK já lança erro, que vira `SaidaInvalida` |
+| 429 `insufficient_quota` | Não é retentado; vira `erro_tipo="CotaEsgotada"` (`status = erro`) |
+| `Retry-After` e jitter | A espera usa o maior entre o backoff (com até +25% de jitter, teto de 8 s) e o `Retry-After`/`retry-after-ms` (teto de 30 s); espera que estoura o prazo total vira `PrazoEsgotado` sem dormir |
+| `usage` em erro de `finish_reason` | Lido de `erro.completion`: os tokens gastos entram no custo |
+| `embeddings([])` | Não chama a API e não grava linha em `audit.chamada_llm` (cliente real e falso) |
+| Segunda iteração do `FluxoTexto` | `RuntimeError`: não repete a chamada paga |
+| Registrador no `ClienteFalso` | Falha do registrador só vai ao log, como no cliente real |
+| Docstring de `dominio.contratos` | O módulo já existe; a docstring cita `seplag_ia.dominio.contratos.Execucao` |
+| Mapeamento para `status` | Documentado no topo de `ia/llm/openai_cliente.py` |
+| `exemplo.com` → `example.com` | Feito nos testes do cliente (RFC 2606) |
+| Versão do `openai` | `openai>=1.92,<4` (testado com 3.68) |
+
+O carregador de prompts passou a usar `yaml.safe_load` (ADR-010, #101); o que este documento diz do carregador vale para a versão de 13/12.

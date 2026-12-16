@@ -89,7 +89,8 @@ def _cliente(saidas, *, extras=2, registrador=None, precos=PRECOS, **kw):
         tabela_precos=precos,
         cliente_sdk=sdk,
         dormir=esperas.append,
-        relogio=Relogio(),
+        relogio=kw.pop("relogio", Relogio()),
+        aleatorio=kw.pop("aleatorio", lambda: 0.0),  # sem jitter: esperas exatas
         **kw,
     )
     return cliente, sdk, esperas
@@ -365,7 +366,7 @@ def test_log_json_tem_so_metadados_sem_conteudo_nem_pii():
     logger.setLevel(logging.INFO)
     logger.propagate = False
 
-    pergunta = [Mensagem(papel="user", conteudo="Meu CPF é 123.456.789-09 e meu e-mail é ana@exemplo.com")]
+    pergunta = [Mensagem(papel="user", conteudo="Meu CPF é 123.456.789-09 e meu e-mail é ana@example.com")]
     cliente, *_ = _cliente(
         [_resposta("Resposta com 65 99999-8888", _usage(7, 3))], registrador=RegistradorLog(logger)
     )
@@ -382,7 +383,7 @@ def test_log_json_tem_so_metadados_sem_conteudo_nem_pii():
     assert (dados["tokens_entrada"], dados["tokens_saida"], dados["sucesso"]) == (7, 3, True)
     assert dados["tabela_precos_versao"] == PRECOS.versao and dados["custo_conferido"] is False
     assert "chamada_id" in dados and "execucao_id" not in dados
-    for proibido in ("123.456.789-09", "ana@exemplo.com", "99999", "Resposta com", "Meu CPF"):
+    for proibido in ("123.456.789-09", "ana@example.com", "99999", "Resposta com", "Meu CPF"):
         assert proibido not in linha
 
 
@@ -716,3 +717,141 @@ def test_log_de_erro_em_streaming_nao_vaza_conteudo():
     saida = fluxo_log.getvalue()
     assert "111.222.333-44" not in saida and "ana@exemplo" not in saida and "Oi, tudo bem" not in saida
     assert json.loads(saida.strip().splitlines()[-1])["erro_tipo"] == "BadRequestError"
+
+
+# ---------------------------------------------------------------- ajustes da revisão do PR #103 (#150)
+
+
+def _erro_429_com(code=None, cabecalhos=None):
+    resposta = httpx.Response(429, request=PEDIDO, headers=cabecalhos or {})
+    corpo = {"message": "limite", "code": code} if code else None
+    return openai.RateLimitError("limite", response=resposta, body=corpo)
+
+
+def test_cota_esgotada_nao_e_retentada():
+    registrador = RegistradorMemoria()
+    cliente, sdk, esperas = _cliente(
+        [_erro_429_com("insufficient_quota"), _resposta()], registrador=registrador
+    )
+    with pytest.raises(ErroLLM) as exc:
+        cliente.completar(MSGS)
+    assert exc.value.tipo == "CotaEsgotada" and len(sdk.chamadas) == 1 and esperas == []
+    assert registrador.registros[0].tentativas == 1 and not registrador.registros[0].sucesso
+
+
+def test_429_de_taxa_continua_sendo_retentado():
+    cliente, _, esperas = _cliente([_erro_429_com("rate_limit_exceeded"), _resposta()])
+    assert cliente.completar(MSGS).texto == "ola" and esperas == [0.5]
+
+
+@pytest.mark.parametrize(
+    ("cabecalhos", "espera"),
+    [
+        ({"retry-after": "3"}, 3.0),
+        ({"retry-after-ms": "2500"}, 2.5),
+        ({"retry-after": "0.1"}, 0.5),  # menor que o backoff: fica o backoff
+        ({"retry-after": "Wed, 21 Oct 2026 07:28:00 GMT"}, 0.5),  # data HTTP: ignora
+        ({"retry-after": "-4"}, 0.5),
+        ({"retry-after": "nan"}, 0.5),
+    ],
+)
+def test_respeita_retry_after(cabecalhos, espera):
+    cliente, _, esperas = _cliente([_erro_429_com(cabecalhos=cabecalhos), _resposta()])
+    cliente.completar(MSGS)
+    assert esperas == [pytest.approx(espera)]
+
+
+def test_retry_after_maior_que_o_prazo_vira_prazo_esgotado_sem_dormir():
+    cliente, _, esperas = _cliente([_erro_429_com(cabecalhos={"retry-after": "600"}), _resposta()])
+    assert cliente.completar(MSGS).texto == "ola"  # Retry-After limitado a 30 s; cabe no prazo de 60 s
+    assert esperas == [30.0]
+    cfg = ConfiguracaoLLM(modelo="m-teste", prazo_total_s=10)
+    sdk2 = SdkFalso([_erro_429_com(cabecalhos={"retry-after": "20"}), _resposta()])
+    esperas2: list[float] = []
+    curto = ClienteOpenAI(
+        cfg, cliente_sdk=sdk2, dormir=esperas2.append, relogio=Relogio(), aleatorio=lambda: 0.0
+    )
+    with pytest.raises(ErroLLM) as exc2:
+        curto.completar(MSGS)
+    assert exc2.value.tipo == "PrazoEsgotado" and esperas2 == [] and len(sdk2.chamadas) == 1
+
+
+def test_jitter_aumenta_a_espera_ate_25_por_cento_sem_passar_do_teto():
+    cliente, _, esperas = _cliente([_erro_429()] * 6, extras=5, aleatorio=lambda: 0.999)
+    with pytest.raises(ErroLLM):
+        cliente.completar(MSGS)
+    assert esperas[:4] == [pytest.approx(v * 1.24975) for v in (0.5, 1.0, 2.0, 4.0)]
+    assert esperas[4] == 8.0  # teto BACKOFF_MAX_S
+
+
+def test_erro_de_finish_reason_registra_o_usage_gasto():
+    registrador = RegistradorMemoria()
+    completion = SimpleNamespace(usage=_usage(100, 50), choices=[])
+    erro = openai.LengthFinishReasonError(completion=completion)
+    cliente, _, _ = _cliente([erro], registrador=registrador)
+    with pytest.raises(ErroLLM) as exc:
+        cliente.completar_estruturado(MSGS, BaseModel)
+    r = registrador.registros[0]
+    assert exc.value.tipo == "SaidaInvalida" and (r.tokens_entrada, r.tokens_saida) == (100, 50)
+    assert r.custo_usd == pytest.approx(0.0002)
+
+
+def test_embeddings_vazio_nao_vai_para_a_auditoria():
+    registrador = RegistradorMemoria()
+    cliente, _, _ = _cliente([], registrador=registrador)
+    resp = cliente.embeddings([])
+    assert resp.registro.tokens_entrada == 0 and registrador.registros == []
+
+
+def test_fluxo_texto_nao_pode_ser_iterado_duas_vezes():
+    cliente, sdk, _ = _cliente([iter([_pedaco("oi"), _pedaco(usage=_usage())])])
+    fluxo = cliente.transmitir(MSGS)
+    assert "".join(fluxo) == "oi"
+    with pytest.raises(RuntimeError, match="uma vez"):
+        list(fluxo)
+    assert len(sdk.chamadas) == 1
+
+
+def test_max_tokens_saida_padrao_vem_da_configuracao():
+    sdk = SdkFalso([_resposta(), _resposta()])
+    cliente = ClienteOpenAI(ConfiguracaoLLM(modelo="m-teste", max_tokens_saida=300), cliente_sdk=sdk)
+    cliente.completar(MSGS)
+    cliente.completar(MSGS, max_tokens_saida=50)  # quem chama ainda manda
+    assert [c["max_completion_tokens"] for c in sdk.chamadas] == [300, 50]
+    sem_teto, sdk2, _ = _cliente([_resposta()])
+    sem_teto.completar(MSGS)
+    assert "max_completion_tokens" not in sdk2.chamadas[0]
+
+
+def test_configuracao_le_llm_max_tokens_saida():
+    assert carregar_configuracao_llm({"LLM_MAX_TOKENS_SAIDA": "800"}).max_tokens_saida == 800
+    assert carregar_configuracao_llm({}).max_tokens_saida is None
+    with pytest.raises(ValueError):
+        carregar_configuracao_llm({"LLM_MAX_TOKENS_SAIDA": "0"})
+
+
+def test_finish_reason_length_marca_resposta_truncada():
+    resposta = _resposta("meio texto")
+    resposta.choices[0].finish_reason = "length"
+    cliente, _, _ = _cliente([resposta, _resposta()])
+    assert cliente.completar(MSGS).truncada is True
+    assert cliente.completar(MSGS).truncada is False
+
+
+def test_streaming_com_finish_reason_length_marca_fluxo_truncado():
+    final = SimpleNamespace(
+        choices=[SimpleNamespace(delta=SimpleNamespace(content=None), finish_reason="length")], usage=None
+    )
+    cliente, _, _ = _cliente([iter([_pedaco("oi"), final, _pedaco(usage=_usage())])])
+    fluxo = cliente.transmitir(MSGS)
+    assert "".join(fluxo) == "oi" and fluxo.truncada is True
+
+
+def test_consolidar_usa_a_duracao_da_execucao_quando_informada():
+    cliente, _, _ = _cliente([_resposta(), _resposta()])
+    a = cliente.completar(MSGS, prompt_versao="p@1.0.0").registro
+    b = cliente.completar(MSGS, prompt_versao="p@1.0.0").registro
+    assert consolidar_execucao("e1", [a, b], duracao_ms=9000)["latencia_ms"] == 9000
+    assert consolidar_execucao("e1", [a, b])["latencia_ms"] == a.latencia_ms + b.latencia_ms
+    nao_medida = a.model_copy(update={"latencia_ms": None})
+    assert consolidar_execucao("e1", [nao_medida, b])["latencia_ms"] is None

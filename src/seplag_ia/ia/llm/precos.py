@@ -3,8 +3,14 @@
 Preços conferidos na tabela oficial da OpenAI (https://openai.com/api/pricing) em 13/12/2026,
 vigentes desde 30/07/2026; ``text-embedding-3-small`` conferido no mesmo dia (US$ 0,02 por 1 M de
 tokens de entrada, sem custo de saída). Ao mudar um preço, atualize ``VERSAO_TABELA`` e ``conferido``.
-Modelos ausentes da tabela (transcrição, cobrada por minuto e ainda sem preço conferido) geram
-``custo_usd=None``: o custo não é inventado. A tabela pode ser substituída ao construir o cliente.
+Modelos ausentes da tabela geram ``custo_usd=None``: o custo não é inventado. A tabela pode ser
+substituída ao construir o cliente.
+
+**Limitação conhecida (#150, item 5):** a transcrição (``gpt-4o-mini-transcribe``) é cobrada por
+minuto de áudio, e não há no repositório um preço conferido na tabela oficial nem a duração do
+áudio no registro. Por isso ela fica fora da tabela e o custo dessas chamadas é ``None``
+(desconhecido) em ``audit.chamada_llm``. Para incluir: conferir o preço oficial, guardar a data aqui
+e calcular pelo tempo do áudio (o ``RegistroExecucao`` só tem tokens).
 """
 
 from __future__ import annotations
@@ -84,6 +90,6 @@ TABELA_PADRAO = TabelaPrecos(
             observacao="tabela oficial OpenAI, conferida em 13/12/2026; embeddings não cobram saída",
         ),
         # gpt-4o-mini-transcribe (cobrança por minuto) fica de fora: sem preço conferido, o custo
-        # é None em vez de um número inventado. TODO(#150): preço da transcrição.
+        # é None em vez de um número inventado (limitação documentada no topo do módulo).
     }
 )

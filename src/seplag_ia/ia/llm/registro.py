@@ -3,7 +3,9 @@
 O :class:`RegistroExecucao` guarda **só metadados**: nunca o texto do prompt nem da resposta
 (podem conter dado pessoal). Os campos ``execucao_id``, ``modelo``, ``prompt_versao`` (``nome@semver``),
 ``tokens_entrada``, ``tokens_saida``, ``custo_usd`` e ``latencia_ms`` têm os mesmos nomes do ``Execucao``
-do DicionarioResposta; veja :meth:`RegistroExecucao.como_execucao`.
+do DicionarioResposta (``seplag_ia.dominio.contratos.Execucao``); veja :meth:`RegistroExecucao.como_execucao`.
+Atenção: aqui ``prompt_versao`` é **só o semver** (o nome vai em ``prompt_nome``); no banco, no
+contrato e no ``Execucao`` ele é ``nome@semver`` (:attr:`RegistroExecucao.prompt_versao_completa`).
 """
 
 from __future__ import annotations
@@ -68,7 +70,7 @@ class RegistroExecucao(BaseModel):
     custo_conferido: bool = Field(
         default=False, description="True só se o preço foi conferido na tabela oficial"
     )
-    latencia_ms: int = Field(default=0, ge=0)
+    latencia_ms: int | None = Field(default=None, ge=0, description="None = não medida (ex.: cliente falso)")
     primeiro_token_ms: int | None = Field(default=None, ge=0)
     tentativas: int = Field(default=1, ge=1)
     sucesso: bool = True
@@ -91,7 +93,7 @@ class RegistroExecucao(BaseModel):
         return f"{self.prompt_nome}@{self.prompt_versao}"
 
     def como_execucao(self, execucao_id: str) -> dict[str, Any]:
-        """Campos do ``Execucao`` do DicionarioResposta (``dominio.contratos``).
+        """Campos do ``Execucao`` do DicionarioResposta (``seplag_ia.dominio.contratos.Execucao``).
 
         Args:
             execucao_id: id da execução do agente/Workflow (``audit.execucao_agente``); o
@@ -108,17 +110,26 @@ class RegistroExecucao(BaseModel):
 
 
 def consolidar_execucao(
-    execucao_id: str, registros: Sequence[RegistroExecucao], *, prompt_versao: str | None = None
+    execucao_id: str,
+    registros: Sequence[RegistroExecucao],
+    *,
+    prompt_versao: str | None = None,
+    duracao_ms: int | None = None,
 ) -> dict[str, Any]:
     """Soma várias chamadas de uma mesma execução nos campos do ``Execucao`` do DicionarioResposta.
 
-    Tokens, custo e latência somam; se algum registro tiver valor desconhecido (``None``), o total
-    também é ``None`` (nunca um número parcial). ``modelo`` junta os modelos distintos com ``+``.
+    Tokens e custo somam; se algum registro tiver valor desconhecido (``None``), o total também é
+    ``None`` (nunca um número parcial). ``modelo`` junta os modelos distintos com ``+``.
+
+    ``latencia_ms`` é a **duração da execução** (``duracao_ms``), medida por quem chama. Sem ela,
+    vale a soma das latências das chamadas, que é um piso (as chamadas são sequenciais, mas a
+    execução também gasta tempo fora do LLM); latência não medida (``None``) deixa o total ``None``.
 
     Args:
         execucao_id: id da execução do agente/Workflow.
         registros: chamadas ao LLM da execução (pelo menos uma).
         prompt_versao: ``nome@semver`` a informar; padrão: o único prompt dos registros.
+        duracao_ms: duração da execução inteira, em ms (preferível à soma).
 
     Raises:
         ValueError: lista vazia, ou prompt ausente/ambíguo sem ``prompt_versao``.
@@ -142,7 +153,7 @@ def consolidar_execucao(
         "tokens_entrada": somar([r.tokens_entrada for r in registros]),
         "tokens_saida": somar([r.tokens_saida for r in registros]),
         "custo_usd": None if custo is None else round(custo, 8),
-        "latencia_ms": sum(r.latencia_ms for r in registros),
+        "latencia_ms": duracao_ms if duracao_ms is not None else somar([r.latencia_ms for r in registros]),
     }
 
 
@@ -213,9 +224,16 @@ class RegistradorMemoria:
         self.registros.append(registro)
 
     @property
-    def custo_total_usd(self) -> float:
-        """Soma dos custos conhecidos (ignora ``None``)."""
+    def custo_total_usd(self) -> float | None:
+        """Soma dos custos; ``None`` se algum custo for desconhecido (nunca um total parcial)."""
+        if any(r.custo_usd is None for r in self.registros):
+            return None
         return round(sum(r.custo_usd or 0.0 for r in self.registros), 8)
+
+    @property
+    def custos_desconhecidos(self) -> int:
+        """Quantas chamadas têm custo desconhecido (``custo_usd=None``)."""
+        return sum(r.custo_usd is None for r in self.registros)
 
 
 class RegistradorLog:

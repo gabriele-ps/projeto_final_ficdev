@@ -7,7 +7,9 @@ Respostas roteirizadas por **fila** (consumida na ordem das chamadas) ou por **f
 * ``BaseModel`` ou ``dict``: saída estruturada (validada contra o ``formato`` pedido);
 * ``Exception``: a chamada falha com :class:`ErroLLM` (``tipo`` = nome da classe).
 
-Tokens são simulados (~1 por 4 caracteres) e o custo é 0, ou calculado se houver tabela de preços.
+Tokens são simulados (~1 por 4 caracteres). O custo só é calculado com tabela de preços; sem ela
+é ``None`` (desconhecido, como no cliente real para modelo fora da tabela), nunca um 0 inventado.
+A latência não é medida (``latencia_ms=None``).
 Como no cliente real, as mensagens e os textos são **mascarados** (``mascarar()``) antes de chegar
 ao roteiro e a ``chamadas``; ``TrechoAcervo`` passa sem mascarar (e delimitado, nas mensagens).
 Em ``embeddings``, o roteiro só é consumido por uma ``Exception`` (falha simulada); sem ela, os vetores
@@ -33,6 +35,7 @@ from pydantic import BaseModel, ValidationError
 
 from seplag_ia.ia.llm.precos import TabelaPrecos
 from seplag_ia.ia.llm.registro import (
+    LOGGER,
     Operacao,
     RegistradorExecucao,
     RegistroExecucao,
@@ -92,7 +95,7 @@ class ClienteFalso:
         padrao: resposta usada quando a fila acaba; sem ela, a fila vazia lança ``AssertionError``.
         modelo: nome do modelo simulado nos registros.
         registrador: recebe os :class:`RegistroExecucao` (opcional).
-        tabela_precos: se informada, o custo é calculado; senão é 0.0.
+        tabela_precos: se informada, o custo é calculado; senão é ``None`` (desconhecido).
     """
 
     def __init__(
@@ -192,7 +195,20 @@ class ClienteFalso:
     def embeddings(
         self, textos: Sequence[str | TrechoAcervo], *, modelo: str | None = None
     ) -> RespostaEmbeddings:
-        """Vetores determinísticos derivados do SHA-256 do texto (dimensão 8, valores em [0, 1])."""
+        """Vetores determinísticos derivados do SHA-256 do texto (dimensão 8, valores em [0, 1]).
+
+        Lista vazia não chama nada e, como no cliente real, não vai ao registrador.
+        """
+        if not textos:
+            registro = RegistroExecucao(
+                operacao="embeddings",
+                modelo=modelo or self._modelo,
+                tokens_entrada=0,
+                tokens_saida=0,
+                custo_usd=0.0,
+                latencia_ms=0,
+            )
+            return RespostaEmbeddings(vetores=[], registro=registro)
         textos = [preparar_texto(t) for t in textos]
         chamada = ChamadaFalsa("embeddings", textos=tuple(textos), modelo=modelo or self._modelo)
         self.chamadas.append(chamada)
@@ -265,7 +281,7 @@ class ClienteFalso:
         primeiro_token_ms: int | None = None,
     ) -> RegistroExecucao:
         nome, versao = separar_prompt_versao(chamada.prompt_versao)
-        custo = self._precos.custo_usd(chamada.modelo, entrada, saida) if self._precos else 0.0
+        custo = self._precos.custo_usd(chamada.modelo, entrada, saida) if self._precos else None
         registro = RegistroExecucao(
             operacao=chamada.operacao,
             modelo=chamada.modelo,
@@ -274,11 +290,18 @@ class ClienteFalso:
             tokens_entrada=entrada,
             tokens_saida=saida,
             custo_usd=custo,
-            latencia_ms=0,
+            tabela_precos_versao=self._precos.versao if self._precos and custo is not None else None,
+            latencia_ms=None,
             primeiro_token_ms=primeiro_token_ms,
             sucesso=erro_tipo is None,
             erro_tipo=erro_tipo,
         )
         if self._registrador is not None:
-            self._registrador.registrar(registro)
+            try:
+                self._registrador.registrar(registro)
+            except Exception as erro:
+                # Como no cliente real: a auditoria falhar não derruba a chamada.
+                LOGGER.warning(
+                    "falha_registrar_execucao", extra={"dados": {"erro_tipo": type(erro).__name__}}
+                )
         return registro
