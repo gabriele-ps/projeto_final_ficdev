@@ -174,7 +174,7 @@ class CadastroEntrada(BaseModel):
     nome: str = Field(min_length=3, max_length=150)
     cpf: str = Field(max_length=14)
     email: str = Field(max_length=254)
-    senha: str = Field(min_length=12, max_length=128)
+    senha: str = Field(min_length=8, max_length=128)
     aceite_termos: AceiteTermos
 
     @field_validator("cpf")

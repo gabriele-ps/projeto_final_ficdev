@@ -582,9 +582,7 @@ class ServicoAutenticacao:
         ):
             if versao != VERSOES_VIGENTES[tipo]:
                 erros.append({"campo": f"aceite_termos.{tipo}_versao", "mensagem": MSG_VERSAO_TERMO})
-        erros += [
-            {"campo": "senha", "mensagem": m} for m in problemas_senha(senha, nome=nome, cpf=cpf, email=email)
-        ]
+        erros += [{"campo": "senha", "mensagem": m} for m in problemas_senha(senha)]
         if erros:
             raise DadosInvalidos("Confira os campos destacados.", erros=erros)
         # O scrypt roda sempre, antes da busca: o tempo não revela se a conta existe.
