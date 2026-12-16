@@ -68,6 +68,8 @@ from seplag_ia.dominio.solicitacoes import ServicoSolicitacoes
 from seplag_ia.ia.agente import EntradaChat, MensagemConversa, ResultadoChat
 from seplag_ia.ia.ferramentas import ConsultarAndamento
 from seplag_ia.ia.ferramentas.andamento import FonteAndamento
+from seplag_ia.ia.ferramentas.auditoria import RegistradorFerramentas, auditando_ferramentas
+from seplag_ia.ia.ferramentas.auditoria_postgres import RegistradorFerramentasPostgres
 from seplag_ia.ia.llm import ErroLLM, carregar_configuracao_llm, na_execucao, registrador_padrao
 from seplag_ia.ia.rag import AcervoCompartilhado
 from seplag_ia.ia.workflow import ExecucaoAgente, codigo_erro_execucao
@@ -118,6 +120,9 @@ class AssistenteChat:
             banco, só log). Falha nela nunca derruba a resposta.
         andamento: solicitações que a T3 ``consultar_andamento`` lê (``ServicoSolicitacoes``);
             ``None`` = o chat não consulta andamento (#219).
+        registrar_ferramentas: destino das ferramentas acionadas (T1 e T3) em
+            ``audit.chamada_ferramenta`` (#280). Só vale com ``registrar_execucao``: cada linha
+            aponta para a execução ``chat`` da mensagem. Falha nele nunca derruba a resposta.
     """
 
     def __init__(
@@ -126,6 +131,7 @@ class AssistenteChat:
         fabrica: Callable[[], ServicoChatIA] | None = None,
         registrar_execucao: RegistrarExecucao | None = None,
         andamento: FonteAndamento | None = None,
+        registrar_ferramentas: RegistradorFerramentas | None = None,
     ) -> None:
         if servico is None and fabrica is None:
             raise ValueError("Informe o serviço de chat ou a fábrica.")
@@ -133,6 +139,7 @@ class AssistenteChat:
         self._fabrica = fabrica
         self._registrar_execucao = registrar_execucao
         self._andamento = andamento
+        self._registrar_ferramentas = registrar_ferramentas
         self._trava = threading.Lock()
 
     def _obter(self) -> ServicoChatIA:
@@ -251,7 +258,7 @@ class AssistenteChat:
             except Exception as falha:  # banco fora: a resposta sai do mesmo jeito
                 log.warning("falha_auditoria_chat", extra={"dados": {"erro_tipo": type(falha).__name__}})
 
-        with na_execucao(uuid4()) as em_curso:
+        with na_execucao(uuid4()) as em_curso, auditando_ferramentas(self._registrar_ferramentas):
             gravar("em_andamento")
             try:
                 r = servico.responder(entrada)
@@ -297,11 +304,15 @@ def preparar_assistente(
 
     Sem os dois, ``None``: o envio de mensagem responde 503. ``banco`` (o das conversas) liga a
     auditoria em ``audit.execucao_agente`` e ``audit.chamada_llm``; sem ele, só o log. ``acervo`` é
-    o índice compartilhado com o Workflow. ``andamento`` liga a T3 (#219).
+    o índice compartilhado com o Workflow. ``andamento`` liga a T3 (#219). Com ``banco``, as
+    ferramentas acionadas vão para ``audit.chamada_ferramenta`` (#280).
     """
     registrar = ProcessamentoPostgres(banco).registrar_execucao if banco is not None else None
+    ferramentas = RegistradorFerramentasPostgres(banco) if banco is not None else None
     if servico_chat is not None:
-        return AssistenteChat(servico_chat, registrar_execucao=registrar, andamento=andamento)
+        return AssistenteChat(
+            servico_chat, registrar_execucao=registrar, andamento=andamento, registrar_ferramentas=ferramentas
+        )
     try:
         api_key = carregar_configuracao_llm(ambiente).api_key
     except ValueError as erro:  # LLM_* inválida: só o chat fica indisponível, não a API inteira
@@ -309,7 +320,12 @@ def preparar_assistente(
         return None
     if api_key is not None:
         fabrica = fabrica or partial(montar_servico_chat_padrao, banco, acervo)
-        return AssistenteChat(fabrica=fabrica, registrar_execucao=registrar, andamento=andamento)
+        return AssistenteChat(
+            fabrica=fabrica,
+            registrar_execucao=registrar,
+            andamento=andamento,
+            registrar_ferramentas=ferramentas,
+        )
     log.warning("assistente_indisponivel", extra={"dados": {"motivo": "OPENAI_API_KEY ausente"}})
     return None
 

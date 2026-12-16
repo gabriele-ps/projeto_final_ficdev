@@ -147,7 +147,9 @@ Tabelas do PR #86 (`V202612121804__dados_auditoria.sql`, ainda em revisão):
 
 Uma solicitação pode ter várias invocações (retomada, rodadas novas). A rodada fica registrada em `audit.chamada_ferramenta.entrada` e em `alvo_id` + data, sem coluna própria (o PR #86 não tem) **[proposta v1]**.
 
-Mapeamento de `status` de `audit.chamada_ferramenta` (o CHECK aceita só `ok`, `erro`, `tempo_esgotado`): sucesso → `ok`; `TEMPO_ESGOTADO` → `tempo_esgotado`; qualquer outro código → `erro`, com o código em `saida` (D14).
+Mapeamento de `status` de `audit.chamada_ferramenta` (o CHECK aceita só `ok`, `erro`, `timeout`): sucesso → `ok`; `TEMPO_ESGOTADO` (ou prazo do SDK) → `timeout`; qualquer outro código → `erro`, com o código em `saida` (D14).
+
+**Implementação (#280).** `seplag_ia.ia.ferramentas.auditoria`: `chamar_auditada(ferramenta, chamada, entrada=..., resumir=..., tentativa=n)` executa a ferramenta e grava a linha no destino do bloco `auditando_ferramentas(registrador)`, com o `execucao_id` do bloco `na_execucao`. `ChamadaFerramenta` recusa em `entrada`/`saida` qualquer texto que não seja código ou id (LGPD). Destinos: `RegistradorFerramentasPostgres` (API com banco), `RegistradorFerramentasLog` (sem banco) e `RegistradorFerramentasMemoria` (testes). Falha ao gravar vai para o log e nunca derruba o chat nem o Workflow, como em `audit.chamada_llm`. Ligadas hoje: T1 do chat (`BuscadorAuditado` no `MotorRag`), T3 (`ConsultarAndamento`) e, no Workflow, T4/T5 por anexo e por tentativa, T1, `gerar_dicionario` (T6–T9 numa chamada) e T12 `encaminhar_revisao`. Etapa reaproveitada do checkpoint não gera linha.
 
 ### 2.9 Erros tipados
 

@@ -197,15 +197,22 @@ def test_workflow_padrao_recebe_o_registrador_do_banco(monkeypatch: pytest.Monke
     monkeypatch.setattr(
         api_processamento,
         "montar_workflow_padrao",
-        lambda porta, ck, *, registrador, acervo: recebidos.append(registrador) or object(),
+        lambda porta, ck, *, registrador, acervo, ferramentas: (
+            recebidos.append((registrador, ferramentas)) or object()
+        ),
     )
     cen, config = Cenario(), carregar_configuracao({"AMBIENTE": "teste"})
     api_processamento.preparar_processamento(config, cen.solicitacoes, cen.revisao)._obter_workflow()  # type: ignore[union-attr]
     banco = Banco("postgresql://ficticio@localhost/ficticio")
     cen.solicitacoes.repositorio = PersistenciaSolicitacoesPostgres(banco, CifradorDeTeste())
     api_processamento.preparar_processamento(config, cen.solicitacoes, cen.revisao)._obter_workflow()  # type: ignore[union-attr]
-    assert not isinstance(recebidos[0], RegistradorPostgres)  # memória: log
-    assert isinstance(recebidos[1], RegistradorPostgres)
+    assert not isinstance(recebidos[0][0], RegistradorPostgres)  # memória: log
+    assert isinstance(recebidos[1][0], RegistradorPostgres)
+    # #280: as ferramentas acionadas seguem o mesmo banco
+    from seplag_ia.ia.ferramentas.auditoria_postgres import RegistradorFerramentasPostgres
+
+    assert not isinstance(recebidos[0][1], RegistradorFerramentasPostgres)
+    assert isinstance(recebidos[1][1], RegistradorFerramentasPostgres)
 
 
 def test_agno_quebrado_fecha_a_execucao(monkeypatch: pytest.MonkeyPatch) -> None:

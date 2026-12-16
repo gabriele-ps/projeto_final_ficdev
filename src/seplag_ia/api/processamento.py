@@ -50,6 +50,8 @@ from seplag_ia.dominio.solicitacoes import ServicoSolicitacoes
 from seplag_ia.dominio.solicitacoes_memoria import PersistenciaSolicitacoesEmMemoria
 from seplag_ia.dominio.solicitacoes_postgres import PersistenciaSolicitacoesPostgres
 from seplag_ia.ia.extracao import Extrator
+from seplag_ia.ia.ferramentas.auditoria import RegistradorFerramentas
+from seplag_ia.ia.ferramentas.auditoria_postgres import registrador_ferramentas_padrao
 from seplag_ia.ia.llm import (
     ClienteLLM,
     ConfiguracaoLLM,
@@ -218,6 +220,7 @@ def montar_workflow(
     extrator: Extrator,
     cliente: ClienteLLM,
     acervo: AcervoCompartilhado,
+    ferramentas: RegistradorFerramentas | None = None,
 ) -> ProcessarSolicitacao:
     """Workflow com LLM e com as fontes do acervo (T1): a minuta sai com citações (#217)."""
     return ProcessarSolicitacao(
@@ -226,6 +229,7 @@ def montar_workflow(
         checkpoint=checkpoint,
         cliente=cliente,
         buscar_fontes=fontes_do_acervo(lambda: acervo.buscador(cliente)),
+        ferramentas=ferramentas,
     )
 
 
@@ -235,23 +239,26 @@ def montar_workflow_padrao(
     ambiente: Mapping[str, str] | None = None,
     registrador: RegistradorExecucao | None = None,
     acervo: AcervoCompartilhado | None = None,
+    ferramentas: RegistradorFerramentas | None = None,
 ) -> ProcessarSolicitacao:
     """Workflow com o extrator e o LLM disponíveis no ambiente (``OPENAI_API_KEY``).
 
     ``registrador``: destino das chamadas ao LLM, ao OCR e à transcrição (padrão: só o log).
+    ``ferramentas``: destino das ferramentas acionadas, ``audit.chamada_ferramenta`` (#280; padrão: log).
     ``acervo``: índice compartilhado com o chat (padrão: um só deste Workflow). Sem a chave não há
     embeddings, então o Workflow roda sem fontes e sem pendência sai ``encaminhar_humano`` (RN06).
     """
     configuracao = carregar_configuracao_llm(ambiente)
     if configuracao.api_key is None:
         log.warning("workflow_sem_llm", extra={"dados": {"motivo": "OPENAI_API_KEY ausente"}})
-        return ProcessarSolicitacao(porta, Extrator(), checkpoint=checkpoint)
+        return ProcessarSolicitacao(porta, Extrator(), checkpoint=checkpoint, ferramentas=ferramentas)
     return _workflow_openai(  # pragma: no cover - OpenAI de verdade
         porta,
         checkpoint,
         configuracao,
         registrador or registrador_padrao(None),
         acervo or AcervoCompartilhado(),
+        ferramentas,
     )
 
 
@@ -261,6 +268,7 @@ def _workflow_openai(  # pragma: no cover - chama a OpenAI de verdade
     configuracao: ConfiguracaoLLM,
     registrador: RegistradorExecucao,
     acervo: AcervoCompartilhado,
+    ferramentas: RegistradorFerramentas | None = None,
 ) -> ProcessarSolicitacao:
     import openai
 
@@ -280,6 +288,7 @@ def _workflow_openai(  # pragma: no cover - chama a OpenAI de verdade
         ),
         ClienteOpenAI(configuracao, registrador=registrador, cliente_sdk=sdk),
         acervo,
+        ferramentas,
     )
 
 
@@ -298,7 +307,8 @@ def preparar_processamento(
 
     Sem solicitações ou sem revisão (ambiente publicado inseguro, 503) → ``None``: nada é disparado.
     ``fabrica``: monta o Workflow (padrão: :func:`montar_workflow_padrao`, com as chamadas ao LLM
-    auditadas no mesmo banco das solicitações e com as fontes do ``acervo``).
+    auditadas no mesmo banco das solicitações e com as fontes do ``acervo``). Com banco, as
+    ferramentas acionadas vão para ``audit.chamada_ferramenta`` (#280).
     """
     del config  # a decisão de segurança já foi tomada em ``preparar_solicitacoes``
     if processamento is not None:
@@ -321,7 +331,12 @@ def preparar_processamento(
     else:
         return None
     porta = PortaSolicitacaoDominio(revisao, armazenamento)
-    montar = fabrica or partial(montar_workflow_padrao, registrador=registrador_padrao(banco), acervo=acervo)
+    montar = fabrica or partial(
+        montar_workflow_padrao,
+        registrador=registrador_padrao(banco),
+        acervo=acervo,
+        ferramentas=registrador_ferramentas_padrao(banco),
+    )
 
     def resolver(protocolo: str) -> UUID | None:
         registro = repositorio.obter_por_protocolo(protocolo)

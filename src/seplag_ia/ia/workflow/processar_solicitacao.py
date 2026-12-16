@@ -34,8 +34,11 @@ número máximo de chamadas de ferramenta. Estourou → para sem erro (``interro
 
 **Auditoria:** uma linha de ``audit.execucao_agente`` por execução (:class:`ExecucaoAgente`,
 coluna a coluna), aberta no início como ``em_andamento`` e fechada no fim: assim cada chamada ao
-LLM em ``audit.chamada_llm`` aponta para ela (#218). Os detalhes por etapa vão para o log
-estruturado, sem conteúdo (RF12).
+LLM em ``audit.chamada_llm`` aponta para ela (#218). Cada ferramenta acionada (``extrair_arquivo``
+ou ``transcrever_audio`` por anexo e por tentativa, ``buscar_acervo``, ``gerar_dicionario`` e
+``encaminhar_revisao``) vira uma linha de ``audit.chamada_ferramenta`` com status, tentativa e
+latência, só com metadados (#280). Etapa reaproveitada do checkpoint não chama ferramenta e não
+gera linha. Os detalhes por etapa também vão para o log estruturado, sem conteúdo (RF12).
 """
 
 from __future__ import annotations
@@ -56,6 +59,12 @@ from agno.workflow import Step, StepInput, StepOutput, Workflow
 from seplag_ia.dominio.contratos import DicionarioResposta, SituacaoSolicitacao
 from seplag_ia.ia.extracao import CodigoErroExtracao, ErroExtracao, Extrator, ParteExtraida, TextoExtraido
 from seplag_ia.ia.extracao.modelos import TipoArquivo
+from seplag_ia.ia.ferramentas.auditoria import (
+    RegistradorFerramentas,
+    RegistradorFerramentasLog,
+    auditando_ferramentas,
+    chamar_auditada,
+)
 from seplag_ia.ia.llm.registro import RegistroExecucao, na_execucao
 from seplag_ia.ia.llm.tipos import ClienteLLM, ErroLLM
 from seplag_ia.ia.solicitacao import EntradaDicionario, gerar_dicionario
@@ -87,7 +96,11 @@ class _Limite(Exception):
 
 
 class _FalhaTransitoria(Exception):
-    """Falha que merece nova tentativa (interno)."""
+    """Falha que merece nova tentativa (interno). ``tipo``: o código, para a auditoria."""
+
+    @property
+    def tipo(self) -> str:
+        return str(self.args[0]) if self.args else "FALHA_EXTERNA"
 
 
 @dataclass(frozen=True)
@@ -121,6 +134,8 @@ class ProcessarSolicitacao:
         backoff_base_s: espera da 1ª nova tentativa; dobra a cada uma (0,5 s, 1 s...).
         prazo_total_s: teto de tempo da execução (padrão 240 s). A trava dura isso + 60 s.
         max_chamadas: teto de chamadas de ferramenta por execução (padrão 20).
+        ferramentas: destino das ferramentas acionadas (``audit.chamada_ferramenta``, #280);
+            padrão: só o log.
         dormir / relogio / agora: injetáveis nos testes.
     """
 
@@ -136,6 +151,7 @@ class ProcessarSolicitacao:
         backoff_base_s: float = 0.5,
         prazo_total_s: float = 240.0,
         max_chamadas: int = 20,
+        ferramentas: RegistradorFerramentas | None = None,
         dormir: Callable[[float], None] = time.sleep,
         relogio: Callable[[], float] = time.monotonic,
         agora: Callable[[], datetime] = lambda: datetime.now(UTC),
@@ -149,6 +165,7 @@ class ProcessarSolicitacao:
         self._backoff = backoff_base_s
         self._prazo_total_s = prazo_total_s
         self._max_chamadas = max_chamadas
+        self._ferramentas = ferramentas or RegistradorFerramentasLog()
         self._dormir = dormir
         self._relogio = relogio
         self._agora = agora
@@ -218,7 +235,7 @@ class ProcessarSolicitacao:
                 concluido_em=None,
             )
         )
-        with na_execucao(execucao_id) as em_curso:
+        with na_execucao(execucao_id) as em_curso, auditando_ferramentas(self._ferramentas):
             try:
                 workflow.run(input=str(solicitacao_id))
             except Exception as falha:  # o Agno quebrou fora das etapas: a linha não fica aberta
@@ -319,6 +336,28 @@ class ProcessarSolicitacao:
             LOGGER.warning("falha_auditoria_workflow", extra={"dados": {"erro_tipo": type(falha).__name__}})
 
 
+def _resumo_extracao(texto: TextoExtraido) -> dict[str, Any]:
+    """Metadados de T4/T5 para a auditoria: contagens, nunca o texto extraído."""
+    return {"partes": len(texto.partes), "caracteres": texto.total_caracteres}
+
+
+def _resumo_fontes(fontes: Any) -> dict[str, Any]:
+    """Metadados de T1 para a auditoria: quantas fontes e de quais documentos (nunca o trecho)."""
+    return {"fontes": len(fontes), "documentos": [*dict.fromkeys(f.documento_id for f in fontes)]}
+
+
+def _resumo_dicionario(dicionario: DicionarioResposta, chamadas_llm: int) -> dict[str, Any]:
+    """Metadados do dicionário para a auditoria: códigos e contagens, nunca a minuta nem os valores."""
+    return {
+        "resultado_proposto": dicionario.resultado_proposto.value,
+        "campos_extraidos": sorted(dicionario.dados_extraidos),
+        "pendencias": [p.codigo.value for p in dicionario.pendencias],
+        "alertas": list(dicionario.alertas),
+        "fontes": len(dicionario.fontes),
+        "chamadas_llm": chamadas_llm,
+    }
+
+
 def _reaproveitavel(gravada: EtapaGravada | None, chave: str) -> bool:
     return (
         gravada is not None
@@ -358,15 +397,35 @@ class _Contexto:
         if self.chamadas >= self.wf._max_chamadas:
             raise _Limite("chamadas")
 
-    def _com_tentativas[R](self, chamada: Callable[[], R]) -> tuple[R, int]:
-        """Executa com nova tentativa e backoff exponencial em falha transitória."""
+    def _entrada(self, etapa: str, **metadados: Any) -> dict[str, Any]:
+        """``entrada`` de ``audit.chamada_ferramenta``: etapa, rodada e metadados (nunca conteúdo)."""
+        return {"etapa": etapa, "rodada": self.rodada, **metadados}
+
+    def _com_tentativas[R](
+        self,
+        chamada: Callable[[], R],
+        ferramenta: str,
+        entrada: Mapping[str, Any],
+        resumir: Callable[[R], Mapping[str, Any]] | None = None,
+    ) -> tuple[R, int]:
+        """Executa com nova tentativa e backoff exponencial em falha transitória.
+
+        Cada tentativa é uma chamada de ferramenta: conta no limite e vira uma linha da auditoria.
+        """
         tentativa = 0
         while True:
             self._verificar_limites()
             self.chamadas += 1
             tentativa += 1
             try:
-                return chamada(), tentativa
+                resultado = chamar_auditada(
+                    ferramenta,
+                    chamada,
+                    entrada=entrada,
+                    resumir=resumir,
+                    tentativa=tentativa,
+                )
+                return resultado, tentativa
             except _FalhaTransitoria:
                 if tentativa > self.wf._tentativas_extras:
                     raise
@@ -472,9 +531,13 @@ class _Contexto:
                 self.extraidos[item] = dict(gravada.saida)
                 continue
             executados += 1
+            tipo = anexo.tipo.split(";")[0].strip()
             try:
                 texto, _ = self._com_tentativas(
-                    lambda a=anexo, c=conteudo: self._extrair_um(a.anexo_id, c, a)
+                    lambda a=anexo, c=conteudo: self._extrair_um(a.anexo_id, c, a),
+                    "transcrever_audio" if tipo.startswith("audio/") else "extrair_arquivo",
+                    self._entrada("extrair", anexo_id=anexo.anexo_id, tipo=tipo, bytes=len(conteudo)),
+                    _resumo_extracao,
                 )
             except ErroExtracao as erro:
                 self._falha_anexo(anexo, chave, erro.codigo.value)
@@ -539,23 +602,40 @@ class _Contexto:
                 except ErroLLM as erro:
                     raise _FalhaTransitoria(erro.tipo) from None
 
-            fontes, _ = self._com_tentativas(buscar)
+            fontes, _ = self._com_tentativas(
+                buscar,
+                "buscar_acervo",
+                self._entrada(
+                    "gerar_dicionario", servico=dados.servico.value, tamanho_consulta=len(consulta)
+                ),
+                _resumo_fontes,
+            )
             self._verificar_limites()
             self.chamadas += 1
-            resultado = gerar_dicionario(
-                EntradaDicionario(
-                    protocolo=dados.protocolo,
-                    servico=dados.servico,
-                    descricao=dados.descricao,
-                    execucao_id=str(self.execucao_id),
-                    campos_formulario=dados.campos,
-                    extraidos=[TextoExtraido.model_validate(v) for v in self.extraidos.values()],
-                    anexos_com_erro=self.anexos_com_erro,
-                    fontes=fontes,
-                    campos_obrigatorios=dados.campos_obrigatorios,
-                    complementacoes=tuple(dados.complementacoes),
+            entrada = EntradaDicionario(
+                protocolo=dados.protocolo,
+                servico=dados.servico,
+                descricao=dados.descricao,
+                execucao_id=str(self.execucao_id),
+                campos_formulario=dados.campos,
+                extraidos=[TextoExtraido.model_validate(v) for v in self.extraidos.values()],
+                anexos_com_erro=self.anexos_com_erro,
+                fontes=fontes,
+                campos_obrigatorios=dados.campos_obrigatorios,
+                complementacoes=tuple(dados.complementacoes),
+            )
+            resultado = chamar_auditada(
+                "gerar_dicionario",
+                lambda: gerar_dicionario(entrada, self.wf._cliente),
+                entrada=self._entrada(
+                    "gerar_dicionario",
+                    servico=dados.servico.value,
+                    anexos=len(self.extraidos),
+                    anexos_com_erro=len(self.anexos_com_erro),
+                    fontes=len(fontes),
+                    com_llm=self.wf._cliente is not None,
                 ),
-                self.wf._cliente,
+                resumir=lambda r: _resumo_dicionario(r.dicionario, len(r.registros)),
             )
             self.registros.extend(resultado.registros)
             self.wf._porta.salvar_dicionario(dados.solicitacao_id, resultado.dicionario)
@@ -571,11 +651,16 @@ class _Contexto:
         chave = chave_entrada(self.dicionario.model_dump(mode="json"))
 
         def calcular() -> Mapping[str, Any]:
-            self.wf._porta.transicionar(
-                self.dados.solicitacao_id,
-                SituacaoSolicitacao.EM_PROCESSAMENTO,
-                SituacaoSolicitacao.AGUARDANDO_REVISAO,
-                "dicionário e minuta gerados; aguardando revisão humana",
+            chamar_auditada(
+                "encaminhar_revisao",
+                lambda: self.wf._porta.transicionar(
+                    self.dados.solicitacao_id,
+                    SituacaoSolicitacao.EM_PROCESSAMENTO,
+                    SituacaoSolicitacao.AGUARDANDO_REVISAO,
+                    "dicionário e minuta gerados; aguardando revisão humana",
+                ),
+                entrada=self._entrada("encaminhar", destino=SituacaoSolicitacao.AGUARDANDO_REVISAO.value),
+                resumir=lambda _: {"situacao": SituacaoSolicitacao.AGUARDANDO_REVISAO.value},
             )
             return {"destino": SituacaoSolicitacao.AGUARDANDO_REVISAO.value}
 

@@ -134,6 +134,7 @@ Por causa das duas primeiras linhas, a API recusa subir a autenticação em `pre
 |---|---|---|
 | Log técnico | saída padrão, JSON | evento, nível, `correlation_id`; PII mascarada |
 | Execução do agente | `audit.execucao_agente` | uma linha por mensagem do chat ou por execução do Workflow: etapas (passos), status e custo total. Abre como `em_andamento` e fecha no fim |
+| Ferramenta acionada | `audit.chamada_ferramenta` | uma linha por chamada, inclusive a que falhou, ligada à execução: `ferramenta` (no Workflow: `extrair_arquivo` ou `transcrever_audio` por anexo e por tentativa, `buscar_acervo`, `gerar_dicionario`, `encaminhar_revisao`; no chat: `buscar_acervo` e `consultar_andamento`), `status` (`ok`, `erro`, `timeout`), `tentativa`, `latencia_ms`. `entrada` e `saida` só com metadados (etapa, rodada, ids, contagens, códigos de erro), **nunca** o texto da pergunta, do anexo, do trecho ou da minuta (#280). Falha ao gravar vai para o log e não derruba o atendimento |
 | Chamada ao LLM | `audit.chamada_llm` | modelo, `prompt_versao`, tokens, custo, latência, tentativas; **sem o conteúdo** |
 | Trilha de decisões | `audit.evento` (encadeada por hash; conferida por `audit.verificar_cadeia`) | quem fez o quê e quando: transições de estado, revisões, aprovações |
 

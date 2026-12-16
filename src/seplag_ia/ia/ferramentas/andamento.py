@@ -38,6 +38,7 @@ from seplag_ia.core.privacidade import mascarar
 from seplag_ia.dominio.contratos import CodigoPendencia
 from seplag_ia.dominio.situacao_publica import SituacaoPublica
 from seplag_ia.dominio.solicitacoes_modelos import DetalhePublico, PaginaResumos, ResumoPublico
+from seplag_ia.ia.ferramentas.auditoria import chamar_auditada
 
 LOGGER = logging.getLogger("seplag_ia.ia.ferramentas")
 
@@ -130,6 +131,19 @@ class FonteAndamento(Protocol):
         ...
 
 
+def _resumo_auditoria(saida: Andamento | ListaAndamento) -> dict[str, Any]:
+    """Metadados da saída para ``audit.chamada_ferramenta`` (sem protocolo nem texto)."""
+    if isinstance(saida, ListaAndamento):
+        return {"tipo": saida.tipo, "protocolos": len(saida.protocolos), "total": saida.total}
+    return {
+        "tipo": saida.tipo,
+        "situacao": saida.situacao.value,
+        "eventos": len(saida.linha_do_tempo),
+        "pendencias": len(saida.pendencias),
+        "resposta_disponivel": saida.resposta_disponivel,
+    }
+
+
 def _resumo(r: ResumoPublico) -> ResumoAndamento:
     return ResumoAndamento(
         protocolo=r.protocolo,
@@ -167,7 +181,20 @@ class ConsultarAndamento:
         return self._chamadas
 
     def __call__(self, protocolo: str | None = None) -> Andamento | ListaAndamento:
-        """Consulta o andamento. Raises: :class:`ErroFerramenta`."""
+        """Consulta o andamento. Raises: :class:`ErroFerramenta`.
+
+        Cada chamada, inclusive a recusada, vira uma linha de ``audit.chamada_ferramenta`` (#280),
+        só com metadados: se veio protocolo, a situação pública e as contagens (nunca o número).
+        """
+        entrada = {"com_protocolo": protocolo is not None, "chamada": self._chamadas + 1}
+        return chamar_auditada(
+            "consultar_andamento",
+            lambda: self._consultar(protocolo),
+            entrada=entrada,
+            resumir=_resumo_auditoria,
+        )
+
+    def _consultar(self, protocolo: str | None) -> Andamento | ListaAndamento:
         self._chamadas += 1
         if self._chamadas > MAX_CHAMADAS_POR_MENSAGEM:
             raise ErroFerramenta(CodigoErroFerramenta.LIMITE_EXCEDIDO, "máximo de 3 consultas por mensagem")

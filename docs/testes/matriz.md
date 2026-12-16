@@ -718,3 +718,15 @@ Testes em `tests/unit/test_ia_workflow_processar.py` (PR #274).
 |---|---|---|---|
 | Descrição genérica com áudio sobre qualificação profissional traz a fonte de qualificação profissional, e a consulta sai sem a matrícula | `test_fontes_da_minuta_vem_do_anexo_quando_a_descricao_e_generica` | Passou | 2026-12-16 |
 | A consulta junta a descrição, o tipo de licença e o trecho do anexo, com tamanho limitado; sem anexo, vale só a descrição | `test_montar_consulta_junta_campos_e_anexos_mascarados_e_limitados` | Passou | 2026-12-16 |
+
+## Issue #280: ferramentas acionadas em `audit.chamada_ferramenta` (RF12, Fase F4)
+
+Testes em `tests/unit/test_ia_auditoria_ferramentas.py` e `tests/integration/test_ia_auditoria_ferramentas_banco.py`.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Workflow grava uma linha por ferramenta (extração por anexo, busca, dicionário, encaminhamento) ligada à execução | `test_workflow_registra_cada_ferramenta_na_execucao`, `test_workflow_grava_as_ferramentas_da_execucao_sem_conteudo` (Postgres) | Passou | 2026-12-16 |
+| Cada tentativa vira uma linha com `tentativa` e `status`; áudio é `transcrever_audio`; etapa reaproveitada não gera linha | `test_workflow_registra_cada_tentativa_e_o_audio`, `test_retomada_nao_registra_etapa_reaproveitada` | Passou | 2026-12-16 |
+| Chat grava a busca no acervo e o `consultar_andamento` na execução `chat`, sem pergunta nem protocolo | `test_busca_do_chat_registra_t1_sem_a_pergunta`, `test_consultar_andamento_registra_sem_o_protocolo`, `test_assistente_liga_as_ferramentas_a_execucao_do_chat` | Passou | 2026-12-16 |
+| `entrada`/`saida` só com metadados; status no CHECK do banco (`ok`, `erro`, `timeout`) | `test_linha_so_aceita_metadados`, `test_linha_recusa_o_que_o_banco_recusa`, `test_ok_erro_e_timeout_com_o_codigo_e_a_excecao_intacta`, `test_grava_ok_erro_e_timeout_ligados_a_execucao` (Postgres) | Passou | 2026-12-16 |
+| Falha ao gravar não derruba o atendimento (log e reserva) | `test_falha_da_auditoria_nunca_derruba_a_ferramenta`, `test_workflow_segue_com_a_auditoria_quebrada`, `test_postgres_fora_do_ar_entrega_a_reserva`, `test_execucao_sem_linha_vai_para_a_reserva_sem_derrubar` (Postgres) | Passou | 2026-12-16 |

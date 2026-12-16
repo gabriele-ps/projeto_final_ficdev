@@ -32,7 +32,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections.abc import Sequence
-from typing import Protocol
+from typing import Any, Protocol
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -56,10 +56,11 @@ from seplag_ia.ia.agente.memoria import (
     precisa_resumir,
 )
 from seplag_ia.ia.extracao.modelos import TipoArquivo
+from seplag_ia.ia.ferramentas.auditoria import chamar_auditada
 from seplag_ia.ia.guardrails import avaliar_entrada
 from seplag_ia.ia.llm.registro import RegistroExecucao, execucao_atual
 from seplag_ia.ia.llm.tipos import ClienteLLM, ErroLLM
-from seplag_ia.ia.rag.busca import BuscadorMemoria
+from seplag_ia.ia.rag.busca import BuscadorMemoria, ResultadoBusca
 from seplag_ia.ia.rag.resposta import CitacaoRag, RespostaRag, responder_com_acervo
 
 APRESENTACAO = (
@@ -192,11 +193,52 @@ class MotorAgente(Protocol):
         ...
 
 
+_CODIGO_SERVICO = re.compile(r"^[A-Z]{3,6}[0-9]{0,2}$")
+
+
+def _resumo_busca(resultado: ResultadoBusca) -> dict[str, Any]:
+    """Metadados da T1 para ``audit.chamada_ferramenta``: contagens e ids, nunca o texto do chunk."""
+    documentos = dict.fromkeys(e.item.chunk.documento_id for e in resultado.encontrados)
+    return {
+        "encontrado": resultado.encontrado,
+        "chunks": len(resultado.encontrados),
+        "documentos": [*documentos],
+    }
+
+
+class BuscadorAuditado:
+    """T1 ``buscar_acervo`` do chat com uma linha em ``audit.chamada_ferramenta`` por busca (#280).
+
+    Delega tudo ao buscador. A ``entrada`` registrada é só o tamanho da consulta, os serviços do
+    filtro e ``k`` (a pergunta é texto do usuário e nunca vai para a auditoria).
+    """
+
+    def __init__(self, buscador: BuscadorMemoria) -> None:
+        self._buscador = buscador
+
+    def __getattr__(self, nome: str) -> Any:
+        return getattr(self._buscador, nome)
+
+    def buscar(self, pergunta: str, **opcoes: Any) -> ResultadoBusca:
+        """Mesma assinatura de ``BuscadorMemoria.buscar``. Erros: os dele, intactos."""
+        servicos = [s for s in opcoes.get("servicos", ()) if _CODIGO_SERVICO.fullmatch(str(s))]
+        entrada = {"tamanho_consulta": len(pergunta), "servicos": servicos, "k": opcoes.get("k", 5)}
+        return chamar_auditada(
+            "buscar_acervo",
+            lambda: self._buscador.buscar(pergunta, **opcoes),
+            entrada=entrada,
+            resumir=_resumo_busca,
+        )
+
+
 class MotorRag:
-    """Motor determinístico: T1 (busca) + redação com citação verificada (#53)."""
+    """Motor determinístico: T1 (busca) + redação com citação verificada (#53).
+
+    A busca passa pelo :class:`BuscadorAuditado`: cada T1 fica em ``audit.chamada_ferramenta``.
+    """
 
     def __init__(self, buscador: BuscadorMemoria, cliente: ClienteLLM, *, k: int = 6) -> None:
-        self._buscador = buscador
+        self._buscador: Any = BuscadorAuditado(buscador)
         self._cliente = cliente
         self._k = k
 

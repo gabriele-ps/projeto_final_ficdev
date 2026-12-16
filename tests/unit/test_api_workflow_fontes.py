@@ -174,7 +174,7 @@ def test_criar_app_usa_o_mesmo_acervo_no_chat_e_no_workflow(monkeypatch: pytest.
     monkeypatch.setattr(
         api_processamento,
         "montar_workflow_padrao",
-        lambda porta, ck, *, registrador, acervo: recebidos.update(workflow=acervo) or object(),
+        lambda porta, ck, *, registrador, acervo, ferramentas: recebidos.update(workflow=acervo) or object(),
     )
     app = criar_app(carregar_configuracao({"AMBIENTE": "teste"}))
     assert recebidos == {}  # nada é indexado ao subir a API
