@@ -1,7 +1,7 @@
 # =====================================================================================
 # Contrato da API REST — Assistente Inteligente SEPLAG-MT (protótipo acadêmico)
 #
-# Versão do contrato: 1.6.0 (caminhos com prefixo /v1; ver info.version). Dono: Squad Núcleo.
+# Versão do contrato: 1.7.0 (caminhos com prefixo /v1; ver info.version). Dono: Squad Núcleo.
 # Consumidores: Squad Experiência (web/cliente_api.py) e Squad IA (serviço de chat).
 #
 # Regra de mudança (docs/03-git-e-coordenacao.md §5):
