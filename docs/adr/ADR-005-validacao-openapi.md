@@ -1,6 +1,6 @@
 # ADR-005 — Validação formal do contrato OpenAPI no CI
 
-**Status:** aceito (12/12/2026) · **Proponente:** Squad Núcleo (arquiteta), issue #8 · **Decisora:** Gabriele, com liberação do professor em 12/12/2026 (`docs/perguntas-professor.md`, item 2: "pode usar todas ou quais forem necessárias")
+**Status:** aceito (12/12/2026); o item `pyyaml` foi alterado pelo ADR-010 (16/12/2026), que o promove a dependência de produção · **Proponente:** Squad Núcleo (arquiteta), issue #8 · **Decisora:** Gabriele, com liberação do professor em 12/12/2026 (`docs/perguntas-professor.md`, item 2: "pode usar todas ou quais forem necessárias")
 
 ## Contexto
 `contracts/openapi.yaml` é o contrato consumido pelos Squads Experiência e IA. O CI validava só os JSON Schemas (`scripts/validar_contratos.py`, com `jsonschema`). Para o OpenAPI, a primeira versão da issue #8 tinha um teste estrutural por texto, com regex sobre a indentação do YAML. Esse teste **não** garantia que o documento fosse OpenAPI 3.1 válido (tipos de campo, objetos obrigatórios, schemas bem formados, `$ref` resolvíveis, parâmetros de caminho declarados). Além disso, as regex de bloco tinham risco de ReDoS, apontado na revisão.

@@ -23,6 +23,8 @@ dependencies = [
   "pandas>=2.2",
   "openpyxl>=3.1",
   "pymupdf>=1.24",
+  # ADR-010 (#101): cabeçalho YAML dos prompts versionados (yaml.safe_load). Já vinha de agno/pymupdf.
+  "pyyaml>=6",
 ]
 
 [project.optional-dependencies]
@@ -38,7 +40,6 @@ dev = [
   "referencing>=0.35",
   # ADR-005: validação formal do contracts/openapi.yaml (só CI/testes, nunca em produção).
   "openapi-spec-validator>=0.7",
-  "pyyaml>=6",
 ]
 
 [tool.setuptools.packages.find]

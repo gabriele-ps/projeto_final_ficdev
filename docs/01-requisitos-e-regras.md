@@ -55,6 +55,7 @@ A lista final de serviços com solicitação formal depende do que o acervo sust
 | Moderação | `omni-moderation-latest` + guardrails Agno | IA Gen 10 | — |
 | Banco | **PostgreSQL 16** + `pgvector` + `pgcrypto` + `unaccent` + `pg_trgm` | Dados 03 e 04; IA Gen 11 | ChromaDB/FAISS (um banco só resolve OLTP, vetores e analítico) |
 | Acesso ao banco | SQLAlchemy 2 + psycopg 3 | Python 11; Dados 16 | — |
+| Prompts versionados | Arquivos `.md` com cabeçalho YAML lido por `pyyaml` (`yaml.safe_load`; ADR-010) | IA Gen (engenharia de prompt) | Parser próprio restrito (substituído pelo ADR-010) |
 | ETL/ELT | Python (pandas) + SQL no próprio Postgres, arquitetura medalhão | Dados 16–18 | Apache Hop (ver ADR-004: mesma lógica em código versionado e testável, roda no serverless) |
 | BI | Dashboard em Streamlit (gráficos nativos/Altair) lendo views `gold` | Dados 09–11 e 15 | Superset (opcional em perfil Docker `bi` para o SQL Lab; não há hospedagem grátis) |
 | Governança | Dicionário de dados gerado de `COMMENT ON`, glossário, linhagem e regras de qualidade em SQL | Dados 22–25 | OpenMetadata (pesado; documentado como evolução) |

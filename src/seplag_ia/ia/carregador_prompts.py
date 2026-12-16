@@ -1,4 +1,4 @@
-"""Carregador de prompts versionados (arquivos ``.md`` com cabeçalho YAML restrito).
+"""Carregador de prompts versionados (arquivos ``.md`` com cabeçalho YAML).
 
 Formato e convenções: ``docs/ia/prompts.md``. Resumo:
 
@@ -7,10 +7,10 @@ Formato e convenções: ``docs/ia/prompts.md``. Resumo:
   ``variaveis`` e (opcional) ``changelog``;
 * corpo com placeholders ``{{variavel}}``.
 
-O cabeçalho usa um **subconjunto mínimo de YAML** (``chave: valor``, listas ``[a, b]`` ou
-``- item``), analisado aqui mesmo: ``pyyaml`` está só no grupo ``dev``; a promoção depende do ADR #101.
-O parser **recusa** (``ErroPrompt``) o que não entende: comentário na mesma linha, aspa sem par e
-vírgula dentro de aspas em lista inline.
+O cabeçalho é YAML lido com ``yaml.safe_load`` (``pyyaml`` é dependência de produção desde o
+ADR-010, #101), com uma regra a mais: chave repetida é erro. Os campos e tipos são validados por
+:class:`CabecalhoPrompt`; YAML inválido, cabeçalho que não é mapeamento ou campo com tipo errado
+viram ``ErroPrompt`` sem citar o valor.
 
 Renderização segura: a substituição é de passada única e literal. O conteúdo das variáveis nunca é
 reinterpretado (um valor com ``{{outra}}`` ou ``{x}`` sai como texto). Variável faltando ou sobrando
@@ -23,6 +23,7 @@ import re
 from pathlib import Path
 from typing import Annotated
 
+import yaml
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError, field_validator
 
 DIRETORIO_PADRAO = Path(__file__).resolve().parent / "prompts"
@@ -45,74 +46,55 @@ class ErroPrompt(Exception):
 
 TAMANHO_MAXIMO_BYTES = 256 * 1024  # prompts são texto curto; mais que isso é erro (ou arquivo errado)
 BOM = chr(0xFEFF)
-ASPAS = "\"'"
 
 
-def _valor_escalar(bruto: str, contexto: str = "cabeçalho") -> str:
-    """Valor simples: entre aspas (sem a mesma aspa dentro) ou sem aspas e sem `` #`` de comentário.
-
-    Raises:
-        ErroPrompt: aspa sem par, texto depois da aspa de fechamento ou comentário inline.
-    """
-    valor = bruto.strip()
-    if valor and valor[0] in ASPAS:
-        if len(valor) < 2 or valor[-1] != valor[0] or valor[0] in valor[1:-1]:
-            raise ErroPrompt(f"{contexto}: aspas sem par ou texto fora das aspas")
-        return valor[1:-1]
-    if valor and valor[-1] in ASPAS:
-        raise ErroPrompt(f"{contexto}: aspas sem par")
-    if valor.startswith("#") or " #" in valor:
-        raise ErroPrompt(f"{contexto}: comentário na mesma linha não é suportado (use linha própria)")
-    return valor
+class _CarregadorSeguro(yaml.SafeLoader):
+    """``yaml.SafeLoader`` que recusa chave repetida (o padrão do YAML é ficar com a última)."""
 
 
-def _lista_inline(bruto: str, contexto: str) -> list[str]:
-    """Lista ``[a, b]``; vírgula dentro de aspas não é suportada (vira erro de aspas sem par)."""
-    miolo = bruto.strip()[1:-1].strip()
-    return [_valor_escalar(p, contexto) for p in miolo.split(",")] if miolo else []
+def _mapa_sem_repeticao(carregador: _CarregadorSeguro, no: yaml.MappingNode, deep: bool = False) -> dict:
+    vistas: set[str] = set()
+    for no_chave, _ in no.value:
+        chave = carregador.construct_object(no_chave, deep=deep)
+        if not isinstance(chave, str):
+            raise ErroPrompt(f"cabeçalho, linha {no_chave.start_mark.line + 1}: nome de chave inválido")
+        if chave in vistas:
+            linha = no_chave.start_mark.line + 1
+            raise ErroPrompt(f"cabeçalho, linha {linha}: chave repetida '{chave}'")
+        vistas.add(chave)
+    return carregador.construct_mapping(no, deep=deep)
 
 
-def analisar_cabecalho(texto: str) -> dict[str, str | list[str]]:
-    """Converte o texto entre os ``---`` em ``dict`` (escalares como ``str``, listas como ``list[str]``).
+_CarregadorSeguro.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _mapa_sem_repeticao)
 
-    Aceita: ``chave: valor``, ``chave: [a, b]``, ``chave:`` seguida de linhas ``  - item``,
-    linhas em branco e comentários ``#`` de linha inteira.
+
+def analisar_cabecalho(texto: str) -> dict[str, object]:
+    """Converte o texto entre os ``---`` em ``dict`` com ``yaml.safe_load`` (ADR-010, #101).
+
+    Usa o ``SafeLoader`` (sem construir objetos Python) com uma única regra a mais: chave repetida
+    é erro. Os tipos não são convertidos aqui; quem valida é :class:`CabecalhoPrompt` (por exemplo,
+    ``versao: 1.0`` vira número e é recusado lá).
 
     Raises:
-        ErroPrompt: linha fora do subconjunto, chave repetida ou item de lista sem chave.
+        ErroPrompt: YAML inválido, cabeçalho que não é um mapeamento, chave repetida ou chave com
+            nome inválido. A mensagem cita a linha, nunca o valor.
     """
-    resultado: dict[str, str | list[str]] = {}
-    chave_lista: str | None = None
-    for numero, linha in enumerate(texto.split("\n"), start=1):
-        if not linha.strip() or linha.lstrip().startswith("#"):
-            continue
-        if linha.lstrip().startswith("- ") or linha.strip() == "-":
-            if chave_lista is None:
-                raise ErroPrompt(f"cabeçalho, linha {numero}: item de lista sem chave")
-            lista = resultado[chave_lista]
-            assert isinstance(lista, list)
-            lista.append(_valor_escalar(linha.lstrip()[1:], f"cabeçalho, linha {numero}"))
-            continue
-        if linha[0].isspace() or ":" not in linha:
-            raise ErroPrompt(f"cabeçalho, linha {numero}: formato não suportado")
-        chave, _, valor = linha.partition(":")
-        chave = chave.strip()
-        if not _CHAVE.fullmatch(chave):
-            raise ErroPrompt(f"cabeçalho, linha {numero}: nome de chave inválido")
-        if chave in resultado:
-            raise ErroPrompt(f"cabeçalho, linha {numero}: chave repetida '{chave}'")
-        valor = valor.strip()
-        chave_lista = None
-        if valor == "":
-            resultado[chave] = []
-            chave_lista = chave
-        elif valor.startswith("["):
-            if not valor.endswith("]"):
-                raise ErroPrompt(f"cabeçalho, linha {numero}: lista inline sem ']'")
-            resultado[chave] = _lista_inline(valor, f"cabeçalho, linha {numero}")
-        else:
-            resultado[chave] = _valor_escalar(valor, f"cabeçalho, linha {numero}")
-    return resultado
+    try:
+        dados = yaml.load(texto, Loader=_CarregadorSeguro)  # noqa: S506 - SafeLoader + regra de chave
+    except yaml.MarkedYAMLError as erro:
+        marca = erro.problem_mark or erro.context_mark
+        onde = f", linha {marca.line + 1}" if marca is not None else ""
+        raise ErroPrompt(f"cabeçalho{onde}: YAML inválido") from None
+    except yaml.YAMLError:
+        raise ErroPrompt("cabeçalho: YAML inválido") from None
+    if dados is None:
+        return {}
+    if not isinstance(dados, dict):
+        raise ErroPrompt("cabeçalho: deve ser um mapeamento 'chave: valor'")
+    for chave in dados:
+        if not isinstance(chave, str) or not _CHAVE.fullmatch(chave):
+            raise ErroPrompt("cabeçalho: nome de chave inválido")
+    return dados
 
 
 NomeVariavel = Annotated[str, StringConstraints(pattern=f"^{PADRAO_NOME}$")]

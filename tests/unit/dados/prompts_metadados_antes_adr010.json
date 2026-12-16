@@ -1,0 +1,126 @@
+{
+  "classificacao_solicitacao@0.1.0.md": {
+    "cabecalho": {
+      "nome": "classificacao_solicitacao",
+      "versao": "0.1.0",
+      "descricao": "Classifica uma solicitação em um serviço da SEPLAG-MT (SEP01–SEP10 ou GERAL), com confiança.",
+      "modelo_sugerido": "gpt-5.6-luna",
+      "variaveis": [],
+      "changelog": [
+        "0.1.0: versão inicial (#58)."
+      ]
+    },
+    "corpo_sha256": "af4101adc3d2a116501348255056694cc216f5d0bc0e61b45a7f16e32e084b01"
+  },
+  "minuta_gerencial@0.1.0.md": {
+    "cabecalho": {
+      "nome": "minuta_gerencial",
+      "versao": "0.1.0",
+      "descricao": "Minuta do relatório gerencial a partir só do snapshot das views gold (RF08, docs/01 §8.4).",
+      "modelo_sugerido": "gpt-5.6-terra",
+      "variaveis": [],
+      "changelog": [
+        "0.1.0: versão inicial (#59)."
+      ]
+    },
+    "corpo_sha256": "711d7d6424b952782f0f99c57eab09f99eedbe20bc6eaf2c42ff921cc93059ae"
+  },
+  "minuta_individual@0.1.0.md": {
+    "cabecalho": {
+      "nome": "minuta_individual",
+      "versao": "0.1.0",
+      "descricao": "Minuta de resposta individual em linguagem simples, citando só as fontes do acervo fornecidas.",
+      "modelo_sugerido": "gpt-5.6-luna",
+      "variaveis": [
+        "servico",
+        "pendencias",
+        "campos_informados"
+      ],
+      "changelog": [
+        "0.1.0: versão inicial (#58), a partir da minuta-v1 do projeto seplag-inteligente."
+      ]
+    },
+    "corpo_sha256": "0fc16102a7a0dac9ecdb1d5dbeefd53951c4e67e9826d20c05463f274d5bdb84"
+  },
+  "ocr_documento@0.1.0.md": {
+    "cabecalho": {
+      "nome": "ocr_documento",
+      "versao": "0.1.0",
+      "descricao": "Transcrição literal (OCR por visão) de página digitalizada ou imagem de documento anexado.",
+      "modelo_sugerido": "gpt-5.6-luna",
+      "variaveis": [],
+      "changelog": [
+        "0.1.0: versão inicial (#56)."
+      ]
+    },
+    "corpo_sha256": "d2ca755781871602370094e2733fc90e405709a0d753ea1eb5f989f382519763"
+  },
+  "persona_assistente@0.1.0.md": {
+    "cabecalho": {
+      "nome": "persona_assistente",
+      "versao": "0.1.0",
+      "descricao": "Persona base do assistente virtual (identidade, tom, limites e política de fontes).",
+      "modelo_sugerido": "gpt-5.6-luna",
+      "variaveis": [],
+      "changelog": [
+        "0.1.0: versão inicial (v0), antes da avaliação; ajustar com a Experiência (nome do assistente).",
+        "0.1.0 (revisão): citação com data de acesso, delimitador nomeado de conteúdo não confiável e recusa sem inventar canal.",
+        "0.1.0 (revisão PR #103): bloco não confiável com id (nonce) e fechamento só com o mesmo id."
+      ]
+    },
+    "corpo_sha256": "a8983e6b781f1668922516692563655899f72ced179ec96bb1e47252e02484bd"
+  },
+  "rag_resposta@0.1.0.md": {
+    "cabecalho": {
+      "nome": "rag_resposta",
+      "versao": "0.1.0",
+      "descricao": "Instruções para responder só com os trechos do acervo, citando cada informação com [n].",
+      "modelo_sugerido": "gpt-5.6-luna",
+      "variaveis": [],
+      "changelog": [
+        "0.1.0: versão inicial (#53), antes da avaliação."
+      ]
+    },
+    "corpo_sha256": "b2f282cff94983a24de6024dd5606e7b535b5461a88a90193489a33d8cee5015"
+  },
+  "rag_resposta@0.2.0.md": {
+    "cabecalho": {
+      "nome": "rag_resposta",
+      "versao": "0.2.0",
+      "descricao": "Instruções para responder só com os trechos do acervo, de forma direta ou parcial, citando cada informação com [n] e dizendo o que a fonte não cobre.",
+      "modelo_sugerido": "gpt-5.6-luna",
+      "variaveis": [],
+      "changelog": [
+        "0.1.0: versão inicial (#53), antes da avaliação.",
+        "0.2.0: calibração pela avaliação real de 14/12/2026 (#61). A recusa indevida foi 4/10: o modelo recusava trechos que respondiam (regra aplicada ao caso, título de notícia, norma citada em outro ato, procedimento de um edital). Agora responde de forma direta ou parcial, sempre citando e dizendo o que a fonte não cobre. Continua recusando quando falta o dado central pedido."
+      ]
+    },
+    "corpo_sha256": "e61064e99eb356aa17f392fdcafaf827d220d0a4c00117dd7ec4f0992b5b09c2"
+  },
+  "resumo_conversa@0.1.0.md": {
+    "cabecalho": {
+      "nome": "resumo_conversa",
+      "versao": "0.1.0",
+      "descricao": "Resumo curto da conversa para a memória do assistente.",
+      "modelo_sugerido": "gpt-5.6-luna",
+      "variaveis": [],
+      "changelog": [
+        "0.1.0: versão inicial (#54)."
+      ]
+    },
+    "corpo_sha256": "120c1393f6cfd28d33bed116cf26a312fcd53cacc98f1e5b7a11b9c82591bc02"
+  },
+  "titulo_conversa@0.1.0.md": {
+    "cabecalho": {
+      "nome": "titulo_conversa",
+      "versao": "0.1.0",
+      "descricao": "Título curto da conversa a partir da primeira pergunta.",
+      "modelo_sugerido": "gpt-5.6-luna",
+      "variaveis": [],
+      "changelog": [
+        "0.1.0: versão inicial (#54)."
+      ]
+    },
+    "corpo_sha256": "c2e510603110b57398f37df9359c88af0ce55a546cf75757bc946b6f67fa6f63"
+  }
+}

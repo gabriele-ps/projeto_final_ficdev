@@ -22,6 +22,7 @@ Rastreabilidade de cada requisito até a evidência: `docs/testes/matriz.md`.
 | LLM | OpenAI `gpt-5.6-luna` (padrão) e `gpt-5.6-terra` (minuta gerencial) | ADR-001 |
 | Banco | PostgreSQL 16 + pgvector (operacional `app`/`audit`, acervo `rag`, analítico `gold`) | ADR-001, ADR-004 |
 | Execução | Docker Compose local (o deploy não é exigido pelo PDF) | ADR-009 (substitui o ADR-002) |
+| Prompts versionados | Arquivos `.md` com cabeçalho YAML (`pyyaml`, `yaml.safe_load`) | ADR-010 |
 
 ### 1.1 Acervo: como as fontes foram levantadas
 

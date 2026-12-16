@@ -1,5 +1,7 @@
 """Carregador de prompts versionados (#16)."""
 
+import hashlib
+import json
 from pathlib import Path
 
 import pytest
@@ -161,9 +163,9 @@ def test_analisador_listas_e_aspas():
 
 
 @pytest.mark.parametrize(
-    "texto", ["- solto", "  indentado: 1", "sem dois pontos", "Chave: x", "lista: [a, b"]
+    "texto", ["- solto", "sem dois pontos", "Chave: x", "lista: [a, b", "a: b\n  c: d", "1: x", "[a]: x"]
 )
-def test_analisador_rejeita_fora_do_subconjunto(texto):
+def test_analisador_rejeita_o_que_nao_e_mapeamento_valido(texto):
     with pytest.raises(ErroPrompt):
         analisar_cabecalho(texto)
 
@@ -209,14 +211,22 @@ def test_chave_duplicada_e_rejeitada_com_a_linha(tmp_path):
 @pytest.mark.parametrize(
     ("bruto", "esperado"),
     [
-        ("a: b: c", "a: b: c"),
+        ('"a: b: c"', "a: b: c"),
         ('"a: b"', "a: b"),
+        ("a:b", "a:b"),
         ("http://x.gov.br/p?q=1", "http://x.gov.br/p?q=1"),
     ],
 )
 def test_valores_com_dois_pontos_e_aspas(tmp_path, bruto, esperado):
     _bruto(tmp_path, "---\n" + CAB.format(desc=bruto) + "---\ncorpo")
     assert carregar_prompt("p", "1.0.0", diretorio=tmp_path).cabecalho.descricao == esperado
+
+
+def test_dois_pontos_com_espaco_sem_aspas_e_yaml_invalido(tmp_path):
+    """No YAML, ``a: b: c`` sem aspas é erro (o parser restrito aceitava): use aspas."""
+    _bruto(tmp_path, "---\n" + CAB.format(desc="a: b: c") + "---\ncorpo")
+    with pytest.raises(ErroPrompt, match="linha 3: YAML inválido"):
+        carregar_prompt("p", "1.0.0", diretorio=tmp_path)
 
 
 def test_bom_com_crlf_e_marcador_final_com_espacos(tmp_path):
@@ -247,20 +257,75 @@ def test_arquivo_perto_do_limite_carrega(tmp_path):
 @pytest.mark.parametrize(
     "linha",
     [
-        "descricao: texto # comentário inline",
         'descricao: "sem fechar',
-        "descricao: sem abrir'",
-        "descricao: 'it''s'",
+        "descricao: 'ok' sobra",
         'descricao: "ok" sobra',
-        'variaveis: ["a, b"]',
         "variaveis: [a, 'b]",
-        "variaveis: [a, b] # comentário",
         'changelog:\n  - "aspa solta',
+        "descricao: &a x\nversao: *b",
+        "\tdescricao: tab",
     ],
 )
-def test_parser_recusa_o_que_nao_entende(linha):
-    with pytest.raises(ErroPrompt):
+def test_parser_recusa_yaml_invalido(linha):
+    with pytest.raises(ErroPrompt, match="YAML inválido"):
         analisar_cabecalho("nome: p\n" + linha)
+
+
+@pytest.mark.parametrize(
+    ("linha", "chave", "esperado"),
+    [
+        # Antes do ADR-010 o parser restrito recusava estes casos; o YAML padrão os entende.
+        ("descricao: texto # comentário inline", "descricao", "texto"),
+        ("descricao: 'it''s'", "descricao", "it's"),
+        ('variaveis: ["a, b"]', "variaveis", ["a, b"]),
+        ("variaveis: [a, b] # comentário", "variaveis", ["a", "b"]),
+    ],
+)
+def test_yaml_padrao_aceita_o_que_o_parser_restrito_recusava(linha, chave, esperado):
+    assert analisar_cabecalho("nome: p\n" + linha)[chave] == esperado
+
+
+def test_safe_load_nao_constroi_objetos_python():
+    with pytest.raises(ErroPrompt, match="YAML inválido"):
+        analisar_cabecalho("nome: !!python/object/apply:os.system ['echo x']")
+
+
+@pytest.mark.parametrize(
+    ("campo", "valor"),
+    [("versao", "1.0"), ("versao", "1"), ("descricao", "2024"), ("descricao", "sim"), ("descricao", "~")],
+)
+def test_tipo_errado_no_cabecalho_vira_erro_com_o_campo(tmp_path, campo, valor):
+    """O YAML converte ``1.0``, ``2024``, ``sim``/``~`` em número/nulo; o cabeçalho exige texto."""
+    linhas = {"nome": "p", "versao": "1.0.0", "descricao": "x", "modelo_sugerido": "m", "variaveis": "[]"}
+    linhas[campo] = valor
+    texto = "".join(f"{k}: {v}\n" for k, v in linhas.items())
+    _bruto(tmp_path, "---\n" + texto + "---\ncorpo")
+    if valor == "sim":  # YAML 1.1 do pyyaml só trata yes/no/true/false/on/off como booleano
+        assert carregar_prompt("p", "1.0.0", diretorio=tmp_path).cabecalho.descricao == "sim"
+        return
+    with pytest.raises(ErroPrompt, match=f"campos: {campo}"):
+        carregar_prompt("p", "1.0.0", diretorio=tmp_path)
+
+
+def test_cabecalho_vazio_ou_lista_vira_erro(tmp_path):
+    assert analisar_cabecalho("") == {}
+    assert analisar_cabecalho("# só comentário") == {}
+    with pytest.raises(ErroPrompt, match="mapeamento"):
+        analisar_cabecalho("- a\n- b")
+
+
+def test_metadados_dos_prompts_iguais_aos_do_parser_restrito():
+    """Os 9 prompts do pacote carregam igual antes e depois do ADR-010 (cabeçalho e corpo)."""
+    retrato = Path(__file__).parent / "dados" / "prompts_metadados_antes_adr010.json"
+    esperado = json.loads(retrato.read_text(encoding="utf-8"))
+    atual = {}
+    for arquivo in sorted(DIRETORIO_PADRAO.glob("*@*.md")):
+        prompt = carregar_arquivo(arquivo)
+        atual[arquivo.name] = {
+            "cabecalho": prompt.cabecalho.model_dump(),
+            "corpo_sha256": hashlib.sha256(prompt.corpo.encode("utf-8")).hexdigest(),
+        }
+    assert atual == esperado
 
 
 def test_exemplo_do_docs_ia_prompts_carrega(tmp_path):
