@@ -54,6 +54,7 @@ def test_identifica_se_como_assistente_virtual_sem_chamar_llm(buscador, pergunta
     assert r.texto == APRESENTACAO and "assistente" in r.texto.lower() and "não uma pessoa" in r.texto
     assert chat.chamadas == [] and not r.oferta_solicitacao
     assert r.teve_evidencia  # #261: apresentação fixa (RN13) não é "sem fonte" nem conta no G6
+    assert r.resposta_do_sistema  # #222: sem citação, mas fora da DQ02
 
 
 def test_resposta_com_acervo_citacao_e_titulo(buscador):
@@ -62,6 +63,7 @@ def test_resposta_com_acervo_citacao_e_titulo(buscador):
     assert r.teve_evidencia and r.citacoes[0].documento_id == "SEP07-DOC-001"
     assert r.titulo_sugerido == "Licença para capacitação"
     assert r.servico_sugerido is None and not r.oferta_solicitacao
+    assert not r.resposta_do_sistema
     assert {reg.prompt_nome for reg in r.registros} == {"rag_resposta", "titulo_conversa"}
     assert chat.chamadas[0].prompt_versao == "rag_resposta@0.2.0"
 
@@ -72,6 +74,7 @@ def test_tags_filtram_a_busca(buscador):
     # SEP01 só tem o documento de posse: sem evidência para licença → não encontrei, sem chamar o chat
     assert r.texto == MENSAGEM_NAO_ENCONTREI and chat.chamadas == []
     assert r.oferta_solicitacao and r.servico_sugerido == "SEP01"
+    assert not r.resposta_do_sistema  # lacuna real do acervo: continua no G6 e na T4
 
 
 def test_sem_evidencia_nao_sugere_servico_que_nao_aceita_solicitacao(buscador):

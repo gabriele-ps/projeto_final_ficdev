@@ -99,6 +99,7 @@ class RegistroMensagem:
     bloqueada_por_guardrail: bool = False
     citacoes: tuple[CitacaoRegistro, ...] = ()
     anexo_ids: tuple[UUID, ...] = ()
+    resposta_do_sistema: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -247,7 +248,11 @@ class TurnoChat:
 
 @dataclass(frozen=True, slots=True)
 class RespostaChat:
-    """O que o assistente devolveu (já convertido da IA pela API)."""
+    """O que o assistente devolveu (já convertido da IA pela API).
+
+    ``resposta_do_sistema``: andamento ou apresentação, sem consulta ao acervo. Só é gravada, para os
+    indicadores do acervo não a contarem (#222); não faz parte do contrato da API.
+    """
 
     texto: str
     citacoes: tuple[CitacaoRegistro, ...]
@@ -257,6 +262,7 @@ class RespostaChat:
     titulo_sugerido: str | None = None
     resumo_atualizado: str | None = None
     bloqueada_por_guardrail: bool = False
+    resposta_do_sistema: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -453,6 +459,7 @@ class ServicoConversas:
             oferta_solicitacao=oferta,
             bloqueada_por_guardrail=resposta.bloqueada_por_guardrail,
             citacoes=resposta.citacoes,
+            resposta_do_sistema=resposta.resposta_do_sistema,
         )
         titulo = (resposta.titulo_sugerido or "").strip()[:MAX_TITULO] if turno.gerar_titulo else ""
         resumo = (resposta.resumo_atualizado or "").strip()

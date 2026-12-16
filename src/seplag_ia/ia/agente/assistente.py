@@ -175,6 +175,11 @@ class ResultadoChat(BaseModel):
         default=None,
         description="Código do guardrail que bloqueou (só para a auditoria, nunca para o usuário)",
     )
+    resposta_do_sistema: bool = Field(
+        default=False,
+        description="Resposta montada pelo sistema (andamento ou apresentação), sem consultar o acervo. "
+        "Fica fora da DQ02, do G6 e da T4 (#222)",
+    )
 
 
 class MotorAgente(Protocol):
@@ -293,6 +298,7 @@ class ServicoChat:
             resumo_atualizado=resumo,
             execucao_id=execucao_id,
             registros=registros,
+            resposta_do_sistema=identidade or consulta is not None,
         )
 
     def _servicos_das_tags(self, tags: Sequence[str]) -> list[str]:

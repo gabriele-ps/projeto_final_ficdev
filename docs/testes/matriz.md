@@ -691,4 +691,6 @@ Migração `V202612150300__dados_origem_resposta.sql`.
 | Protocolo achado ou não achado fica fora do G6 e da T4; a lacuna real conta | `test_resposta_do_sistema_nao_conta_como_lacuna_do_acervo` | Passou | 2026-12-15 |
 | Só mensagem do assistente pode ter a marca | `test_so_o_assistente_tem_resposta_do_sistema` | Passou | 2026-12-15 |
 | A API grava a marca ao inserir a mensagem e não a muda depois | `test_aplicacao_grava_a_marca_e_nao_a_muda` | Passou | 2026-12-15 |
+| O chat marca andamento e apresentação; resposta do acervo, lacuna e bloqueio ficam sem a marca | `test_marca_de_resposta_do_sistema_chega_a_mensagem_gravada` | Passou | 2026-12-15 |
+| A marca chega à linha de `app.mensagem` | `test_marca_de_resposta_do_sistema_e_gravada` | Passou | 2026-12-15 |
 | Comentários de `audit` iguais ao comportamento da #218 | `docs/dados/dicionario.md`, `test_governanca` | Passou | 2026-12-15 |

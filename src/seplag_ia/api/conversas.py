@@ -207,6 +207,7 @@ class AssistenteChat:
             titulo_sugerido=r.titulo_sugerido,
             resumo_atualizado=r.resumo_atualizado,
             bloqueada_por_guardrail=r.bloqueada_por_guardrail,
+            resposta_do_sistema=r.resposta_do_sistema,
         )
 
     def _consulta_andamento(self, turno: TurnoChat) -> ConsultarAndamento | None:

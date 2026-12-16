@@ -304,6 +304,8 @@ Página pública `web/paginas/publico_boas_vindas.py` · Permissão `publico` ·
 └─────────────────────────────────────────────────────────────────────────────────┘
 ```
 
+> **Nota:** os painéis "O que o assistente faz", "O que ele não faz" e "Sua privacidade" saíram da tela por decisão da Maria Luiza (15/12). Os termos continuam no cadastro (S03).
+
 **Componentes**: `st.title`, `st.caption`, `st.columns(2)` para "faz / não faz" (cada um em `st.container(border=True)` com `st.markdown` de lista); grade de cartões com `st.columns(3)` e `st.container(border=True)` por serviço; `st.button` "Perguntar sobre ‹tag›" e "Fazer pedido formal: ‹tag›" (nomes únicos, AC-23); um `st.button` por pergunta de exemplo (até 3); `st.page_link` para Entrar e Criar conta.
 
 **Microtextos**

@@ -524,6 +524,7 @@ class ResultadoChat(BaseModel):
     resumo_atualizado: str | None  # novo resumo, JÁ MASCARADO, quando recalculado (7.4)
     execucao_id: UUID
     erro: ErroChat | None  # preenchido quando o fluxo terminou com "erro"
+    resposta_do_sistema: bool = False  # andamento ou apresentação, sem acervo; só é gravada (#222)
 ```
 
 A API passa o `ContextoRequisicao` com `usuario_id` do token, `correlation_id` e `prazo_final = agora + 30 s`. A IA monta o `ContextoExecucao` (`origem="chat"`, `conversa_id`, `execucao_id`) e reduz as permissões a `{chat:usar, solicitacao:propria}` (§2.2).
@@ -838,7 +839,7 @@ Nada abaixo está decidido. Até a resposta, vale a proposta indicada no texto. 
 | 3 | F2 (Núcleo e Dados) | **Quais códigos de pendência são públicos e como conferir anexo?** Proposta: só `CAMPO_AUSENTE`, `DOC_AUSENTE` e `DOC_ILEGIVEL` vão a `pendencias` (e ao solicitante, inclusive no caminho automático para `aguardando_complementacao`, sem revisão humana). Anexo obrigatório fica `nao_verificado` na v1, porque `app.anexo` não diz qual documento exigido cada anexo é. Querem um campo de tipo de documento no upload (OpenAPI + `app.anexo`)? |
 | 4 | F2 | **Prazo das pendências.** O domínio calcula o prazo (`prazo_complementacao_dias` do catálogo, America/Cuiaba) ao transicionar, e T7 deixa `prazo = null`? |
 | 5 | **F1** | **Memória do chat.** Confirmam `app.mensagem` + resumo da conversa como única memória, no lugar do `PostgresDb` do Agno do ADR-003? Se sim, o ADR-003 precisa ser revisto (decisão final no spike #17). |
-| 6 | não bloqueia | **`teve_evidencia` em respostas de andamento (SEP10).** `EventoChatFim.teve_evidencia` é `boolean` obrigatório; o `null` de `Mensagem.teve_evidencia` é para as mensagens **do usuário**. Proposta: `true` quando a fonte é o próprio protocolo do usuário. Isso afeta o gráfico G6 do dashboard. Concordam? |
+| 6 | não bloqueia | **`teve_evidencia` em respostas de andamento (SEP10).** `EventoChatFim.teve_evidencia` é `boolean` obrigatório; o `null` de `Mensagem.teve_evidencia` é para as mensagens **do usuário**. Proposta: `true` quando a fonte é o próprio protocolo do usuário. Isso afeta o gráfico G6 do dashboard. Concordam? **Resolvido na #222:** a mensagem é gravada com `resposta_do_sistema = true` e fica fora do G6, da T4 e da DQ02. |
 | 7 | não bloqueia | **Título da conversa.** Basta a web recarregar `GET /v1/conversas` depois do `fim`, ou querem um evento `titulo` no SSE? O evento exige mudança de contrato, porque as variantes de `EventoChat` são fechadas. |
 | 8 | não bloqueia | **Tipos de problema do chat.** Aceitam `.../assistente-indisponivel` (503) e `.../assistente-tempo-esgotado` (504) para o evento `erro`? |
 | 9 | F2 | **`Origem.arquivo_id` no dicionário.** Ele guarda o `anexo_id` (id que a mesa de revisão usa para baixar), e não o `bronze.arquivo.id`? |

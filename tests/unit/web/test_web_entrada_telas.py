@@ -115,13 +115,13 @@ def test_s01_cartoes_sem_geral_e_sem_markdown_com_dado_da_api():
 def test_s01_textos_fixos_perguntas_pendentes_e_privacidade():
     at = abrir()
     markdown = " ".join(m.value for m in at.main.markdown)
-    assert "Responde dúvidas com citação da fonte" in markdown
-    assert "Não substitui os canais oficiais" in markdown
+    # Os painéis "faz / não faz" saíram da tela (decisão da Maria Luiza, 15/12).
+    assert "O que o assistente faz" not in markdown
+    assert "O que ele não faz" not in markdown
     # Perguntas de exemplo ficam no Assistente (S08, #66), como no protótipo (#124).
-    assert [h.value for h in at.main.header] == ["Serviços", "Sua privacidade"]
-    assert any("use só dados fictícios" in m.value for m in at.main.markdown)
-    # termos de `GET /v1/termos/vigentes` (MOCK: texto fictício em expansor, sem link inventado)
-    assert [e.label for e in at.main.expander] == ["Ler o termo de uso", "Ler a política de privacidade"]
+    # "Sua privacidade" também saiu (15/12); os termos ficam no cadastro.
+    assert [h.value for h in at.main.header] == ["Serviços"]
+    assert not at.main.expander
     assert not at.main.get("link_button")
     moldura = {ROTULO_ACESSAR, *(rotulo for rotulo, _ in ABAS_PORTAL)}  # cabeçalho e abas (#124)
     assert [p.label for p in at.main.page_link if p.label not in moldura] == []  # entrar só no cabeçalho
@@ -165,19 +165,20 @@ POLITICA_PERIGOSA = {
 }
 
 
-def test_s01_links_dos_termos_vem_da_api_e_url_estranha_nao_vira_link(monkeypatch):
+# Os links dos termos saíram da S01 (15/12) e ficam no cadastro (S03): os casos passam a valer lá.
+def test_s03_links_dos_termos_vem_da_api_e_url_estranha_nao_vira_link(monkeypatch):
     termos_vigentes(monkeypatch, TERMO_URL, POLITICA_PERIGOSA)
-    at = abrir()
+    at = abrir("paginas/publico_cadastro.py")
     assert [b.proto.label for b in at.main.get("link_button")] == ["Ler o termo de uso (abre em outra aba)"]
     assert any("Não conseguimos carregar o texto" in c.value for c in at.main.caption)
 
 
-def test_s01_termos_fora_do_ar_nao_quebra_a_tela(monkeypatch):
+def test_s03_termos_fora_do_ar_nao_quebra_a_tela(monkeypatch):
     def fora(self):
         raise ErroApi(0, title="Sem conexão", correlation_id=CORRELACAO)
 
     monkeypatch.setattr(ClienteMock, "catalogo_termos_vigentes", fora)
-    at = abrir()
+    at = abrir("paginas/publico_cadastro.py")
     assert any("Não conseguimos carregar o texto" in c.value for c in at.main.caption)
 
 
