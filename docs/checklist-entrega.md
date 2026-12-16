@@ -15,14 +15,14 @@ Atualize esta página a cada merge até a entrega de 17/12/2026. O detalhe por c
 | Gabaritos de avaliação | `tests/eval/gabarito_reduzido.json` (a pasta `tests/eval/gabaritos/` do docs/01 não foi criada; o gabarito reduzido a substitui; desvio registrado na #41) | OK |
 | Esquemas de dados | `contracts/schemas/`, `db/migrations/`, `docs/dados/modelo-operacional.md` | OK |
 | Dicionário de dados, glossário e linhagem | `docs/dados/dicionario.md` (gerado de `COMMENT ON` por `scripts/gerar_dicionario.py`), `docs/dados/glossario.md`, `docs/dados/linhagem.md`; testes `test_governanca`, `test_gerar_dicionario` | OK (#117) |
-| Acervo e instruções de indexação | `data/acervo/`, `docs/dados/acervo.md`, `docs/ia/rag.md` | OK (tabela `rag.chunk`: #170; a API ainda monta o índice em memória, ver relatório técnico §4.2) |
+| Acervo e instruções de indexação | `data/acervo/`, `docs/dados/acervo.md`, `docs/ia/rag.md` | OK (tabela `rag.chunk`: #170; com banco, a API usa o índice no Postgres e só os documentos autorizados pela curadoria: #282, relatório técnico §4.2) |
 | Arquitetura | `docs/02-arquitetura-e-fluxogramas.md`, `docs/adr/` | OK |
 | Agente: quadro PEAS | resumo em `docs/02-arquitetura-e-fluxogramas.md`; `docs/ia/agente-peas.md` | OK (#64) |
 | Matriz de testes e evidências | `docs/testes/matriz.md`, `docs/evidencias/`, esta página | OK |
 | Exemplos de dashboard, minutas, decisões e respostas | [`docs/evidencias/exemplos/`](evidencias/exemplos/) (IA: `scripts/gerar_exemplos_ia.py`), `docs/dados/exemplos-kpis.md` | Respostas e minutas da IA: OK (#64). KPIs: OK (#137). Telas do dashboard, da revisão e das decisões: OK ([`telas-da-demo.md`](evidencias/exemplos/telas-da-demo.md), 16/12) |
 | Logs e relatório técnico (limitações, custos, riscos) | `docs/relatorio-tecnico.md` (#199) | OK (custos reais após a demo) |
 | Avaliação do RAG | `docs/ia/avaliacao.md`, `docs/evidencias/avaliacao/` | OK (prompt 0.2.0: #187; números na documentação do Squad IA: #185) |
-| Tag de versão | `v1.0.0` | FALTA (#41, no fim) |
+| Tag de versão | `v1.0.0` | FALTA (#41): PR de `develop` para `main`, merge humano e tag na `main` |
 
 ## 2. Requisito → implementação → evidência
 
