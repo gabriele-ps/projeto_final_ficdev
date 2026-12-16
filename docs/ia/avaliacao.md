@@ -67,7 +67,7 @@ O relatório grava o `motivo` de cada pergunta (coluna **Motivo** e `motivos_rec
 
 | Motivo | Onde a recusa acontece |
 |---|---|
-| `sem_evidencia` | Na busca: nenhum trecho passa do limiar (similaridade 0,35 ou cobertura de termos 0,6). O modelo nem é chamado. |
+| `sem_evidencia` | Na busca: nenhum trecho passa na política de evidência v2 (ver "Política de evidência v2" abaixo). O modelo nem é chamado. |
 | `modelo_nao_encontrou` | No modelo: recebeu os trechos e respondeu `NAO_ENCONTREI`. |
 | `citacao_invalida` | Na verificação por código: a resposta não citou `[n]` ou citou um número inexistente. |
 | `respondida` | Não recusou. |
@@ -115,3 +115,24 @@ A cobertura lexical deixou de valer sozinha; um termo só (1/1, "Cuiabá?") tamb
 - Os números **não** são os de entrega: o embedding lexical é fraco para perguntas em linguagem do dia a dia (hit@5 e recusa indevida pioram) e tem uma escala de similaridade diferente da real. Nas rodadas reais de 14/12 (gabarito reduzido, prompt 0.2.0) nenhuma recusa veio do limiar: todas foram do modelo (`modelo_nao_encontrou`), com hit@5 0,90 e recusa correta 1,00.
 - No modo sem custo, as 8 perguntas sem resposta que ainda passam pela busca são 5 das 22 que "parecem do escopo" (endereço, horário, prazo de outro ato, com texto parecido no acervo) e 3 das 14 fora do escopo, as que compartilham palavras com o acervo (entrega de encomenda em Cuiabá, IPVA, servidor de outro estado). Elas só se resolvem com o modelo respondendo `NAO_ENCONTREI`, como na rodada real: a política de evidência é a primeira trava, não a única.
 - O limiar de 0,35 e o piso de 0,30 são o ponto de partida validado na rodada real de 14/12 e no caso do tempo. **A confirmação com embeddings reais é a rodada `--real --postgres --calibrar`**, que imprime as combinações de limiar que mantêm a recusa correta ≥ 0,90 com menor recusa indevida. Se ela indicar outra combinação, ajuste só as constantes de `busca.py` e registre aqui.
+
+### Rodada real no Postgres (16/12/2026, números de entrega)
+
+`python scripts/avaliar.py --real --postgres --politica v2 --calibrar`, com embeddings reais, `gpt-5.6-luna` e as 91 perguntas. O relatório está em `docs/evidencias/avaliacao/2026-12-16-completo-real-postgres-v2.md` e `.json`.
+
+| Métrica | Meta | Resultado |
+|---|---|---|
+| hit@5 (55 respondíveis) | ≥ 0,85 | **0,95** (52/55) |
+| Fidelidade de citação | ≥ 0,90 | **1,00** (51/51) |
+| Recusa correta (36 sem resposta) | ≥ 0,90 | **0,94** (34/36) |
+| Recusa indevida (informativa) | — | 0,11 (6/55) |
+| Erros | 0 | 0 |
+
+O custo medido foi de US$ 0,05 em 270 chamadas, todas com embeddings em cache. A latência do chat teve mediana de 1,9 s e máxima de 4,2 s. Uma primeira rodada, no mesmo dia e com a mesma configuração, deu recusa correta 0,97 e recusa indevida 0,09; a diferença vem da variação do modelo.
+
+**O que a rodada mostra e a decisão sobre os limiares:**
+- "Previsão do tempo em Cuiabá" tem similaridade 0,49 e **passa** pela busca, mas o modelo responde `NAO_ENCONTREI`, e a pergunta é recusada. O mesmo vale para as outras perguntas fora do escopo com palavras do acervo. Das 40 recusas, 37 vieram do modelo e 3 da busca.
+- A calibração não achou combinação de limiares que, **só com a busca**, mantenha a recusa correta ≥ 0,90. Com embeddings reais, as perguntas sem resposta ficam entre 0,22 e 0,60 de similaridade, e as respondíveis começam perto de 0,45. Subir o limiar para 0,5 cortaria perguntas válidas sem garantir a recusa.
+- **Por isso, os limiares v2 (0,35 / 0,30 / 0,6 / 2 termos) ficam como estão.** A recusa é feita em camadas: (1) o filtro de escopo do chat, antes da busca; (2) a política de evidência, que corta o que está claramente fora, como receita de bolo, dólar e eleição; (3) o modelo, instruído a responder `NAO_ENCONTREI`; e (4) a verificação de citação por código.
+- As 2 perguntas sem resposta que passaram (SEP04-N2 e SEP05-N2) pedem endereço, horário e e-mail que o acervo cobre só em parte. O modelo respondeu com o que havia, citando a fonte. As 6 recusas indevidas foram todas do modelo (`modelo_nao_encontrou`), e não do limiar.
+- Correção feita nesta rodada: `scripts/avaliar.py` passou a montar os extras (custo e latência) **depois** da avaliação. Antes, o relatório real gravava sempre "0 chamadas".

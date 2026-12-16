@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -120,8 +121,9 @@ def main(argv: list[str] | None = None) -> int:
         rotulo=f"gabarito {opcoes.gabarito}, modo {modo}"
         + (" no Postgres" if opcoes.postgres else "")
         + f", política {opcoes.politica}",
-        extras=_extras(opcoes, registrador, indexacao, politica),
     )
+    # Os extras leem o registrador DEPOIS da avaliação (antes, o custo saía sempre 0).
+    relatorio = replace(relatorio, extras=_extras(opcoes, registrador, indexacao, politica))
     sufixo = f"{opcoes.gabarito}-{modo}" + ("-postgres" if opcoes.postgres else "") + f"-{opcoes.politica}"
     DESTINO.mkdir(parents=True, exist_ok=True)
     base = DESTINO / f"{datetime.now(UTC).date().isoformat()}-{sufixo}"
@@ -151,7 +153,9 @@ def _extras(
     }
     if opcoes.real:
         regs = registrador.registros
-        latencias = sorted(r.latencia_ms for r in regs if r.operacao != "embeddings")
+        latencias = sorted(
+            r.latencia_ms for r in regs if r.operacao != "embeddings" and r.latencia_ms is not None
+        )
         extras["Custo medido (US$)"] = (
             f"{registrador.custo_total_usd:.4f} ({len(regs)} chamadas, {indexacao} na indexação)"
         )
