@@ -106,7 +106,7 @@ def test_lista_de_comuns_e_dados_pessoais_sairam_da_regra(senha):
 
 
 def test_mensagens_de_senha_nunca_repetem_a_senha():
-    senha = "abc"
+    senha = "Ab1!"
     for mensagem in problemas_senha(senha):
         assert senha not in mensagem
 

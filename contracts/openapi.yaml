@@ -1,7 +1,7 @@
 # =====================================================================================
 # Contrato da API REST — Assistente Inteligente SEPLAG-MT (protótipo acadêmico)
 #
-# Versão do contrato: 1.5.0 (caminhos com prefixo /v1; ver info.version). Dono: Squad Núcleo.
+# Versão do contrato: 1.6.0 (caminhos com prefixo /v1; ver info.version). Dono: Squad Núcleo.
 # Consumidores: Squad Experiência (web/cliente_api.py) e Squad IA (serviço de chat).
 #
 # Regra de mudança (docs/03-git-e-coordenacao.md §5):
@@ -19,6 +19,8 @@
 #     (1.4.1, #132): quem consome valida pelo schema, que não muda.
 #   - Documentar no schema de ENTRADA uma restrição que a API já aplica com 422 é compatível
 #     (o comportamento observado não muda) e sobe o MINOR (1.4.0, #110; 1.5.0, #114).
+#   - Afrouxar uma restrição de entrada é compatível e sobe o MINOR (1.6.0, #259: `Senha` com
+#     minLength 8).
 #
 # Convenções:
 #   - Identificadores em português sem acento (domínio: solicitacao, minuta, protocolo...).
@@ -35,7 +37,7 @@
 openapi: 3.1.0
 info:
   title: API Assistente Inteligente SEPLAG-MT
-  version: 1.5.0
+  version: 1.6.0
   summary: Contrato v1 entre a API (Squad Núcleo), a web (Squad Experiência) e a IA (Squad IA).
   description: |
     Protótipo acadêmico (projeto final FIC Dev IA). **Não é canal oficial da SEPLAG-MT.**
