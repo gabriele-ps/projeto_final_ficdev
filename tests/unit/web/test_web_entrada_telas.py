@@ -234,11 +234,12 @@ def test_s02_campos_rotulos_e_autocomplete():
 
 def test_s02_medidor_de_senha_com_icone_e_palavra():
     at = abrir(CADASTRO)
-    at.text_input(key="cadastro_senha").input("SemNumeroAqui!").run()
+    at.text_input(key="cadastro_senha").input("SemNumero!").run()
     assert at.main.get("progress")[1].proto.text == "Força da senha: Média"
     criterios = next(m.value for m in at.main.markdown if "Atendido:" in m.value)
     assert ":material/close: Falta: um número" in criterios
-    assert ":material/check: Atendido: 12 caracteres ou mais" in criterios
+    assert ":material/check: Atendido: 8 caracteres ou mais" in criterios
+    assert "minúscula" not in criterios and "CPF" not in criterios
 
 
 def test_s02_erros_no_rotulo_e_resumo_antes_do_formulario():
@@ -310,11 +311,22 @@ def test_s03_sem_desafio_volta_para_s02():
     assert titulo(at) == "Criar conta"
 
 
-def test_s02_422_da_api_aparece_no_campo():
-    at = preencher_cadastro(abrir(CADASTRO), senha="Mudar@123456")  # o cliente aceita; a API recusa
+def recusar_senha(campo: str):
+    """422 da API no campo da senha (o cliente aceitou; a API é a autoridade)."""
+    erros = [{"campo": campo, "mensagem": "Inclua ao menos um número."}]
+
+    def levantar(self, *args, **kwargs):
+        raise ErroApi(422, title="Dados inválidos", erros=erros, correlation_id=CORRELACAO)
+
+    return levantar
+
+
+def test_s02_422_da_api_aparece_no_campo(monkeypatch):
+    monkeypatch.setattr(ClienteMock, "auth_cadastrar", recusar_senha("senha"))
+    at = preencher_cadastro(abrir(CADASTRO))
     at.button(key="cadastro_enviar").click().run()
     assert at.main.error[0].value == "Confira 1 campo: Senha."
-    assert "muito comum" in at.text_input(key="cadastro_senha").label
+    assert "Inclua ao menos um número." in at.text_input(key="cadastro_senha").label.replace("\\", "")
     assert titulo(at) == "Criar conta"
 
 
@@ -570,16 +582,17 @@ def test_s06_recuperar_senha_e_entrar_com_a_nova(relogio):
     assert titulo(at) == TITULO_ASSISTENTE
 
 
-def test_s06_senha_comum_422_no_campo():
+def test_s06_422_da_api_aparece_no_campo(monkeypatch):
+    monkeypatch.setattr(ClienteMock, "auth_redefinir_senha", recusar_senha("nova_senha"))
     at = abrir(ENTRAR)
     at.button(key="entrar_esqueci").click().run()
     at.text_input(key="recuperar_login").input(EMAIL_MARIA)
     at.button(key="recuperar_enviar").click().run()
     at.text_input(key="recuperar_codigo").input(CODIGO)
-    at.text_input(key="recuperar_senha").input("Mudar@123456")
-    at.text_input(key="recuperar_senha2").input("Mudar@123456")
+    at.text_input(key="recuperar_senha").input(SENHA_NOVA)
+    at.text_input(key="recuperar_senha2").input(SENHA_NOVA)
     at.button(key="recuperar_salvar").click().run()
-    assert "muito comum" in at.text_input(key="recuperar_senha").label
+    assert "Inclua ao menos um número." in at.text_input(key="recuperar_senha").label.replace("\\", "")
 
 
 # ------------------------------------------------------------------ S07 Aceite dos termos
@@ -673,7 +686,7 @@ def test_s06_voltar_para_entrar_apaga_identificacao_e_desafio():
     at.button(key="entrar_esqueci").click().run()
     at.text_input(key="recuperar_login").input(EMAIL_MARIA)
     at.button(key="recuperar_enviar").click().run()
-    assert at.session_state["entrar_identificacao"] == EMAIL_MARIA
+    assert "entrar_identificacao" not in at.session_state  # o login não fica guardado (#259)
     at.button(key="recuperar_voltar2").click().run()
     assert titulo(at) == "Entrar"
     for chave in ("entrar_identificacao", "entrar_desafio", "entrar_tentativas"):

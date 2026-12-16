@@ -29,21 +29,21 @@ def validar_nova_senha(
     senha: str,
     repetida: str,
     *,
-    nome: str = "",
-    cpf: str = "",
-    email: str = "",
     campo: str = "senha",
     campo_repetida: str = "senha2",
 ) -> dict[str, str]:
-    """Senha pelos critérios do medidor e a repetição igual."""
+    """Senha pela regra da API (RNF-SEG-01) e a repetição igual.
+
+    A mensagem do campo junta as mensagens da API para o que falta, em linguagem simples.
+    """
     erros: dict[str, str] = {}
-    avaliacao = avaliar_senha(senha, nome, cpf, email)
+    avaliacao = avaliar_senha(senha)
     if not senha:
         erros[campo] = "Crie uma senha."
     elif len(senha) > TAMANHO_MAXIMO:
         erros[campo] = f"A senha pode ter no máximo {TAMANHO_MAXIMO} caracteres."
     elif not avaliacao.valida:
-        erros[campo] = f"Falta: {', '.join(avaliacao.faltando)}."
+        erros[campo] = " ".join(avaliacao.mensagens)
     if senha and senha != repetida:
         erros[campo_repetida] = MSG_SENHAS_DIFERENTES
     return erros
@@ -62,7 +62,7 @@ def validar_cadastro(
         erros["cpf"] = MSG_CPF_INVALIDO
     if not email_valido(email):
         erros["email"] = "Digite um e-mail válido, como nome@exemplo.gov.br."
-    erros.update(validar_nova_senha(senha, senha_repetida, nome=nome, cpf=cpf, email=email))
+    erros.update(validar_nova_senha(senha, senha_repetida))
     if not aceite:
         erros["aceite"] = MSG_ACEITE
     return erros

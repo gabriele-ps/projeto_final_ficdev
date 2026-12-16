@@ -47,6 +47,7 @@ from urllib.parse import urlsplit
 import httpx
 from componentes.codigo import FUSO_CUIABA
 from componentes.cpf import cpf_valido, normalizar_cpf
+from componentes.senha import problemas_senha
 
 if TYPE_CHECKING:
     from painel_mock import Filtros as FiltrosPainel
@@ -1826,7 +1827,8 @@ class ClienteMock:
     - código errado → 401; depois de `TENTATIVAS_CODIGO` erros o desafio deixa de valer;
     - reenvio antes de `ESPERA_REENVIO_S` → 429 com `Retry-After`;
     - `TENTATIVAS_LOGIN` senhas erradas seguidas → 429 por `BLOQUEIO_LOGIN_S`;
-    - senha da lista `SENHAS_COMUNS` → 422 no campo da senha (o cliente não tem a lista).
+    - senha fora da regra da API (#259: 8 a 128 caracteres, maiúscula, número e caractere
+      especial) → 422 no campo da senha, com as mensagens da API.
 
     O que muda entre chamadas (contas novas, desafios, tentativas, sessões) fica em `estado`, um
     dicionário que a web guarda em `st.session_state` (ver `componentes/sessao.py`). Sem `estado`,
@@ -1900,7 +1902,6 @@ class ClienteMock:
         },
     )
     VERSOES_VIGENTES: ClassVar[dict[str, str]] = {"termo_uso": "1.1", "politica_privacidade": "1.1"}
-    SENHAS_COMUNS = frozenset({"senha@1234567", "password@1234", "123456789@abc", "mudar@123456"})
     TENTATIVAS_CODIGO = 5
     TENTATIVAS_LOGIN = 5
     ESPERA_REENVIO_S = 60
@@ -2045,11 +2046,7 @@ class ClienteMock:
         raise self._erro(401, "nao-autenticado", "Não autenticado", "Código incorreto ou vencido.")
 
     def _erros_senha(self, senha: str, campo: str) -> list[dict[str, str]]:
-        if not 12 <= len(senha) <= 128:
-            return [{"campo": campo, "mensagem": "A senha precisa ter de 12 a 128 caracteres."}]
-        if senha.casefold() in self.SENHAS_COMUNS:
-            return [{"campo": campo, "mensagem": "Esta senha é muito comum. Escolha outra."}]
-        return []
+        return [{"campo": campo, "mensagem": m} for m in problemas_senha(senha)]
 
     def _recusar_422(self, erros: list[dict[str, str]]) -> None:
         if erros:

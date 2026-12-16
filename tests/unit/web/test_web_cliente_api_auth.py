@@ -178,10 +178,10 @@ def test_cadastro_com_cpf_ja_usado_responde_202_sem_revelar(mock):
 
 def test_cadastro_422_por_campo(mock):
     with pytest.raises(ErroApi) as erro:
-        mock.auth_cadastrar("Jo", "111.111.111-11", "sem-arroba", "Senha@1234567", ACEITE)
+        mock.auth_cadastrar("Jo", "111.111.111-11", "sem-arroba", "senha@1234567", ACEITE)  # sem maiúscula
     assert erro.value.status == 422
     assert [e["campo"] for e in erro.value.erros] == ["nome", "cpf", "email", "senha"]
-    assert "comum" in erro.value.erros[-1]["mensagem"]
+    assert erro.value.erros[-1]["mensagem"] == "Inclua ao menos uma letra maiúscula."
 
 
 def test_estado_do_mock_nao_guarda_dado_pessoal_em_texto(mock):
@@ -207,13 +207,18 @@ def test_recuperacao_sem_conta_responde_202_e_codigo_nunca_confere(mock):
     assert status(lambda: mock.auth_redefinir_senha(desafio["desafio_id"], CODIGO, "Outra#Senha2027x")) == 401
 
 
-def test_recuperacao_senha_comum_422_no_campo_nova_senha(mock):
+def test_recuperacao_senha_sem_numero_422_no_campo_nova_senha(mock):
     desafio = mock.auth_iniciar_recuperacao_senha(EMAIL_MARIA)
     with pytest.raises(ErroApi) as erro:
-        mock.auth_redefinir_senha(desafio["desafio_id"], CODIGO, "Mudar@123456")
-    assert erro.value.erros == [
-        {"campo": "nova_senha", "mensagem": "Esta senha é muito comum. Escolha outra."}
-    ]
+        mock.auth_redefinir_senha(desafio["desafio_id"], CODIGO, "Abcdefgh!")
+    assert erro.value.erros == [{"campo": "nova_senha", "mensagem": "Inclua ao menos um número."}]
+
+
+def test_recuperacao_aceita_senha_curta_da_regra_nova(mock):
+    # #259: 8 caracteres com maiúscula, número e especial bastam; senha "comum" não é mais recusada
+    desafio = mock.auth_iniciar_recuperacao_senha(EMAIL_MARIA)
+    mock.auth_redefinir_senha(desafio["desafio_id"], CODIGO, "Mudar@123456")
+    assert mock.auth_login(EMAIL_MARIA, "Mudar@123456")["etapa"] == "2fa"
 
 
 # ------------------------------------------------------------------ aceite pendente

@@ -17,7 +17,6 @@ Chaves documentadas (todas definidas aqui; nenhuma outra parte da web inventa ch
 | `cadastro_etapa`, `_desafio`, `_erros`, `_aviso` | Etapas S02–S03 (D3): etapa, desafio, erros, aviso. |
 | `cadastro_rascunho`, `cadastro_cpf_mascarado` | Nome e e-mail para "Voltar e corrigir"; CPF já mascarado. |
 | `entrar_etapa`, `_desafio`, `_tentativas`, `_erros`, `_aviso` | Etapas S04–S06 (D3). |
-| `entrar_identificacao` | CPF ou e-mail digitado na S06 (só para o medidor); some ao voltar à S04. |
 | `aceite_aviso`, `aceite_erros` | Aviso do topo e caixas não marcadas da S07. |
 | `campos_a_limpar` | Campos a esvaziar no começo da próxima execução (ex.: senha depois de um 401). |
 | `cadastro_*`, `entrar_*`, `recuperar_*`, `aceite_*` | Campos de S02–S07 (CPF e senhas saem ao fim). |

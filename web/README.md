@@ -42,8 +42,10 @@ funcionam de ponta a ponta, com dados FICTÍCIOS definidos no `ClienteMock` (`we
 
 O MOCK simula: cadastro com CPF ou e-mail já usado (mesmo 202, sem revelar; o código nunca confere),
 conta ainda não confirmada (401 genérico no login), código errado (401; depois de 5 erros o desafio
-deixa de valer), reenvio antes de 60 s (429), 5 senhas erradas seguidas (429 por 60 s) e senha comum
-(422 no campo da senha). O estado da simulação fica em `st.session_state["mock_estado"]`, sem CPF,
+deixa de valer), reenvio antes de 60 s (429), 5 senhas erradas seguidas (429 por 60 s) e senha fora
+da regra da API (422 no campo da senha, com as mesmas mensagens da API). Regra da senha (#259): 8
+caracteres ou mais, com letra maiúscula, número e caractere especial; o medidor, a validação da tela e o
+MOCK usam `componentes/senha.py`, que um teste compara com `core/seguranca/senhas.py`. O estado da simulação fica em `st.session_state["mock_estado"]`, sem CPF,
 e-mail ou senha em texto.
 
 Para ver as telas de pedido formal (S13–S17, #67) já como cidadão:

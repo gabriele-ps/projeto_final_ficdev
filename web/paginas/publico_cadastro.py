@@ -154,7 +154,7 @@ def _etapa_dados() -> None:
         autocomplete="new-password",
         max_chars=TAMANHO_MAXIMO,
     )
-    medidor_senha(avaliar_senha(senha, nome, cpf, email))
+    medidor_senha(avaliar_senha(senha))
     senha2 = campo(
         ROTULOS["senha2"],
         "cadastro_senha2",

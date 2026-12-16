@@ -196,7 +196,7 @@ ERRO DE CAMPO (422) — resumo ANTES do formulário, erro também no rótulo
 Critérios do `exp-acessibilidade` (eMAG 3.1 e WCAG 2.2 AA, RNF-UX-01) aplicados a todos os wireframes:
 
 1. **Todo campo tem `label` visível, com a ajuda dentro do rótulo** (AC-05). Ex.: "CPF (só números ou com pontos e traço)". O parâmetro `help` (ícone de interrogação) não é usado para informação necessária. Não usamos `label_visibility="collapsed"`, exceto no `st.chat_input` (o texto de exemplo "Escreva sua pergunta" é o rótulo acessível).
-2. **Ícone nunca sozinho.** Todo botão e todo status tem texto. Ícones são decorativos. Status de critério ou verificação traz a **palavra** do estado (AC-13): "{check} Atendido: 12 caracteres ou mais", "{close} Falta: um número".
+2. **Ícone nunca sozinho.** Todo botão e todo status tem texto. Ícones são decorativos. Status de critério ou verificação traz a **palavra** do estado (AC-13): "{check} Atendido: 8 caracteres ou mais", "{close} Falta: um número".
 3. **Cor nunca é o único sinal.** Situação e prazo usam ícone + texto (fluxos §6). Gráficos usam tracejado e forma além da cor (§1.3).
 4. **Ordem de leitura = ordem do Tab = ordem visual**: (0) ir para o conteúdo → barra lateral (D5) → título → avisos e resumo de erros → conteúdo → ação principal → ações secundárias → rodapé. Cada tela numera essa ordem.
 5. **Sem atalho de teclado próprio** que conflite com leitor de tela. Foco visível: ver item 12.
@@ -353,12 +353,10 @@ Página pública `web/paginas/publico_cadastro.py` (etapa 1 de 2, D3) · **RF13*
 │                              │ [••••••••••••]                                   │
 │                              │ Força da senha: Média                            │
 │                              │ ▓▓▓▓▓▓▓▓░░░░                                      │
-│                              │ {check} Atendido: 12 caracteres ou mais          │
+│                              │ {check} Atendido: 8 caracteres ou mais           │
 │                              │ {check} Atendido: uma letra maiúscula            │
-│                              │ {check} Atendido: uma letra minúscula            │
 │                              │ {close} Falta: um número                         │
-│                              │ {check} Atendido: um símbolo (ex.: ! @ #)        │
-│                              │ {check} Atendido: não usa seu nome, CPF ou e-mail│
+│                              │ {check} Atendido: um caractere especial (! @ #)  │
 │                              │ Repita a senha                                   │
 │                              │ [••••••••••••]                                   │
 │                              │                                                  │
@@ -384,7 +382,7 @@ Página pública `web/paginas/publico_cadastro.py` (etapa 1 de 2, D3) · **RF13*
 |---|---|
 | Frase de abertura (§1.5, item 15) | Todos os campos são obrigatórios, exceto os marcados com (opcional). |
 | Rótulos com ajuda (AC-05) | Nome completo (como está no seu documento) · CPF (só números ou com pontos e traço) · E-mail (vamos enviar um código para confirmar) |
-| Critérios da senha (RNF-SEG-01, AC-13) | Cada item começa com "Atendido:" ou "Falta:": 12 caracteres ou mais · uma letra maiúscula · uma letra minúscula · um número · um símbolo (ex.: ! @ #) · não usa seu nome, CPF ou e-mail |
+| Critérios da senha (RNF-SEG-01, AC-13) | Cada item começa com "Atendido:" ou "Falta:": 8 caracteres ou mais · uma letra maiúscula · um número · um caractere especial (! @ #). A mesma regra da API (#259). Ao enviar, o erro no campo usa as mensagens da API: "Use pelo menos 8 caracteres.", "Inclua ao menos uma letra maiúscula.", "Inclua ao menos um número.", "Inclua ao menos um caractere especial (por exemplo: ! @ # $ %)." |
 | Força | Fraca / Média / Forte (texto + barra; nunca só cor) |
 | Senhas diferentes (cliente) | As duas senhas não são iguais. Digite de novo. |
 | CPF inválido (cliente) | Este CPF não é válido. Confira os números. |

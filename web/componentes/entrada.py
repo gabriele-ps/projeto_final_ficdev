@@ -125,7 +125,7 @@ def campo_codigo(chave: str, erro: str | None = None) -> str:
 
 def medidor_senha(avaliacao: AvaliacaoSenha) -> None:
     """Força em texto + barra, e os critérios numa lista Markdown (o leitor de tela anuncia "lista,
-    6 itens"), cada um com ícone e a palavra "Atendido:" ou "Falta:" (AC-13)."""
+    4 itens"), cada um com ícone e a palavra "Atendido:" ou "Falta:" (AC-13)."""
     st.progress(avaliacao.percentual, text=f"Força da senha: {avaliacao.forca}")
     linhas = [
         f"- {':material/check:' if c.atendido else ':material/close:'} {c.como_texto}"

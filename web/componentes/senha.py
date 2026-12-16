@@ -1,28 +1,49 @@
 """Medidor de força da senha (RNF-SEG-01, schema `Senha`, wireframes S02 e AC-13). Python puro.
 
-Critérios do contrato: 12 caracteres ou mais, maiúscula, minúscula, número, símbolo e não conter
-nome, CPF ou e-mail. A lista de senhas comuns fica só na API (o cliente não tem a lista): a API
+Regra da #259 (a mesma de `seplag_ia.core.seguranca.senhas`): 8 caracteres ou mais (no máximo
+128), com ao menos uma letra maiúscula, um número e um caractere especial. A maiúscula já conta
+como a letra. Tudo que a API aceita a tela aceita, e tudo que a API recusa a tela recusa; a API
 continua sendo a autoridade e responde 422 por campo.
 """
 
 from __future__ import annotations
 
-import re
-import unicodedata
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal
 
-TAMANHO_MINIMO = 12
+TAMANHO_MINIMO = 8
 TAMANHO_MAXIMO = 128
 Forca = Literal["Fraca", "Média", "Forte"]
+
+# Mensagens iguais às da API (`core/seguranca/senhas.py`), em linguagem simples.
+MSG_TAMANHO = f"Use pelo menos {TAMANHO_MINIMO} caracteres."
+MSG_TAMANHO_MAXIMO = f"Use no máximo {TAMANHO_MAXIMO} caracteres."
+MSG_MAIUSCULA = "Inclua ao menos uma letra maiúscula."
+MSG_DIGITO = "Inclua ao menos um número."
+MSG_SIMBOLO = "Inclua ao menos um caractere especial (por exemplo: ! @ # $ %)."
+
+
+def _especial(c: str) -> bool:
+    return not c.isalnum() and not c.isspace()
+
+
+# (texto do critério no medidor, mensagem quando falta, teste) na ordem do wireframe S02.
+_REGRAS: tuple[tuple[str, str, Callable[[str], bool]], ...] = (
+    (f"{TAMANHO_MINIMO} caracteres ou mais", MSG_TAMANHO, lambda s: len(s) >= TAMANHO_MINIMO),
+    ("uma letra maiúscula", MSG_MAIUSCULA, lambda s: any(c.isupper() for c in s)),
+    ("um número", MSG_DIGITO, lambda s: any(c.isdigit() for c in s)),
+    ("um caractere especial (! @ #)", MSG_SIMBOLO, lambda s: any(map(_especial, s))),
+)
 
 
 @dataclass(frozen=True)
 class Criterio:
-    """Um critério da senha, com o texto do wireframe e se foi atendido."""
+    """Um critério da senha, com o texto do wireframe, a mensagem da API e se foi atendido."""
 
     texto: str
     atendido: bool
+    mensagem: str = ""
 
     @property
     def como_texto(self) -> str:
@@ -39,7 +60,7 @@ class AvaliacaoSenha:
 
     @property
     def valida(self) -> bool:
-        """Todos os critérios atendidos (a API ainda pode recusar uma senha comum)."""
+        """Todos os critérios atendidos (a mesma regra da API, sem contar o máximo de 128)."""
         return all(c.atendido for c in self.criterios)
 
     @property
@@ -52,40 +73,30 @@ class AvaliacaoSenha:
         """Textos dos critérios que faltam, na ordem."""
         return [c.texto for c in self.criterios if not c.atendido]
 
-
-def _sem_acento(texto: str) -> str:
-    normal = unicodedata.normalize("NFKD", texto.casefold())
-    return "".join(c for c in normal if not unicodedata.combining(c))
-
-
-def _pedacos_pessoais(nome: str, cpf: str, email: str) -> list[str]:
-    """Partes que não podem estar na senha: palavras do nome e o usuário do e-mail (3+ letras), CPF."""
-    pedacos = [p for p in re.split(r"[\s.\-_]+", _sem_acento(nome)) if len(p) >= 3]
-    usuario = _sem_acento(email).split("@", 1)[0]
-    if len(usuario) >= 3:
-        pedacos.append(usuario)
-    digitos = re.sub(r"[^0-9]", "", cpf)
-    if len(digitos) == 11:
-        pedacos.append(digitos)
-    return pedacos
+    @property
+    def mensagens(self) -> list[str]:
+        """Mensagens da API para o que falta, na ordem (vazia = senha aceita)."""
+        return [c.mensagem for c in self.criterios if not c.atendido]
 
 
-def avaliar_senha(senha: str, nome: str = "", cpf: str = "", email: str = "") -> AvaliacaoSenha:
+def avaliar_senha(senha: str | None) -> AvaliacaoSenha:
     """Avalia a senha pelos critérios do contrato. Senha vazia não atende nenhum critério.
 
-    Força: "Forte" com todos os critérios; "Média" com 4 ou 5; "Fraca" com menos.
+    Força: "Forte" com todos os critérios; "Média" com 3; "Fraca" com menos.
     """
     texto = senha or ""
-    normalizada = _sem_acento(texto)
-    pessoal = bool(texto) and not any(p in normalizada for p in _pedacos_pessoais(nome, cpf, email))
-    criterios = (
-        Criterio(f"{TAMANHO_MINIMO} caracteres ou mais", len(texto) >= TAMANHO_MINIMO),
-        Criterio("uma letra maiúscula", any(c.isupper() for c in texto)),
-        Criterio("uma letra minúscula", any(c.islower() for c in texto)),
-        Criterio("um número", any(c.isdigit() for c in texto)),
-        Criterio("um símbolo (ex.: ! @ #)", any(not c.isalnum() and not c.isspace() for c in texto)),
-        Criterio("não usa seu nome, CPF ou e-mail", pessoal),
-    )
+    criterios = tuple(Criterio(rotulo, teste(texto), msg) for rotulo, msg, teste in _REGRAS)
     atendidos = sum(c.atendido for c in criterios)
-    forca: Forca = "Forte" if atendidos == len(criterios) else "Média" if atendidos >= 4 else "Fraca"
+    forca: Forca = "Forte" if atendidos == len(criterios) else "Média" if atendidos == 3 else "Fraca"
     return AvaliacaoSenha(criterios, forca)
+
+
+def problemas_senha(senha: str) -> list[str]:
+    """Mensagens da API para a senha (vazia = aceita), como `core.seguranca.senhas.problemas_senha`.
+
+    Usada pelo `ClienteMock` para recusar com 422 o mesmo que a API recusa.
+    """
+    problemas = avaliar_senha(senha).mensagens
+    if len(senha) > TAMANHO_MAXIMO:
+        problemas.insert(0, MSG_TAMANHO_MAXIMO)
+    return problemas

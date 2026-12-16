@@ -16,7 +16,6 @@ import streamlit as st
 from cliente_api import ErroApi, Tokens
 from componentes import sessao
 from componentes.codigo import TENTATIVAS_MAXIMAS, normalizar_codigo, pode_reenviar
-from componentes.cpf import normalizar_cpf
 from componentes.entrada import (
     AVISO_REENVIADO,
     aviso,
@@ -49,7 +48,6 @@ DESAFIO = "entrar_desafio"
 TENTATIVAS = "entrar_tentativas"
 ERROS = "entrar_erros"
 AVISO = "entrar_aviso"
-IDENTIFICACAO = "entrar_identificacao"  # login digitado na S06, só para o medidor de senha
 AVISO_ACEITE = "aceite_aviso"
 ERROS_ACEITE = "aceite_erros"
 
@@ -88,7 +86,7 @@ def _ir_para(etapa: str) -> None:
     st.session_state[ERROS] = {}
     st.session_state.pop(AVISO, None)
     if etapa == "login":
-        for chave in (DESAFIO, TENTATIVAS, IDENTIFICACAO):
+        for chave in (DESAFIO, TENTATIVAS):
             st.session_state.pop(chave, None)
 
 
@@ -245,7 +243,7 @@ def _pedir_codigo(login: str) -> None:
             st.session_state[AVISO] = aviso_de_erro(erro, "Não conseguimos enviar o código. Tente de novo.")
         return
     _ir_para("recuperar_codigo")
-    st.session_state.update({DESAFIO: desafio, TENTATIVAS: 0, IDENTIFICACAO: login.strip()})
+    st.session_state.update({DESAFIO: desafio, TENTATIVAS: 0})
 
 
 def _etapa_recuperar() -> None:
@@ -265,19 +263,9 @@ def _etapa_recuperar() -> None:
         st.rerun()
 
 
-def _dados_pessoais() -> dict[str, str]:
-    """CPF ou e-mail digitado na identificação, para o critério "não usa seu nome, CPF ou e-mail"."""
-    identificacao = st.session_state.get(IDENTIFICACAO, "")
-    return {"cpf": identificacao} if normalizar_cpf(identificacao) else {"email": identificacao}
-
-
 def _salvar_senha(desafio_id: str, codigo: str, senha: str, senha2: str) -> None:
     erros = validar_codigo(codigo)
-    erros.update(
-        validar_nova_senha(
-            senha, senha2, campo="nova_senha", campo_repetida="nova_senha2", **_dados_pessoais()
-        )
-    )
+    erros.update(validar_nova_senha(senha, senha2, campo="nova_senha", campo_repetida="nova_senha2"))
     st.session_state[ERROS] = erros
     st.session_state.pop(AVISO, None)
     if erros:
@@ -323,7 +311,7 @@ def _etapa_recuperar_codigo() -> None:
         autocomplete="new-password",
         max_chars=TAMANHO_MAXIMO,
     )
-    medidor_senha(avaliar_senha(senha, **_dados_pessoais()))
+    medidor_senha(avaliar_senha(senha))
     senha2 = campo(
         ROTULOS["nova_senha2"],
         "recuperar_senha2",
