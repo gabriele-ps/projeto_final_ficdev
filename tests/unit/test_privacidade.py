@@ -168,3 +168,41 @@ def test_nome_e_matricula_sem_backtracking(texto):
 )
 def test_email_parcial(email, esperado):
     assert email_parcial(email) == esperado
+
+
+# --- #270: UUID não é dado pessoal -----------------------------------------
+
+
+def test_uuid_sai_intacto_mesmo_com_trecho_parecido_com_telefone() -> None:
+    uid = "4c516555-4305-463b-a681-69d7c4054bcb"
+    assert mascarar(f"solicitacao_id={uid}") == f"solicitacao_id={uid}"
+
+
+def test_uuid_maiusculo_e_varios_uuids_ficam_intactos() -> None:
+    a = "4C516555-4305-463B-A681-69D7C4054BCB"
+    b = "11111111-2222-3333-4444-555555555555"
+    assert mascarar(f"{a} -> {b}") == f"{a} -> {b}"
+
+
+def test_pii_ao_lado_de_uuid_continua_mascarada() -> None:
+    uid = "4c516555-4305-463b-a681-69d7c4054bcb"
+    saida = mascarar(f"id {uid} tel (65) 99999-8888 cpf 123.456.789-09")
+    assert uid in saida
+    assert "[TELEFONE]" in saida and "[CPF]" in saida
+    assert "99999-8888" not in saida and "123.456.789-09" not in saida
+
+
+def test_telefone_com_hifens_que_nao_forma_uuid_ainda_e_mascarado() -> None:
+    assert mascarar("ligue 65 99999-8888") == "ligue [TELEFONE]"
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        "req-4c516555-4305-463b-a681-69d7c4054bcb",
+        "id=4c516555-4305-463b-a681-69d7c4054bcb;",
+        "(4c516555-4305-463b-a681-69d7c4054bcb)",
+    ],
+)
+def test_uuid_com_prefixo_ou_pontuacao_fica_intacto(texto: str) -> None:
+    assert mascarar(texto) == texto

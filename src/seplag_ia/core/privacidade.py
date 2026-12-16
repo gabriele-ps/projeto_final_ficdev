@@ -8,6 +8,10 @@ evitar ReDoS.
 **CPF, e-mail e telefone.** Falso positivo aceito: qualquer sequência isolada de 10 ou 11
 dígitos (ex.: um *epoch* Unix) é mascarada como telefone ou CPF. Erra para o lado seguro.
 
+**Identificadores (UUID).** Um UUID (8-4-4-4-12 hexadecimais) nunca é mascarado: só o
+texto entre UUIDs passa pelas regras (#270). Falso negativo aceito: um texto nesse formato
+só de dígitos fica intacto, mas nele não cabe CPF (000.000.000-00) nem telefone com DDD.
+
 **Matrícula.** O acervo (Portal do Servidor, SEPLAG-MT) mostra a matrícula funcional com
 6 dígitos ("Nova Matrícula: 123456") e a antiga com 10 ("1234560010"); não há fonte
 oficial do formato completo. Suposição conservadora: só é mascarado o número (4 a 16
@@ -44,6 +48,12 @@ MARCADOR_TELEFONE = "[TELEFONE]"
 MARCADOR_MATRICULA = "[MATRICULA]"
 MARCADOR_NOME = "[NOME]"
 
+# Identificadores técnicos (UUID): não são dados pessoais e precisam sair intactos no log.
+# Sem esta proteção, "4c516555-4305-..." tinha "516555-4305" lido como telefone (#270).
+_UUID = re.compile(
+    r"(?<![0-9A-Fa-f])([0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})"
+    r"(?![0-9A-Fa-f-])"
+)
 _EMAIL = re.compile(r"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63}){1,8}")
 # 000.000.000-00, 000000000-00 ou 11 dígitos seguidos.
 _CPF = re.compile(r"(?<!\d)(?:\d{3}\.\d{3}\.\d{3}-\d{2}|\d{9}-\d{2}|\d{11})(?!\d)")
@@ -121,8 +131,17 @@ def mascarar(texto: str) -> str:
     Entrada: qualquer texto (pode ser vazio). Saída: o mesmo texto mascarado.
     A ordem importa: e-mail primeiro, matrícula antes de CPF e telefone (a antiga tem 10
     dígitos e seria lida como telefone), depois CPF, telefone e, por último, nomes.
+    UUIDs ficam intactos: só os trechos entre eles são mascarados (#270).
     Regras e limites (falsos positivos e negativos) na docstring do módulo.
     """
+    if not texto:
+        return texto
+    partes = _UUID.split(texto)
+    # split com grupo de captura: índices pares são texto livre, ímpares são UUIDs.
+    return "".join(p if i % 2 else _mascarar_trecho(p) for i, p in enumerate(partes))
+
+
+def _mascarar_trecho(texto: str) -> str:
     if not texto:
         return texto
     texto = _EMAIL.sub(MARCADOR_EMAIL, texto)
