@@ -25,6 +25,7 @@ from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from seplag_ia.api import (
+    acervo,
     auth,
     catalogo,
     conversas,
@@ -46,6 +47,7 @@ from seplag_ia.core.logs import configurar_logs
 from seplag_ia.dominio.autenticacao import ServicoAutenticacao
 from seplag_ia.dominio.conversas import ServicoConversas
 from seplag_ia.dominio.dashboard import FonteDashboard
+from seplag_ia.dominio.perguntas_sem_evidencia import FontePerguntas
 from seplag_ia.dominio.relatorios import ServicoRelatorios
 from seplag_ia.dominio.revisao import ServicoRevisao
 from seplag_ia.dominio.solicitacoes import ServicoSolicitacoes
@@ -62,6 +64,7 @@ router_v1.include_router(revisao.router)
 router_v1.include_router(relatorios.router)
 router_v1.include_router(dashboard.router)
 router_v1.include_router(conversas.router)
+router_v1.include_router(acervo.router)
 
 
 @asynccontextmanager
@@ -95,6 +98,7 @@ def criar_app(
     servico_chat: ServicoChatIA | None = None,
     disparo_processamento: DisparoProcessamento | None = None,
     fonte_dashboard: FonteDashboard | None = None,
+    fonte_perguntas: FontePerguntas | None = None,
 ) -> FastAPI:
     """Fábrica da aplicação. ``config`` e os serviços explícitos facilitam os testes.
 
@@ -107,6 +111,7 @@ def criar_app(
     ``disparo_processamento`` dispara o Workflow ``ProcessarSolicitacao`` depois de criar uma
     solicitação; sem ele, é montado sobre a mesma persistência (ver ``processamento``).
     ``fonte_dashboard`` substitui a leitura da gold no Postgres; sem banco, o dashboard responde 503.
+    ``fonte_perguntas`` faz o mesmo com as perguntas sem evidência do curador.
 
     Raises:
         ChaveJwtAusente: ``JWT_SEGREDO`` curto, ou ausente onde o serviço padrão o exige.
@@ -127,21 +132,22 @@ def criar_app(
     app.state.autenticacao = auth.preparar_autenticacao(config, autenticacao)
     app.state.solicitacoes = solicitacoes.preparar_solicitacoes(config, servico_solicitacoes)
     app.state.revisao = revisao.preparar_revisao(config, app.state.solicitacoes, servico_revisao)
-    acervo = AcervoCompartilhado()  # um só índice para o chat e o Workflow; indexa no primeiro uso
+    indice = AcervoCompartilhado()  # um só índice para o chat e o Workflow; indexa no primeiro uso
     app.state.processamento = processamento.preparar_processamento(
         config,
         app.state.solicitacoes,
         app.state.revisao,
         disparo_processamento,
-        acervo=acervo,
+        acervo=indice,
     )
     app.state.relatorios = relatorios.preparar_relatorios(config, app.state.solicitacoes, servico_relatorios)
     app.state.dashboard = dashboard.preparar_dashboard(app.state.solicitacoes, fonte_dashboard)
     app.state.conversas = conversas.preparar_conversas(config, servico_conversas, app.state.solicitacoes)
+    app.state.perguntas_sem_evidencia = acervo.preparar_perguntas(app.state.conversas, fonte_perguntas)
     app.state.assistente = conversas.preparar_assistente(
         servico_chat,
         banco=conversas.banco_das_conversas(app.state.conversas),
-        acervo=acervo,
+        acervo=indice,
         andamento=app.state.solicitacoes,
     )
 

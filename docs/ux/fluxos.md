@@ -399,7 +399,7 @@ flowchart TD
     E08 --> PS["Aba Perguntas sem evidência<br/>pergunta mascarada · tag · frequência · última ocorrência"]
 ```
 
-A aba "Perguntas sem evidência" já tem rota na 1.3.0: `GET /v1/acervo/perguntas-sem-evidencia` (`acervo:gerenciar`; `PerguntaSemEvidencia` agregada e mascarada antes da camada gold, só com frequência ≥ 2; dados da #105). As outras chamadas desta tela (documentos, versões, autorizar, reindexar) continuam dependendo da issue #78 (L01, resolvida só em parte). Até lá, essa parte usa o MOCK do `cliente_api.py`.
+A aba "Perguntas sem evidência" já tem rota na 1.3.0: `GET /v1/acervo/perguntas-sem-evidencia` (`acervo:gerenciar`; `PerguntaSemEvidencia` agregada e mascarada, só com frequência ≥ 2; implementada na #105). As outras chamadas desta tela (documentos, versões, autorizar, reindexar) continuam dependendo da issue #78 (L01, resolvida só em parte). Até lá, essa parte usa o MOCK do `cliente_api.py`.
 
 ### 5.7 Auditoria (RF12, RF23, RNF-SEG-12)
 

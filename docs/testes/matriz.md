@@ -694,3 +694,16 @@ Migração `V202612150300__dados_origem_resposta.sql`.
 | O chat marca andamento e apresentação; resposta do acervo, lacuna e bloqueio ficam sem a marca | `test_marca_de_resposta_do_sistema_chega_a_mensagem_gravada` | Passou | 2026-12-15 |
 | A marca chega à linha de `app.mensagem` | `test_marca_de_resposta_do_sistema_e_gravada` | Passou | 2026-12-15 |
 | Comentários de `audit` iguais ao comportamento da #218 | `docs/dados/dicionario.md`, `test_governanca` | Passou | 2026-12-15 |
+
+## Issue #105: perguntas sem evidência para o curador (Fase F4)
+
+Testes em `tests/unit/test_perguntas_sem_evidencia.py` e `tests/integration/test_perguntas_sem_evidencia_postgres.py`.
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| Só entra a lacuna real: com fonte, bloqueada e resposta do sistema ficam de fora | `test_so_entra_a_lacuna_real_do_acervo` | Passou | 2026-12-16 |
+| Pergunta de uma pessoa só nunca aparece; a frequência conta pessoas | `test_pergunta_de_uma_pessoa_so_nunca_aparece`, `test_frequencia_conta_pessoas_e_nao_mensagens` | Passou | 2026-12-16 |
+| Texto mascarado antes do corte em 300 caracteres (RNF-LGPD-03) | `test_texto_sai_mascarado_e_o_corte_vem_depois` | Passou | 2026-12-16 |
+| Período no fuso de Cuiabá e filtro de serviço | `test_periodo_no_fuso_de_cuiaba_e_filtro_de_servico` | Passou | 2026-12-16 |
+| Conversa excluída some na hora (RNF-LGPD-05) | `test_conversa_excluida_some_na_hora` | Passou | 2026-12-16 |
+| Rota igual ao contrato; 401, 403, 400/422 e 503 | `test_resposta_segue_o_contrato_e_pagina`, `test_sem_acervo_gerenciar_da_403`, `test_sem_token_da_401`, `test_parametro_invalido_nao_consulta`, `test_sem_banco_da_503` | Passou | 2026-12-16 |

@@ -820,17 +820,16 @@ def test_troca_de_email_exige_senha_e_nao_revela_conta(por_id: dict[str, Operaca
     assert "revoga as outras sessões" in confirmar["description"]
 
 
-def test_perguntas_sem_evidencia_mascaradas_antes_do_gold(
+def test_perguntas_sem_evidencia_mascaradas_e_fora_da_gold(
     schemas: dict[str, Any], por_id: dict[str, Operacao]
 ) -> None:
-    """Correção D: mascarada antes da camada gold, até 300 caracteres, frequência ≥ 2."""
+    """Mascarada e sem cópia na camada gold (#105), até 300 caracteres, frequência ≥ 2."""
     props = schemas["PerguntaSemEvidencia"]["properties"]
     assert props["pergunta_mascarada"]["maxLength"] == 300
     assert props["frequencia"]["minimum"] == 2
     assert "pessoas distintas" in props["frequencia"]["description"]
-    assert (
-        "antes de entrar na camada gold" in por_id["acervo_listar_perguntas_sem_evidencia"][2]["description"]
-    )
+    descricao = por_id["acervo_listar_perguntas_sem_evidencia"][2]["description"]
+    assert "não é copiado para a camada gold" in descricao and "mascarar()" in descricao
 
 
 def test_unidade_fixa_por_prazo_e_edicao_de_um_jeito_so(doc: dict[str, Any]) -> None:

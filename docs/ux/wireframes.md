@@ -1809,7 +1809,7 @@ Aba Perguntas sem evidência
 
 **Acessibilidade — ordem**: (1) título → (2) subtítulo → (3) aviso de construção → (4) abas → (5) filtros → (6) cartões: título → órgão/tipo/serviço → selos → Abrir → no detalhe: metadados → versões → trechos → ações. Selos sempre com texto ("Autorizado", "Não autorizado"), nunca só cor.
 
-**Contrato**: aba "Perguntas sem evidência": `GET /v1/acervo/perguntas-sem-evidencia` (`acervo:gerenciar`; `PerguntaSemEvidencia` agregada, mascarada antes da camada gold, até 300 caracteres, só frequência ≥ 2; dados da #105). A pergunta é mostrada com `st.text` (texto não confiável). Aba Documentos: **pendente P3 (issue #78)**, MOCK até lá.
+**Contrato**: aba "Perguntas sem evidência": `GET /v1/acervo/perguntas-sem-evidencia` (`acervo:gerenciar`; `PerguntaSemEvidencia` agregada, mascarada, até 300 caracteres, só frequência ≥ 2; dados da #105). A pergunta é mostrada com `st.text` (texto não confiável). Aba Documentos: **pendente P3 (issue #78)**, MOCK até lá.
 
 ---
 

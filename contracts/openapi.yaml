@@ -2993,11 +2993,11 @@ paths:
       description: |
         Mesma fonte da tabela T4 e do gráfico G6 do dashboard (§8), mas com a permissão do curador
         (`acervo:gerenciar`), que não tem `dashboard:ver`. Agregado por pergunta normalizada:
-        **sem usuário e sem conversa**. A pergunta é mascarada com `core.privacidade.mascarar()`
-        **antes de entrar na camada gold** (silver → gold, #46/#105): a API não recebe texto em
-        claro (RNF-LGPD-03/08). Até 300 caracteres e só perguntas com frequência ≥ 2, para que
-        uma pergunta única não identifique quem perguntou. As demais rotas da tag `acervo` entram na #78. Implementação: F2 (#78),
-        sobre a view gold do Squad Dados (#46).
+        **sem usuário e sem conversa**. O texto não é copiado para a camada gold: a cada leitura, o
+        domínio decifra a pergunta, mascara com `core.privacidade.mascarar()` e só então agrupa
+        (RNF-LGPD-03/08, #105). Por isso, conversa excluída some da lista na hora. Até 300 caracteres
+        e só perguntas com frequência ≥ 2, para que uma pergunta única não identifique quem
+        perguntou. As demais rotas da tag `acervo` entram na #78.
       x-permissao: acervo:gerenciar
       parameters:
         - $ref: "#/components/parameters/XCorrelationID"
@@ -4604,15 +4604,14 @@ components:
         pergunta_mascarada:
           type: string
           maxLength: 300
-          description: Pergunta normalizada, mascarada antes de entrar na camada gold (RNF-LGPD-03, #46/#105).
+          description: Pergunta já mascarada (RNF-LGPD-03, #105). Iguais a menos de acento, caixa e pontuação contam juntas.
         servico: {oneOf: [{$ref: "#/components/schemas/CodigoServico"}, {type: "null"}]}
         frequencia:
           type: integer
           minimum: 2
           description: |
-            Número de **pessoas distintas** que fizeram a pergunta (contagem por pseudônimo HMAC do
-            usuário na silver); só entram perguntas feitas por 2 pessoas ou mais. Implementação na
-            #46/#105.
+            Número de **pessoas distintas** que fizeram a pergunta; só entram perguntas feitas por
+            2 pessoas ou mais (#105).
         ultima_ocorrencia: {type: string, format: date, description: Fuso America/Cuiaba.}
 
     # ------------------------------------------------ titular e notificações
