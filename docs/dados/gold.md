@@ -76,7 +76,7 @@ O `docs/02` §12 prevê copiar os eventos por trigger (CDC) para bronze e depois
 
 ## Limitações
 
-- **T4 sem o texto da pergunta.** As mensagens ficam cifradas, e a carga não tem a chave. A proposta, em que a API gravaria a pergunta já mascarada, espera decisão do Núcleo no PR #86.
+- **T4 sem o texto da pergunta.** As mensagens ficam cifradas, e a carga não tem a chave. O curador vê o texto mascarado em `GET /v1/acervo/perguntas-sem-evidencia`, que lê direto das conversas (#105).
 - **"Baixa confiança" (T4)** não existe na origem: só há `teve_evidencia`.
 - **"Conversa encerrada" não existe na origem.** Usamos 24 horas sem mensagem, um parâmetro da simulação ([`metricas.md`](metricas.md)).
 - **Duas colunas não podem ser refeitas do zero:** o canal das solicitações cuja conversa foi apagada e o prazo da decisão. Não apague as tabelas para "recarregar". E, se a conversa for apagada ou o prazo mudar antes da carga diária, vale o que a carga encontrar.

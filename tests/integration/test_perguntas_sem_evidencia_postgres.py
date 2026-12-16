@@ -53,6 +53,15 @@ def test_so_entra_a_lacuna_real_do_acervo(chat, fonte) -> None:
     assert [(p.texto, p.servicos, p.data) for p in fonte.ler(FILTROS)] == [("lacuna", ("SEP04",), DIA)]
 
 
+def test_cada_resposta_fica_com_a_sua_pergunta(chat, fonte) -> None:
+    """Várias trocas na mesma conversa, gravadas no mesmo instante: vale a ordem de gravação."""
+    svc, usuario, conversa = chat("primeira", teve_evidencia=True)
+    for texto, evidencia in (("do meio", False), ("terceira", True)):
+        turno = svc.preparar_turno(usuario, conversa, texto)
+        svc.concluir_turno(turno, RespostaChat("x", (), teve_evidencia=evidencia, oferta_solicitacao=False))
+    assert [p.texto for p in fonte.ler(FILTROS)] == ["do meio"]
+
+
 def test_periodo_no_fuso_de_cuiaba_e_filtro_de_servico(chat, fonte) -> None:
     """Cuiabá = UTC−4: o dia 14 vai de 04:00 UTC do dia 14 até antes de 04:00 UTC do dia 15."""
     chat("véspera", datetime(2026, 12, 14, 3, 59, 59, tzinfo=UTC))

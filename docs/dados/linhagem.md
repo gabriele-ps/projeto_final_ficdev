@@ -61,6 +61,7 @@ flowchart LR
 | Regras de qualidade | `qualidade.avaliar()` | Uma vez por dia. **Depende do Núcleo:** hoje nada chama |
 | Uso do sistema → `app`, `audit` e anexos em `bronze` | API do Núcleo e agente do Squad IA | A cada ação. **Em construção:** a API ainda não grava no banco |
 | Painel | API, com `gold.kpi_*`, `gold.tab_*` e `qualidade.vw_t5` | A cada consulta. **Ainda não existe** |
+| Perguntas sem resposta para o curador | API, direto de `app.mensagem`, com o texto mascarado na leitura (#105) | A cada consulta. Nada é gravado |
 | Relatório | API, com `gold.snapshot_indicadores()` | Ao gerar a minuta. O snapshot usado fica guardado em `app.relatorio_versao`. **Ainda não existe** |
 
 Cada carga concluída da gold e cada execução do pipeline do acervo ficam em `silver.execucao_pipeline`; as de qualidade, em `qualidade.execucao`.
@@ -96,7 +97,7 @@ Para conferir um fato citado, siga o caminho inverso: `silver.fato` → `silver.
 | `gold.fato_interacao_chat` | `app.mensagem`, `app.conversa`, `app.feedback`, `app.solicitacao`; custo de `audit.execucao_agente` e `audit.chamada_llm` |
 | `gold.fato_citacao` | `app.citacao`, `app.mensagem` |
 
-**Onde o dado pessoal para:** o texto das mensagens e das solicitações, o CPF e o nome não entram na gold. O revisor vira pseudônimo em `silver.revisor_pseudonimo`, que a API não lê.
+**Onde o dado pessoal para:** o texto das mensagens e das solicitações, o CPF e o nome não entram na gold. O único texto do chat que chega à equipe é o das perguntas sem resposta: mascarado, sem autor e só quando 2 ou mais pessoas perguntaram o mesmo. O revisor vira pseudônimo em `silver.revisor_pseudonimo`, que a API não lê.
 
 ## Da gold para o painel
 

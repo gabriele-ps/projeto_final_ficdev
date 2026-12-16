@@ -10,6 +10,9 @@ O texto é decifrado, mascarado e agrupado **na leitura**, e nada disso é grava
 * só sai o que **2 ou mais pessoas** perguntaram. É a proteção para o que ``mascarar()`` deixa
   passar, como um nome sem marcador: uma pergunta única nunca aparece;
 * usuário e conversa não saem daqui. O usuário serve só para contar pessoas distintas.
+
+Cada página relê e decifra todo o período. Serve para o volume do protótipo; com muitas conversas,
+seria preciso limitar o período.
 """
 
 from __future__ import annotations

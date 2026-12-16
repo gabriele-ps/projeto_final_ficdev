@@ -4605,7 +4605,9 @@ components:
           type: string
           maxLength: 300
           description: Pergunta já mascarada (RNF-LGPD-03, #105). Iguais a menos de acento, caixa e pontuação contam juntas.
-        servico: {oneOf: [{$ref: "#/components/schemas/CodigoServico"}, {type: "null"}]}
+        servico:
+          oneOf: [{$ref: "#/components/schemas/CodigoServico"}, {type: "null"}]
+          description: Serviço mais marcado em quem fez a pergunta; `null` se ninguém marcou.
         frequencia:
           type: integer
           minimum: 2

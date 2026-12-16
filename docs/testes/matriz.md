@@ -701,7 +701,7 @@ Testes em `tests/unit/test_perguntas_sem_evidencia.py` e `tests/integration/test
 
 | Critério de aceite | Teste / evidência | Resultado | Data |
 |---|---|---|---|
-| Só entra a lacuna real: com fonte, bloqueada e resposta do sistema ficam de fora | `test_so_entra_a_lacuna_real_do_acervo` | Passou | 2026-12-16 |
+| Só entra a lacuna real: com fonte, bloqueada e resposta do sistema ficam de fora | `test_so_entra_a_lacuna_real_do_acervo`, `test_cada_resposta_fica_com_a_sua_pergunta` | Passou | 2026-12-16 |
 | Pergunta de uma pessoa só nunca aparece; a frequência conta pessoas | `test_pergunta_de_uma_pessoa_so_nunca_aparece`, `test_frequencia_conta_pessoas_e_nao_mensagens` | Passou | 2026-12-16 |
 | Texto mascarado antes do corte em 300 caracteres (RNF-LGPD-03) | `test_texto_sai_mascarado_e_o_corte_vem_depois` | Passou | 2026-12-16 |
 | Período no fuso de Cuiabá e filtro de serviço | `test_periodo_no_fuso_de_cuiaba_e_filtro_de_servico` | Passou | 2026-12-16 |
