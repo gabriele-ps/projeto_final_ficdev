@@ -47,8 +47,8 @@ def _api_aceita(corpo: dict[str, Any]) -> bool:
     return True
 
 
-def test_versao_1_5_0(openapi: dict[str, Any]) -> None:
-    assert openapi["info"]["version"] == "1.5.0"
+def test_versao_1_5_0_ou_posterior(openapi: dict[str, Any]) -> None:
+    assert tuple(int(x) for x in openapi["info"]["version"].split(".")) >= (1, 5, 0)
 
 
 def test_campos_iguais_aos_da_criacao(openapi: dict[str, Any]) -> None:

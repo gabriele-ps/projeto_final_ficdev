@@ -3,6 +3,9 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · Versionamento: SemVer.
 
 ## [Não lançado]
+### Alterado
+- Regra de senha mais simples (#259; RNF-SEG-01): 8 caracteres ou mais, com letra maiúscula, número e caractere especial. Saem a exigência de minúscula, a lista de senhas comuns e a recusa de senha com nome, CPF ou e-mail. Vale para cadastro, recuperação e troca de senha (contrato 1.6.0: `Senha` com `minLength: 8`). A tela de senha da web muda em seguida (Squad Experiência).
+
 ### Adicionado
 - Reprocessamento pela mesa de revisão (#256; RF12, PDF §8 e §9): `POST /v1/revisao/{protocolo}/reprocessamento` leva um pedido `em_correcao` ("regerar com IA") ou `erro_processamento` ("tentar de novo") de volta a `em_processamento` e dispara o Workflow, que grava a minuta nova como versão N+1 sem apagar as anteriores. Um pedido repetido recebe 409 e não dispara de novo. A `orientacao` para a IA ainda não é aceita (422).
 - Autorização do acervo para a demonstração (#245; RF05): `preparar_demo.py --autorizar-acervo` autoriza em lote os documentos com versão ativa, não revogados e com todos os trechos conferidos, com registro de quem autorizou e na auditoria. A cobertura do acervo no relatório gerencial deixa de ser 0%. Sem a opção, nada muda.

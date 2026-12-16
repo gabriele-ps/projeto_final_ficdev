@@ -12,11 +12,8 @@ from seplag_ia.core.seguranca import senhas
 from seplag_ia.core.seguranca.codigos import codigo_confere, gerar_codigo, hmac_codigo
 from seplag_ia.core.seguranca.cpf import cpf_valido, normalizar_cpf
 from seplag_ia.core.seguranca.senhas import (
-    MSG_COMUM,
-    MSG_DADOS_PESSOAIS,
     MSG_DIGITO,
     MSG_MAIUSCULA,
-    MSG_MINUSCULA,
     MSG_SIMBOLO,
     MSG_TAMANHO,
     MSG_TAMANHO_MAXIMO,
@@ -75,15 +72,14 @@ def test_cpf_formatos_invalidos(entrada):
 
 # ------------------------------------------------------------------ política de senha
 def test_senha_forte_aceita():
-    assert problemas_senha(SENHA_BOA, nome="Maria Fictícia", cpf=CPF, email="maria@exemplo.gov.br") == []
+    assert problemas_senha(SENHA_BOA) == []
 
 
 @pytest.mark.parametrize(
     ("senha", "mensagem"),
     [
-        ("Ab1!efghijk", MSG_TAMANHO),  # 11 caracteres
+        ("Ab1!efg", MSG_TAMANHO),  # 7 caracteres
         ("abcdefgh1!xyz", MSG_MAIUSCULA),
-        ("ABCDEFGH1!XYZ", MSG_MINUSCULA),
         ("Abcdefghij!xyz", MSG_DIGITO),
         ("Abcdefghij1xyz", MSG_SIMBOLO),
         ("Abcdefghij1 xyz", MSG_SIMBOLO),  # espaço não conta como símbolo
@@ -94,43 +90,25 @@ def test_senha_regras_de_composicao(senha, mensagem):
     assert mensagem in problemas_senha(senha)
 
 
-def test_senha_de_12_caracteres_exatos_e_aceita():
-    assert problemas_senha("Xq7!mZ2#pL9k") == []
+def test_senha_de_8_caracteres_exatos_e_aceita():
+    assert problemas_senha("Xq7!mZ2#") == []
 
 
-@pytest.mark.parametrize(
-    "senha",
-    ["Senha@1234567", "P@ssw0rd!2026", "Seplag#2026mt", "Qwerty!123456", "Flamengo#2026", "S3nh@F0rt3!!!"],
-)
-def test_senha_comum_e_rejeitada(senha):
-    assert MSG_COMUM in problemas_senha(senha)
+def test_senha_so_com_maiusculas_e_aceita():
+    # Regra da #259: minúscula não é mais exigida; a maiúscula já é a letra pedida.
+    assert problemas_senha("ABCDEFG1!") == []
 
 
-@pytest.mark.parametrize(
-    "senha",
-    [
-        "Maria#2026xyzw",  # primeiro nome
-        "Xyz!ficticia99",  # sobrenome com acento removido
-        f"Xx!{CPF}",  # CPF só dígitos
-        f"Xx!{CPF[:3]}.{CPF[3:6]}.{CPF[6:9]}-{CPF[9:]}",  # CPF formatado
-        "Maria.Silva@exemplo.gov.br1",  # e-mail inteiro
-        "MARIA.SILVA#2026",  # parte local do e-mail, sem diferenciar maiúsculas
-    ],
-)
-def test_senha_com_dado_pessoal_e_rejeitada(senha):
-    problemas = problemas_senha(senha, nome="Maria Fictícia", cpf=CPF, email="maria.silva@exemplo.gov.br")
-    assert MSG_DADOS_PESSOAIS in problemas
-
-
-def test_partes_curtas_do_nome_nao_bloqueiam():
-    # "da", "de" e nomes de 2 letras não contam (falso positivo demais).
-    assert problemas_senha("Xq7!mZ2#daL9k", nome="Li da Costa") == []
+@pytest.mark.parametrize("senha", ["Senha@123", "Maria#2026"])
+def test_lista_de_comuns_e_dados_pessoais_sairam_da_regra(senha):
+    # A #259 tirou a lista de senhas comuns e a recusa por nome, CPF ou e-mail.
+    assert problemas_senha(senha) == []
 
 
 def test_mensagens_de_senha_nunca_repetem_a_senha():
-    senha = "Maria#2026xyzw"
-    for mensagem in problemas_senha(senha, nome="Maria", cpf=CPF, email="maria@exemplo.gov.br"):
-        assert senha not in mensagem and "Maria" not in mensagem
+    senha = "Ab1!"
+    for mensagem in problemas_senha(senha):
+        assert senha not in mensagem
 
 
 # ------------------------------------------------------------------ scrypt

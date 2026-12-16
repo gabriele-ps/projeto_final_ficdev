@@ -268,3 +268,20 @@ def test_metadados_escapados_e_sem_campos_ausentes():
     assert metadados({"versao_dados": "abc", "modelo": "m-1"}) == escapar_markdown(
         "Versão dos dados: abc · Modelo: m-1"
     )
+
+
+def test_snapshot_sem_titulos_usa_o_titulo_do_dashboard():
+    """#261: o snapshot gold não grava `titulos`; a minuta não pode mostrar "G1 · G1"."""
+    snapshot = {k: v for k, v in SNAPSHOT.items() if k != "titulos"}
+    vis = {v["codigo"]: v for v in visualizacoes_do_snapshot({"snapshot": snapshot})}
+    assert vis["G1"]["titulo"] == "Solicitações recebidas por dia"
+    assert vis["T5"]["titulo"] == "Qualidade dos dados"
+    assert vis["G9"]["titulo"] == "G9"  # código desconhecido: fica o código
+
+
+def test_titulos_padrao_iguais_aos_do_dashboard():
+    from componentes.relatorio import TITULO_POR_CODIGO
+
+    from seplag_ia.dominio.dashboard import VISUALIZACOES
+
+    assert {codigo: espec.titulo for codigo, espec in VISUALIZACOES.items()} == TITULO_POR_CODIGO

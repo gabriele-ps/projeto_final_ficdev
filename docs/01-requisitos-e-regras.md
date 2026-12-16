@@ -156,7 +156,7 @@ Regras:
 
 | ID | Requisito |
 |---|---|
-| RNF-SEG-01 | **Senha forte:** ≥ 12 caracteres, com maiúscula, minúscula, dígito e símbolo. Recusada se estiver na lista de senhas comuns ou se contiver nome, CPF ou e-mail. Medidor de força na UI. |
+| RNF-SEG-01 | **Senha forte:** ≥ 8 caracteres, com letra maiúscula, número e caractere especial (regra simplificada na #259; o PDF pede só proteção de credenciais). Medidor de força na UI. |
 | RNF-SEG-02 | **Hash de senha** com `hashlib.scrypt` (stdlib; n=2¹⁴, r=8, p=1, salt de 16 bytes) e comparação em tempo constante (`hmac.compare_digest`). |
 | RNF-SEG-03 | **2FA por e-mail** obrigatório em todo login. Código gerado com `secrets`, armazenado como HMAC, uso único. |
 | RNF-SEG-04 | **Sessão:** JWT de acesso (15 min, HS256) + refresh token opaco (7 dias, rotação a cada uso, guardado como hash, revogável). Logout revoga. O token fica só em `st.session_state` (nunca na URL). |

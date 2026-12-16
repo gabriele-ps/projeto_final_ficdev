@@ -188,7 +188,7 @@ def test_cadastro_senha_fraca_422_com_todas_as_regras(cli):
     corpo = problema(cli.post(AUTH + "/cadastro", json={**CADASTRO, "senha": "mariaficticia1"}), 422)
     assert {e["campo"] for e in corpo["erros"]} == {"senha"}
     mensagens = " ".join(e["mensagem"] for e in corpo["erros"])
-    assert "maiúscula" in mensagens and "símbolo" in mensagens and "nome, CPF ou e-mail" in mensagens
+    assert "maiúscula" in mensagens and "caractere especial" in mensagens
     assert "mariaficticia1" not in str(corpo)
 
 

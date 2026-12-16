@@ -123,9 +123,9 @@ def conferir_senha(senha: str) -> None:
     Raises:
         DemoRecusada: senha fora da RNF-SEG-01.
     """
-    problemas = {p for c in CONTAS for p in problemas_senha(senha, nome=c.nome, cpf=c.cpf, email=c.email)}
+    problemas = problemas_senha(senha)
     if problemas:
-        raise DemoRecusada("senha recusada: " + " ".join(sorted(problemas)))
+        raise DemoRecusada("senha recusada: " + " ".join(problemas))
 
 
 def montar_servico(ambiente: Mapping[str, str]) -> ServicoAutenticacao:

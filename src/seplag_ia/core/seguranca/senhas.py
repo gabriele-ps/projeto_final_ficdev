@@ -1,8 +1,8 @@
 """Política de senha forte (RNF-SEG-01) e hash com scrypt (RNF-SEG-02).
 
-Política (docs/01 §6.1, RNF-SEG-01): ao menos 12 caracteres, com maiúscula, minúscula,
-dígito e símbolo; recusada se estiver na lista de senhas comuns ou se contiver o nome,
-o CPF ou o e-mail. O máximo de 128 caracteres vem do schema ``Senha`` do contrato.
+Política (docs/01 §6.1, RNF-SEG-01, revista na #259): ao menos 8 caracteres, com letra
+maiúscula, número e caractere especial. O máximo de 128 caracteres vem do schema ``Senha``
+do contrato.
 
 Hash (RNF-SEG-02): ``hashlib.scrypt`` com n=2**14, r=8, p=1, salt de 16 bytes e chave de
 32 bytes. Formato com versão, autodescritivo::
@@ -25,9 +25,7 @@ import secrets
 import unicodedata
 from dataclasses import dataclass
 
-from seplag_ia.core.seguranca.cpf import normalizar_cpf
-
-TAMANHO_MINIMO = 12
+TAMANHO_MINIMO = 8
 TAMANHO_MAXIMO = 128
 
 ALGORITMO = "scrypt"
@@ -50,113 +48,18 @@ def _maxmem(params: ParametrosScrypt) -> int:
     return 128 * params.r * (params.n + params.p + 2) + _FOLGA_MAXMEM
 
 
-# Lista pequena e embutida (top de vazamentos + variações locais). Comparação sem
-# acento e sem diferenciar maiúsculas, também só com as letras e com "leet" desfeito
-# (ver _variantes): "Senha@123456" é o padrão mais comum de senha "forte" fraca.
-SENHAS_COMUNS: frozenset[str] = frozenset(
-    {
-        "123456",
-        "12345678",
-        "123456789",
-        "1234567890",
-        "123123123",
-        "qwerty",
-        "qwertyuiop",
-        "asdfgh",
-        "password",
-        "passw0rd",
-        "senha",
-        "minhasenha",
-        "senhaforte",
-        "mudar",
-        "mudarsenha",
-        "trocar",
-        "admin",
-        "administrador",
-        "root",
-        "teste",
-        "abc",
-        "abcdef",
-        "iloveyou",
-        "welcome",
-        "letmein",
-        "dragon",
-        "monkey",
-        "football",
-        "futebol",
-        "flamengo",
-        "corinthians",
-        "palmeiras",
-        "brasil",
-        "mato",
-        "matogrosso",
-        "cuiaba",
-        "seplag",
-        "seplagmt",
-        "governo",
-        "servidor",
-        "deus",
-        "jesus",
-        "amor",
-        "sol",
-    }
-)
-
-MSG_TAMANHO = "Use pelo menos 12 caracteres."
+MSG_TAMANHO = "Use pelo menos 8 caracteres."
 MSG_TAMANHO_MAXIMO = "Use no máximo 128 caracteres."
 MSG_MAIUSCULA = "Inclua ao menos uma letra maiúscula."
-MSG_MINUSCULA = "Inclua ao menos uma letra minúscula."
 MSG_DIGITO = "Inclua ao menos um número."
-MSG_SIMBOLO = "Inclua ao menos um símbolo (por exemplo: ! @ # $ %)."
-MSG_COMUM = "Esta senha é muito comum. Escolha outra."
-MSG_DADOS_PESSOAIS = "A senha não pode conter seu nome, CPF ou e-mail."
+MSG_SIMBOLO = "Inclua ao menos um caractere especial (por exemplo: ! @ # $ %)."
 
 
-def _sem_acento(texto: str) -> str:
-    decomposto = unicodedata.normalize("NFKD", texto)
-    return "".join(c for c in decomposto if not unicodedata.combining(c)).casefold()
-
-
-_LEET = str.maketrans({"0": "o", "1": "i", "3": "e", "4": "a", "@": "a", "$": "s", "5": "s", "7": "t"})
-
-
-def _so_letras(texto: str) -> str:
-    return "".join(c for c in texto if c.isalpha())
-
-
-def _variantes(senha: str) -> set[str]:
-    """Formas da senha comparadas com a lista: inteira, só letras e com "leet" desfeito.
-
-    Ex.: ``Senha@123456`` → ``senha``; ``S3nh@F0rt3!!`` → ``senhaforte``;
-    ``P@ssw0rd!2026`` (sem o sufixo de números/símbolos) → ``password``.
-    """
-    normalizada = _sem_acento(senha)
-    sem_sufixo = normalizada.rstrip("0123456789!#%&*()-_=+.,;:?/|~^ ")
-    return {
-        normalizada,
-        _so_letras(normalizada),
-        _so_letras(normalizada.translate(_LEET)),
-        _so_letras(sem_sufixo.translate(_LEET)),
-    }
-
-
-def _contem_dado_pessoal(senha: str, nome: str, cpf: str, email: str) -> bool:
-    alvo = _sem_acento(senha)
-    partes_nome = [p for p in _sem_acento(nome).split() if len(p) >= 3]
-    if any(p in alvo for p in partes_nome):
-        return True
-    cpf_digitos = normalizar_cpf(cpf)
-    if len(cpf_digitos) == 11 and cpf_digitos in normalizar_cpf(senha):
-        return True
-    email_norm = _sem_acento(email.strip())
-    local = email_norm.split("@", 1)[0]
-    return bool(email_norm) and (email_norm in alvo or (len(local) >= 3 and local in alvo))
-
-
-def problemas_senha(senha: str, *, nome: str = "", cpf: str = "", email: str = "") -> list[str]:
+def problemas_senha(senha: str) -> list[str]:
     """Lista as regras da RNF-SEG-01 que ``senha`` não cumpre (vazia = senha aceita).
 
-    As mensagens são fixas, em linguagem simples, e nunca repetem a senha nem os dados.
+    A maiúscula já garante a letra pedida na regra. As mensagens são fixas, em linguagem
+    simples, e nunca repetem a senha.
     """
     problemas: list[str] = []
     if len(senha) < TAMANHO_MINIMO:
@@ -165,16 +68,10 @@ def problemas_senha(senha: str, *, nome: str = "", cpf: str = "", email: str = "
         problemas.append(MSG_TAMANHO_MAXIMO)
     if not any(c.isupper() for c in senha):
         problemas.append(MSG_MAIUSCULA)
-    if not any(c.islower() for c in senha):
-        problemas.append(MSG_MINUSCULA)
     if not any(c.isdigit() for c in senha):
         problemas.append(MSG_DIGITO)
     if not any(not c.isalnum() and not c.isspace() for c in senha):
         problemas.append(MSG_SIMBOLO)
-    if _variantes(senha) & SENHAS_COMUNS:
-        problemas.append(MSG_COMUM)
-    if _contem_dado_pessoal(senha, nome, cpf, email):
-        problemas.append(MSG_DADOS_PESSOAIS)
     return problemas
 
 
