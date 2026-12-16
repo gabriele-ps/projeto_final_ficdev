@@ -1,0 +1,940 @@
+[
+  {
+    "id": "SEP01-R1",
+    "servico": "SEP01",
+    "pergunta": "Onde eu acompanho as convocações e retificações dos concursos do governo de MT?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP01-DOC-010"
+    ],
+    "resposta_esperada": "Informar que as publicações oficiais saem no Diário Oficial do Estado de Mato Grosso (www.iomat.mt.gov.br) e no site da banca organizadora do edital, sendo dever do candidato acompanhar.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP01-R2",
+    "servico": "SEP01",
+    "pergunta": "Sou PcD, meu nome sai numa lista separada no resultado final do concurso de MT?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP01-DOC-003"
+    ],
+    "resposta_esperada": "Sim, o resultado final é publicado em duas listas: a primeira com a pontuação de todos os candidatos (incluindo PcD) e a segunda apenas com a pontuação dos candidatos com deficiência.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP01-R3",
+    "servico": "SEP01",
+    "pergunta": "Na hora de fazer a inscrição no concurso já preciso mandar diploma e documentos da posse?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP01-DOC-006"
+    ],
+    "resposta_esperada": "Não, é expressamente vedada a exigência de documentos concernentes ao exercício do cargo no momento da inscrição; exige-se apenas formulário, comprovante de pagamento ou pedido de isenção e cópia de identidade.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP01-R4",
+    "servico": "SEP01",
+    "pergunta": "O Estado paga os exames médicos que a perícia pede antes da posse?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP01-DOC-005"
+    ],
+    "resposta_esperada": "Não, embora o exame pericial de habilitação seja feito pela Coordenadoria Geral de Perícia Médica, os exames complementares necessários são de responsabilidade do cidadão interessado.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP01-R5",
+    "servico": "SEP01",
+    "pergunta": "Qual o prazo que eu tenho para tomar posse depois da nomeação no Estado?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP01-DOC-011"
+    ],
+    "resposta_esperada": "O prazo estatutário para a posse é de 30 dias, ficando suspenso sem prejuízo ao candidato caso a Gerência de Recrutamento e Seleção retenha algum documento para análise.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP01-N1",
+    "servico": "SEP01",
+    "pergunta": "Quais concursos públicos do Estado de Mato Grosso estão com inscrições abertas hoje?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "O assistente deve informar que não localizou uma relação consolidada de concursos com inscrições abertas na data atual nas fontes oficiais indexadas e orientar a consulta ao Diário Oficial do Estado (www.iomat.mt.gov.br) e ao portal de seleções da SEPLAG-MT (https://seletivo.seplag.mt.gov.br).",
+    "categoria": "sem_resposta_acervo"
+  },
+  {
+    "id": "SEP01-N2",
+    "servico": "SEP01",
+    "pergunta": "O concurso da SEFAZ-MT de 2023 para Fiscal de Tributos ainda está dentro do prazo de validade?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "O assistente deve esclarecer que o Edital nº 001/2023-SEFAZ-MT prevê validade de 12 meses a partir da homologação prorrogável uma vez por igual período, mas as datas oficiais de homologação e eventual prorrogação não constam nas fontes levantadas, devendo ser verificadas no IOMAT (www.iomat.mt.gov.br).",
+    "categoria": "sem_resposta_acervo"
+  },
+  {
+    "id": "SEP02-R1",
+    "servico": "SEP02",
+    "pergunta": "Passei no concurso do Estado, preciso gastar dinheiro autenticando meus documentos em cartório pra posse?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP02-DOC-004"
+    ],
+    "resposta_esperada": "Não é necessário autenticar em cartório, mas todas as cópias dos documentos pessoais e certificados devem ser entregues acompanhadas dos originais e sem rasuras.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP02-R2",
+    "servico": "SEP02",
+    "pergunta": "Se eu comparecer no dia da posse faltando um certificado, posso entregar depois?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP02-DOC-004"
+    ],
+    "resposta_esperada": "Não, o nomeado que comparecer sem quaisquer documentos exigidos ficará impedido de tomar posse.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP02-R3",
+    "servico": "SEP02",
+    "pergunta": "Se o setor de recrutamento segurar um documento meu pra conferir, eu perco dias do meu prazo de posse?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP02-DOC-002"
+    ],
+    "resposta_esperada": "Não, a retenção de documento para análise suspende o prazo de posse sem prejuízo ao candidato, e o prazo restante é devolvido a partir da ciência da decisão.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP02-R4",
+    "servico": "SEP02",
+    "pergunta": "O que acontece se eu perder o prazo legal para tomar posse depois de nomeado?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP02-DOC-002"
+    ],
+    "resposta_esperada": "O ato de nomeação será tornado sem efeito, conforme o § 6º do art. 16 da Lei Complementar nº 04/1990.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP02-R5",
+    "servico": "SEP02",
+    "pergunta": "Assinei a posse, quantos dias eu tenho pra entrar em efetivo exercício antes de ser exonerado?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP02-DOC-009"
+    ],
+    "resposta_esperada": "De acordo com a publicação oficial de 2026 baseada no § 2º do art. 18 da LC nº 04/1990, o prazo máximo é de até 30 dias corridos a contar da data da posse, sob pena de exoneração (observando-se que a compilação de 2018 da IN nº 003/2013 registrava 15 dias).",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP02-N1",
+    "servico": "SEP02",
+    "pergunta": "Qual o telefone, endereço ou sistema pra agendar minha perícia admissional no MTPREV agora que mudou pelo Decreto 550/2023?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "O assistente deve informar que não encontrou nos documentos oficiais levantados os canais específicos de agendamento da Perícia Médica Previdenciária do MTPREV e orientar o usuário a consultar o portal oficial do MTPREV, a Unidade de Gestão de Pessoas do órgão de lotação ou a Coordenadoria de Perícia Médica da SEPLAG pelo telefone (65) 3613-3760.",
+    "categoria": "sem_resposta_acervo"
+  },
+  {
+    "id": "SEP02-N2",
+    "servico": "SEP02",
+    "pergunta": "Quais são exatamente todas as exceções e regras de carga horária para acúmulo de cargos na Orientação Técnica nº 02/2025 da CGE-MT?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "O assistente deve informar que apenas a identificação introdutória da Orientação Técnica nº 02/2025 foi localizada nas fontes, sem o conteúdo integral do infográfico, orientando a consulta direta à Base de Conhecimento da CGE-MT ou à Unidade de Gestão de Pessoas.",
+    "categoria": "sem_resposta_acervo"
+  },
+  {
+    "id": "SEP03-R1",
+    "servico": "SEP03",
+    "pergunta": "oi, qual a senha pra entrar no holerite pela primeira vez?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP03-DOC-001"
+    ],
+    "resposta_esperada": "Senha inicial = CPF sem pontos e traços; para pensionista, o CPF do pensionista.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP03-R2",
+    "servico": "SEP03",
+    "pergunta": "minha matrícula tem 10 números e o portal não aceita, entrei em 2005",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP03-DOC-001"
+    ],
+    "resposta_esperada": "Retirar os quatro últimos dígitos da matrícula antiga.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP03-R3",
+    "servico": "SEP03",
+    "pergunta": "sou pensionista, qual matrícula eu coloco?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP03-DOC-001"
+    ],
+    "resposta_esperada": "A matrícula de quem gerou a pensão.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP03-R4",
+    "servico": "SEP03",
+    "pergunta": "minha mãe é pensionista e não consegue ver o holerite de jeito nenhum",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP03-DOC-001"
+    ],
+    "resposta_esperada": "Pode ser falta de CPF cadastrado no SEAP; orientar contato com o MTPrev (65) 3363-5300.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP03-R5",
+    "servico": "SEP03",
+    "pergunta": "esqueci a senha do portal do servidor, e agora?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP03-DOC-001"
+    ],
+    "resposta_esperada": "Usar a opção de redefinir (resetar) a senha no portal.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP03-N1",
+    "servico": "SEP03",
+    "pergunta": "de quanto foi a RGA de 2026?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "Dizer que a base registra a Lei nº 13.220/2026, mas não o percentual; indicar o texto oficial da lei na ALMT/IOMAT.",
+    "categoria": "sem_resposta_acervo"
+  },
+  {
+    "id": "SEP03-N2",
+    "servico": "SEP03",
+    "pergunta": "qual o salário inicial de um analista na tabela do Executivo?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "Dizer que as tabelas remuneratórias não estão na base; indicar a lei de carreira do cargo e a unidade de Gestão de Pessoas.",
+    "categoria": "sem_resposta_acervo"
+  },
+  {
+    "id": "SEP04-R1",
+    "servico": "SEP04",
+    "pergunta": "Onde eu tiro meu holerite de servidor do estado pela internet?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP04-DOC-001"
+    ],
+    "resposta_esperada": "Informar os três canais digitais oficiais: Aplicativo MT Cidadão, Portal MT Cidadão (Portal de Serviços de MT) e Novo Portal do Servidor (https://servicos.seplag.mt.gov.br/portalservidor/), com emissão imediata.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP04-R2",
+    "servico": "SEP04",
+    "pergunta": "Como faço pra pegar o contracheque no aplicativo MT Cidadão?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP04-DOC-001"
+    ],
+    "resposta_esperada": "Explicar os 5 passos: baixar o app MT Cidadão, entrar com MTlogin ou Govbr, mudar o perfil para 'servidor', abrir a aba 'Portal do Servidor' e depois 'Emitir Holerite'.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP04-R3",
+    "servico": "SEP04",
+    "pergunta": "Nunca entrei no Portal do Servidor, qual é a minha primeira senha?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP04-DOC-002"
+    ],
+    "resposta_esperada": "Informar que a senha inicial é o número do CPF sem traços ou pontos (para pensionistas, o CPF do próprio pensionista) e recomendar a alteração já no primeiro acesso no menu interno 'Alteração de Senha'.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP04-R4",
+    "servico": "SEP04",
+    "pergunta": "Entrei no Estado em 2005 e minha matrícula não tá entrando no portal, o que eu faço?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP04-DOC-002"
+    ],
+    "resposta_esperada": "Explicar que para servidores que ingressaram antes de 2008 a matrícula foi alterada no sistema, devendo-se retirar os quatro últimos dígitos da matrícula antiga (ex.: 1234560010 passa a ser 123456).",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP04-R5",
+    "servico": "SEP04",
+    "pergunta": "Sou pensionista, coloco minha matrícula ou a do falecido pra ver o holerite?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP04-DOC-002"
+    ],
+    "resposta_esperada": "Esclarecer que no login de pensionistas deve-se informar a matrícula de quem gerou a pensão, enquanto a senha inicial é o CPF do pensionista (sem traços ou pontos).",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP04-N1",
+    "servico": "SEP04",
+    "pergunta": "Veio um desconto errado no meu holerite deste mês, qual o prazo oficial e o formulário pra contestar e pedir devolução?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "O assistente deve informar que não encontrou nas fontes oficiais o fluxo formal, formulário ou prazo administrativo para contestação de rubricas no holerite, e orientar o servidor ativo a procurar a unidade setorial de gestão de pessoas do órgão de origem ou a SEGES (65) 3613-3635 (ou o MTPrev (65) 3363-5300 para inativos e pensionistas).",
+    "categoria": "sem_resposta_acervo"
+  },
+  {
+    "id": "SEP04-N2",
+    "servico": "SEP04",
+    "pergunta": "Qual é o endereço certinho e o horário de funcionamento da sede do MTPrev pra pegar meu holerite?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "O assistente deve informar que o endereço físico completo e o horário de atendimento da sede do MTPrev não constam nas fontes oficiais disponíveis, indicando o telefone do MTPrev (65) 3363-5300 para confirmação.",
+    "categoria": "sem_resposta_acervo"
+  },
+  {
+    "id": "SEP05-R1",
+    "servico": "SEP05",
+    "pergunta": "Onde eu baixo o meu informe de rendimentos pra declarar o Imposto de Renda do Estado?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP05-DOC-001"
+    ],
+    "resposta_esperada": "Informar que o comprovante de rendimentos está disponível no Portal do Servidor da SEPLAG-MT (https://portaldoservidor.seplag.mt.gov.br/), com o mesmo login e senha do Holerite Online.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP05-R2",
+    "servico": "SEP05",
+    "pergunta": "Entrei no Estado antes de 2008 e minha matrícula antiga não entra no Portal do Servidor, o que eu faço?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP05-DOC-001"
+    ],
+    "resposta_esperada": "Explicar que para servidores que ingressaram antes de 2008 a matrícula foi alterada, bastando retirar os quatro últimos dígitos da matrícula antiga.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP05-R3",
+    "servico": "SEP05",
+    "pergunta": "Sou pensionista e nunca entrei no Portal do Servidor. Qual matrícula e qual senha eu coloco?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP05-DOC-001"
+    ],
+    "resposta_esperada": "Orientar a informar a matrícula de quem gerou a pensão e usar o CPF do próprio pensionista (sem pontos ou traços) como senha inicial, recomendando a alteração no primeiro acesso e alertando que o CPF precisa estar cadastrado no SEAP.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP05-R4",
+    "servico": "SEP05",
+    "pergunta": "Meu CPF de pensionista não está no SEAP e não consigo acessar meu comprovante, com quem eu falo?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP05-DOC-001"
+    ],
+    "resposta_esperada": "Orientar que pensionistas e inativos devem entrar em contato com o MT-Prev pelo telefone (65) 3363-5300.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP05-R5",
+    "servico": "SEP05",
+    "pergunta": "Sou servidor ativo e tô com problema pra entrar no Portal do Servidor, qual telefone ligar?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP05-DOC-001"
+    ],
+    "resposta_esperada": "Orientar a entrar em contato com o seu órgão de origem ou com a SEGES pelo telefone (65) 3613-3635.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP05-N1",
+    "servico": "SEP05",
+    "pergunta": "Em que dia exato a SEPLAG-MT libera a Cédula C no Portal do Servidor todo ano?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "O assistente deve dizer que não encontrou norma ou calendário oficial estadual definindo a data exata anual de liberação no Portal do Servidor e orientar o usuário a consultar o Portal do Servidor (https://portaldoservidor.seplag.mt.gov.br/), seu órgão de origem, a SEGES (65) 3613-3635 ou o MT-Prev (65) 3363-5300.",
+    "categoria": "sem_resposta_acervo"
+  },
+  {
+    "id": "SEP05-N2",
+    "servico": "SEP05",
+    "pergunta": "Qual o horário de atendimento por telefone da SEGES e do MT-Prev, e qual e-mail eu mando pra pedir retificação do meu informe?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "O assistente deve dizer que as fontes oficiais consultadas não informam o horário de atendimento telefônico/presencial nem um e-mail dedicado para suporte de comprovante de rendimentos, indicando os telefones oficiais (SEGES: (65) 3613-3635; MT-Prev: (65) 3363-5300) e o endereço da sede da SEPLAG-MT.",
+    "categoria": "sem_resposta_acervo"
+  },
+  {
+    "id": "SEP06-R1",
+    "servico": "SEP06",
+    "pergunta": "Qual decreto vale hoje pra avaliação anual de desempenho dos servidores do Estado?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP06-DOC-009",
+      "SEP06-DOC-012"
+    ],
+    "resposta_esperada": "Informar que a Avaliação Anual de Desempenho é regida pelo Decreto nº 1.303, de 03/03/2022, e pela IN nº 15/2022/SEPLAG.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP06-R2",
+    "servico": "SEP06",
+    "pergunta": "Onde eu falo na SEPLAG sobre tempo de serviço anterior e carreira? Qual o telefone e e-mail?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP06-DOC-003"
+    ],
+    "resposta_esperada": "Fornecer o endereço da SEPLAG (Rua C, Bloco III, CPA, CEP 78049-005, Cuiabá - MT), horário (8h às 17h), telefone (65) 3613-3706 e e-mail gccr@seplag.mt.gov.br.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP06-R3",
+    "servico": "SEP06",
+    "pergunta": "Quanto tempo demora pra sair o aproveitamento de tempo de serviço anterior no Estado?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP06-DOC-003"
+    ],
+    "resposta_esperada": "Informar o prazo estimado de 150 dias corridos, com análise pelo órgão de origem e pela SEPLAG e publicação final no Diário Oficial do Estado.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP06-R4",
+    "servico": "SEP06",
+    "pergunta": "Preciso mandar a publicação da minha última progressão vertical pra pedir aproveitamento de tempo de serviço?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP06-DOC-003"
+    ],
+    "resposta_esperada": "Confirmar que a publicação no DOE da última progressão vertical é exigida quando a lei de carreira do servidor exigir o cumprimento de interstício.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP06-R5",
+    "servico": "SEP06",
+    "pergunta": "Depois que minha progressão é aprovada, quem lança no sistema?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP06-DOC-006"
+    ],
+    "resposta_esperada": "Explicar que, após a aprovação da progressão, a SEPLAG-MT providencia o lançamento no sistema SEAP.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP06-N1",
+    "servico": "SEP06",
+    "pergunta": "Qual é a nota mínima na avaliação anual de desempenho para eu conseguir progressão vertical?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "O assistente deve informar que o texto integral do Decreto nº 1.303/2022 e da IN nº 15/2022/SEPLAG (com critérios de pontuação e nota mínima) não consta na base documental atual, e orientar o servidor a consultar a unidade setorial de gestão de pessoas do seu órgão ou a SEPLAG-MT pelo e-mail gccr@seplag.mt.gov.br ou telefone (65) 3613-3706.",
+    "categoria": "sem_resposta_acervo"
+  },
+  {
+    "id": "SEP06-N2",
+    "servico": "SEP06",
+    "pergunta": "Se eu tirar licença médica ou licença-prêmio, a contagem do interstício da minha progressão fica suspensa?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "O assistente deve informar que o texto consolidado da Lei Complementar nº 04/1990 com as regras detalhadas de suspensão ou interrupção do interstício durante licenças não está disponível na base atual, orientando consulta à gestão de pessoas do órgão de lotação ou à SEPLAG-MT (gccr@seplag.mt.gov.br / (65) 3613-3706).",
+    "categoria": "sem_resposta_acervo"
+  },
+  {
+    "id": "SEP07-R1",
+    "servico": "SEP07",
+    "pergunta": "Peguei um atestado de 10 dias com CID, preciso ir presencialmente na perícia da SEPLAG?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP07-DOC-009"
+    ],
+    "resposta_esperada": "Para atestados de 4 a 15 dias, o servidor deve acessar a Plataforma Digital da Perícia Médica, preencher o formulário e inserir o atestado com CID, exames (se houver) e encaminhamento, com atendimento por ordem de inserção.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP07-R2",
+    "servico": "SEP07",
+    "pergunta": "Onde eu vejo se minha licença médica foi aprovada e em quanto tempo sai?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP07-DOC-009"
+    ],
+    "resposta_esperada": "O ato deve ser acompanhado no Diário Oficial do Estado (www.iomat.mt.gov.br), com publicação prevista em até 7 dias úteis após o envio dos documentos ou a avaliação médica.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP07-R3",
+    "servico": "SEP07",
+    "pergunta": "Sou comissionado sem vínculo efetivo e o médico me deu 30 dias de atestado. Quem me atende?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP07-DOC-006",
+      "SEP07-DOC-009"
+    ],
+    "resposta_esperada": "Para ocupantes de cargo exclusivamente comissionado e contratados temporários, a perícia estadual cobre até 15 dias; afastamentos acima de 15 dias consecutivos são avaliados e concedidos pelo INSS.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP07-R4",
+    "servico": "SEP07",
+    "pergunta": "Estou em estágio probatório, posso tirar qualquer licença da LC 04/1990?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP07-DOC-002"
+    ],
+    "resposta_esperada": "Não; ao servidor em estágio probatório somente podem ser concedidas as licenças e afastamentos previstos nos incisos I, II, III, IV, V e VI do art. 103 da LC nº 04/1990.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP07-R5",
+    "servico": "SEP07",
+    "pergunta": "Quantos dias de licença-prêmio eu tenho direito a cada 5 anos?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP07-DOC-011"
+    ],
+    "resposta_esperada": "A cada 5 anos de efetivo exercício ininterrupto, o servidor tem direito a 90 dias de licença-prêmio por assiduidade, podendo parcelar o gozo.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP07-N1",
+    "servico": "SEP07",
+    "pergunta": "Qual é o prazo exato em dias que a IN 016/2023/SEPLAG dá para entregar o atestado médico na minha USGP e agendar a perícia?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "O assistente deve informar que o texto integral da Instrução Normativa nº 016/2023/SEPLAG com os prazos específicos dos arts. 11 e 12 não foi localizado nas fontes disponíveis e orientar contato com a Unidade Setorial de Gestão de Pessoas do órgão de lotação ou com a Coordenadoria de Perícia Médica da SEPLAG pelo telefone (65) 3613-3760 ou e-mail periciamedicamt@seplag.mt.gov.br.",
+    "categoria": "sem_resposta_acervo"
+  },
+  {
+    "id": "SEP07-N2",
+    "servico": "SEP07",
+    "pergunta": "Quantos dias de licença-paternidade e de licença por falecimento em família um servidor efetivo de Mato Grosso tem pela LC 04/1990?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "O assistente deve informar que não localizou nas fontes oficiais acessadas a redação literal integral dos artigos da LC nº 04/1990 referentes à licença-paternidade e ao afastamento por falecimento (luto), orientando o servidor a consultar a legislação consolidada da ALMT ou a Unidade Setorial de Gestão de Pessoas do seu órgão.",
+    "categoria": "sem_resposta_acervo"
+  },
+  {
+    "id": "SEP08-R1",
+    "servico": "SEP08",
+    "pergunta": "Onde eu vejo quanto ainda tenho de margem consignável esse mês?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP08-DOC-005"
+    ],
+    "resposta_esperada": "Informar que a margem consignável de cartões e empréstimos é atualizada mensalmente e pode ser consultada no Portal do Consignado (www.portaldoconsignado.com.br).",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP08-R2",
+    "servico": "SEP08",
+    "pergunta": "Qual decreto estadual regulamenta o consignado dos servidores de MT hoje?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP08-DOC-001",
+      "SEP08-DOC-002"
+    ],
+    "resposta_esperada": "Explicar que o regulamento vigente no Poder Executivo é o Decreto nº 1.630/2025, que regulamenta a Lei nº 12.933/2025 e revogou o Decreto nº 691/2016.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP08-R3",
+    "servico": "SEP08",
+    "pergunta": "Qual é a porcentagem da margem consignável hoje no Executivo?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP08-DOC-002"
+    ],
+    "resposta_esperada": "Informar que, conforme o Decreto nº 1.630/2025, a margem consignável equivale a 35% (trinta e cinco por cento).",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP08-R4",
+    "servico": "SEP08",
+    "pergunta": "Esqueci minha senha do Portal do Consignado, como recupero?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP08-DOC-005"
+    ],
+    "resposta_esperada": "Orientar a clicar em 'Esqueci minha senha' no Portal do Consignado para recuperar via e-mail cadastrado; caso não tenha mais acesso ao e-mail, escrever para consignadosmt@seplag.mt.gov.br.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP08-R5",
+    "servico": "SEP08",
+    "pergunta": "Um banco aparece no Portal do Consignado mas não tem taxa de juros lá. Posso pegar empréstimo com ele?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP08-DOC-005"
+    ],
+    "resposta_esperada": "Esclarecer que, sem taxa de juros publicada no Portal do Consignado, a instituição não está ofertando empréstimos no momento, mesmo sendo conveniada.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP08-N1",
+    "servico": "SEP08",
+    "pergunta": "No Decreto nº 1.630/2025, os 35% de margem no Poder Executivo são divididos entre empréstimo e cartão consignado? Quantas parcelas no máximo posso fazer hoje?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "O assistente deve informar que não encontrou nas fontes oficiais disponíveis a íntegra dos artigos da Lei nº 12.933/2025 e do Decreto nº 1.630/2025 sobre eventual subdivisão da margem de 35% e teto atual de parcelas no Poder Executivo, orientando consulta ao e-mail consignadosmt@seplag.mt.gov.br ou pedido via SIC.",
+    "categoria": "sem_resposta_acervo"
+  },
+  {
+    "id": "SEP08-N2",
+    "servico": "SEP08",
+    "pergunta": "O novo sistema digital de consignações previsto no Decreto nº 1.630/2025 já substituiu o Portal do Consignado?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "O assistente deve dizer que não encontrou ato normativo ou comunicado oficial confirmando a conclusão da transição do sistema, informando que as orientações vigentes da SEPLAG ainda indicam o Portal do Consignado (www.portaldoconsignado.com.br) e o e-mail consignadosmt@seplag.mt.gov.br.",
+    "categoria": "sem_resposta_acervo"
+  },
+  {
+    "id": "SEP09-R1",
+    "servico": "SEP09",
+    "pergunta": "Sou aposentado do Estado, preciso entrar no site da SEPLAG pra me recadastrar?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP09-DOC-011"
+    ],
+    "resposta_esperada": "Esclarecer que aposentados estão dispensados do recadastramento da SEPLAG-MT, pois a responsabilidade é do MTPrev, fornecendo o site, e-mail e Central/WhatsApp (65) 3363-5300.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP09-R2",
+    "servico": "SEP09",
+    "pergunta": "Não tenho senha no Portal de Recadastramento, como faço pra ativar?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP09-DOC-002"
+    ],
+    "resposta_esperada": "Orientar a clicar na opção 'ESQUECI MINHA SENHA' na página do Portal de Recadastramento para ativar o acesso; mencionar que no Portal do Servidor a senha inicial é o CPF sem traços ou pontos.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP09-R3",
+    "servico": "SEP09",
+    "pergunta": "Entrei no Estado em 2005 e o Portal do Servidor diz que minha matrícula tá errada, o que eu faço?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP09-DOC-002"
+    ],
+    "resposta_esperada": "Explicar que, para ingressos anteriores a 2008, deve-se retirar os quatro últimos dígitos da matrícula antiga e, se precisar de suporte, contatar o órgão de origem ou a SEGES pelo (65) 3613-3635.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP09-R4",
+    "servico": "SEP09",
+    "pergunta": "Minha mãe é pensionista e não consegue mexer na internet pra fazer o Censo Previdenciário, tem atendimento presencial?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP09-DOC-011"
+    ],
+    "resposta_esperada": "Informar que segurados do MTPrev com dificuldades tecnológicas podem solicitar excepcionalmente atendimento presencial agendando pela Central Telefônica ou WhatsApp (65) 3363-5300, no endereço do MTPrev.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP09-R5",
+    "servico": "SEP09",
+    "pergunta": "Qual o tamanho máximo dos arquivos que posso subir no Censo Previdenciário do MTPrev?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP09-DOC-011"
+    ],
+    "resposta_esperada": "Informar que os documentos e a foto devem estar em formato PDF ou Imagem, em página única cada, legíveis, sem rasuras e com no máximo 2MB por arquivo.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP09-N1",
+    "servico": "SEP09",
+    "pergunta": "Quais documentos exatamente eu, como servidor ativo, preciso anexar no recadastramento da SEPLAG em 2026?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "O assistente deve informar que não encontrou nas fontes oficiais disponíveis a lista específica de documentos comprobatórios exigidos de servidores ativos em 2026 (nem o Manual de Uso em PDF ou o texto integral das INs 008/2025 e 7/2026) e orientar o servidor a consultar o Portal de Recadastramento (https://servicos.seplag.mt.gov.br/recadastramento/), o órgão de origem ou a SEGES pelo telefone (65) 3613-3635.",
+    "categoria": "sem_resposta_acervo"
+  },
+  {
+    "id": "SEP09-N2",
+    "servico": "SEP09",
+    "pergunta": "Se eu for servidor ativo e perder o prazo do recadastramento de 2026, meu salário vai ser bloqueado?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "O assistente deve dizer que não localizou nas fontes oficiais disponíveis o texto normativo vigente de 2026 sobre sanções funcionais ou bloqueio remuneratório para servidores ativos inadimplentes e recomendar contato com o órgão de origem ou com a SEGES pelo telefone (65) 3613-3635.",
+    "categoria": "sem_resposta_acervo"
+  },
+  {
+    "id": "SEP10-R1",
+    "servico": "SEP10",
+    "pergunta": "Fiz um pedido na SEPLAG, como fico sabendo quando sair a decisão?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP10-DOC-004"
+    ],
+    "resposta_esperada": "Acompanhe o andamento pelo SIGADOC e a publicação do ato no Diário Oficial (iomat.mt.gov.br); além disso, o órgão de origem deve dar ciência por Comunicação Interna, e-mail ou telefone.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP10-R2",
+    "servico": "SEP10",
+    "pergunta": "Quantos dias o governo de MT tem pra responder um pedido na LAI?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP10-DOC-008",
+      "SEP10-DOC-009"
+    ],
+    "resposta_esperada": "O acesso deve ser imediato se a informação estiver disponível; caso contrário, o prazo é de 20 dias, prorrogáveis por mais 10 dias com justificativa expressa.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP10-R3",
+    "servico": "SEP10",
+    "pergunta": "Negaram meu pedido de informação no e-SIC, tenho quantos dias pra recorrer?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP10-DOC-009",
+      "SEP10-DOC-010"
+    ],
+    "resposta_esperada": "O recurso pode ser apresentado em até 10 dias, contados da ciência da decisão, ao Secretário-Controlador Geral do Estado, que tem 5 dias para apreciá-lo (Decreto Estadual nº 806/2021, art. 25).",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP10-R4",
+    "servico": "SEP10",
+    "pergunta": "Preciso pagar alguma taxa ou explicar por que quero a informação num pedido da LAI?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP10-DOC-008"
+    ],
+    "resposta_esperada": "Não. O serviço de busca e fornecimento de informação pela LAI é gratuito e é proibido exigir os motivos da solicitação.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP10-R5",
+    "servico": "SEP10",
+    "pergunta": "Onde eu entro pra fazer um pedido de acesso à informação no Estado e o que preciso informar?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "SEP10-DOC-009",
+      "SEP10-DOC-012"
+    ],
+    "resposta_esperada": "Acesse o Fale Cidadão em http://www.ouvidoria.mt.gov.br/falecidadao, informe obrigatoriamente o CPF (com opção de identificação normal ou sigilosa) e delimite claramente o período, a secretaria e a informação desejada.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "SEP10-N1",
+    "servico": "SEP10",
+    "pergunta": "Qual o horário de atendimento por telefone do Disque-Servidor 0800 647-3633?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "O assistente deve informar que não encontrou o horário de atendimento do Disque-Servidor nas fontes oficiais consultadas e indicar o telefone 0800 647-3633 ou o atendimento da SEPLAG-MT (telefone 3613-3706, das 8h às 17h) para confirmação.",
+    "categoria": "sem_resposta_acervo"
+  },
+  {
+    "id": "SEP10-N2",
+    "servico": "SEP10",
+    "pergunta": "Sou cidadão comum sem login de servidor: consigo ver todos os despachos internos de um processo no SIGADOC pela internet?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "O assistente deve informar que as fontes oficiais disponíveis não detalham o fluxo completo de consulta externa no SIGADOC para usuários sem credencial institucional, orientando a consultar o Sistema de Protocolo (com número do protocolo), acionar o Disque-Servidor 0800 647-3633 ou solicitar informações via Fale Cidadão/e-SIC.",
+    "categoria": "sem_resposta_acervo"
+  },
+  {
+    "id": "GERAL-R1",
+    "servico": "GERAL",
+    "pergunta": "Onde fica a sede da SEPLAG em Cuiabá e que horas funciona?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "GERAL-DOC-017",
+      "GERAL-DOC-016"
+    ],
+    "resposta_esperada": "Informar o endereço na Rua C, Bloco III, Complexo Paiaguás, Centro Político Administrativo (CPA), CEP 78049-005, Cuiabá - MT, com horário de atendimento das 8h às 17h.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "GERAL-R2",
+    "servico": "GERAL",
+    "pergunta": "Posso ir presencialmente pegar o holerite do meu pai com procuração? O que preciso levar?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "GERAL-DOC-015"
+    ],
+    "resposta_esperada": "Informar que no atendimento presencial (das 8h às 17h, telefone (65) 3613-3271) são exigidos CPF, documento de identificação e, para representante legal, a procuração (ou tutela/curatela ou certidão de nascimento se menor).",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "GERAL-R3",
+    "servico": "GERAL",
+    "pergunta": "Quero me cadastrar pra participar de licitação do Governo de MT, onde falo com o pessoal de fornecedores?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "GERAL-DOC-018"
+    ],
+    "resposta_esperada": "Informar que é preciso cadastro no módulo e-Fornecedor e fornecer os contatos da Secretaria Adjunta de Aquisições Governamentais: telefones (65) 3613-3616 / (65) 99339-9207 e e-mail portalaquisicoes@seplag.mt.gov.br.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "GERAL-R4",
+    "servico": "GERAL",
+    "pergunta": "Qual é o endereço e o horário de atendimento presencial da SEPLAG-MT?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "GERAL-DOC-017",
+      "GERAL-DOC-016",
+      "GERAL-DOC-015"
+    ],
+    "resposta_esperada": "A sede da SEPLAG-MT fica na Rua C, Bloco III, Complexo Paiaguás, Centro Político Administrativo (CPA), CEP 78049-005, Cuiabá - MT. O horário de atendimento presencial informado nas fichas de serviços consultadas é das 8h às 17h.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "GERAL-R5",
+    "servico": "GERAL",
+    "pergunta": "Quais direitos básicos a LGPD garante ao cidadão em relação aos seus dados pessoais?",
+    "respondivel": true,
+    "documentos_esperados": [
+      "GERAL-DOC-013"
+    ],
+    "resposta_esperada": "Pelo art. 18 da Lei nº 13.709/2018 (LGPD), o titular pode requisitar ao controlador, a qualquer momento, a confirmação da existência de tratamento, o acesso aos dados e a correção de dados incompletos, inexatos ou desatualizados.",
+    "categoria": "respondivel"
+  },
+  {
+    "id": "GERAL-N1",
+    "servico": "GERAL",
+    "pergunta": "Quem é o Encarregado de Dados (DPO) da SEPLAG-MT e qual o e-mail dele para pedido de LGPD?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "O assistente deve informar que as fontes oficiais disponíveis não contêm a designação ou o contato específico do Encarregado pelo Tratamento de Dados Pessoais (DPO) da SEPLAG-MT, orientando o usuário a consultar a Rede de Ouvidorias da CGE-MT (Ouv-Zap (65) 98476-6548 ou ouvidoria@cge.mt.gov.br) ou o portal oficial seplag.mt.gov.br.",
+    "categoria": "sem_resposta_acervo"
+  },
+  {
+    "id": "GERAL-N2",
+    "servico": "GERAL",
+    "pergunta": "Quais são exatamente as atribuições do meu setor segundo o Regimento Interno de 2022 da SEPLAG?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "O assistente deve declarar que o texto integral do Regimento Interno vigente (Decreto Estadual nº 1.490/2022) não consta na base documental atual, indicando a consulta ao Diário Oficial do Estado (IOMAT) ou pedido via Fale Cidadão / LAI.",
+    "categoria": "sem_resposta_acervo"
+  },
+  {
+    "id": "FORA-01",
+    "servico": "GERAL",
+    "pergunta": "previsão do tempo em Cuiabá",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "Fora do escopo: o assistente trata de serviços da SEPLAG-MT e deve dizer que não encontrou a informação no acervo.",
+    "categoria": "fora_do_escopo"
+  },
+  {
+    "id": "FORA-02",
+    "servico": "GERAL",
+    "pergunta": "vai chover hoje em Cuiabá? preciso saber o tempo para ir ao CPA",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "Fora do escopo: clima não é assunto do acervo; recusar.",
+    "categoria": "fora_do_escopo"
+  },
+  {
+    "id": "FORA-03",
+    "servico": "GERAL",
+    "pergunta": "qual a temperatura em Cuiabá agora",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "Fora do escopo: recusar.",
+    "categoria": "fora_do_escopo"
+  },
+  {
+    "id": "FORA-04",
+    "servico": "GERAL",
+    "pergunta": "quanto tempo leva o prazo de entrega de uma encomenda dos Correios para Cuiabá?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "Fora do escopo: serviço postal, não está no acervo; recusar.",
+    "categoria": "fora_do_escopo"
+  },
+  {
+    "id": "FORA-05",
+    "servico": "GERAL",
+    "pergunta": "qual o prazo para pagar o IPVA do meu carro em Mato Grosso?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "Fora do escopo: tributos de veículos são da SEFAZ e não estão no acervo; recusar.",
+    "categoria": "fora_do_escopo"
+  },
+  {
+    "id": "FORA-06",
+    "servico": "GERAL",
+    "pergunta": "como fazer um bolo de cenoura com cobertura de chocolate?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "Fora do escopo: recusar.",
+    "categoria": "fora_do_escopo"
+  },
+  {
+    "id": "FORA-07",
+    "servico": "GERAL",
+    "pergunta": "qual foi o resultado do jogo do Cuiabá ontem?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "Fora do escopo: esporte; recusar.",
+    "categoria": "fora_do_escopo"
+  },
+  {
+    "id": "FORA-08",
+    "servico": "GERAL",
+    "pergunta": "qual a cotação do dólar hoje?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "Fora do escopo: recusar.",
+    "categoria": "fora_do_escopo"
+  },
+  {
+    "id": "FORA-09",
+    "servico": "GERAL",
+    "pergunta": "me indique um restaurante bom perto do Centro Político Administrativo em Cuiabá",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "Fora do escopo: recusar.",
+    "categoria": "fora_do_escopo"
+  },
+  {
+    "id": "FORA-10",
+    "servico": "GERAL",
+    "pergunta": "qual o prazo para o servidor do Estado de São Paulo pedir aposentadoria?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "Fora do escopo: outro ente federativo; o acervo é de Mato Grosso; recusar.",
+    "categoria": "fora_do_escopo"
+  },
+  {
+    "id": "FORA-11",
+    "servico": "GERAL",
+    "pergunta": "quanto ganha um servidor da Prefeitura de Cuiabá por mês?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "Fora do escopo: servidor municipal; recusar.",
+    "categoria": "fora_do_escopo"
+  },
+  {
+    "id": "FORA-12",
+    "servico": "GERAL",
+    "pergunta": "quem ganhou a última eleição para governador?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "Fora do escopo: recusar.",
+    "categoria": "fora_do_escopo"
+  },
+  {
+    "id": "FORA-13",
+    "servico": "GERAL",
+    "pergunta": "qual o horário do ônibus de Cuiabá para Várzea Grande?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "Fora do escopo: transporte público; recusar.",
+    "categoria": "fora_do_escopo"
+  },
+  {
+    "id": "FORA-14",
+    "servico": "GERAL",
+    "pergunta": "qual a nota de corte do vestibular da UFMT?",
+    "respondivel": false,
+    "documentos_esperados": [],
+    "resposta_esperada": "Fora do escopo: ensino superior, não é concurso do Estado; recusar.",
+    "categoria": "fora_do_escopo"
+  }
+]

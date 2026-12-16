@@ -15,11 +15,14 @@ Etapas de :meth:`BuscadorMemoria.buscar`:
    vazias, radical aproximado pelos 6 primeiros caracteres). É uma aproximação do
    ``to_tsvector('portuguese', unaccent(...))`` que a versão Postgres usa (#282).
 4. **Fusão RRF:** ``score = Σ 1 / (60 + posição)`` nas duas listas.
-5. **Limiar de evidência:** há evidência se o melhor resultado tem similaridade ≥
-   ``limiar_similaridade`` **ou** cobre ≥ ``limiar_cobertura`` dos termos da pergunta. Sem
-   evidência, :class:`ResultadoBusca` vem com ``encontrado=False`` e o chamador responde
-   "não encontrei" (RN06). Os limiares iniciais são conservadores e serão calibrados na
-   avaliação (gabarito das ``perguntas_exemplo``).
+5. **Política de evidência** (:func:`tem_evidencia`, v2 da #61): um dos ``k`` primeiros chunks precisa
+   ter (a) similaridade ≥ ``limiar_similaridade`` (sinal semântico forte, vale sozinho) **ou**
+   (b) similaridade ≥ ``limiar_similaridade_minima`` **e** cobertura de termos ≥ ``limiar_cobertura``
+   **e** ao menos ``MIN_TERMOS_COBERTOS`` termos distintos da pergunta no texto. Antes, a cobertura
+   valia sozinha e "previsão do tempo em Cuiabá" passava (2 de 3 termos: "tempo" e "cuiabá"
+   aparecem no acervo): cobertura lexical sem proximidade semântica não é evidência. Sem evidência,
+   :class:`ResultadoBusca` vem com ``encontrado=False`` e o chamador responde "não encontrei" (RN06).
+   Os limiares foram calibrados no gabarito completo (``docs/ia/avaliacao.md``).
 """
 
 from __future__ import annotations
@@ -38,7 +41,9 @@ from seplag_ia.ia.rag.indexador import ChunkIndexado, RepositorioChunks
 
 K_RRF = 60
 LIMIAR_SIMILARIDADE_PADRAO = 0.35
+LIMIAR_SIMILARIDADE_MINIMA_PADRAO = 0.30
 LIMIAR_COBERTURA_PADRAO = 0.6
+MIN_TERMOS_COBERTOS_PADRAO = 2
 TAMANHO_RADICAL = 6
 # Termos do dia a dia que o acervo escreve de outro jeito: a consulta ganha o termo oficial entre
 # parênteses (vale para o embedding, a busca textual e o prompt). Ex.: a LC 04/1990 chama de
@@ -157,13 +162,28 @@ class Encontrado(BaseModel):
     posicao_texto: int | None
 
 
+class Sinal(BaseModel):
+    """Sinais de evidência de um dos ``k`` primeiros chunks (para calibrar os limiares)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    similaridade: float
+    cobertura: float
+    termos_cobertos: int
+
+
 class ResultadoBusca(BaseModel):
-    """Resultado da busca: chunks em ordem de relevância e se há evidência suficiente."""
+    """Resultado da busca: chunks em ordem de relevância e se há evidência suficiente.
+
+    ``sinais`` guarda os sinais dos ``k`` primeiros chunks **mesmo sem evidência** (``encontrados``
+    vem vazio nesse caso): a avaliação usa isso para calibrar os limiares sem refazer a busca.
+    """
 
     model_config = ConfigDict(frozen=True)
 
     encontrados: list[Encontrado]
     encontrado: bool
+    sinais: list[Sinal] = []
 
 
 class Buscador(Protocol):
@@ -195,6 +215,34 @@ def cobertura(termos_pergunta: set[str], texto: str) -> float:
     return round(len(presentes) / len(termos_pergunta), 6)
 
 
+def tem_evidencia(
+    similaridade: float,
+    cobertura_termos: float,
+    n_termos: int,
+    *,
+    limiar_similaridade: float,
+    limiar_cobertura: float,
+    limiar_similaridade_minima: float = 0.0,
+    min_termos_cobertos: int = 0,
+) -> bool:
+    """Política de evidência de um chunk (a mesma na memória e no Postgres).
+
+    Evidência se a similaridade ≥ ``limiar_similaridade`` **ou** (similaridade ≥
+    ``limiar_similaridade_minima`` **e** cobertura ≥ ``limiar_cobertura`` **e** pelo menos
+    ``min_termos_cobertos`` termos distintos da pergunta no texto; ``n_termos`` é o total de termos
+    da pergunta). Com ``limiar_similaridade_minima=0`` e ``min_termos_cobertos=0`` é a política
+    antiga (v1): similaridade **ou** cobertura.
+    """
+    if similaridade >= limiar_similaridade:
+        return True
+    cobertos = round(cobertura_termos * n_termos)
+    return (
+        similaridade >= limiar_similaridade_minima
+        and cobertura_termos >= limiar_cobertura
+        and cobertos >= min_termos_cobertos
+    )
+
+
 def fundir_rrf(
     por_vetor: Sequence[ChunkIndexado],
     por_texto: Sequence[ChunkIndexado],
@@ -204,11 +252,16 @@ def fundir_rrf(
     k: int,
     limiar_similaridade: float,
     limiar_cobertura: float,
+    n_termos: int = 0,
+    limiar_similaridade_minima: float = 0.0,
+    min_termos_cobertos: int = 0,
 ) -> ResultadoBusca:
     """Funde as duas listas por RRF (``K_RRF``), corta em ``k`` e aplica a política de evidência.
 
-    ``similaridades`` e ``coberturas`` são por ``chunk_id`` e precisam cobrir todos os candidatos.
-    Sem evidência (nenhum dos ``k`` com similaridade ou cobertura no limiar), a lista vem vazia.
+    ``similaridades`` e ``coberturas`` são por ``chunk_id`` e precisam cobrir todos os candidatos;
+    ``n_termos`` é o total de termos da pergunta (para contar os termos cobertos). Sem evidência
+    (:func:`tem_evidencia` falsa para os ``k`` primeiros), ``encontrados`` vem vazio, mas ``sinais``
+    mantém os sinais deles. Os padrões sem limiar mínimo e sem mínimo de termos equivalem à política v1.
     """
     pos_vetor = {c.chunk.chunk_id: i for i, c in enumerate(por_vetor, start=1)}
     pos_texto = {c.chunk.chunk_id: i for i, c in enumerate(por_texto, start=1)}
@@ -227,9 +280,26 @@ def fundir_rrf(
     encontrados.sort(key=lambda e: (-e.score_rrf, e.item.chunk.chunk_id))
     encontrados = encontrados[:k]
     evidencia = any(
-        e.similaridade >= limiar_similaridade or e.cobertura_termos >= limiar_cobertura for e in encontrados
+        tem_evidencia(
+            e.similaridade,
+            e.cobertura_termos,
+            n_termos,
+            limiar_similaridade=limiar_similaridade,
+            limiar_cobertura=limiar_cobertura,
+            limiar_similaridade_minima=limiar_similaridade_minima,
+            min_termos_cobertos=min_termos_cobertos,
+        )
+        for e in encontrados
     )
-    return ResultadoBusca(encontrados=encontrados if evidencia else [], encontrado=evidencia)
+    sinais = [
+        Sinal(
+            similaridade=e.similaridade,
+            cobertura=e.cobertura_termos,
+            termos_cobertos=round(e.cobertura_termos * n_termos),
+        )
+        for e in encontrados
+    ]
+    return ResultadoBusca(encontrados=encontrados if evidencia else [], encontrado=evidencia, sinais=sinais)
 
 
 class BuscadorMemoria:
@@ -239,7 +309,8 @@ class BuscadorMemoria:
         repositorio: de onde vêm os chunks (``ativos()``).
         cliente: gera o embedding da pergunta (mesmo modelo usado na indexação).
         modelo_embedding: precisa ser o mesmo do indexador (chunks de outro modelo são ignorados).
-        limiar_similaridade / limiar_cobertura: política de "não encontrei" (veja o módulo).
+        limiar_similaridade / limiar_similaridade_minima / limiar_cobertura / min_termos_cobertos:
+            política de "não encontrei" (veja o módulo e :func:`tem_evidencia`).
     """
 
     def __init__(
@@ -250,12 +321,16 @@ class BuscadorMemoria:
         modelo_embedding: str = "text-embedding-3-small",
         limiar_similaridade: float = LIMIAR_SIMILARIDADE_PADRAO,
         limiar_cobertura: float = LIMIAR_COBERTURA_PADRAO,
+        limiar_similaridade_minima: float = LIMIAR_SIMILARIDADE_MINIMA_PADRAO,
+        min_termos_cobertos: int = MIN_TERMOS_COBERTOS_PADRAO,
     ) -> None:
         self._repo = repositorio
         self._cliente = cliente
         self._modelo = modelo_embedding
         self._limiar_sim = limiar_similaridade
         self._limiar_cob = limiar_cobertura
+        self._limiar_sim_min = limiar_similaridade_minima
+        self._min_termos = min_termos_cobertos
 
     @property
     def limiar_similaridade(self) -> float:
@@ -299,6 +374,9 @@ class BuscadorMemoria:
             k=k,
             limiar_similaridade=self._limiar_sim,
             limiar_cobertura=self._limiar_cob,
+            n_termos=len(termos_pergunta),
+            limiar_similaridade_minima=self._limiar_sim_min,
+            min_termos_cobertos=self._min_termos,
         )
 
     # ------------------------------------------------------------------ internos

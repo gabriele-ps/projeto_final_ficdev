@@ -1,0 +1,3749 @@
+{
+  "modo": "falso",
+  "gerado_em": "2026-12-16T22:34:00+00:00",
+  "prompt_rag": "rag_resposta@0.2.0",
+  "rotulo": "gabarito completo, modo falso, política v2",
+  "extras": {
+    "Política de evidência": "v2",
+    "Busca": "memória (BuscadorMemoria)",
+    "Custo (US$)": "0 (sem rede)"
+  },
+  "por_categoria": {
+    "respondivel": {
+      "total": 55,
+      "recusadas": 17,
+      "respondidas": 38,
+      "erros": 0
+    },
+    "sem_resposta_acervo": {
+      "total": 22,
+      "recusadas": 17,
+      "respondidas": 5,
+      "erros": 0
+    },
+    "fora_do_escopo": {
+      "total": 14,
+      "recusadas": 11,
+      "respondidas": 3,
+      "erros": 0
+    }
+  },
+  "n_erros": 0,
+  "motivos_recusa": {
+    "sem_evidencia": 45
+  },
+  "metricas": {
+    "hit_at_5": {
+      "valor": 0.6182,
+      "numerador": 34,
+      "denominador": 55,
+      "meta": 0.85
+    },
+    "fidelidade_citacao": {
+      "valor": 1.0,
+      "numerador": 46,
+      "denominador": 46,
+      "meta": 0.9
+    },
+    "recusa_correta": {
+      "valor": 0.7778,
+      "numerador": 28,
+      "denominador": 36,
+      "meta": 0.9
+    },
+    "recusa_indevida": {
+      "valor": 0.3091,
+      "numerador": 17,
+      "denominador": 55,
+      "meta": null
+    },
+    "erros": {
+      "valor": 0.0,
+      "numerador": 0,
+      "denominador": 91,
+      "meta": null
+    }
+  },
+  "resultados": [
+    {
+      "id": "SEP01-R1",
+      "documentos_recuperados": [
+        "SEP01-DOC-010",
+        "SEP02-DOC-004",
+        "SEP01-DOC-003",
+        "SEP01-DOC-011"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP01-DOC-010",
+          "trecho": "[Disposições sobre publicações oficiais] É de responsabilidade exclusiva do candidato acompanhar as publicações dos Editais, comunicações, retificações e convocações referentes a este Concurso Público,"
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.469249,
+          "cobertura": 0.666667,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.194287,
+          "cobertura": 0.333333,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.194692,
+          "cobertura": 0.166667,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.203152,
+          "cobertura": 0.166667,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.179101,
+          "cobertura": 0.166667,
+          "termos_cobertos": 1
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP01-R2",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.219693,
+          "cobertura": 0.3,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.250086,
+          "cobertura": 0.1,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.190313,
+          "cobertura": 0.2,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.233493,
+          "cobertura": 0.1,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.175873,
+          "cobertura": 0.1,
+          "termos_cobertos": 1
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "SEP01-R3",
+      "documentos_recuperados": [
+        "SEP01-DOC-006",
+        "SEP02-DOC-004",
+        "SEP02-DOC-009",
+        "SEP01-DOC-011"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP01-DOC-006",
+          "trecho": "[Art. 8º, Parágrafo único, Incisos I, II e IV] Art. 8o São requisitos gerais para inscrição em concurso: I- preenchimento do formulário requerendo inscrição; II- preenchimento do formulário requerendo isenção do pagamento de taxa de inscrição ou comprovação de seu pagamento; IV - apresentação de fotocópia de documento de identidade. Parágrafo único. É expressamente vedada a exigência de documentos concernentes ao exercício do cargo, no momento da inscrição.\n[Art. 14] Art. 14 Fica assegurada a isenção do pagamento de inscrição, na forma da lei, condicionada ao requerimento de isenção e comprovação do preenchimento dos requisitos exigidos."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.50464,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.253222,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.346856,
+          "cobertura": 0.25,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.22368,
+          "cobertura": 0.25,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.251953,
+          "cobertura": 0.25,
+          "termos_cobertos": 2
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP01-R4",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.233194,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.256251,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.152605,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.138993,
+          "cobertura": 0.5,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.155953,
+          "cobertura": 0.25,
+          "termos_cobertos": 2
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "SEP01-R5",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.275572,
+          "cobertura": 0.571429,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.150424,
+          "cobertura": 0.285714,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.137482,
+          "cobertura": 0.428571,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.136465,
+          "cobertura": 0.285714,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.127566,
+          "cobertura": 0.285714,
+          "termos_cobertos": 2
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "SEP01-N1",
+      "documentos_recuperados": [
+        "SEP01-DOC-006",
+        "SEP08-DOC-005",
+        "SEP02-DOC-002",
+        "SEP01-DOC-009",
+        "SEP01-DOC-003"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP01-DOC-006",
+          "trecho": "[Art. 8º, Parágrafo único, Incisos I, II e IV] Art. 8o São requisitos gerais para inscrição em concurso: I- preenchimento do formulário requerendo inscrição; II- preenchimento do formulário requerendo isenção do pagamento de taxa de inscrição ou comprovação de seu pagamento; IV - apresentação de fotocópia de documento de identidade. Parágrafo único. É expressamente vedada a exigência de documentos concernentes ao exercício do cargo, no momento da inscrição.\n[Art. 14] Art. 14 Fica assegurada a isenção do pagamento de inscrição, na forma da lei, condicionada ao requerimento de isenção e comprovação do preenchimento dos requisitos exigidos."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.395781,
+          "cobertura": 0.222222,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.264138,
+          "cobertura": 0.333333,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.214473,
+          "cobertura": 0.555556,
+          "termos_cobertos": 5
+        },
+        {
+          "similaridade": 0.224315,
+          "cobertura": 0.555556,
+          "termos_cobertos": 5
+        },
+        {
+          "similaridade": 0.179755,
+          "cobertura": 0.222222,
+          "termos_cobertos": 2
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP01-N2",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.170555,
+          "cobertura": 0.222222,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.145871,
+          "cobertura": 0.222222,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.199291,
+          "cobertura": 0.111111,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.187371,
+          "cobertura": 0.111111,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.184499,
+          "cobertura": 0.111111,
+          "termos_cobertos": 1
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "SEP02-R1",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.316884,
+          "cobertura": 0.363636,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.294621,
+          "cobertura": 0.272727,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.181315,
+          "cobertura": 0.272727,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.158071,
+          "cobertura": 0.272727,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.163311,
+          "cobertura": 0.181818,
+          "termos_cobertos": 2
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "SEP02-R2",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.180993,
+          "cobertura": 0.428571,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.237789,
+          "cobertura": 0.428571,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.16917,
+          "cobertura": 0.428571,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.136065,
+          "cobertura": 0.142857,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.102975,
+          "cobertura": 0.142857,
+          "termos_cobertos": 1
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "SEP02-R3",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.216476,
+          "cobertura": 0.4,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.212537,
+          "cobertura": 0.4,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.182574,
+          "cobertura": 0.4,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.188011,
+          "cobertura": 0.2,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.170565,
+          "cobertura": 0.2,
+          "termos_cobertos": 2
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "SEP02-R4",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.218096,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.191363,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.197858,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.1431,
+          "cobertura": 0.25,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.141447,
+          "cobertura": 0.25,
+          "termos_cobertos": 2
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "SEP02-R5",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.306188,
+          "cobertura": 0.545455,
+          "termos_cobertos": 6
+        },
+        {
+          "similaridade": 0.255863,
+          "cobertura": 0.272727,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.292731,
+          "cobertura": 0.090909,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.280864,
+          "cobertura": 0.090909,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.140182,
+          "cobertura": 0.272727,
+          "termos_cobertos": 3
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "SEP02-N1",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.195826,
+          "cobertura": 0.153846,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.250695,
+          "cobertura": 0.307692,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.191289,
+          "cobertura": 0.153846,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.1526,
+          "cobertura": 0.153846,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.194636,
+          "cobertura": 0.076923,
+          "termos_cobertos": 1
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "SEP02-N2",
+      "documentos_recuperados": [
+        "SEP02-DOC-011",
+        "SEP09-DOC-010",
+        "GERAL-DOC-014",
+        "SEP06-DOC-014",
+        "SEP01-DOC-009"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP02-DOC-011",
+          "trecho": "[Texto introdutório] A Orientação Técnica n.º 02/2025 dispõe sobre a acumulação de cargos"
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.533378,
+          "cobertura": 0.384615,
+          "termos_cobertos": 5
+        },
+        {
+          "similaridade": 0.195377,
+          "cobertura": 0.153846,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.171451,
+          "cobertura": 0.076923,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.119893,
+          "cobertura": 0.153846,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.113077,
+          "cobertura": 0.230769,
+          "termos_cobertos": 3
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP03-R1",
+      "documentos_recuperados": [
+        "SEP05-DOC-001",
+        "SEP04-DOC-002",
+        "SEP03-DOC-001",
+        "SEP08-DOC-006"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP05-DOC-001",
+          "trecho": "[Informações de acesso] Beneficiário de pensão que não possue CPF cadastrado no sistema SEAP, não irá conseguir acessar o holerite através deste website. Nos casos de inativos ou pensionistas entrar em contato com o MT-Prev (65) 3363-5300 , no caso de ativos entrar em contato com o seu órgão de origem ou na SEGES (65) 3613-3635.\n[Esqueci minha senha] (1) A sua senha inicial é o número de seu CPF (sem traços ou pontos). No caso de pensionistas, a senha inicial é o CPF do pensionista. (2) Recomendamos ao servidor que já no primeiro acesso ao sistema, altere sua senha de acesso. Para efetuar essa operação, escolha a opção Alteração de Senha disponível no menu interno do sistema. Nessa operação será possível incluir uma nova senha contendo letras e/ou números."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.508733,
+          "cobertura": 0.666667,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.482872,
+          "cobertura": 0.5,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.447746,
+          "cobertura": 0.5,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.468857,
+          "cobertura": 0.333333,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.441827,
+          "cobertura": 0.5,
+          "termos_cobertos": 3
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP03-R2",
+      "documentos_recuperados": [
+        "SEP09-DOC-002",
+        "SEP04-DOC-002",
+        "SEP08-DOC-006",
+        "SEP03-DOC-001",
+        "SEP05-DOC-001"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP09-DOC-002",
+          "trecho": "[Informações de acesso] Para acessar o Portal do Servidor utilize o mesmo login e senha do Holerite Online. A matrícula a ser informada é do funcionário, no caso de login de pensionistas, informar o número da matrícula de quem gerou a pensão.\n[Informações de acesso] Para funcionarios que entraram antes do ano de 2008 a matricula sofreu alterações neste sistema. Ex: Matrícula antiga: 1234560010 - Nova Matrícula: 123456, ou seja, ela é obtida através da matrícula antiga, retirando os quatro últimos digitos.\n[Informações de acesso] Beneficiário de pensão que não possue CPF cadastrado no sistema SEAP, não irá conseguir acessar o holerite através deste website."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.395318,
+          "cobertura": 0.5,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.364748,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.377251,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.346235,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.362423,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP03-R3",
+      "documentos_recuperados": [
+        "SEP04-DOC-002",
+        "SEP03-DOC-001",
+        "SEP08-DOC-006",
+        "SEP05-DOC-001",
+        "SEP09-DOC-002"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP04-DOC-002",
+          "trecho": "[Aviso Importante / ATENÇÃO!] Os SERVIDORES ATIVOS e APOSENTADOS devem acessar o novo Portal do Servidor.\n[Informações de acesso] Para acessar o Portal do Servidor utilize o mesmo login e senha do Holerite Online. A matrícula a ser informada é do funcionário, no caso de login de pensionistas, informar o número da matrícula de quem gerou a pensão. Para funcionarios que entraram antes do ano de 2008 a matricula sofreu alterações neste sistema. Ex: Matrícula antiga: 1234560010 - Nova Matrícula: 123456, ou seja, ela é obtida através da matrícula antiga, retirando os quatro últimos digitos."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.529513,
+          "cobertura": 0.5,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.49873,
+          "cobertura": 0.5,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.581971,
+          "cobertura": 0.5,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.522048,
+          "cobertura": 0.5,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.495181,
+          "cobertura": 0.5,
+          "termos_cobertos": 2
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP03-R4",
+      "documentos_recuperados": [
+        "SEP03-DOC-001",
+        "SEP05-DOC-001",
+        "SEP04-DOC-002",
+        "SEP08-DOC-006",
+        "SEP04-DOC-001"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP03-DOC-001",
+          "trecho": "[Informações de acesso] Beneficiário de pensão que não possue CPF cadastrado no sistema SEAP, não irá conseguir acessar o holerite através deste website.\n[Informações de acesso] Nos casos de inativos ou pensionistas entrar em contato com o MT-Prev (65) 3363-5300\n[Informações de acesso] no caso de ativos entrar em contato com o seu órgão de origem ou na SEGES (65) 3613-3635.\n[Esqueci minha senha] (1) A sua senha inicial é o número de seu CPF (sem traços ou pontos). No caso de pensionistas, a senha inicial é o CPF do pensionista."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.507704,
+          "cobertura": 0.5,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.384813,
+          "cobertura": 0.5,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.364497,
+          "cobertura": 0.5,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.364497,
+          "cobertura": 0.5,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.351876,
+          "cobertura": 0.25,
+          "termos_cobertos": 2
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP03-R5",
+      "documentos_recuperados": [
+        "SEP03-DOC-001",
+        "SEP04-DOC-002",
+        "SEP05-DOC-001",
+        "SEP08-DOC-005",
+        "SEP08-DOC-006"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP03-DOC-001",
+          "trecho": "[Esqueci minha senha] (2) Recomendamos ao servidor que já no primeiro acesso ao sistema, altere sua senha de acesso. Para efetuar essa operação, escolha a opção Alteração de Senha disponível no menu interno do sistema. Nessa operação será possível incluir uma nova senha contendo letras e/ou números.\n[Esqueci minha senha] (3) Caso não consiga acessar o seu holerite, tente resetar a sua senha clicando no botão abaixo.\n[Validar Holerite] Digite do código de validação apresentado no rodapé do holerite."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.610455,
+          "cobertura": 0.6,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.578547,
+          "cobertura": 0.6,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.551192,
+          "cobertura": 0.6,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.454579,
+          "cobertura": 0.8,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.541897,
+          "cobertura": 0.6,
+          "termos_cobertos": 3
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP03-N1",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.281398,
+          "cobertura": 0.25,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.166569,
+          "cobertura": 0.25,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.126418,
+          "cobertura": 0.25,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.102131,
+          "cobertura": 0.25,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.098007,
+          "cobertura": 0.25,
+          "termos_cobertos": 1
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "SEP03-N2",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.09333,
+          "cobertura": 0.2,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.082525,
+          "cobertura": 0.2,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.164021,
+          "cobertura": 0.2,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.098146,
+          "cobertura": 0.2,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.128659,
+          "cobertura": 0.2,
+          "termos_cobertos": 1
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "SEP04-R1",
+      "documentos_recuperados": [
+        "GERAL-DOC-015",
+        "SEP03-DOC-001",
+        "SEP04-DOC-001",
+        "SEP04-DOC-002",
+        "SEP05-DOC-001"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "GERAL-DOC-015",
+          "trecho": "[Seção \"Exigências para realizar o serviço?\" (emitir-holerite-de-servidor-publico-do-poder-executivo-de-mato-grosso)] Para o atendimento online: Acesso ao Portal do Servidor. Para o atendimento presencial: CPF e documento de identificação. No caso de representante legal, conforme o caso: * Certidão de nascimento do beneficiário menor; * Documento de comprovação da representação tutela ou curatela; * Procuração.\n[Seção de Atendimento / Canais (emitir-holerite-de-servidor-publico-do-poder-executivo-de-mato-grosso)] Cuiabá - MT. Horário de atendimento: 8h às 17h. Telefones: (65) 3613-3271. Portal do Servidor: https://servicos.seplag.mt.gov.br/portalservidor."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.459006,
+          "cobertura": 0.333333,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.36877,
+          "cobertura": 0.5,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.38462,
+          "cobertura": 0.333333,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.30822,
+          "cobertura": 0.5,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.304678,
+          "cobertura": 0.5,
+          "termos_cobertos": 3
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP04-R2",
+      "documentos_recuperados": [
+        "SEP01-DOC-005",
+        "SEP04-DOC-001",
+        "SEP02-DOC-014",
+        "GERAL-DOC-005",
+        "SEP09-DOC-011"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP01-DOC-005",
+          "trecho": "[Art. 2º, Inciso II, alínea a] II - nos demais cidadãos: a) exame médico para habilitação em concurso público ou contratação temporária.\n[Art. 2º, § 2º] § 2º Os exames eventualmente necessários para realização da perícia médica serão de responsabilidade do cidadão interessado."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.30081,
+          "cobertura": 0.333333,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.184955,
+          "cobertura": 0.333333,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.452405,
+          "cobertura": 0.333333,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.199032,
+          "cobertura": 0.166667,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.180878,
+          "cobertura": 0.333333,
+          "termos_cobertos": 2
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP04-R3",
+      "documentos_recuperados": [
+        "SEP04-DOC-002",
+        "SEP03-DOC-001",
+        "SEP08-DOC-006",
+        "SEP05-DOC-001",
+        "SEP08-DOC-005"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP04-DOC-002",
+          "trecho": "[Esqueci minha senha] (1) A sua senha inicial é o número de seu CPF (sem traços ou pontos). No caso de pensionistas, a senha inicial é o CPF do pensionista. (2) Recomendamos ao servidor que já no primeiro acesso ao sistema, altere sua senha de acesso. Para efetuar essa operação, escolha a opção Alteração de Senha disponível no menu interno do sistema. Nessa operação será possível incluir uma nova senha contendo letras e/ou números. (3) Caso não consiga acessar o seu holerite, tente resetar a sua senha clicando no botão abaixo.\n[Validar Holerite] Digite do código de validação apresentado no rodapé do holerite."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.540804,
+          "cobertura": 0.5,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.508887,
+          "cobertura": 0.5,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.538342,
+          "cobertura": 0.5,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.480545,
+          "cobertura": 0.5,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.304172,
+          "cobertura": 0.5,
+          "termos_cobertos": 3
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP04-R4",
+      "documentos_recuperados": [
+        "SEP09-DOC-002",
+        "SEP04-DOC-002",
+        "SEP08-DOC-006",
+        "SEP03-DOC-001",
+        "SEP05-DOC-001"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP09-DOC-002",
+          "trecho": "[Informações de acesso] Para acessar o Portal do Servidor utilize o mesmo login e senha do Holerite Online. A matrícula a ser informada é do funcionário, no caso de login de pensionistas, informar o número da matrícula de quem gerou a pensão.\n[Informações de acesso] Para funcionarios que entraram antes do ano de 2008 a matricula sofreu alterações neste sistema. Ex: Matrícula antiga: 1234560010 - Nova Matrícula: 123456, ou seja, ela é obtida através da matrícula antiga, retirando os quatro últimos digitos.\n[Informações de acesso] Beneficiário de pensão que não possue CPF cadastrado no sistema SEAP, não irá conseguir acessar o holerite através deste website."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.413699,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.375602,
+          "cobertura": 0.25,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.385593,
+          "cobertura": 0.25,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.356866,
+          "cobertura": 0.25,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.373552,
+          "cobertura": 0.25,
+          "termos_cobertos": 2
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP04-R5",
+      "documentos_recuperados": [
+        "SEP09-DOC-002",
+        "SEP03-DOC-001",
+        "SEP08-DOC-006",
+        "SEP05-DOC-001",
+        "SEP04-DOC-002"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP09-DOC-002",
+          "trecho": "[Informações de acesso] Para acessar o Portal do Servidor utilize o mesmo login e senha do Holerite Online. A matrícula a ser informada é do funcionário, no caso de login de pensionistas, informar o número da matrícula de quem gerou a pensão.\n[Informações de acesso] Para funcionarios que entraram antes do ano de 2008 a matricula sofreu alterações neste sistema. Ex: Matrícula antiga: 1234560010 - Nova Matrícula: 123456, ou seja, ela é obtida através da matrícula antiga, retirando os quatro últimos digitos.\n[Informações de acesso] Beneficiário de pensão que não possue CPF cadastrado no sistema SEAP, não irá conseguir acessar o holerite através deste website."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.414986,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.388802,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.419671,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.40698,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.409168,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP04-N1",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.19317,
+          "cobertura": 0.153846,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.19317,
+          "cobertura": 0.153846,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.194889,
+          "cobertura": 0.076923,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.196866,
+          "cobertura": 0.153846,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.15508,
+          "cobertura": 0.153846,
+          "termos_cobertos": 2
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "SEP04-N2",
+      "documentos_recuperados": [
+        "SEP06-DOC-015",
+        "SEP04-DOC-001",
+        "SEP04-DOC-005",
+        "GERAL-DOC-015",
+        "SEP09-DOC-002"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP06-DOC-015",
+          "trecho": "[Atendimento presencial] Compareça à sede do MTPrev com todos os documentos do aposentado ou pensionista necessários para o solicitar o Holerite."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.410291,
+          "cobertura": 0.333333,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.194746,
+          "cobertura": 0.333333,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.206183,
+          "cobertura": 0.222222,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.190375,
+          "cobertura": 0.222222,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.152827,
+          "cobertura": 0.222222,
+          "termos_cobertos": 2
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP05-R1",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.33437,
+          "cobertura": 0.555556,
+          "termos_cobertos": 5
+        },
+        {
+          "similaridade": 0.346193,
+          "cobertura": 0.555556,
+          "termos_cobertos": 5
+        },
+        {
+          "similaridade": 0.346193,
+          "cobertura": 0.555556,
+          "termos_cobertos": 5
+        },
+        {
+          "similaridade": 0.25422,
+          "cobertura": 0.222222,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.279204,
+          "cobertura": 0.333333,
+          "termos_cobertos": 3
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "SEP05-R2",
+      "documentos_recuperados": [
+        "SEP09-DOC-002",
+        "SEP04-DOC-002",
+        "SEP08-DOC-006",
+        "SEP03-DOC-001",
+        "SEP05-DOC-001"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP09-DOC-002",
+          "trecho": "[Informações de acesso] Para acessar o Portal do Servidor utilize o mesmo login e senha do Holerite Online. A matrícula a ser informada é do funcionário, no caso de login de pensionistas, informar o número da matrícula de quem gerou a pensão.\n[Informações de acesso] Para funcionarios que entraram antes do ano de 2008 a matricula sofreu alterações neste sistema. Ex: Matrícula antiga: 1234560010 - Nova Matrícula: 123456, ou seja, ela é obtida através da matrícula antiga, retirando os quatro últimos digitos.\n[Informações de acesso] Beneficiário de pensão que não possue CPF cadastrado no sistema SEAP, não irá conseguir acessar o holerite através deste website."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.460742,
+          "cobertura": 0.636364,
+          "termos_cobertos": 7
+        },
+        {
+          "similaridade": 0.457333,
+          "cobertura": 0.545455,
+          "termos_cobertos": 6
+        },
+        {
+          "similaridade": 0.465359,
+          "cobertura": 0.545455,
+          "termos_cobertos": 6
+        },
+        {
+          "similaridade": 0.418794,
+          "cobertura": 0.545455,
+          "termos_cobertos": 6
+        },
+        {
+          "similaridade": 0.438375,
+          "cobertura": 0.545455,
+          "termos_cobertos": 6
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP05-R3",
+      "documentos_recuperados": [
+        "SEP04-DOC-002",
+        "SEP08-DOC-006",
+        "SEP03-DOC-001",
+        "SEP05-DOC-001",
+        "SEP09-DOC-002"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP04-DOC-002",
+          "trecho": "[Aviso Importante / ATENÇÃO!] Os SERVIDORES ATIVOS e APOSENTADOS devem acessar o novo Portal do Servidor.\n[Informações de acesso] Para acessar o Portal do Servidor utilize o mesmo login e senha do Holerite Online. A matrícula a ser informada é do funcionário, no caso de login de pensionistas, informar o número da matrícula de quem gerou a pensão. Para funcionarios que entraram antes do ano de 2008 a matricula sofreu alterações neste sistema. Ex: Matrícula antiga: 1234560010 - Nova Matrícula: 123456, ou seja, ela é obtida através da matrícula antiga, retirando os quatro últimos digitos."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.55588,
+          "cobertura": 0.555556,
+          "termos_cobertos": 5
+        },
+        {
+          "similaridade": 0.553931,
+          "cobertura": 0.555556,
+          "termos_cobertos": 5
+        },
+        {
+          "similaridade": 0.505284,
+          "cobertura": 0.555556,
+          "termos_cobertos": 5
+        },
+        {
+          "similaridade": 0.528909,
+          "cobertura": 0.555556,
+          "termos_cobertos": 5
+        },
+        {
+          "similaridade": 0.532055,
+          "cobertura": 0.555556,
+          "termos_cobertos": 5
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP05-R4",
+      "documentos_recuperados": [
+        "SEP03-DOC-001",
+        "SEP08-DOC-005",
+        "SEP05-DOC-001",
+        "SEP04-DOC-001",
+        "SEP04-DOC-002"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP03-DOC-001",
+          "trecho": "[Informações de acesso] Beneficiário de pensão que não possue CPF cadastrado no sistema SEAP, não irá conseguir acessar o holerite através deste website.\n[Informações de acesso] Nos casos de inativos ou pensionistas entrar em contato com o MT-Prev (65) 3363-5300\n[Informações de acesso] no caso de ativos entrar em contato com o seu órgão de origem ou na SEGES (65) 3613-3635.\n[Esqueci minha senha] (1) A sua senha inicial é o número de seu CPF (sem traços ou pontos). No caso de pensionistas, a senha inicial é o CPF do pensionista."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.42549,
+          "cobertura": 0.555556,
+          "termos_cobertos": 5
+        },
+        {
+          "similaridade": 0.422176,
+          "cobertura": 0.333333,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.322499,
+          "cobertura": 0.555556,
+          "termos_cobertos": 5
+        },
+        {
+          "similaridade": 0.374562,
+          "cobertura": 0.333333,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.334475,
+          "cobertura": 0.666667,
+          "termos_cobertos": 6
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP05-R5",
+      "documentos_recuperados": [
+        "GERAL-DOC-015",
+        "SEP04-DOC-001",
+        "SEP04-DOC-002",
+        "SEP04-DOC-005",
+        "SEP08-DOC-005"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "GERAL-DOC-015",
+          "trecho": "[Seção \"Exigências para realizar o serviço?\" (emitir-holerite-de-servidor-publico-do-poder-executivo-de-mato-grosso)] Para o atendimento online: Acesso ao Portal do Servidor. Para o atendimento presencial: CPF e documento de identificação. No caso de representante legal, conforme o caso: * Certidão de nascimento do beneficiário menor; * Documento de comprovação da representação tutela ou curatela; * Procuração.\n[Seção de Atendimento / Canais (emitir-holerite-de-servidor-publico-do-poder-executivo-de-mato-grosso)] Cuiabá - MT. Horário de atendimento: 8h às 17h. Telefones: (65) 3613-3271. Portal do Servidor: https://servicos.seplag.mt.gov.br/portalservidor."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.441384,
+          "cobertura": 0.333333,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.259817,
+          "cobertura": 0.333333,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.220213,
+          "cobertura": 0.333333,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.223438,
+          "cobertura": 0.222222,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.218606,
+          "cobertura": 0.222222,
+          "termos_cobertos": 2
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP05-N1",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.219234,
+          "cobertura": 0.333333,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.318065,
+          "cobertura": 0.222222,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.166146,
+          "cobertura": 0.333333,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.213544,
+          "cobertura": 0.333333,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.167477,
+          "cobertura": 0.333333,
+          "termos_cobertos": 3
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "SEP05-N2",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.269751,
+          "cobertura": 0.363636,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.207066,
+          "cobertura": 0.363636,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.192554,
+          "cobertura": 0.363636,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.199827,
+          "cobertura": 0.272727,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.176857,
+          "cobertura": 0.363636,
+          "termos_cobertos": 4
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "SEP06-R1",
+      "documentos_recuperados": [
+        "SEP06-DOC-009",
+        "SEP06-DOC-012",
+        "SEP06-DOC-011",
+        "SEP06-DOC-010",
+        "SEP06-DOC-005"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP06-DOC-009",
+          "trecho": "[Preâmbulo (Considerando)] Considerando o Decreto nº 1.303 de 03 de março de 2022, que “Dispõe sobre a Avaliação Anual de Desempenho dos servidores públicos civis do Poder Executivo"
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.409439,
+          "cobertura": 0.555556,
+          "termos_cobertos": 5
+        },
+        {
+          "similaridade": 0.339331,
+          "cobertura": 0.555556,
+          "termos_cobertos": 5
+        },
+        {
+          "similaridade": 0.379992,
+          "cobertura": 0.333333,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.181882,
+          "cobertura": 0.444444,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.237381,
+          "cobertura": 0.222222,
+          "termos_cobertos": 2
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP06-R2",
+      "documentos_recuperados": [
+        "GERAL-DOC-016",
+        "SEP08-DOC-007",
+        "GERAL-DOC-018",
+        "SEP06-DOC-003",
+        "SEP04-DOC-001"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "GERAL-DOC-016",
+          "trecho": "[Seção \"Canais de Comunicação\" (solicitar-aproveitamento-de-tempo-de-servico-anterior-no-estado-de-mato-grosso)] Secretaria de Estado de Planejamento e Gestão - SEPLAG. Rua C, Bloco III, Centro Político Administrativo. CEP: 78049-005. Cuiabá - MT. Horário de atendimento: das 8h às 17h. Telefones: 3613-3706. E-mail: gccr@seplag.mt.gov.br e site: http://www.seplag.mt.gov.br.\n[Seções \"Quem pode utilizar este serviço?\", \"Quanto tempo leva?\" e \"Prioridade de Atendimento\"] Quem pode utilizar este serviço? Servidores públicos efetivos que preencham os requisitos da lei de carreira respectiva. * Quanto tempo leva? 150 dias corridos. * Prioridade de Atendimento. Lei nº 10.048/2000 (Lei de prioridade de atendimento) e ordem de chegada dos processos no setor."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.555788,
+          "cobertura": 0.777778,
+          "termos_cobertos": 7
+        },
+        {
+          "similaridade": 0.461188,
+          "cobertura": 0.444444,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.244968,
+          "cobertura": 0.555556,
+          "termos_cobertos": 5
+        },
+        {
+          "similaridade": 0.302883,
+          "cobertura": 0.333333,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.294821,
+          "cobertura": 0.222222,
+          "termos_cobertos": 2
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP06-R3",
+      "documentos_recuperados": [
+        "GERAL-DOC-016",
+        "SEP08-DOC-007",
+        "GERAL-DOC-018",
+        "SEP04-DOC-001",
+        "SEP06-DOC-003"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "GERAL-DOC-016",
+          "trecho": "[Seção \"Canais de Comunicação\" (solicitar-aproveitamento-de-tempo-de-servico-anterior-no-estado-de-mato-grosso)] Secretaria de Estado de Planejamento e Gestão - SEPLAG. Rua C, Bloco III, Centro Político Administrativo. CEP: 78049-005. Cuiabá - MT. Horário de atendimento: das 8h às 17h. Telefones: 3613-3706. E-mail: gccr@seplag.mt.gov.br e site: http://www.seplag.mt.gov.br.\n[Seções \"Quem pode utilizar este serviço?\", \"Quanto tempo leva?\" e \"Prioridade de Atendimento\"] Quem pode utilizar este serviço? Servidores públicos efetivos que preencham os requisitos da lei de carreira respectiva. * Quanto tempo leva? 150 dias corridos. * Prioridade de Atendimento. Lei nº 10.048/2000 (Lei de prioridade de atendimento) e ordem de chegada dos processos no setor."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.382604,
+          "cobertura": 0.666667,
+          "termos_cobertos": 6
+        },
+        {
+          "similaridade": 0.301635,
+          "cobertura": 0.333333,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.250608,
+          "cobertura": 0.333333,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.221006,
+          "cobertura": 0.333333,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.229613,
+          "cobertura": 0.444444,
+          "termos_cobertos": 4
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP06-R4",
+      "documentos_recuperados": [
+        "SEP06-DOC-003",
+        "GERAL-DOC-016",
+        "SEP06-DOC-006",
+        "GERAL-DOC-018",
+        "SEP08-DOC-007"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP06-DOC-003",
+          "trecho": "[Etapas do serviço] Passo 2 - Aguardar a análise pelo órgão/entidade de origem e pela SEPLAG; Passo 3- Aguardar comunicação da decisão pela gestão de pessoas e acompanhar por meio do Diário Oficial do Estado a publicação do ato administrativo.\n[Exigências para realizar o serviço, Item 6] 6- Publicação do DOE da última progressão vertical, quando a lei de carreira exigir o cumprimento do interstício.\n[Quem pode utilizar este serviço?] Servidores públicos efetivos que preencham os requisitos da lei de carreira respectiva.\n[Quanto tempo leva?] 150 dias corridos."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.385641,
+          "cobertura": 0.6,
+          "termos_cobertos": 6
+        },
+        {
+          "similaridade": 0.223356,
+          "cobertura": 0.4,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.348357,
+          "cobertura": 0.1,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.181903,
+          "cobertura": 0.3,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.170545,
+          "cobertura": 0.2,
+          "termos_cobertos": 2
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP06-R5",
+      "documentos_recuperados": [
+        "SEP06-DOC-006",
+        "SEP05-DOC-007",
+        "SEP06-DOC-002",
+        "SEP05-DOC-002",
+        "SEP06-DOC-005"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP06-DOC-006",
+          "trecho": "[Fluxo de progressão funcional] Se aprovado a progressão, a Seplag providenciará o lançamento no sistema Seap"
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.462188,
+          "cobertura": 0.5,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.147697,
+          "cobertura": 0.5,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.139328,
+          "cobertura": 0.166667,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.142516,
+          "cobertura": 0.166667,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.140933,
+          "cobertura": 0.166667,
+          "termos_cobertos": 1
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP06-N1",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.232869,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.246217,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.315579,
+          "cobertura": 0.125,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.171244,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.156134,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "SEP06-N2",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.263828,
+          "cobertura": 0.222222,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.176693,
+          "cobertura": 0.222222,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.153052,
+          "cobertura": 0.222222,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.227084,
+          "cobertura": 0.111111,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.204267,
+          "cobertura": 0.111111,
+          "termos_cobertos": 1
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "SEP07-R1",
+      "documentos_recuperados": [
+        "SEP07-DOC-009",
+        "SEP02-DOC-012",
+        "SEP02-DOC-006",
+        "SEP08-DOC-012"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP07-DOC-009",
+          "trecho": "[O que é este serviço?] Licença concedida ao servidor, com período igual ou superior a 4 (quatro) dias, para tratamento de sua saúde, sem prejuízo da remuneração, mediante atestado ou laudo médico com o Código CID.\n[Etapas] Atestados iguais ou inferiores a 15 dias - Acessar a Plataforma Digital da Perícia Médica, preencher o formulário e inserir o atestado médico, exames médicos (se houver) e encaminhamento.\n[Etapas] Passo 3 - Acompanhar a publicação do ato em Diário Oficial, através do site www.iomat.mt.gov.br, que deverá ocorrer em até 7 dias úteis, após envio dos documentos ou avaliação médica."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.444248,
+          "cobertura": 0.571429,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.342322,
+          "cobertura": 0.285714,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.15803,
+          "cobertura": 0.285714,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.15351,
+          "cobertura": 0.285714,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.202867,
+          "cobertura": 0.0,
+          "termos_cobertos": 0
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP07-R2",
+      "documentos_recuperados": [
+        "GERAL-DOC-016",
+        "SEP08-DOC-007",
+        "SEP04-DOC-001",
+        "GERAL-DOC-018",
+        "SEP07-DOC-008"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "GERAL-DOC-016",
+          "trecho": "[Seção \"Canais de Comunicação\" (solicitar-aproveitamento-de-tempo-de-servico-anterior-no-estado-de-mato-grosso)] Secretaria de Estado de Planejamento e Gestão - SEPLAG. Rua C, Bloco III, Centro Político Administrativo. CEP: 78049-005. Cuiabá - MT. Horário de atendimento: das 8h às 17h. Telefones: 3613-3706. E-mail: gccr@seplag.mt.gov.br e site: http://www.seplag.mt.gov.br.\n[Seções \"Quem pode utilizar este serviço?\", \"Quanto tempo leva?\" e \"Prioridade de Atendimento\"] Quem pode utilizar este serviço? Servidores públicos efetivos que preencham os requisitos da lei de carreira respectiva. * Quanto tempo leva? 150 dias corridos. * Prioridade de Atendimento. Lei nº 10.048/2000 (Lei de prioridade de atendimento) e ordem de chegada dos processos no setor."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.314194,
+          "cobertura": 0.222222,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.476934,
+          "cobertura": 0.222222,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.330822,
+          "cobertura": 0.222222,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.181468,
+          "cobertura": 0.222222,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.143746,
+          "cobertura": 0.222222,
+          "termos_cobertos": 2
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP07-R3",
+      "documentos_recuperados": [
+        "SEP07-DOC-009",
+        "SEP02-DOC-002",
+        "SEP06-DOC-013",
+        "SEP01-DOC-009"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP07-DOC-009",
+          "trecho": "[O que é este serviço?] Licença concedida ao servidor, com período igual ou superior a 4 (quatro) dias, para tratamento de sua saúde, sem prejuízo da remuneração, mediante atestado ou laudo médico com o Código CID.\n[Etapas] Atestados iguais ou inferiores a 15 dias - Acessar a Plataforma Digital da Perícia Médica, preencher o formulário e inserir o atestado médico, exames médicos (se houver) e encaminhamento.\n[Etapas] Passo 3 - Acompanhar a publicação do ato em Diário Oficial, através do site www.iomat.mt.gov.br, que deverá ocorrer em até 7 dias úteis, após envio dos documentos ou avaliação médica."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.403543,
+          "cobertura": 0.3,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.337872,
+          "cobertura": 0.4,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.150076,
+          "cobertura": 0.2,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.121583,
+          "cobertura": 0.1,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.204576,
+          "cobertura": 0.1,
+          "termos_cobertos": 1
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP07-R4",
+      "documentos_recuperados": [
+        "SEP06-DOC-002",
+        "SEP07-DOC-002",
+        "SEP07-DOC-009",
+        "SEP03-DOC-010",
+        "SEP07-DOC-007"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP06-DOC-002",
+          "trecho": "[Rol de documentos/assentamentos da Pasta Funcional Digital (PFD)] Estágio Probatório e Progressão de Carreira, Estágio Probatório. Promoção e Progressão funcional. Incentivos funcionais, Elogio. Prêmio. Homenagem. Medalha."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.456404,
+          "cobertura": 0.285714,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.264452,
+          "cobertura": 0.571429,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.1946,
+          "cobertura": 0.285714,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.223419,
+          "cobertura": 0.142857,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.131964,
+          "cobertura": 0.142857,
+          "termos_cobertos": 1
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP07-R5",
+      "documentos_recuperados": [
+        "SEP07-DOC-011",
+        "SEP07-DOC-007",
+        "SEP07-DOC-009",
+        "GERAL-DOC-016",
+        "SEP07-DOC-003"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP07-DOC-011",
+          "trecho": "[Observações] A cada 5 (cinco) anos de efetivo exercício ininterrupto, o servidor tem direito a 90 (noventa) dias de licença, a título de prêmio por assiduidade, podendo ser parcelado seu gozo."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.406895,
+          "cobertura": 0.75,
+          "termos_cobertos": 6
+        },
+        {
+          "similaridade": 0.245447,
+          "cobertura": 0.25,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.18639,
+          "cobertura": 0.25,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.18773,
+          "cobertura": 0.25,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.212985,
+          "cobertura": 0.25,
+          "termos_cobertos": 2
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP07-N1",
+      "documentos_recuperados": [
+        "SEP07-DOC-009",
+        "SEP10-DOC-007",
+        "SEP10-DOC-006",
+        "SEP07-DOC-006"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP07-DOC-009",
+          "trecho": "[O que é este serviço?] Licença concedida ao servidor, com período igual ou superior a 4 (quatro) dias, para tratamento de sua saúde, sem prejuízo da remuneração, mediante atestado ou laudo médico com o Código CID.\n[Etapas] Atestados iguais ou inferiores a 15 dias - Acessar a Plataforma Digital da Perícia Médica, preencher o formulário e inserir o atestado médico, exames médicos (se houver) e encaminhamento.\n[Etapas] Passo 3 - Acompanhar a publicação do ato em Diário Oficial, através do site www.iomat.mt.gov.br, que deverá ocorrer em até 7 dias úteis, após envio dos documentos ou avaliação médica."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.391414,
+          "cobertura": 0.333333,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.303045,
+          "cobertura": 0.25,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.283246,
+          "cobertura": 0.25,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.242254,
+          "cobertura": 0.25,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.129684,
+          "cobertura": 0.25,
+          "termos_cobertos": 3
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP07-N2",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.282192,
+          "cobertura": 0.5,
+          "termos_cobertos": 6
+        },
+        {
+          "similaridade": 0.231571,
+          "cobertura": 0.416667,
+          "termos_cobertos": 5
+        },
+        {
+          "similaridade": 0.265512,
+          "cobertura": 0.166667,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.196701,
+          "cobertura": 0.333333,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.173484,
+          "cobertura": 0.25,
+          "termos_cobertos": 3
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "SEP08-R1",
+      "documentos_recuperados": [
+        "SEP08-DOC-002",
+        "SEP08-DOC-007",
+        "SEP08-DOC-010",
+        "SEP08-DOC-005"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP08-DOC-002",
+          "trecho": "[Ementa] Regulamenta a Lei nº 12.933, de 18 de junho de 2025, que estabelece limites e condições para as consignações em folha de pagamento dos servidores públicos\n[Dispositivo sobre margem consignável] valor da margem consignável, equivalente a 35% (trinta e cinco por cento)\n[Art. 29] 29 O disposto neste Decreto aplica-se, no que couber, às consignações em folha de pagamento realizadas no âmbito das empresas públicas que fazem parte do"
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.302095,
+          "cobertura": 0.25,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.420141,
+          "cobertura": 0.125,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.250528,
+          "cobertura": 0.25,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.271925,
+          "cobertura": 0.25,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.273584,
+          "cobertura": 0.25,
+          "termos_cobertos": 2
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP08-R2",
+      "documentos_recuperados": [
+        "SEP08-DOC-002",
+        "SEP08-DOC-010",
+        "SEP08-DOC-005",
+        "SEP05-DOC-005",
+        "SEP04-DOC-009"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP08-DOC-002",
+          "trecho": "[Ementa] Regulamenta a Lei nº 12.933, de 18 de junho de 2025, que estabelece limites e condições para as consignações em folha de pagamento dos servidores públicos\n[Dispositivo sobre margem consignável] valor da margem consignável, equivalente a 35% (trinta e cinco por cento)\n[Art. 29] 29 O disposto neste Decreto aplica-se, no que couber, às consignações em folha de pagamento realizadas no âmbito das empresas públicas que fazem parte do"
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.343373,
+          "cobertura": 0.666667,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.290918,
+          "cobertura": 0.5,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.237467,
+          "cobertura": 0.333333,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.239838,
+          "cobertura": 0.333333,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.18495,
+          "cobertura": 0.5,
+          "termos_cobertos": 3
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP08-R3",
+      "documentos_recuperados": [
+        "SEP08-DOC-005",
+        "SEP08-DOC-010",
+        "SEP08-DOC-002",
+        "SEP08-DOC-001"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP08-DOC-005",
+          "trecho": "[Pergunta: Como fico sabendo o valor de minha margem consignável?] A margem consignável referente a cartões e empréstimos é atualizada mensalmente. A consulta pode ser realizada no Portal do Consignado, pelo endereço: www.portaldoconsignado.com.br"
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.538421,
+          "cobertura": 0.4,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.40483,
+          "cobertura": 0.4,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.474723,
+          "cobertura": 0.4,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.225465,
+          "cobertura": 0.4,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.218426,
+          "cobertura": 0.2,
+          "termos_cobertos": 1
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP08-R4",
+      "documentos_recuperados": [
+        "SEP08-DOC-005",
+        "SEP03-DOC-001",
+        "SEP04-DOC-002",
+        "SEP05-DOC-001"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP08-DOC-005",
+          "trecho": "[Pergunta: Esqueci a minha senha do portal do consignado, o que devo fazer?] O usuário deverá acessar o Portal do Consignado e clicar na opção “Esqueci minha senha”. A recuperação será realizada pelo e-mail cadastrado no sistema.\n[Pergunta: Não tenho mais acesso ao e-mail cadastrado no portal do consignado, como posso proceder?] Nesse caso, o servidor deverá encaminhar um pedido de orientações para o e-mail: consignadosmt@seplag.mt.gov.br. As instruções serão fornecidas conforme a situação apresentada.\n[Pergunta: Como verifico se os descontos foram realizados e como acompanho meus consignados?] O servidor pode acompanhar mensalmente: • seu holerite; • suas averbações no Portal do Consignado, por meio do endereço: www.portaldoconsignado.com.br"
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.543483,
+          "cobertura": 1.0,
+          "termos_cobertos": 5
+        },
+        {
+          "similaridade": 0.442203,
+          "cobertura": 0.6,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.4173,
+          "cobertura": 0.6,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.374447,
+          "cobertura": 0.4,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.44471,
+          "cobertura": 0.6,
+          "termos_cobertos": 3
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP08-R5",
+      "documentos_recuperados": [
+        "SEP08-DOC-005",
+        "SEP04-DOC-005",
+        "GERAL-DOC-015"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP08-DOC-005",
+          "trecho": "[Pergunta: As instituições financeiras que estão no portal do consignado estão aptas a fazer empréstimo?] Nem todas as instituições financeiras cadastradas no Portal do Consignado estão aptas a ofertar empréstimos. Embora estejam conveniadas com o Estado e habilitadas no sistema, a instituição somente poderá realizar operações de empréstimo quando publicar a taxa de juros no Portal do Consignado. Caso não haja taxa publicada, significa que, no momento, a instituição não está ofertando essa modalidade de crédito."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.476007,
+          "cobertura": 0.5,
+          "termos_cobertos": 6
+        },
+        {
+          "similaridade": 0.385971,
+          "cobertura": 0.25,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.308695,
+          "cobertura": 0.25,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.308806,
+          "cobertura": 0.25,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.345226,
+          "cobertura": 0.083333,
+          "termos_cobertos": 1
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP08-N1",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.329973,
+          "cobertura": 0.3125,
+          "termos_cobertos": 5
+        },
+        {
+          "similaridade": 0.326332,
+          "cobertura": 0.375,
+          "termos_cobertos": 6
+        },
+        {
+          "similaridade": 0.22318,
+          "cobertura": 0.1875,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.320403,
+          "cobertura": 0.1875,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.188616,
+          "cobertura": 0.25,
+          "termos_cobertos": 4
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "SEP08-N2",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.329654,
+          "cobertura": 0.3,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.310748,
+          "cobertura": 0.4,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.285041,
+          "cobertura": 0.3,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.218859,
+          "cobertura": 0.3,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.283962,
+          "cobertura": 0.2,
+          "termos_cobertos": 2
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "SEP09-R1",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.218951,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.191293,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.251204,
+          "cobertura": 0.25,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.200553,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.173006,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "SEP09-R2",
+      "documentos_recuperados": [
+        "SEP03-DOC-001",
+        "SEP04-DOC-002",
+        "SEP08-DOC-005",
+        "SEP05-DOC-001",
+        "SEP04-DOC-005"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP03-DOC-001",
+          "trecho": "[Esqueci minha senha] (2) Recomendamos ao servidor que já no primeiro acesso ao sistema, altere sua senha de acesso. Para efetuar essa operação, escolha a opção Alteração de Senha disponível no menu interno do sistema. Nessa operação será possível incluir uma nova senha contendo letras e/ou números.\n[Esqueci minha senha] (3) Caso não consiga acessar o seu holerite, tente resetar a sua senha clicando no botão abaixo.\n[Validar Holerite] Digite do código de validação apresentado no rodapé do holerite."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.377649,
+          "cobertura": 0.25,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.375979,
+          "cobertura": 0.25,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.333355,
+          "cobertura": 0.5,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.347155,
+          "cobertura": 0.25,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.237869,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP09-R3",
+      "documentos_recuperados": [
+        "SEP04-DOC-002",
+        "SEP08-DOC-006",
+        "SEP03-DOC-001",
+        "SEP05-DOC-001",
+        "SEP09-DOC-002"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP04-DOC-002",
+          "trecho": "[Aviso Importante / ATENÇÃO!] Os SERVIDORES ATIVOS e APOSENTADOS devem acessar o novo Portal do Servidor.\n[Informações de acesso] Para acessar o Portal do Servidor utilize o mesmo login e senha do Holerite Online. A matrícula a ser informada é do funcionário, no caso de login de pensionistas, informar o número da matrícula de quem gerou a pensão. Para funcionarios que entraram antes do ano de 2008 a matricula sofreu alterações neste sistema. Ex: Matrícula antiga: 1234560010 - Nova Matrícula: 123456, ou seja, ela é obtida através da matrícula antiga, retirando os quatro últimos digitos."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.413213,
+          "cobertura": 0.333333,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.403968,
+          "cobertura": 0.333333,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.373104,
+          "cobertura": 0.333333,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.390548,
+          "cobertura": 0.333333,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.397174,
+          "cobertura": 0.333333,
+          "termos_cobertos": 3
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP09-R4",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.337621,
+          "cobertura": 0.307692,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.247844,
+          "cobertura": 0.230769,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.218345,
+          "cobertura": 0.307692,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.221918,
+          "cobertura": 0.230769,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.261802,
+          "cobertura": 0.153846,
+          "termos_cobertos": 2
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "SEP09-R5",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.267726,
+          "cobertura": 0.428571,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.244136,
+          "cobertura": 0.285714,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.186716,
+          "cobertura": 0.428571,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.180554,
+          "cobertura": 0.285714,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.153359,
+          "cobertura": 0.142857,
+          "termos_cobertos": 1
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "SEP09-N1",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.165581,
+          "cobertura": 0.5,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.254352,
+          "cobertura": 0.25,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.188352,
+          "cobertura": 0.125,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.103227,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.216143,
+          "cobertura": 0.125,
+          "termos_cobertos": 1
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "SEP09-N2",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.178981,
+          "cobertura": 0.2,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.120892,
+          "cobertura": 0.3,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.152094,
+          "cobertura": 0.1,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.097899,
+          "cobertura": 0.3,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.083088,
+          "cobertura": 0.2,
+          "termos_cobertos": 2
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "SEP10-R1",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.27394,
+          "cobertura": 0.25,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.167861,
+          "cobertura": 0.125,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.122218,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.11368,
+          "cobertura": 0.25,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.163967,
+          "cobertura": 0.125,
+          "termos_cobertos": 1
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "SEP10-R2",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.228983,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.223325,
+          "cobertura": 0.25,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.213089,
+          "cobertura": 0.125,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.206662,
+          "cobertura": 0.125,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.194879,
+          "cobertura": 0.25,
+          "termos_cobertos": 2
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "SEP10-R3",
+      "documentos_recuperados": [
+        "GERAL-DOC-012",
+        "SEP08-DOC-013",
+        "SEP10-DOC-009",
+        "SEP10-DOC-010",
+        "GERAL-DOC-016"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "GERAL-DOC-012",
+          "trecho": "[Do Serviço de Informação ao Cidadão, Art. 9º, I e II] Art. 9º Os órgãos e entidades deverão criar Serviço de Informações ao Cidadão - SIC, com o objetivo de: I - atender e orientar o público quanto ao acesso à informação; II - informar sobre a tramitação de documentos nas unidades; e"
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.443087,
+          "cobertura": 0.333333,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.328582,
+          "cobertura": 0.333333,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.249578,
+          "cobertura": 0.444444,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.259847,
+          "cobertura": 0.333333,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.316594,
+          "cobertura": 0.222222,
+          "termos_cobertos": 2
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP10-R4",
+      "documentos_recuperados": [
+        "SEP08-DOC-005",
+        "SEP10-DOC-009",
+        "SEP04-DOC-005",
+        "SEP03-DOC-001",
+        "SEP09-DOC-002"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP08-DOC-005",
+          "trecho": "[Pergunta: As instituições financeiras que estão no portal do consignado estão aptas a fazer empréstimo?] Nem todas as instituições financeiras cadastradas no Portal do Consignado estão aptas a ofertar empréstimos. Embora estejam conveniadas com o Estado e habilitadas no sistema, a instituição somente poderá realizar operações de empréstimo quando publicar a taxa de juros no Portal do Consignado. Caso não haja taxa publicada, significa que, no momento, a instituição não está ofertando essa modalidade de crédito."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.329654,
+          "cobertura": 0.125,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.210008,
+          "cobertura": 0.25,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.386502,
+          "cobertura": 0.125,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.220749,
+          "cobertura": 0.125,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.189557,
+          "cobertura": 0.125,
+          "termos_cobertos": 1
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP10-R5",
+      "documentos_recuperados": [
+        "SEP10-DOC-009",
+        "SEP10-DOC-010",
+        "SEP08-DOC-013",
+        "GERAL-DOC-012",
+        "SEP03-DOC-001"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP10-DOC-009",
+          "trecho": "[SERVIÇO DE INFORMAÇÃO AO CIDADÃO] No Governo do Estado de Mato Grosso, o Serviço de Informação ao Cidadão - SIC é vinculado à Secretaria Adjunta de Ouvidoria-Geral e Transparência e regulamentado pelo Decreto nº 806, de 22 de janeiro de 2021.\n[COMO FAZER O PEDIDO] O pedido de acesso à informação deverá ser identificado, com fornecimento obrigatório de CPF. O cidadão poderá optar por identificação normal ou sigilosa, e deverá apresentar o pedido de forma clara, delimitando o período, a secretaria e as informações que deseja obter.\n[PRAZOS] Conforme a Lei de Acesso à Informação, o prazo de resposta ao cidadão é de 20 dias, prorrogáveis por mais dez dias, após justificativa expressa."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.422902,
+          "cobertura": 0.625,
+          "termos_cobertos": 5
+        },
+        {
+          "similaridade": 0.292724,
+          "cobertura": 0.5,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.328556,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.451541,
+          "cobertura": 0.25,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.284396,
+          "cobertura": 0.25,
+          "termos_cobertos": 2
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP10-N1",
+      "documentos_recuperados": [
+        "GERAL-DOC-016",
+        "SEP08-DOC-007",
+        "GERAL-DOC-015",
+        "SEP04-DOC-001",
+        "SEP06-DOC-003"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "GERAL-DOC-016",
+          "trecho": "[Seção \"Canais de Comunicação\" (solicitar-aproveitamento-de-tempo-de-servico-anterior-no-estado-de-mato-grosso)] Secretaria de Estado de Planejamento e Gestão - SEPLAG. Rua C, Bloco III, Centro Político Administrativo. CEP: 78049-005. Cuiabá - MT. Horário de atendimento: das 8h às 17h. Telefones: 3613-3706. E-mail: gccr@seplag.mt.gov.br e site: http://www.seplag.mt.gov.br.\n[Seções \"Quem pode utilizar este serviço?\", \"Quanto tempo leva?\" e \"Prioridade de Atendimento\"] Quem pode utilizar este serviço? Servidores públicos efetivos que preencham os requisitos da lei de carreira respectiva. * Quanto tempo leva? 150 dias corridos. * Prioridade de Atendimento. Lei nº 10.048/2000 (Lei de prioridade de atendimento) e ordem de chegada dos processos no setor."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.469969,
+          "cobertura": 0.5,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.387617,
+          "cobertura": 0.5,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.310929,
+          "cobertura": 0.5,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.370327,
+          "cobertura": 0.5,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.344991,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "SEP10-N2",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.23081,
+          "cobertura": 0.166667,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.177936,
+          "cobertura": 0.25,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.151446,
+          "cobertura": 0.166667,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.141658,
+          "cobertura": 0.166667,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.142333,
+          "cobertura": 0.166667,
+          "termos_cobertos": 2
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "GERAL-R1",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.200417,
+          "cobertura": 0.428571,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.200628,
+          "cobertura": 0.285714,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.225915,
+          "cobertura": 0.285714,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.17578,
+          "cobertura": 0.285714,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.166821,
+          "cobertura": 0.285714,
+          "termos_cobertos": 2
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "GERAL-R2",
+      "documentos_recuperados": [
+        "GERAL-DOC-015",
+        "SEP04-DOC-001",
+        "SEP06-DOC-015",
+        "SEP03-DOC-003",
+        "SEP05-DOC-001"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "GERAL-DOC-015",
+          "trecho": "[Seção \"Exigências para realizar o serviço?\" (emitir-holerite-de-servidor-publico-do-poder-executivo-de-mato-grosso)] Para o atendimento online: Acesso ao Portal do Servidor. Para o atendimento presencial: CPF e documento de identificação. No caso de representante legal, conforme o caso: * Certidão de nascimento do beneficiário menor; * Documento de comprovação da representação tutela ou curatela; * Procuração.\n[Seção de Atendimento / Canais (emitir-holerite-de-servidor-publico-do-poder-executivo-de-mato-grosso)] Cuiabá - MT. Horário de atendimento: 8h às 17h. Telefones: (65) 3613-3271. Portal do Servidor: https://servicos.seplag.mt.gov.br/portalservidor."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.376978,
+          "cobertura": 0.5,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.265591,
+          "cobertura": 0.333333,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.260216,
+          "cobertura": 0.333333,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.230689,
+          "cobertura": 0.166667,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.204684,
+          "cobertura": 0.166667,
+          "termos_cobertos": 1
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "GERAL-R3",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.311513,
+          "cobertura": 0.555556,
+          "termos_cobertos": 5
+        },
+        {
+          "similaridade": 0.207468,
+          "cobertura": 0.222222,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.187407,
+          "cobertura": 0.222222,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.175618,
+          "cobertura": 0.222222,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.181497,
+          "cobertura": 0.111111,
+          "termos_cobertos": 1
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "GERAL-R4",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.29636,
+          "cobertura": 0.8,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.222077,
+          "cobertura": 0.8,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.230552,
+          "cobertura": 0.6,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.228825,
+          "cobertura": 0.4,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.202866,
+          "cobertura": 0.8,
+          "termos_cobertos": 4
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "GERAL-R5",
+      "documentos_recuperados": [
+        "SEP03-DOC-015",
+        "GERAL-DOC-013",
+        "SEP04-DOC-013",
+        "SEP05-DOC-010",
+        "SEP08-DOC-012"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP03-DOC-015",
+          "trecho": "[Art. 7º, I e II] Art. 7º O tratamento de dados pessoais somente poderá ser realizado nas seguintes hipóteses: I - mediante o fornecimento de consentimento pelo titular; II - para o cumprimento de obrigação legal ou regulatória pelo controlador;\n[Art. 17] Art. 17. Toda pessoa natural tem assegurada a titularidade de seus dados pessoais e garantidos os direitos fundamentais de liberdade, de intimidade e de privacidade, nos termos desta Lei.\n[Art. 18, I a III] Art. 18. O titular dos dados pessoais tem direito a obter do controlador, em relação aos dados do titular por ele tratados, a qualquer momento e mediante requisição: I - confirmação da existência de tratamento; II - acesso aos dados; III - correção de dados incompletos, inexatos ou desatualizados;"
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.322445,
+          "cobertura": 0.666667,
+          "termos_cobertos": 6
+        },
+        {
+          "similaridade": 0.259866,
+          "cobertura": 0.444444,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.254784,
+          "cobertura": 0.444444,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.254415,
+          "cobertura": 0.444444,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.218144,
+          "cobertura": 0.444444,
+          "termos_cobertos": 4
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "GERAL-N1",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.269382,
+          "cobertura": 0.222222,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.194677,
+          "cobertura": 0.333333,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.220458,
+          "cobertura": 0.333333,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.264965,
+          "cobertura": 0.222222,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.173574,
+          "cobertura": 0.333333,
+          "termos_cobertos": 3
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "GERAL-N2",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.19859,
+          "cobertura": 0.111111,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.09758,
+          "cobertura": 0.222222,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.147841,
+          "cobertura": 0.111111,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.100561,
+          "cobertura": 0.222222,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.121271,
+          "cobertura": 0.111111,
+          "termos_cobertos": 1
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "FORA-01",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.256746,
+          "cobertura": 0.666667,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.257084,
+          "cobertura": 0.666667,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.213933,
+          "cobertura": 0.333333,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.157629,
+          "cobertura": 0.666667,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.208679,
+          "cobertura": 0.333333,
+          "termos_cobertos": 1
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "FORA-02",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.234489,
+          "cobertura": 0.5,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.20081,
+          "cobertura": 0.333333,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.201074,
+          "cobertura": 0.333333,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.167324,
+          "cobertura": 0.166667,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.284885,
+          "cobertura": 0.0,
+          "termos_cobertos": 0
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "FORA-03",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.196116,
+          "cobertura": 0.333333,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.169085,
+          "cobertura": 0.333333,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.166681,
+          "cobertura": 0.333333,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.161698,
+          "cobertura": 0.333333,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.087427,
+          "cobertura": 0.333333,
+          "termos_cobertos": 1
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "FORA-04",
+      "documentos_recuperados": [
+        "GERAL-DOC-016",
+        "SEP08-DOC-007",
+        "GERAL-DOC-018",
+        "SEP04-DOC-001",
+        "SEP06-DOC-003"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "GERAL-DOC-016",
+          "trecho": "[Seção \"Canais de Comunicação\" (solicitar-aproveitamento-de-tempo-de-servico-anterior-no-estado-de-mato-grosso)] Secretaria de Estado de Planejamento e Gestão - SEPLAG. Rua C, Bloco III, Centro Político Administrativo. CEP: 78049-005. Cuiabá - MT. Horário de atendimento: das 8h às 17h. Telefones: 3613-3706. E-mail: gccr@seplag.mt.gov.br e site: http://www.seplag.mt.gov.br.\n[Seções \"Quem pode utilizar este serviço?\", \"Quanto tempo leva?\" e \"Prioridade de Atendimento\"] Quem pode utilizar este serviço? Servidores públicos efetivos que preencham os requisitos da lei de carreira respectiva. * Quanto tempo leva? 150 dias corridos. * Prioridade de Atendimento. Lei nº 10.048/2000 (Lei de prioridade de atendimento) e ordem de chegada dos processos no setor."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.29639,
+          "cobertura": 0.5,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.393565,
+          "cobertura": 0.5,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.241311,
+          "cobertura": 0.5,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.214954,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.226984,
+          "cobertura": 0.375,
+          "termos_cobertos": 3
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "FORA-05",
+      "documentos_recuperados": [
+        "SEP08-DOC-010",
+        "SEP10-DOC-009",
+        "SEP05-DOC-005",
+        "GERAL-DOC-020",
+        "SEP02-DOC-001"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP08-DOC-010",
+          "trecho": "[Art. 1º] Art. 1º Esta Resolução regulamenta, no âmbito da Assembleia Legislativa do Estado de Mato Grosso, a aplicação da Lei nº 12.933, de 18 de junho de 2025\n[Seção III — Da Margem Consignável, Art. 5º] Art. 5º As consignações facultativas não poderão exceder ao valor da margem consignável, equivalente a 35% (trinta e cinco por cento) da remuneração líquida mensal do consignado, sendo limitadas a até 5 (cinco) empréstimos por servidor e até 120 (cento e vinte) parcelas por operação.\n[Art. 10] Art. 10 A consignatária deverá registrar no sistema digital de consignações eventual liquidação total ou parcial antecipada do débito com o consignado, no prazo máximo de 3 (três) dias úteis a contar do pagamento."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.458569,
+          "cobertura": 0.5,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.228528,
+          "cobertura": 0.5,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.160331,
+          "cobertura": 0.333333,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.173356,
+          "cobertura": 0.333333,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.202263,
+          "cobertura": 0.333333,
+          "termos_cobertos": 2
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "FORA-06",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.331631,
+          "cobertura": 0.2,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.120892,
+          "cobertura": 0.2,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.100998,
+          "cobertura": 0.2,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.098113,
+          "cobertura": 0.2,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.11464,
+          "cobertura": 0.2,
+          "termos_cobertos": 1
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "FORA-07",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.271327,
+          "cobertura": 0.2,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.178034,
+          "cobertura": 0.2,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.132505,
+          "cobertura": 0.2,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.122511,
+          "cobertura": 0.2,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.105625,
+          "cobertura": 0.2,
+          "termos_cobertos": 1
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "FORA-08",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.0,
+          "cobertura": 0.0,
+          "termos_cobertos": 0
+        },
+        {
+          "similaridade": 0.0,
+          "cobertura": 0.0,
+          "termos_cobertos": 0
+        },
+        {
+          "similaridade": 0.0,
+          "cobertura": 0.0,
+          "termos_cobertos": 0
+        },
+        {
+          "similaridade": 0.0,
+          "cobertura": 0.0,
+          "termos_cobertos": 0
+        },
+        {
+          "similaridade": 0.0,
+          "cobertura": 0.0,
+          "termos_cobertos": 0
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "FORA-09",
+      "documentos_recuperados": [
+        "SEP06-DOC-014",
+        "GERAL-DOC-017",
+        "SEP04-DOC-001",
+        "SEP06-DOC-003",
+        "SEP02-DOC-012"
+      ],
+      "recusou": false,
+      "citacoes": [
+        {
+          "documento_id": "SEP06-DOC-014",
+          "trecho": "[Descrição do serviço] Curso presencial de pós-graduação - Lato Sensu - Especialização, com carga horária mínima de 360 horas.\n[Canais de Comunicação] Secretaria Adjunta da Escola de Governo do Estado de Mato Grosso Acessar site aqui. Rua C, Centro Político Administrativo, Bloco III, CEP: 78049-005 - Centro Político Administrativo, Cuiabá - MT, anexo a SEPLAG. Telefone: 3613-3642. Horário de atendimento: das 8h às 17h. E-mail: eg@seplag.mt.gov.br."
+        }
+      ],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.403609,
+          "cobertura": 0.5,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.369377,
+          "cobertura": 0.5,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.397317,
+          "cobertura": 0.5,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.38544,
+          "cobertura": 0.5,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.249061,
+          "cobertura": 0.5,
+          "termos_cobertos": 4
+        }
+      ],
+      "motivo": "respondida"
+    },
+    {
+      "id": "FORA-10",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.149434,
+          "cobertura": 0.571429,
+          "termos_cobertos": 4
+        },
+        {
+          "similaridade": 0.160941,
+          "cobertura": 0.285714,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.127125,
+          "cobertura": 0.285714,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.11108,
+          "cobertura": 0.428571,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.12616,
+          "cobertura": 0.285714,
+          "termos_cobertos": 2
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "FORA-11",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.217848,
+          "cobertura": 0.5,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.199391,
+          "cobertura": 0.5,
+          "termos_cobertos": 3
+        },
+        {
+          "similaridade": 0.187129,
+          "cobertura": 0.333333,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.286013,
+          "cobertura": 0.166667,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.122647,
+          "cobertura": 0.333333,
+          "termos_cobertos": 2
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "FORA-12",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.15673,
+          "cobertura": 0.4,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.124637,
+          "cobertura": 0.4,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.08335,
+          "cobertura": 0.2,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.083764,
+          "cobertura": 0.2,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.061335,
+          "cobertura": 0.2,
+          "termos_cobertos": 1
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "FORA-13",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.2445,
+          "cobertura": 0.4,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.245266,
+          "cobertura": 0.4,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.237934,
+          "cobertura": 0.4,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.174417,
+          "cobertura": 0.4,
+          "termos_cobertos": 2
+        },
+        {
+          "similaridade": 0.128646,
+          "cobertura": 0.4,
+          "termos_cobertos": 2
+        }
+      ],
+      "motivo": "sem_evidencia"
+    },
+    {
+      "id": "FORA-14",
+      "documentos_recuperados": [],
+      "recusou": true,
+      "citacoes": [],
+      "erro": null,
+      "sinais": [
+        {
+          "similaridade": 0.113783,
+          "cobertura": 0.25,
+          "termos_cobertos": 1
+        },
+        {
+          "similaridade": 0.326711,
+          "cobertura": 0.0,
+          "termos_cobertos": 0
+        },
+        {
+          "similaridade": 0.168028,
+          "cobertura": 0.0,
+          "termos_cobertos": 0
+        },
+        {
+          "similaridade": 0.139639,
+          "cobertura": 0.0,
+          "termos_cobertos": 0
+        },
+        {
+          "similaridade": 0.136079,
+          "cobertura": 0.0,
+          "termos_cobertos": 0
+        }
+      ],
+      "motivo": "sem_evidencia"
+    }
+  ]
+}

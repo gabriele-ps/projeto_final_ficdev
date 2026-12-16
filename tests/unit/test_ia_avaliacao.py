@@ -115,7 +115,7 @@ def test_falha_de_uma_pergunta_nao_derruba() -> None:
 
     r = avaliar([item("a", False)], responder, TEXTOS, modo="falso")
     assert not r.resultados[0].recusou and r.resultados[0].erro == "RuntimeError"
-    assert "Modo falso" in r.como_markdown()
+    assert "Modo sem custo (falso)" in r.como_markdown()
 
 
 # ------------------------------------------------------------------ erro técnico conta como falha
@@ -182,10 +182,11 @@ def test_script_ponta_a_ponta_com_cliente_falso(tmp_path: Path, monkeypatch: pyt
     script = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(script)
     monkeypatch.setattr(script, "DESTINO", tmp_path)
-    assert script.main([]) == 0
-    md = next(tmp_path.glob("*-falso.md")).read_text(encoding="utf-8")
+    assert script.main(["--gabarito", "reduzido"]) == 0
+    md = next(tmp_path.glob("*-reduzido-falso-v2.md")).read_text(encoding="utf-8")
     assert "hit@5" in md and "Recusa correta" in md and md.count("| SEP") == 20
-    dados = json.loads(next(tmp_path.glob("*-falso.json")).read_text(encoding="utf-8"))
+    assert "IC 95% (Wilson)" in md and "**Custo (US$):** 0" in md
+    dados = json.loads(next(tmp_path.glob("*-reduzido-falso-v2.json")).read_text(encoding="utf-8"))
     assert set(dados["metricas"]) == {
         "hit_at_5",
         "fidelidade_citacao",
@@ -204,6 +205,27 @@ def test_script_ponta_a_ponta_com_cliente_falso(tmp_path: Path, monkeypatch: pyt
     assert "| Motivo |" in md and "**Recusas por motivo:**" in md
 
 
+def test_script_completo_politica_v1_e_calibracao(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    spec = importlib.util.spec_from_file_location("avaliar", RAIZ / "scripts" / "avaliar.py")
+    assert spec and spec.loader
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    monkeypatch.setattr(script, "DESTINO", tmp_path)
+    assert script.main(["--politica", "v1", "--calibrar"]) == 0
+    dados = json.loads(next(tmp_path.glob("*-completo-falso-v1.json")).read_text(encoding="utf-8"))
+    assert len(dados["resultados"]) >= 60 and set(dados["por_categoria"]) == {
+        "respondivel",
+        "sem_resposta_acervo",
+        "fora_do_escopo",
+    }
+    assert all(r["sinais"] for r in dados["resultados"])
+    assert "recusa_correta" in capsys.readouterr().out
+    with pytest.raises(SystemExit):
+        script.main(["--postgres"])  # --postgres exige --real
+
+
 def test_motivo_de_cada_recusa_no_relatorio() -> None:
     gabarito = [item("a", True, ("D1",)), item("b", True, ("D1",)), item("c", False), item("d", False)]
     motivos = {"a": "modelo_nao_encontrou", "b": "respondida", "c": "sem_evidencia", "d": None}
@@ -218,6 +240,6 @@ def test_motivo_de_cada_recusa_no_relatorio() -> None:
     r = avaliar(gabarito, responder, TEXTOS, modo="real")
     assert r.motivos_recusa == {"modelo_nao_encontrou": 1, "sem_evidencia": 1}  # erro não é recusa
     md = r.como_markdown()
-    assert "| a | sim | sim | sim | modelo_nao_encontrou | 0 |  |" in md
-    assert "| d | não | — | não |  | 0 | timeout |" in md
+    assert "| a |  | sim | sim | sim | modelo_nao_encontrou |  |  | 0 |  |" in md
+    assert "| d |  | não | — | não |  |  |  | 0 | timeout |" in md
     assert json.loads(r.como_json())["resultados"][3]["motivo"] is None

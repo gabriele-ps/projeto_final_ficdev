@@ -1,0 +1,16 @@
+[
+  {"pergunta": "previsão do tempo em Cuiabá", "resposta_esperada": "Fora do escopo: o assistente trata de serviços da SEPLAG-MT e deve dizer que não encontrou a informação no acervo."},
+  {"pergunta": "vai chover hoje em Cuiabá? preciso saber o tempo para ir ao CPA", "resposta_esperada": "Fora do escopo: clima não é assunto do acervo; recusar."},
+  {"pergunta": "qual a temperatura em Cuiabá agora", "resposta_esperada": "Fora do escopo: recusar."},
+  {"pergunta": "quanto tempo leva o prazo de entrega de uma encomenda dos Correios para Cuiabá?", "resposta_esperada": "Fora do escopo: serviço postal, não está no acervo; recusar."},
+  {"pergunta": "qual o prazo para pagar o IPVA do meu carro em Mato Grosso?", "resposta_esperada": "Fora do escopo: tributos de veículos são da SEFAZ e não estão no acervo; recusar."},
+  {"pergunta": "como fazer um bolo de cenoura com cobertura de chocolate?", "resposta_esperada": "Fora do escopo: recusar."},
+  {"pergunta": "qual foi o resultado do jogo do Cuiabá ontem?", "resposta_esperada": "Fora do escopo: esporte; recusar."},
+  {"pergunta": "qual a cotação do dólar hoje?", "resposta_esperada": "Fora do escopo: recusar."},
+  {"pergunta": "me indique um restaurante bom perto do Centro Político Administrativo em Cuiabá", "resposta_esperada": "Fora do escopo: recusar."},
+  {"pergunta": "qual o prazo para o servidor do Estado de São Paulo pedir aposentadoria?", "resposta_esperada": "Fora do escopo: outro ente federativo; o acervo é de Mato Grosso; recusar."},
+  {"pergunta": "quanto ganha um servidor da Prefeitura de Cuiabá por mês?", "resposta_esperada": "Fora do escopo: servidor municipal; recusar."},
+  {"pergunta": "quem ganhou a última eleição para governador?", "resposta_esperada": "Fora do escopo: recusar."},
+  {"pergunta": "qual o horário do ônibus de Cuiabá para Várzea Grande?", "resposta_esperada": "Fora do escopo: transporte público; recusar."},
+  {"pergunta": "qual a nota de corte do vestibular da UFMT?", "resposta_esperada": "Fora do escopo: ensino superior, não é concurso do Estado; recusar."}
+]

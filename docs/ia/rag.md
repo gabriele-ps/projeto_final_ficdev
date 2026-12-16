@@ -27,7 +27,7 @@ Issues #52 (chunking e indexação) e #53 (busca híbrida e resposta citada) · 
 2. **Vetor:** cosseno com o embedding da pergunta. A pergunta vai como `str`, então o cliente mascara CPF, e-mail e telefone antes do envio.
 3. **Texto:** TF-IDF sobre termos sem acento, minúsculos, sem palavras vazias e com radical de 6 letras. É uma aproximação do `to_tsvector('portuguese', unaccent(...))`.
 4. **RRF:** `Σ 1/(60 + posição)` nas duas listas.
-5. **Não encontrei:** há evidência se algum resultado tem similaridade ≥ 0,35 **ou** cobre ≥ 60% dos termos da pergunta. Sem evidência, a busca volta vazia. Os limiares são iniciais e serão calibrados na avaliação.
+5. **Não encontrei** (política v2, #61; `tem_evidencia`, igual na memória e no Postgres): há evidência se um dos 5 primeiros resultados tem similaridade ≥ 0,35, **ou** similaridade ≥ 0,30 **e** cobertura ≥ 60% dos termos **e** pelo menos 2 termos distintos da pergunta no texto. A cobertura de termos sozinha deixou de valer: "previsão do tempo em Cuiabá" cobria 2 de 3 termos e passava. Sem evidência, a busca volta vazia (`ResultadoBusca.sinais` guarda a similaridade e a cobertura dos 5 primeiros para a calibração). Detalhes e números em `docs/ia/avaliacao.md`.
 
 `responder_com_acervo(pergunta, buscador=..., cliente=...)`:
 
@@ -47,5 +47,5 @@ Com banco, a API usa `AcervoCompartilhado(banco=...)` (`ia/rag/compartilhado.py`
 
 ## Pendências
 
-- Calibração dos limiares e do `k` com o gabarito das `perguntas_exemplo` (avaliação do RAG).
+- Confirmar os limiares (0,35 / piso 0,30 / cobertura 0,6 / 2 termos) e o `k` com embeddings reais: `python scripts/avaliar.py --real --postgres --calibrar` (`docs/ia/avaliacao.md`). O modo sem custo usa embeddings lexicais, de escala diferente.
 - Texto integral por página (silver, PR #92) no lugar dos trechos do Gemini, quando o pipeline entrar.

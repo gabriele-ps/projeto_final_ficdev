@@ -35,7 +35,9 @@ from seplag_ia.core.banco import Banco
 from seplag_ia.ia.llm.tipos import ClienteLLM
 from seplag_ia.ia.rag.busca import (
     LIMIAR_COBERTURA_PADRAO,
+    LIMIAR_SIMILARIDADE_MINIMA_PADRAO,
     LIMIAR_SIMILARIDADE_PADRAO,
+    MIN_TERMOS_COBERTOS_PADRAO,
     PALAVRAS_VAZIAS,
     ResultadoBusca,
     cobertura,
@@ -299,7 +301,8 @@ class BuscadorPostgres:
         banco: onde está o índice.
         cliente: gera o embedding da pergunta (a pergunta vai como ``str`` e é mascarada no envio).
         modelo_embedding: precisa ser o mesmo do indexador (trechos de outro modelo são ignorados).
-        limiar_similaridade / limiar_cobertura: política de "não encontrei" (a mesma da memória).
+        limiar_similaridade / limiar_similaridade_minima / limiar_cobertura / min_termos_cobertos:
+            política de "não encontrei" (a mesma da memória: :func:`~seplag_ia.ia.rag.busca.tem_evidencia`).
     """
 
     def __init__(
@@ -310,12 +313,16 @@ class BuscadorPostgres:
         modelo_embedding: str = "text-embedding-3-small",
         limiar_similaridade: float = LIMIAR_SIMILARIDADE_PADRAO,
         limiar_cobertura: float = LIMIAR_COBERTURA_PADRAO,
+        limiar_similaridade_minima: float = LIMIAR_SIMILARIDADE_MINIMA_PADRAO,
+        min_termos_cobertos: int = MIN_TERMOS_COBERTOS_PADRAO,
     ) -> None:
         self._banco = banco
         self._cliente = cliente
         self._modelo = modelo_embedding
         self._limiar_sim = limiar_similaridade
         self._limiar_cob = limiar_cobertura
+        self._limiar_sim_min = limiar_similaridade_minima
+        self._min_termos = min_termos_cobertos
 
     @property
     def limiar_similaridade(self) -> float:
@@ -369,4 +376,7 @@ class BuscadorPostgres:
             k=k,
             limiar_similaridade=self._limiar_sim,
             limiar_cobertura=self._limiar_cob,
+            n_termos=len(termos_pergunta),
+            limiar_similaridade_minima=self._limiar_sim_min,
+            min_termos_cobertos=self._min_termos,
         )

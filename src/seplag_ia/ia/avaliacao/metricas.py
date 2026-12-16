@@ -26,6 +26,7 @@ from collections.abc import Mapping, Sequence
 from pydantic import BaseModel, ConfigDict, Field
 
 from seplag_ia.ia.avaliacao.gabarito import ItemGabarito
+from seplag_ia.ia.rag.busca import Sinal
 
 K = 5
 METAS = {"hit_at_5": 0.85, "fidelidade_citacao": 0.90, "recusa_correta": 0.90}
@@ -48,6 +49,10 @@ class ResultadoPergunta(BaseModel):
     recusou: bool
     citacoes: tuple[CitacaoAvaliada, ...] = ()
     erro: str | None = None
+    sinais: tuple[Sinal, ...] = Field(
+        default=(),
+        description="Sinais de evidência (similaridade, cobertura) dos 5 primeiros trechos (calibração).",
+    )
     motivo: str | None = Field(
         default=None,
         description=(
@@ -70,6 +75,21 @@ class Metrica(BaseModel):
         if self.meta is None or self.valor is None:
             return None
         return self.valor >= self.meta
+
+
+def intervalo_wilson(sucessos: int, total: int, z: float = 1.96) -> tuple[float, float] | None:
+    """Intervalo de confiança de 95% de Wilson para uma proporção (``None`` sem amostra).
+
+    Com poucas perguntas o intervalo é largo: 9/10 vai de ~0,60 a ~0,98. É a limitação honesta de um
+    gabarito pequeno, e por isso o relatório mostra o intervalo ao lado do valor.
+    """
+    if total <= 0:
+        return None
+    p = sucessos / total
+    denominador = 1 + z * z / total
+    centro = (p + z * z / (2 * total)) / denominador
+    margem = z * ((p * (1 - p) / total + z * z / (4 * total * total)) ** 0.5) / denominador
+    return round(max(0.0, centro - margem), 4), round(min(1.0, centro + margem), 4)
 
 
 def _metrica(num: int, den: int, meta: float | None = None) -> Metrica:
