@@ -7,7 +7,9 @@ As regras ficam em `componentes/revisao.py` (puro). Aqui:
   editáveis), Fontes, Dicionário, Versões e diferenças (diff entre duas versões), Histórico;
 - barra de decisão com um diálogo (`st.dialog`) por ação: Aprovar, Reprovar, Pedir correção,
   Pedir complementação, Regerar com IA, Tentar processar de novo. "Aprovar" segue `pode_aprovar` da
-  API e o motivo aparece em texto ANTES da barra (wireframes §1.5, item 13).
+  API e o motivo aparece em texto ANTES da barra (wireframes §1.5, item 13). Regerar e Tentar de
+  novo não mandam orientação (a API ainda dá 422, #256) e, depois do 202, a mesa fica aberta em
+  "Em processamento" com o botão "Atualizar" (a nova minuta chega em alguns segundos).
 
 A web nunca decide: cada ação chama a API, que confere permissão, versão, segregação de funções e
 transição; os 403/409/422 voltam como aviso. Texto da API vai em `st.text`, `st.code`, `st.json` ou
@@ -56,10 +58,13 @@ from componentes.revisao import (
     MOTIVO_CPF_MAXIMO,
     MSG_409_DECISAO,
     MSG_409_EDICAO,
+    MSG_409_REPROCESSAMENTO,
     MSG_409_TRANSICAO,
     MSG_EDITE_NA_MINUTA,
+    MSG_EM_PROCESSAMENTO,
     MSG_MINUTA_VAZIA,
     MSG_NADA_A_DECIDIR,
+    MSG_REGERAR_SEM_ORIENTACAO,
     MSG_SEM_DIFERENCA,
     MSG_SEM_VERSOES,
     MSG_UMA_VERSAO,
@@ -126,20 +131,26 @@ def _limpar_dialogos() -> None:
     st.session_state.pop(PENDENCIAS_N, None)
 
 
-def _aviso_do_erro(erro: ErroApi, texto_409_versao: str) -> tuple[str, str, str]:
+def _aviso_do_erro(
+    erro: ErroApi, texto_409_versao: str, texto_409_transicao: str = MSG_409_TRANSICAO
+) -> tuple[str, str, str]:
     """Aviso do topo para 403/409/429/5xx (o 422 fica no próprio formulário)."""
     if erro.status == 429:
         return aviso("atencao", texto_do_erro(erro))
-    texto = texto_409_versao if erro.tipo_curto == "versao-desatualizada" else MSG_409_TRANSICAO
+    texto = texto_409_versao if erro.tipo_curto == "versao-desatualizada" else texto_409_transicao
     return aviso_do_erro(erro, texto)
 
 
-def _concluir(acao: str) -> None:
-    """Depois da ação: resultado no topo (fixo + toast) e volta para a fila (wireframes E04)."""
+def _concluir(acao: str, voltar: bool = True) -> None:
+    """Depois da ação: resultado no topo (fixo + toast) e volta para a fila (wireframes E04).
+
+    `voltar=False` (Regerar e Tentar de novo) mantém a mesa aberta, já em "Em processamento".
+    """
     _limpar_dialogos()
     st.session_state.pop(CONFLITO_DECISAO, None)
     sessao.definir_mensagem("sucesso", SUCESSO[acao])
-    _voltar_para_a_fila()
+    if voltar:
+        _voltar_para_a_fila()
     st.rerun()
 
 
@@ -149,6 +160,8 @@ def _executar(
     texto_409_versao: str = MSG_409_DECISAO,
     protocolo: str | None = None,
     versao: int | None = None,
+    texto_409_transicao: str = MSG_409_TRANSICAO,
+    voltar: bool = True,
 ) -> None:
     """Chama a API. 422 → erro no diálogo (ele fica aberto); outros erros → aviso e recarrega a mesa.
 
@@ -161,13 +174,13 @@ def _executar(
         if erro.status == 422:
             st.error(mensagens_422(erro.erros, erro.mensagem_amigavel), icon=":material/error:")
             return
-        st.session_state[AVISO] = _aviso_do_erro(erro, texto_409_versao)
+        st.session_state[AVISO] = _aviso_do_erro(erro, texto_409_versao, texto_409_transicao)
         _limpar_dialogos()
         atual = erro.extras.get("versao_atual")
         if erro.tipo_curto == "versao-desatualizada" and protocolo and versao and isinstance(atual, int):
             st.session_state[CONFLITO_DECISAO] = (protocolo, versao, atual)
         st.rerun()
-    _concluir(acao)
+    _concluir(acao, voltar)
 
 
 def _cancelar() -> None:
@@ -274,25 +287,27 @@ def _dialogo_complementar(protocolo: str, versao: int) -> None:
         )
 
 
+def _reprocessar(acao: str, protocolo: str) -> None:
+    """`POST .../reprocessamento` SEM orientação (a API dá 422 com ela, #256); a mesa fica aberta."""
+    _executar(
+        acao,
+        lambda: sessao.cliente().revisao_reprocessar(protocolo),
+        texto_409_transicao=MSG_409_REPROCESSAMENTO,
+        voltar=False,
+    )
+
+
 def _dialogo_regerar(protocolo: str) -> None:
-    orientacao = st.text_area(
-        "Orientação para a nova minuta (opcional)",
-        key=f"{PREFIXO_DIALOGO}orientacao",
-        max_chars=MENSAGEM_MAXIMA,
-    )
-    st.info(
-        "Se você escrever uma orientação, passa a ser o último editor e não poderá aprovar esta minuta.",
-        icon=":material/info:",
-    )
+    st.write("O pedido volta ao processamento e a IA prepara uma nova versão da minuta.")
+    st.info(MSG_REGERAR_SEM_ORIENTACAO, icon=":material/info:")
     if _botoes_dialogo("Regerar", "regerar"):
-        texto = (orientacao or "").strip() or None
-        _executar(REGERAR, lambda: sessao.cliente().revisao_reprocessar(protocolo, texto))
+        _reprocessar(REGERAR, protocolo)
 
 
 def _dialogo_reprocessar(protocolo: str) -> None:
     st.write("O processamento falhou. Vamos tentar de novo a partir da última etapa concluída.")
     if _botoes_dialogo("Tentar de novo", "reprocessar"):
-        _executar(REPROCESSAR, lambda: sessao.cliente().revisao_reprocessar(protocolo))
+        _reprocessar(REPROCESSAR, protocolo)
 
 
 def _fechar_cpf() -> None:
@@ -650,6 +665,10 @@ def barra_decisao(mesa: ItemRevisao, permissoes: Collection[str], reprocessament
         st.header("Decisão")
         if situacao == "em_correcao" and "minuta:editar" in permissoes:
             st.caption(MSG_EDITE_NA_MINUTA)
+        if situacao == "em_processamento":
+            st.info(MSG_EM_PROCESSAMENTO, icon=":material/hourglass_top:")
+            st.button("Atualizar", key="mesa_atualizar", icon=":material/refresh:")  # o clique recarrega
+            return
         if not acoes:
             st.info(MSG_NADA_A_DECIDIR, icon=":material/info:")
             return

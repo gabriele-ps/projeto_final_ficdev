@@ -1047,7 +1047,10 @@ def test_mock_complementacao_e_reprocessamento(contrato):
     resultado = ana.revisao_pedir_complementacao("SEPLAG-2026-000201", 1, pendencias, "Olá (fictício).")
     validar(contrato, resultado, schema("DecisaoResultado"))
     assert resultado["situacao"] == "aguardando_complementacao"
-    regerada = ana.revisao_reprocessar("SEPLAG-2026-000203", "Cite a norma (fictício).")
+    with pytest.raises(ErroApi) as com_orientacao:  # como a API (#256): orientação ainda não é usada
+        ana.revisao_reprocessar("SEPLAG-2026-000203", "Cite a norma (fictício).")
+    assert com_orientacao.value.status == 422
+    regerada = ana.revisao_reprocessar("SEPLAG-2026-000203")
     validar(contrato, regerada, schema("DecisaoResultado"))
     assert regerada["situacao"] == "em_processamento"
     assert ana.revisao_reprocessar("SEPLAG-2026-000202")["situacao"] == "em_processamento"
@@ -1116,9 +1119,10 @@ def test_http_mesa_recusa_versao_invalida(versao):
 
 
 def test_capacidades_da_mesa_so_no_mock():
-    for flag in ("diff_disponivel", "reprocessamento_disponivel", "cpf_completo_disponivel"):
+    for flag in ("diff_disponivel", "cpf_completo_disponivel"):
         assert getattr(ClienteHttp, flag) is False
         assert getattr(ClienteMock, flag) is True
+    assert ClienteHttp.reprocessamento_disponivel is ClienteMock.reprocessamento_disponivel is True
 
 
 def test_mock_complementacao_recusa_a_pendencia_interna():

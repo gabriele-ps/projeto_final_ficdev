@@ -65,6 +65,11 @@ TIMEOUT_PADRAO = httpx.Timeout(10.0, connect=5.0)
 # Resposta do chat em streaming: o 1º pedaço pode demorar (busca + LLM); entre pedaços, até 180 s.
 # Com 60 s a tela desistia antes da API terminar e mostrava erro com a resposta saindo logo depois.
 TIMEOUT_CHAT = httpx.Timeout(180.0, connect=5.0)
+# Mesmo texto do 422 da API para `orientacao` no reprocessamento (#256).
+MSG_ORIENTACAO_FORA = (
+    "A orientação para a IA ainda não é usada no reprocessamento. Envie o pedido sem orientação "
+    "ou edite a minuta na mesa."
+)
 # Gerar e regerar o relatório gerencial chamam o LLM na mesma requisição: mesmo limite do chat.
 TIMEOUT_RELATORIO = httpx.Timeout(180.0, connect=5.0)
 PASTA_MOCK = Path(__file__).resolve().parent / "mock"
@@ -1234,9 +1239,10 @@ class ClienteHttp:
     # A API real ainda não implementa a atribuição: ficou fora do MVP (docstring de
     # `src/seplag_ia/api/revisao.py`). Decisão da Maria Luiza na #68: esconder o botão.
     atribuicao_disponivel = False
-    # Idem na #69 (mesma decisão): diff (a web calcula), reprocessamento e CPF completo.
+    # Idem na #69 (mesma decisão): diff (a web calcula) e CPF completo. O reprocessamento existe
+    # desde a #256 (sem `orientacao`, que dá 422) e a web mostra os botões (#257).
     diff_disponivel = False
-    reprocessamento_disponivel = False
+    reprocessamento_disponivel = True
     cpf_completo_disponivel = False
 
     def __init__(
@@ -2923,11 +2929,14 @@ class ClienteMock:
         return self._resultado(item, atual)
 
     def revisao_reprocessar(self, protocolo: str, orientacao: str | None = None) -> DecisaoResultado:
-        """`em_correcao` ou `erro_processamento` → `em_processamento` (202); outras → 409."""
+        """`em_correcao` ou `erro_processamento` → `em_processamento` (202); outras → 409.
+
+        Como a API (#256): `orientacao` preenchida → 422, porque o Workflow ainda não a usa.
+        """
         self._usuario_mock("minuta:editar")
         item = self._item_fila(protocolo)
-        if orientacao is not None and len(orientacao) > 2000:
-            self._recusar_422([{"campo": "orientacao", "mensagem": "Use até 2000 caracteres."}])
+        if orientacao is not None and orientacao.strip():
+            self._recusar_422([{"campo": "orientacao", "mensagem": MSG_ORIENTACAO_FORA}])
         if item["situacao"] not in self._REPROCESSAVEIS:
             raise self._erro_409(
                 "transicao-invalida", "Este pedido mudou de situação.", situacao_atual=item["situacao"]

@@ -53,6 +53,19 @@ MSG_409_DECISAO = (
 )
 MSG_409_EDICAO = "Alguém salvou uma versão nova enquanto você editava. Seu texto foi mantido aqui."
 MSG_409_TRANSICAO = "Este pedido mudou de situação enquanto você trabalhava. Os dados foram atualizados."
+MSG_409_REPROCESSAMENTO = (
+    "Este pedido não está mais em correção nem com erro: ele pode já ter voltado ao processamento. "
+    "Os dados foram atualizados."
+)
+# A API ainda não usa orientação do revisor no reprocessamento (#256): o diálogo não pede nenhuma.
+MSG_REGERAR_SEM_ORIENTACAO = (
+    "A IA prepara uma nova versão da minuta a partir do pedido e do acervo. Ainda não dá para mandar "
+    "orientação a ela: se quiser mudar algo específico, edite a minuta na aba Minuta."
+)
+MSG_EM_PROCESSAMENTO = (
+    "A IA está preparando a minuta. Em alguns segundos ela fica pronta para revisão: clique em "
+    "Atualizar para ver."
+)
 FRASE_OBRIGATORIOS = "Todos os campos são obrigatórios, exceto os marcados com (opcional)."
 
 # Resultado de cada ação (toast + aviso fixo no topo), wireframes E04.
@@ -61,8 +74,8 @@ SUCESSO: dict[str, str] = {
     REPROVAR: "Minuta reprovada. O pedido foi para Em correção.",
     CORRIGIR: "Correção pedida. O pedido foi para Em correção.",
     COMPLEMENTAR: "Complementação pedida. O solicitante vai receber um e-mail.",
-    REGERAR: "Nova minuta em preparo. Ela volta para a fila quando ficar pronta.",
-    REPROCESSAR: "Processamento reiniciado.",
+    REGERAR: "O pedido voltou ao processamento. A nova minuta aparece em alguns segundos.",
+    REPROCESSAR: "Processamento reiniciado. A minuta aparece em alguns segundos.",
 }
 
 
@@ -76,8 +89,9 @@ def acoes_disponiveis(
 ) -> list[str]:
     """Botões da barra (E04) pela situação e pela permissão; a API confere de novo.
 
-    `reprocessamento=False` (a API não tem `POST .../reprocessamento`) esconde Regerar e
-    Tentar processar de novo.
+    Regerar com IA (`em_correcao`) e Tentar processar de novo (`erro_processamento`) exigem
+    `minuta:editar`, como `POST .../reprocessamento`. `reprocessamento=False` (cliente sem a rota)
+    esconde os dois.
     """
     aprova = "minuta:aprovar" in permissoes
     edita = "minuta:editar" in permissoes

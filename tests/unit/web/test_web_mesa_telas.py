@@ -14,11 +14,14 @@ from componentes.mesa import MSG_NAO_SALVO
 from componentes.revisao import (
     MSG_409_DECISAO,
     MSG_409_EDICAO,
+    MSG_409_REPROCESSAMENTO,
     MSG_EDITE_NA_MINUTA,
+    MSG_EM_PROCESSAMENTO,
     MSG_MINUTA_VAZIA,
     MSG_MOTIVO_CPF_CURTO,
     MSG_NADA_A_DECIDIR,
     MSG_PENDENCIA_SEM_DETALHE,
+    MSG_REGERAR_SEM_ORIENTACAO,
     MSG_VERSOES_IGUAIS,
     SUCESSO,
 )
@@ -388,23 +391,89 @@ def test_complementacao_exige_detalhe_e_aceita_varias_pendencias():
     assert not any(str(c).startswith("mesa_dlg_") for c in at.session_state)
 
 
-def test_em_correcao_edita_e_regera_com_ia():
+def ficou_na_mesa_em_processamento(at: AppTest, protocolo: str, texto: str) -> None:
+    """Depois do 202 a mesa fica aberta em "Em processamento", com o aviso e o "Atualizar"."""
+    assert at.query_params["protocolo"] == protocolo
+    assert texto in [s.value for s in at.success]
+    assert MSG_EM_PROCESSAMENTO in textos(at)
+    assert botao(at, "mesa_atualizar").label == "Atualizar"
+    assert not any(r.startswith(("Regerar", "Tentar processar")) for r in rotulos(at))
+    assert not any(str(c).startswith("mesa_dlg_") for c in at.session_state)
+
+
+def espiar_reprocessar(monkeypatch) -> list[tuple]:
+    chamadas: list[tuple] = []
+    original = ClienteMock.revisao_reprocessar
+
+    def espiao(self, *args, **kwargs):
+        chamadas.append((args, kwargs))
+        return original(self, *args, **kwargs)
+
+    monkeypatch.setattr(ClienteMock, "revisao_reprocessar", espiao)
+    return chamadas
+
+
+def test_em_correcao_edita_e_regera_com_ia_sem_orientacao(monkeypatch):
+    chamadas = espiar_reprocessar(monkeypatch)
     at = abrir("atendente", EM_CORRECAO)
     assert "mesa_texto" in chaves_text_area(at)
     assert MSG_EDITE_NA_MINUTA in textos(at)
     assert not any(r.startswith("Aprovar") for r in rotulos(at))
     clicar(at, "mesa_regerar")
+    assert MSG_REGERAR_SEM_ORIENTACAO in textos(at)
+    assert "mesa_dlg_orientacao" not in chaves_text_area(at)  # a API dá 422 com orientação (#256)
     clicar(at, "mesa_dlg_regerar")
-    voltou_para_a_fila(at, SUCESSO["regerar"])
+    assert chamadas == [((EM_CORRECAO,), {})]  # sem orientação
+    ficou_na_mesa_em_processamento(at, EM_CORRECAO, SUCESSO["regerar"])
     assert item(at, EM_CORRECAO)["situacao"] == "em_processamento"
+    clicar(at, "mesa_atualizar")  # recarrega a mesa pela API
+    assert MSG_EM_PROCESSAMENTO in textos(at)
 
 
-def test_erro_de_processamento_tenta_de_novo():
+def test_erro_de_processamento_tenta_de_novo(monkeypatch):
+    chamadas = espiar_reprocessar(monkeypatch)
     at = abrir("atendente", COM_ERRO)
     clicar(at, "mesa_reprocessar")
     clicar(at, "mesa_dlg_reprocessar")
-    voltou_para_a_fila(at, SUCESSO["reprocessar"])
+    assert chamadas == [((COM_ERRO,), {})]
+    ficou_na_mesa_em_processamento(at, COM_ERRO, SUCESSO["reprocessar"])
     assert item(at, COM_ERRO)["situacao"] == "em_processamento"
+
+
+@pytest.mark.parametrize(
+    ("protocolo", "botao_barra", "botao_dialogo"),
+    [
+        (EM_CORRECAO, "mesa_regerar", "mesa_dlg_regerar"),
+        (COM_ERRO, "mesa_reprocessar", "mesa_dlg_reprocessar"),
+    ],
+)
+def test_409_no_reprocessamento_avisa_e_recarrega_a_mesa(monkeypatch, protocolo, botao_barra, botao_dialogo):
+    def repetido(self, *args, **kwargs):
+        raise ErroApi(
+            409,
+            type=f"{TIPO}transicao-invalida",
+            detail="Só dá para processar de novo uma solicitação em correção ou com erro de processamento.",
+        )
+
+    monkeypatch.setattr(ClienteMock, "revisao_reprocessar", repetido)
+    at = abrir("atendente", protocolo)
+    clicar(at, botao_barra)
+    clicar(at, botao_dialogo)
+    assert MSG_409_REPROCESSAMENTO in [i.value for i in at.info]
+    assert at.query_params["protocolo"] == protocolo
+    assert not any(str(c).startswith("mesa_dlg_") for c in at.session_state)
+
+
+@pytest.mark.parametrize("protocolo", [SEM_EDICAO, EDITADA_POR_ANA, "SEPLAG-2026-000207"])
+def test_regerar_e_tentar_de_novo_so_em_correcao_ou_com_erro(protocolo):
+    at = abrir("atendente", protocolo)
+    assert not any(r.startswith(("Regerar", "Tentar processar")) for r in rotulos(at))
+
+
+def test_sem_minuta_editar_nao_ha_regerar_nem_tentar_de_novo():
+    for protocolo in (EM_CORRECAO, COM_ERRO):
+        at = abrir("gestor", protocolo)  # só `minuta:aprovar`
+        assert not any(r.startswith(("Regerar", "Tentar processar")) for r in rotulos(at))
 
 
 def test_situacao_sem_decisao_nao_mostra_botoes():
@@ -425,10 +494,15 @@ def test_api_sem_reprocessamento_nem_cpf_esconde_os_controles(monkeypatch):
     assert "mesa_texto" in chaves_text_area(at)  # editar continua (o backend tem)
 
 
-def test_cliente_http_nao_tem_diff_reprocessamento_nem_cpf_e_o_mock_tem():
-    for flag in ("diff_disponivel", "reprocessamento_disponivel", "cpf_completo_disponivel"):
+def test_cliente_http_nao_tem_diff_nem_cpf_e_o_mock_tem():
+    for flag in ("diff_disponivel", "cpf_completo_disponivel"):
         assert getattr(ClienteHttp, flag) is False
         assert getattr(ClienteMock, flag) is True
+
+
+def test_cliente_http_e_mock_tem_reprocessamento():  # API com a rota desde a #256 (#257)
+    assert ClienteHttp.reprocessamento_disponivel is True
+    assert ClienteMock.reprocessamento_disponivel is True
 
 
 # ------------------------------------------------------------------ CPF completo
