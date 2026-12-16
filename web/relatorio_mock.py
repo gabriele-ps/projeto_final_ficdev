@@ -10,9 +10,8 @@ Imita as regras do domínio (`src/seplag_ia/dominio/relatorios.py`) e os código
 - decidir: só de `aguardando_revisao`; versão ≠ atual → 409 `versao-desatualizada`; reprovar e
   corrigir exigem justificativa (422 no campo `justificativa`); versão com o alerta
   `numero_fora_do_snapshot` não é aprovada (409 `transicao-invalida`);
-- RN10 (segregação): quem salvou a última versão não aprova (403 `segregacao-de-funcoes`). É o
-  COMPORTAMENTO-ALVO, pendente em #202: a API real ainda NÃO recusa a aprovação por RN10
-  (divergência registrada na #71); o MOCK simula o alvo para a tela já ser testada com ele;
+- RN10 (segregação): quem salvou a última versão não aprova (403 `segregacao-de-funcoes`). A API
+  real faz o mesmo desde a #202;
 - versões: a situação de cada uma segue o domínio (`_resumo`): a decidida leva o destino da
   decisão, a atual leva a situação do relatório e a antiga que ninguém decidiu é `substituida`;
 - regerar: de `reprovado` ou `em_correcao` (senão 409); exportar: só `aprovado` (409) e só `md`
@@ -66,7 +65,9 @@ MSG_JUSTIFICATIVA = "Informe a justificativa para reprovar ou pedir correção."
 MSG_BLOQUEADA = (
     "Esta versão tem número que não está nos dados do relatório. Edite o texto, regere ou reprove."
 )
-MSG_SEGREGACAO = "Peça a outra pessoa com perfil de gestor para aprovar."
+MSG_SEGREGACAO = "Quem editou a última versão não pode aprová-la. Peça a outro gestor."
+MSG_SEM_APROVAR = "Seu perfil não aprova relatórios."
+MSG_FORA_DA_REVISAO = "O relatório não está aguardando revisão."
 MSG_EXPORTAR_NAO_APROVADO = "Só o relatório aprovado pode ser exportado."
 MSG_SO_MARKDOWN = "Nesta versão só há exportação em Markdown (formato md)."
 MSG_NAO_ENCONTRADO = "Relatório não encontrado."
@@ -337,6 +338,23 @@ def detalhe(item: Mapping[str, Any]) -> dict[str, Any]:
     return corpo
 
 
+def com_pode_aprovar(
+    corpo: dict[str, Any], item: Mapping[str, Any], conta: Mapping[str, Any]
+) -> dict[str, Any]:
+    """Acrescenta `pode_aprovar`/`motivo_nao_pode_aprovar` para quem pediu, como a API (#202)."""
+    atual = item["versoes"][-1]
+    motivo = None
+    if "relatorio:aprovar" not in conta.get("permissoes", []):
+        motivo = MSG_SEM_APROVAR
+    elif item["situacao"] != "aguardando_revisao":
+        motivo = MSG_FORA_DA_REVISAO
+    elif atual.get("editor_id") and atual.get("editor_id") == conta.get("id"):
+        motivo = MSG_SEGREGACAO
+    elif ALERTAS_QUE_BLOQUEIAM & set(atual["alertas"]):
+        motivo = MSG_BLOQUEADA
+    return corpo | {"pode_aprovar": motivo is None, "motivo_nao_pode_aprovar": motivo}
+
+
 def obter(estado: MutableMapping[str, Any], relatorio_id: str) -> dict[str, Any]:
     item = _relatorios(estado).get(relatorio_id)
     if item is None:
@@ -487,7 +505,7 @@ def decidir(
             MSG_JUSTIFICATIVA,
             [{"campo": "justificativa", "mensagem": MSG_JUSTIFICATIVA}],
         )
-    # Comportamento-alvo da RN10, pendente em #202 (a API real ainda não recusa).
+    # RN10, igual à API real (#202).
     if decisao == "aprovar" and revisor_id and atual.get("editor_id") == revisor_id:
         raise Recusa(403, "segregacao-de-funcoes", "Segregação de funções", MSG_SEGREGACAO)
     if decisao == "aprovar" and ALERTAS_QUE_BLOQUEIAM & set(atual["alertas"]):

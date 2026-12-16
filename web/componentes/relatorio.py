@@ -267,33 +267,17 @@ def alerta_numeros(relatorio: Mapping[str, Any]) -> bool:
     return ALERTA_NUMERO_FORA in (relatorio.get("alertas") or [])
 
 
-def motivo_bloqueio_aprovar(
-    relatorio: Mapping[str, Any], versoes: Sequence[Mapping[str, Any]], nome_usuario: str | None
-) -> str | None:
+def motivo_bloqueio_aprovar(relatorio: Mapping[str, Any]) -> str | None:
     """Por que "Aprovar" fica desabilitado (texto já escapado) ou None.
 
-    Só lê o que a API mandou: o alerta de número fora do snapshot (o domínio recusa a aprovação
-    com 409) e `pode_aprovar`, que prevalece quando a API mandar. Sem ele, compara o `editado_por`
-    da última versão com o nome de quem entrou (RN10). Essa comparação é só uma proteção na tela:
-    a API real AINDA NÃO recusa a aprovação por RN10 (pendente em #202; divergência registrada na
-    #71). O MOCK já simula o comportamento-alvo (403 `segregacao-de-funcoes`).
+    Só lê o que a API mandou: o alerta de número fora do snapshot (o domínio recusa com 409) e
+    `pode_aprovar`/`motivo_nao_pode_aprovar` (RN10 e demais regras, #202). A API confere de novo.
     """
     if alerta_numeros(relatorio):
         return MSG_BLOQUEIO_NUMEROS
-    if "pode_aprovar" in relatorio:
-        if relatorio.get("pode_aprovar") is False:
-            motivo = relatorio.get("motivo_nao_pode_aprovar")
-            return escapar_markdown(str(motivo)) if motivo else MSG_SEGREGACAO
-        return None
-    # TODO(#202): apagar a comparação por nome quando a API mandar pode_aprovar.
-    ultima = versoes[-1] if versoes else None
-    if (
-        ultima
-        and ultima.get("origem") == "edicao_humana"
-        and nome_usuario
-        and ultima.get("editado_por") == nome_usuario
-    ):
-        return MSG_SEGREGACAO
+    if relatorio.get("pode_aprovar") is False:
+        motivo = relatorio.get("motivo_nao_pode_aprovar")
+        return escapar_markdown(str(motivo)) if motivo else MSG_SEGREGACAO
     return None
 
 

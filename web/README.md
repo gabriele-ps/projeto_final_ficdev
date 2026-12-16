@@ -78,10 +78,9 @@ número fora do snapshot, regeração, exportação só em Markdown do aprovado 
 `substituida` das versões antigas não decididas) e começa com três
 relatórios FICTÍCIOS: um aguardando revisão com duas versões, um com o alerta de número e um
 aprovado. O snapshot sai do mesmo gerador do dashboard e a minuta é um texto-modelo (sem LLM).
-A RN10 no MOCK (403 `segregacao-de-funcoes` quando quem editou a versão atual tenta aprová-la) é
-o **comportamento-alvo, pendente em #202**: a API real ainda não recusa essa aprovação
-(divergência registrada na #71). A tela desabilita "Aprovar" por `pode_aprovar` quando a API
-mandar o campo e, até lá, pelo nome de quem editou.
+A RN10 (403 `segregacao-de-funcoes` quando quem editou a versão atual tenta aprová-la) vale no
+MOCK e na API real (#202). A tela desabilita "Aprovar" por `pode_aprovar`, que a API e o MOCK
+mandam.
 
 O Assistente (S08–S12, #66) funciona no MOCK com um acervo FICTÍCIO (`web/mock/assistente.json`): pergunta
 com "posse" ou "licença" recebe uma resposta fictícia com fonte (a de licença traz uma norma revogada); qualquer

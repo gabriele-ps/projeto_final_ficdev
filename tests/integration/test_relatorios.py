@@ -169,11 +169,18 @@ def test_gerar_revisar_aprovar_e_exportar(amb: Ambiente) -> None:
     assert editado.json()["versao_atual"] == 2 and editado.json()["texto_markdown"] == TEXTO_EDITADO
     assert editado.json()["alertas"] == [] and "modelo" not in editado.json()
 
+    # RN10: quem editou a versão atual não a aprova; a outra gestora pode.
+    assert editado.json()["pode_aprovar"] is False
+    assert "Quem editou" in editado.json()["motivo_nao_pode_aprovar"]
+    problema(amb.decidir(h2, rid, "aprovar", 2), 403, "segregacao-de-funcoes")
+    vista = amb.cli.get(f"{REL}/{rid}", headers=h).json()
+    assert vista["pode_aprovar"] is True and vista["motivo_nao_pode_aprovar"] is None
+
     aprovado = amb.decidir(h, rid, "aprovar", 2)
     assert aprovado.status_code == 200, aprovado.text
     corpo = aprovado.json()
     validar("Relatorio", corpo)
-    assert corpo["situacao"] == "aprovado"
+    assert corpo["situacao"] == "aprovado" and corpo["pode_aprovar"] is False
     assert corpo["revisao"]["decisao"] == "aprovar" and corpo["revisao"]["revisor"] == "Gestora Fictícia"
     assert corpo["revisao"]["versao"] == 2 and "justificativa" not in corpo["revisao"]
 
@@ -289,10 +296,12 @@ def test_aprovado_e_imutavel(amb: Ambiente) -> None:
 # ------------------------------------------------------------------ minuta bloqueada
 def test_minuta_com_numero_inventado_e_bloqueada(amb: Ambiente) -> None:
     _, h = amb.pessoa("gestor")
+    _, h2 = amb.pessoa("gestor", nome="Outra Gestora Fictícia")
     amb.redator.inventar = True
     rel = amb.gerado(h)
     rid = rel["id"]
     assert rel["alertas"] == ["numero_fora_do_snapshot"] and NUMERO_INVENTADO in rel["texto_markdown"]
+    assert rel["pode_aprovar"] is False and "número" in rel["motivo_nao_pode_aprovar"]
 
     bloqueado = problema(amb.decidir(h, rid, "aprovar", 1), 409, "transicao-invalida")
     assert bloqueado["situacao_atual"] == "aguardando_revisao"
@@ -301,11 +310,13 @@ def test_minuta_com_numero_inventado_e_bloqueada(amb: Ambiente) -> None:
     # A edição roda o validador de novo: com o número inventado, continua bloqueada.
     ainda = amb.editar(h, rid, 1, texto=f"Foram {NUMERO_INVENTADO} solicitações.")
     assert ainda.status_code == 201 and ainda.json()["alertas"] == ["numero_fora_do_snapshot"]
-    problema(amb.decidir(h, rid, "aprovar", 2), 409, "transicao-invalida")
+    problema(amb.decidir(h2, rid, "aprovar", 2), 409, "transicao-invalida")
 
     corrigida = amb.editar(h, rid, 2)
     assert corrigida.status_code == 201 and corrigida.json()["alertas"] == []
-    assert amb.decidir(h, rid, "aprovar", 3).json()["situacao"] == "aprovado"
+    # RN10: quem corrigiu não aprova; outra gestora aprova.
+    problema(amb.decidir(h, rid, "aprovar", 3), 403, "segregacao-de-funcoes")
+    assert amb.decidir(h2, rid, "aprovar", 3).json()["situacao"] == "aprovado"
 
 
 # ------------------------------------------------------------------ permissões

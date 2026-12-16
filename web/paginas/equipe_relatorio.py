@@ -11,9 +11,8 @@
   desenho do dashboard) e o snapshot inteiro em `st.json`.
 - Quem decide é a pessoa e quem valida é a API: a web só esconde ou desabilita o que a API
   recusaria (sem permissão, versão com alerta de número) e mostra 403/409/422 que vierem. RN10
-  (quem editou a última versão não aprova): a API real AINDA NÃO recusa (pendente em #202;
-  divergência registrada na #71); a tela desabilita "Aprovar" por `pode_aprovar` quando a API
-  mandar ou, sem ele, pelo nome de quem editou, e o MOCK simula o comportamento-alvo (403).
+  (quem editou a última versão não aprova): a API real recusa com 403 e manda `pode_aprovar`
+  (#202); a tela desabilita "Aprovar" por esse campo. O MOCK faz o mesmo.
 - Exportação só em Markdown: a API do MVP não gera PDF e o PDF não é requisito.
 - A minuta é texto gerado: vai em `st.text` (nunca Markdown nem HTML). O que vai em rótulo,
   legenda ou `st.table` passa por `escapar_markdown`.
@@ -674,7 +673,7 @@ def _ultima_decisao(relatorio: Relatorio) -> None:
         st.text(str(revisao["justificativa"]))
 
 
-def _barra(relatorio: Relatorio, versoes: Sequence[VersaoRelatorio], permissoes: Sequence[str]) -> None:
+def _barra(relatorio: Relatorio, permissoes: Sequence[str]) -> None:
     relatorio_id, versao = relatorio["id"], int(relatorio["versao_atual"])
     acoes = acoes_disponiveis(relatorio["situacao"], permissoes)
     with painel("rel_decisao"):
@@ -688,9 +687,7 @@ def _barra(relatorio: Relatorio, versoes: Sequence[VersaoRelatorio], permissoes:
             return
         motivo = None
         if APROVAR in acoes:
-            usuario = sessao.usuario() or {}
-            # TODO(#202): apagar a comparação por nome quando a API mandar pode_aprovar.
-            motivo = motivo_bloqueio_aprovar(relatorio, versoes, usuario.get("nome_exibicao"))
+            motivo = motivo_bloqueio_aprovar(relatorio)
             if motivo:
                 st.caption(f":material/block: {motivo}")
         with st.container(horizontal=True, key="sx_rel_barra"):
@@ -784,7 +781,7 @@ def _detalhe(relatorio_id: str, permissoes: Sequence[str]) -> None:
             _aba_dados(relatorio)
         with historico:
             _aba_versoes(relatorio_id, versoes)
-    _barra(relatorio, versoes, permissoes)
+    _barra(relatorio, permissoes)
 
 
 def _pagina() -> None:

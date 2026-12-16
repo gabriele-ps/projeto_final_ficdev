@@ -3145,7 +3145,7 @@ class ClienteMock:
 
     def relatorios_gerar(self, filtros: FiltrosIndicadores, chave_idempotencia: str) -> Relatorio:
         """Snapshot do gerador do dashboard + minuta-modelo. Mesma chave e corpo → mesmo relatório."""
-        modulo, estado, _conta = self._relatorios()
+        modulo, estado, conta = self._relatorios()
         erros = []
         if not 16 <= len(chave_idempotencia) <= 64:
             erros.append({"campo": "Idempotency-Key", "mensagem": "Chave de 16 a 64 caracteres."})
@@ -3160,10 +3160,12 @@ class ClienteMock:
             )
         except modulo.Recusa as recusa:
             raise self._recusa(recusa) from recusa
-        return relatorio
+        return modulo.com_pode_aprovar(relatorio, modulo.obter(estado, relatorio["id"]), conta)
 
     def relatorios_obter(self, relatorio_id: str) -> Relatorio:
-        return self._no_relatorio("relatorio:gerar", relatorio_id, lambda m, item, _c: m.detalhe(item))
+        return self._no_relatorio(
+            "relatorio:gerar", relatorio_id, lambda m, item, c: m.com_pode_aprovar(m.detalhe(item), item, c)
+        )
 
     def relatorios_versoes(self, relatorio_id: str) -> list[VersaoRelatorio]:
         return self._no_relatorio("relatorio:gerar", relatorio_id, lambda m, item, _c: m.versoes(item))
@@ -3172,8 +3174,10 @@ class ClienteMock:
         return self._no_relatorio(
             "relatorio:gerar",
             relatorio_id,
-            lambda m, item, conta: m.editar(
-                item, versao_base, texto_markdown, conta["nome_exibicao"], _agora(), conta["id"]
+            lambda m, item, conta: m.com_pode_aprovar(
+                m.editar(item, versao_base, texto_markdown, conta["nome_exibicao"], _agora(), conta["id"]),
+                item,
+                conta,
             ),
         )
 
@@ -3185,20 +3189,25 @@ class ClienteMock:
     ) -> Relatorio:
         """Decisão humana (403 sem `relatorio:aprovar`).
 
-        RN10 → 403 `segregacao-de-funcoes` é o comportamento-alvo, pendente em #202: a API real
-        ainda não recusa; o MOCK já simula.
+        RN10: quem editou a versão atual recebe 403 `segregacao-de-funcoes` (API real e MOCK).
         """
         return self._no_relatorio(
             "relatorio:aprovar",
             relatorio_id,
-            lambda m, item, conta: m.decidir(
-                item, decisao, versao, justificativa, conta["nome_exibicao"], _agora(), conta["id"]
+            lambda m, item, conta: m.com_pode_aprovar(
+                m.decidir(
+                    item, decisao, versao, justificativa, conta["nome_exibicao"], _agora(), conta["id"]
+                ),
+                item,
+                conta,
             ),
         )
 
     def relatorios_regerar(self, relatorio_id: str) -> Relatorio:
         return self._no_relatorio(
-            "relatorio:gerar", relatorio_id, lambda m, item, _c: m.regerar(item, _agora())
+            "relatorio:gerar",
+            relatorio_id,
+            lambda m, item, c: m.com_pode_aprovar(m.regerar(item, _agora()), item, c),
         )
 
     def relatorios_exportar(self, relatorio_id: str, formato: str = "md") -> bytes:

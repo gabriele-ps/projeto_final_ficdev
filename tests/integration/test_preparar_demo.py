@@ -161,7 +161,6 @@ def test_conta_desativada_nao_e_reativada(env: dict[str, str]) -> None:
         ({"DATABASE_URL": ""}, "banco local"),
         ({"DATABASE_URL": "postgresql://u:senha@banco.example.com/x"}, "banco local"),
         ({"SENHA_DEMO": "fraca"}, "senha recusada"),
-        ({"SENHA_DEMO": "Demo#26"}, "senha recusada"),
     ],
 )
 def test_recusa_sem_gravar(

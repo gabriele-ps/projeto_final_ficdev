@@ -29,7 +29,6 @@ from componentes.relatorio import (
     MSG_NAO_ENCONTRADO,
     MSG_PERIODO_OBRIGATORIO,
     MSG_RN09,
-    MSG_SEGREGACAO,
     MSG_SO_LEITURA,
     MSG_TEXTO_VAZIO,
     MSG_VERSAO_SALVA,
@@ -303,8 +302,7 @@ def test_editar_salva_versao_e_bloqueia_aprovar_para_quem_editou():
     assert len(estado(at)[PENDENTE]["versoes"]) == 3
     assert at.button(key="rel_aprovar").label == "Aprovar versão 3..."
     assert at.button(key="rel_aprovar").disabled  # RN10: Carla é a última editora
-    assert any(MSG_SEGREGACAO in c.value for c in at.caption)
-    assert MSG_SEGREGACAO == "Peça a outra pessoa com perfil de gestor para aprovar."
+    assert any("Quem editou a última versão" in c.value for c in at.caption)  # motivo do MOCK
 
 
 def test_editar_com_numero_novo_gera_alerta_e_bloqueia_aprovar():

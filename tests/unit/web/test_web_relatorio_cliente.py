@@ -252,7 +252,11 @@ def test_versao_com_numero_fora_do_snapshot_nao_e_aprovada():
 
 def test_quem_editou_a_ultima_versao_nao_aprova_rn10():
     c = cliente()
-    c.relatorios_editar(PENDENTE, 2, c.relatorios_obter(PENDENTE)["texto_markdown"] + "\nTexto FICTÍCIO.")
+    assert c.relatorios_obter(PENDENTE)["pode_aprovar"] is True
+    editado = c.relatorios_editar(
+        PENDENTE, 2, c.relatorios_obter(PENDENTE)["texto_markdown"] + "\nTexto FICTÍCIO."
+    )
+    assert editado["pode_aprovar"] is False and "Quem editou" in editado["motivo_nao_pode_aprovar"]
     erro = erro_de(lambda: c.relatorios_decidir(PENDENTE, "aprovar", 3))
     assert (erro.status, erro.tipo_curto) == (403, "segregacao-de-funcoes")
     assert c.relatorios_decidir(PENDENTE, "reprovar", 3, "Prefiro outra pessoa.")["situacao"] == "reprovado"

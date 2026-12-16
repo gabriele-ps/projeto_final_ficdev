@@ -17,7 +17,8 @@ Casos de uso (tag ``relatorio`` do contrato):
 Regras impostas aqui (CLAUDE.md, regra 5): só pessoa muda a situação, e só por este serviço, com a
 tabela :data:`~seplag_ia.dominio.estados.TRANSICOES_RELATORIO` e a permissão do ator (o ``id`` vem
 do token). O redator nunca aprova nem muda situação. Versão com ``numero_fora_do_snapshot`` não
-pode ser aprovada (RF08: a minuta é bloqueada); o gestor edita, regera ou reprova. ``aprovado`` é
+pode ser aprovada (RF08: a minuta é bloqueada); o gestor edita, regera ou reprova. Quem editou a
+versão atual não a aprova (RN10, segregação de funções, 403). ``aprovado`` é
 final: nenhuma versão nova (o banco repete a trava por *trigger*). Aprovar o relatório não aprova
 solicitações (RN09): este serviço não toca em ``app.solicitacao``.
 """
@@ -41,6 +42,7 @@ from seplag_ia.core.erros import (
     EmAndamento,
     NaoEncontrado,
     PermissaoNegada,
+    SegregacaoDeFuncoes,
     ServicoIndisponivel,
     TransicaoInvalida,
     VersaoDesatualizada,
@@ -89,6 +91,9 @@ MSG_BLOQUEADA = (
     "Esta versão tem número que não está nos dados do relatório. Edite o texto, regere ou reprove."
 )
 MSG_EXPORTAR_NAO_APROVADO = "Só o relatório aprovado pode ser exportado."
+MSG_ULTIMO_EDITOR = "Quem editou a última versão não pode aprová-la. Peça a outro gestor."
+MSG_SEM_APROVAR = "Seu perfil não aprova relatórios."
+MSG_FORA_DA_REVISAO = "O relatório não está aguardando revisão."
 MSG_SO_MARKDOWN = "Nesta versão só há exportação em Markdown (formato md)."
 
 EDITAVEIS = frozenset({R.AGUARDANDO_REVISAO, R.EM_CORRECAO})
@@ -114,11 +119,17 @@ class RevisaoRelatorio:
 
 @dataclass(frozen=True, slots=True)
 class RelatorioDetalhe:
-    """O relatório com a versão em vigor (``Relatorio`` do contrato)."""
+    """O relatório com a versão em vigor (``Relatorio`` do contrato).
+
+    ``pode_aprovar`` vale para o ator que pediu (permissão, situação, RN10 e bloqueio do
+    validador); quando é ``False``, ``motivo_nao_pode_aprovar`` diz por quê em linguagem simples.
+    """
 
     registro: RelatorioRegistro
     versao: VersaoRelatorio
     revisao: RevisaoRelatorio | None
+    pode_aprovar: bool = False
+    motivo_nao_pode_aprovar: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -182,6 +193,19 @@ def bloqueia_aprovacao(alertas: Sequence[str]) -> bool:
     return any(a in ALERTAS_QUE_BLOQUEIAM for a in alertas)
 
 
+def _pode_aprovar(ator: Ator, situacao: SituacaoRelatorio, atual: VersaoRelatorio) -> tuple[bool, str | None]:
+    """Mesmas regras de :meth:`ServicoRelatorios.decidir` para ``aprovar``, sem lançar erro."""
+    if Permissao.RELATORIO_APROVAR not in ator.permissoes:
+        return False, MSG_SEM_APROVAR
+    if situacao is not R.AGUARDANDO_REVISAO:
+        return False, MSG_FORA_DA_REVISAO
+    if atual.editado_por is not None and atual.editado_por == ator.id:
+        return False, MSG_ULTIMO_EDITOR
+    if bloqueia_aprovacao(atual.alertas):
+        return False, MSG_BLOQUEADA
+    return True, None
+
+
 def _exigir(ator: Ator, permissao: Permissao) -> UUID:
     """Defesa em profundidade: a API já exigiu a permissão; o domínio confere de novo."""
     if ator.id is None or permissao not in ator.permissoes:
@@ -235,7 +259,7 @@ class ServicoRelatorios:
         """Relatório com a versão atual, o snapshot, os alertas e a última decisão."""
         _exigir(ator, Permissao.RELATORIO_GERAR)
         with self._fabrica() as uow:
-            return self._detalhe(uow, self._registro(uow, relatorio_id))
+            return self._detalhe(uow, self._registro(uow, relatorio_id), ator)
 
     def listar_versoes(self, ator: Ator, relatorio_id: UUID) -> tuple[VersaoResumoRelatorio, ...]:
         """Versões em ordem crescente, com quem editou e a decisão tomada sobre cada uma."""
@@ -263,14 +287,14 @@ class ServicoRelatorios:
             "origem": (a.origem.value, b.origem.value),
         }
         alteracoes = tuple(Alteracao(c, "alterado", x, y) for c, (x, y) in campos.items() if x != y)
-        unificado = "".join(
-            difflib.unified_diff(
-                a.texto_markdown.splitlines(keepends=True),
-                b.texto_markdown.splitlines(keepends=True),
-                fromfile=f"v{de}",
-                tofile=f"v{para}",
-            )
+        linhas = difflib.unified_diff(
+            a.texto_markdown.splitlines(),
+            b.texto_markdown.splitlines(),
+            fromfile=f"v{de}",
+            tofile=f"v{para}",
+            lineterm="",
         )
+        unificado = "".join(f"{linha}\n" for linha in linhas)
         return DiffRelatorio(de, para, alteracoes, unificado)
 
     def exportar(self, ator: Ator, relatorio_id: UUID, formato: str) -> str:
@@ -298,7 +322,7 @@ class ServicoRelatorios:
             usada = uow.relatorios.reservar_chave(chave, self._agora())
             uow.commit()
         if usada is not None:
-            return ResultadoGeracao(self._repeticao(usada, chave), repetido=True)
+            return ResultadoGeracao(self._repeticao(usada, chave, ator), repetido=True)
         try:
             snapshot = fonte.obter(filtros)
             minuta = redator.gerar(snapshot, filtros)
@@ -348,6 +372,7 @@ class ServicoRelatorios:
         """Aprovar (congela), reprovar (impede exportar; regerar) ou pedir correção.
 
         Ordem: permissão → situação ``aguardando_revisao`` → versão informada = atual →
+        segregação de funções (só aprovar: quem editou a versão atual recebe 403, RN10) →
         justificativa (reprovar/corrigir) → bloqueio do validador (só aprovar).
         """
         revisor = _exigir(ator, Permissao.RELATORIO_APROVAR)
@@ -364,6 +389,8 @@ class ServicoRelatorios:
             atual = self._versao_atual(uow, registro)
             if versao != atual.versao:
                 raise VersaoDesatualizada(MSG_VERSAO_CONCORRENTE, versao_atual=atual.versao)
+            if decisao is Decisao.APROVAR and atual.editado_por == revisor:
+                raise SegregacaoDeFuncoes(MSG_ULTIMO_EDITOR)
             if transicao.exige_motivo and motivo is None:
                 raise DadosInvalidos(
                     MSG_JUSTIFICATIVA, erros=[{"campo": "justificativa", "mensagem": MSG_JUSTIFICATIVA}]
@@ -416,13 +443,13 @@ class ServicoRelatorios:
             raise ValueError("o relógio precisa devolver data com fuso")
         return agora
 
-    def _repeticao(self, usada: Any, chave: ChaveRelatorio) -> RelatorioDetalhe:
+    def _repeticao(self, usada: Any, chave: ChaveRelatorio, ator: Ator) -> RelatorioDetalhe:
         if usada.corpo_hash != chave.corpo_hash:
             raise Conflito(MSG_CHAVE_REUSADA)
         if usada.relatorio_id is None:
             raise EmAndamento(MSG_EM_ANDAMENTO, retry_after=RETRY_EM_ANDAMENTO_SEGUNDOS)
         with self._fabrica() as uow:
-            return self._detalhe(uow, self._registro(uow, usada.relatorio_id))
+            return self._detalhe(uow, self._registro(uow, usada.relatorio_id), ator)
 
     def _gravar_geracao(
         self,
@@ -546,7 +573,9 @@ class ServicoRelatorios:
             raise NaoEncontrado(MSG_VERSAO_NAO_ENCONTRADA)
         return atual
 
-    def _detalhe(self, uow: UnidadeDeTrabalhoRelatorios, registro: RelatorioRegistro) -> RelatorioDetalhe:
+    def _detalhe(
+        self, uow: UnidadeDeTrabalhoRelatorios, registro: RelatorioRegistro, ator: Ator
+    ) -> RelatorioDetalhe:
         atual = self._versao_atual(uow, registro)
         decisoes = uow.relatorios.decisoes(registro.id)
         revisao = None
@@ -556,7 +585,8 @@ class ServicoRelatorios:
             revisao = RevisaoRelatorio(
                 ultima.decisao, nome, ultima.decidida_em, ultima.justificativa, ultima.versao
             )
-        return RelatorioDetalhe(registro, atual, revisao)
+        pode, motivo = _pode_aprovar(ator, registro.situacao, atual)
+        return RelatorioDetalhe(registro, atual, revisao, pode, motivo)
 
     @staticmethod
     def _resumo(

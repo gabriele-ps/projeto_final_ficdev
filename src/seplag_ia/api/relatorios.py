@@ -208,6 +208,8 @@ def _relatorio(detalhe: RelatorioDetalhe) -> dict[str, Any]:
         "indicadores_usados": list(versao.indicadores_usados),
         "alertas": list(versao.alertas),
         "revisao": None,
+        "pode_aprovar": detalhe.pode_aprovar,
+        "motivo_nao_pode_aprovar": detalhe.motivo_nao_pode_aprovar,
     }
     if versao.modelo:
         corpo["modelo"] = versao.modelo

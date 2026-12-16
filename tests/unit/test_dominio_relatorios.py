@@ -12,13 +12,14 @@ from seplag_ia.core.erros import (
     Conflito,
     EmAndamento,
     PermissaoNegada,
+    SegregacaoDeFuncoes,
     ServicoIndisponivel,
     TransicaoInvalida,
     VersaoDesatualizada,
 )
 from seplag_ia.dominio.estados import SituacaoRelatorio
 from seplag_ia.dominio.maquina_estados import Ator
-from seplag_ia.dominio.permissoes import PERMISSOES_POR_PAPEL, Papel
+from seplag_ia.dominio.permissoes import PERMISSOES_POR_PAPEL, Papel, Permissao
 from seplag_ia.dominio.relatorios import ServicoRelatorios, bloqueia_aprovacao, hash_filtros
 from seplag_ia.dominio.relatorios_memoria import ArmazenamentoRelatoriosEmMemoria
 from seplag_ia.dominio.relatorios_portas import ChaveRelatorio, FiltrosRelatorio
@@ -122,3 +123,38 @@ def test_relogio_sem_fuso_e_recusado() -> None:
     )
     with pytest.raises(ValueError):
         svc.gerar(_gestor(), FILTROS, "chave-0000000000000006")
+
+
+def test_rn10_quem_editou_nao_aprova_e_pode_aprovar_explica() -> None:
+    """Issue #202: segregação de funções no relatório e ``pode_aprovar`` por ator."""
+    svc, editora, outra = _servico(), _gestor(), _gestor()
+    rid = svc.gerar(editora, FILTROS, "chave-0000000000000020").relatorio.registro.id
+    assert svc.obter(outra, rid).pode_aprovar is True
+    so_gera = Ator.equipe(uuid4(), Papel.GESTOR, frozenset({Permissao.RELATORIO_GERAR}))
+    leitura = svc.obter(so_gera, rid)
+    assert (leitura.pode_aprovar, leitura.motivo_nao_pode_aprovar) == (
+        False,
+        "Seu perfil não aprova relatórios.",
+    )
+
+    editado = svc.editar(editora, rid, 1, "Texto editado sem números.")
+    assert editado.pode_aprovar is False and "Quem editou" in (editado.motivo_nao_pode_aprovar or "")
+    with pytest.raises(SegregacaoDeFuncoes) as erro:
+        svc.decidir(editora, rid, Decisao.APROVAR, 2, None)
+    assert erro.value.tipo == "segregacao-de-funcoes"
+    # Reprovar ou pedir correção continua permitido a quem editou.
+    corrigir = svc.decidir(editora, rid, Decisao.CORRIGIR, 2, "Faltam as pendências.")
+    assert corrigir.pode_aprovar is False and corrigir.motivo_nao_pode_aprovar == (
+        "O relatório não está aguardando revisão."
+    )
+
+
+def test_diff_nao_cola_a_ultima_linha_sem_quebra() -> None:
+    """Issue #202: texto sem ``\\n`` final não gera ``-foo+bar`` na mesma linha."""
+    svc, editora = _servico(), _gestor()
+    rid = svc.gerar(editora, FILTROS, "chave-0000000000000021").relatorio.registro.id
+    svc.editar(editora, rid, 1, "linha um\nfoo")
+    svc.editar(editora, rid, 2, "linha um\nbar")
+    linhas = svc.diff(editora, rid, 2, 3).diff_unificado.splitlines()
+    assert "-foo" in linhas and "+bar" in linhas
+    assert not any(linha.startswith("-foo+") for linha in linhas)
