@@ -11,7 +11,7 @@ o repositório recebe ``bytes`` opacos de um :class:`Cifrador` e nunca o texto e
   ``producao`` (503 ``servico-indisponivel``, ver ``api.solicitacoes``).
 
 A implementação real (``pgp_sym_encrypt`` do ``pgcrypto`` com a chave em variável de ambiente,
-colunas ``*_cifrado`` do PR #86) é da issue #37.
+colunas ``*_cifrado`` do PR #86) é da issue #298.
 """
 
 # TODO(#298): Cifrador real com pgcrypto (chave só em variável de ambiente) para preview/produção.
