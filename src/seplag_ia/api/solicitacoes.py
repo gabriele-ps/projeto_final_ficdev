@@ -111,7 +111,7 @@ def criar_servico_padrao(config: Configuracao | None = None) -> ServicoSolicitac
 
     Com ``DATABASE_URL`` na configuração, persistência Postgres; sem ela, em memória.
     """
-    cifrador = CifradorDeTeste()  # TODO(#37): cifrador real (pgcrypto) para preview/produção.
+    cifrador = CifradorDeTeste()  # TODO(#298): cifrador real (pgcrypto) para preview/produção.
     url = config.database_url.get_secret_value() if config and config.database_url else None
     banco = banco_da_configuracao(url, config.database_papel if config else None)
     persistencia: PersistenciaSolicitacoesEmMemoria | PersistenciaSolicitacoesPostgres
@@ -493,7 +493,7 @@ router_anexos = APIRouter(prefix="/anexos", tags=["anexos"])
 )
 async def anexos_enviar(usuario: Usuario, svc: Servico, request: Request) -> AnexoSaida:
     """``multipart/form-data`` com o campo ``arquivo``. > 4 MB → 413; tipo fora da lista → 422."""
-    # TODO(#38): limite de 10 uploads/h por usuário (RNF-SEG-06, tabela de rate limit no Postgres).
+    # TODO(#298): limite de 10 uploads/h por usuário (RNF-SEG-06, tabela de rate limit no Postgres).
     corpo = await ler_corpo_limitado(request.stream(), request.headers.get("content-length"))
     # Parsing e validação gastam CPU: rodam no threadpool para não travar o event loop.
     nome, conteudo = await run_in_threadpool(extrair_arquivo, corpo, request.headers.get("content-type"))

@@ -124,7 +124,7 @@ def criar_servico_padrao(config: Configuracao) -> ServicoAutenticacao:
                     "dados": {"aviso": "sem JWT_SEGREDO, CPF/e-mail gravados não são achados após reinício"}
                 },
             )
-        # TODO(#37): chave própria do HMAC e cifrador real (pgcrypto) para preview/produção.
+        # TODO(#298): chave própria do HMAC e cifrador real (pgcrypto) para preview/produção.
         repositorio = RepositorioAutenticacaoPostgres(
             banco, CifradorDeTeste(), derivar_chave(mestra, "hmac-dados-pessoais")
         )

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -137,15 +138,11 @@ def test_tabelas_sao_imutaveis() -> None:
 
 
 def test_papeis_de_ator_iguais_ao_check_do_historico() -> None:
-    """CHECK de ``app.historico_situacao.ator_papel`` no PR #86: sistema + os 7 papéis do contrato."""
-    # TODO(#29): ler o CHECK da migração do #86 após o merge
-    assert {
-        "sistema",
-        "solicitante",
-        "atendente",
-        "revisor",
-        "gestor",
-        "curador_acervo",
-        "auditor",
-        "admin",
-    } == PAPEIS_DE_ATOR
+    """CHECK de ``app.historico_situacao.ator_papel`` na migração: sistema + os 7 papéis do contrato."""
+    sql = (CONTRATO.parents[1] / "db" / "migrations" / "V202612121803__dados_solicitacoes.sql").read_text(
+        encoding="utf-8"
+    )
+    check = re.search(r"ator_papel\s+text NOT NULL CHECK \(ator_papel IN \(([^)]*)\)\)", sql)
+    assert check is not None
+    assert set(re.findall(r"'([a-z_]+)'", check.group(1))) == PAPEIS_DE_ATOR
+    assert {"sistema", *(str(p) for p in Papel)} == PAPEIS_DE_ATOR

@@ -43,7 +43,7 @@ from seplag_ia.dados.ficticios.modelo import Conjunto, Solicitacao, Transicao
 AMBIENTES_PERMITIDOS = frozenset({"desenvolvimento", "teste"})
 _HOSTS_LOCAIS = frozenset({"localhost", "db"})  # "db" é o serviço do Docker Compose
 _CHAVE_LOCK = 7_300_000_043
-# TODO(#37): usar o mesmo cifrador da API quando ela trocar o de teste.
+# TODO(#298): usar o mesmo cifrador da API quando ela trocar o de teste.
 _cifrar = CifradorDeTeste().cifrar
 
 

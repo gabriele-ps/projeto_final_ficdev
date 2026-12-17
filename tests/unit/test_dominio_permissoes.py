@@ -173,9 +173,8 @@ def test_parser_da_seed_entende_as_duas_formas() -> None:
     }
 
 
-# TODO(#27): o teste abaixo passa a rodar quando o PR #86 (seed de app.papel_permissao) for mergeado.
-@pytest.mark.skipif(not _SEED, reason="seed de app.papel_permissao ainda não está na develop (PR #86)")
 def test_catalogo_igual_a_seed_do_banco() -> None:
+    assert _SEED, "seed de app.papel_permissao não encontrada em db/migrations"
     assert pares_da_seed(_SEED[-1].read_text(encoding="utf-8")) == pares_do_catalogo()
 
 

@@ -266,7 +266,7 @@ class ServicoSolicitacoes:
         return CriacaoSolicitacao(self._detalhe(self._completa(resultado.solicitacao)), resultado.repetida)
 
     def _validar_criacao(self, usuario_id: UUID, entrada: EntradaSolicitacao) -> None:
-        # TODO(#30): conferir que conversa_id é uma conversa do próprio usuário (rotas de conversas).
+        # TODO(#298): conferir que conversa_id é uma conversa do próprio usuário (rotas de conversas).
         if not self.catalogo.aceita_solicitacao(entrada.servico):
             raise _erro_campo("servico", MSG_SERVICO)
         if entrada.protocolo_origem is not None:

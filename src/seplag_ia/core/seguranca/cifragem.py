@@ -14,7 +14,7 @@ A implementação real (``pgp_sym_encrypt`` do ``pgcrypto`` com a chave em vari�
 colunas ``*_cifrado`` do PR #86) é da issue #37.
 """
 
-# TODO(#37): Cifrador real com pgcrypto (chave só em variável de ambiente) para preview/produção.
+# TODO(#298): Cifrador real com pgcrypto (chave só em variável de ambiente) para preview/produção.
 
 from __future__ import annotations
 

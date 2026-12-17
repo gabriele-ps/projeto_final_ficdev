@@ -668,7 +668,7 @@ class ServicoAutenticacao:
         Raises:
             NaoAutenticado: credenciais inválidas, conta bloqueada ou inativa (mensagem genérica).
         """
-        # TODO(#36): com o 2FA ativo (F3), devolver o desafio (etapa "2fa") em vez dos tokens.
+        # TODO(#298): com o 2FA ativo (F3), devolver o desafio (etapa "2fa") em vez dos tokens.
         agora = self._relogio()
         usuario = self._buscar_por_identificador(identificador)
         if usuario is None:

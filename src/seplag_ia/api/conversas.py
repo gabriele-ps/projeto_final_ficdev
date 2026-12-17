@@ -358,7 +358,7 @@ def banco_das_conversas(servico: ServicoConversas | None) -> Banco | None:
 
 def criar_servico_padrao(config: Configuracao, anexos: ConsultaAnexos | None = None) -> ServicoConversas:
     """Postgres com ``DATABASE_URL``; sem ela, memória. Cifrador de teste (o real é da #37)."""
-    cifrador = CifradorDeTeste()  # TODO(#37): cifrador real (pgcrypto) para preview/produção.
+    cifrador = CifradorDeTeste()  # TODO(#298): cifrador real (pgcrypto) para preview/produção.
     url = config.database_url.get_secret_value() if config.database_url else None
     banco = banco_da_configuracao(url, config.database_papel)
     repositorio = RepositorioConversasPostgres(banco) if banco else RepositorioConversasEmMemoria()
