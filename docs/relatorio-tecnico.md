@@ -45,7 +45,7 @@ O chatbot só responde sobre a SEPLAG com trecho de documento oficial e citaçã
 | Medida | Resultado | Meta |
 |---|---|---|
 | Testes automatizados (conferência da banca, 16/12/2026, instalação do zero) | `pytest -q`: 4.499 aprovados, 0 falhas (621 ignorados, os que precisam de banco); `pytest tests/integration` no Postgres: 690 aprovados, 0 falhas | CI verde |
-| Cobertura de `dominio/`, `core/` e `ia/` | 92% (7.829 linhas, 589 sem cobertura; medida em 14/12/2026) | ≥ 80% |
+| Cobertura de `dominio/`, `core/` e `ia/` | 92% (9.007 linhas, 682 sem cobertura; medida em 17/12/2026) | ≥ 80% |
 | Lint (`ruff check`) e verificador de segredos | sem erros no CI | — |
 
 Avaliação do RAG com o gabarito reduzido (20 perguntas, 2 por serviço SEP01–SEP10, metade sem resposta no acervo), rodadas reais de 14/12/2026 (`docs/evidencias/avaliacao/2026-12-14-real-v0.2.0.md`, atual, e `2026-12-14-real.md`, prompt anterior):
