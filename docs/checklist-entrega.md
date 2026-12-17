@@ -22,7 +22,8 @@ Atualize esta página a cada merge até a entrega de 17/12/2026. O detalhe por c
 | Exemplos de dashboard, minutas, decisões e respostas | [`docs/evidencias/exemplos/`](evidencias/exemplos/) (IA: `scripts/gerar_exemplos_ia.py`), `docs/dados/exemplos-kpis.md` | Respostas e minutas da IA: OK (#64). KPIs: OK (#137). Telas do dashboard, da revisão e das decisões: OK ([`telas-da-demo.md`](evidencias/exemplos/telas-da-demo.md), 16/12) |
 | Logs e relatório técnico (limitações, custos, riscos) | `docs/relatorio-tecnico.md` (#199) | OK (custos reais após a demo) |
 | Avaliação do RAG | `docs/ia/avaliacao.md`, `docs/evidencias/avaliacao/` | OK (prompt 0.2.0: #187; números na documentação do Squad IA: #185) |
-| Tag de versão | `v1.0.0` | OK (tag anotada na `main`, commit `b065649`, PR #295, 16/12) |
+| Tag de versão | `v1.0.1` (entrega) | OK (tag anotada na `main`, 17/12). A `v1.0.0` (PR #295, 16/12) continua como marco anterior |
+| Teste de aceitação (instalação do zero) | [`evidencias/F4/41-teste-banca.md`](evidencias/F4/41-teste-banca.md) | OK (#303) |
 
 ## 2. Requisito → implementação → evidência
 

@@ -29,7 +29,7 @@ Instale o Git for Windows (inclui o Git Bash), o Python 3.12 (marque "Add to PAT
 cd ~ && git clone https://github.com/gabriele-ps/projeto_final_ficdev.git && cd projeto_final_ficdev
 ```
 
-A versão entregue é a da branch `main` (tag `v1.0.0` ou posterior).
+A versão entregue é a da branch `main` (tag `v1.0.1`).
 
 ## 3. Ambiente Python e segredos
 

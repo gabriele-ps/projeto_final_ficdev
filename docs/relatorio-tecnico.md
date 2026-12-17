@@ -2,7 +2,7 @@
 
 > Protótipo acadêmico do projeto final FIC Dev IA. **Não é um canal oficial da SEPLAG-MT.** Todos os dados pessoais são fictícios.
 > Entregável do PDF §11: logs e relatório técnico (limitações, custos e riscos). Consolidado pelo Squad Núcleo (#41).
-> Situação em 15/12/2026. As linhas marcadas com **(pendente: #N)** dependem de PRs ainda abertos e serão atualizadas antes da tag `v1.0.0`.
+> Situação na versão de entrega `v1.0.1` (17/12/2026). O teste de aceitação numa instalação do zero está em [`evidencias/F4/41-teste-banca.md`](evidencias/F4/41-teste-banca.md).
 
 ## 1. Escopo entregue
 

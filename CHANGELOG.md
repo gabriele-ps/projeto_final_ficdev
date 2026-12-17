@@ -4,6 +4,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · Versiona
 
 ## [Não lançado]
 
+## [1.0.1] - 2026-12-17
+Versão de entrega: repositório limpo e teste de aceitação numa instalação do zero (`docs/evidencias/F4/41-teste-banca.md`). A versão do pacote e da rota `/health` passa a ser `1.0.1`.
+
 ### Removido
 - Restos do deploy na Vercel, cortado pela ADR-009: `vercel.json`, `.vercelignore` e `api/index.py` saem, junto com a derivação de `AMBIENTE` a partir de `VERCEL_ENV` (e a `ErroConfiguracao`). Agora `AMBIENTE` vem só da variável, e o padrão é `desenvolvimento`. A entrega roda localmente com o Docker Compose.
 - Arquivos de configuração das ferramentas de apoio ao desenvolvimento (assistente de programação, playbooks por integrante e avisos por WhatsApp). As regras de engenharia passam para o `CONTRIBUTING.md`, e o README ganha a seção "Equipe e créditos".
