@@ -31,10 +31,11 @@ Duração alvo: 8 a 10 minutos. Quem apresenta: Adriano (Squad IA). Todos os dad
 - **Esperado:** para atestados de 4 a 15 dias, a resposta orienta o uso da Plataforma Digital da Perícia Médica, com citação do documento `SEP07-DOC-009`.
 - **O que falar:** "A busca é híbrida (vetor e texto, com fusão RRF) e filtrada pelas tags. Fonte revogada ou não autorizada pela curadoria não entra."
 
-## Passo 3: pergunta com citação (consulta de protocolo, SEP10)
+## Passo 3: pergunta com citação (recurso na Lei de Acesso à Informação, SEP10)
 
-- **Pergunta:** "Consigo consultar meu processo no protocolo da SEPLAG só usando meu nome ou CPF?"
-- **Esperado:** "Não". A consulta on-line exige o número do protocolo, e a resposta cita o `SEP10-DOC-001`.
+- **Pergunta:** "Negaram meu pedido de informação no e-SIC, tenho quantos dias pra recorrer?"
+- **Esperado:** até **10 dias**, contados da ciência da decisão, com recurso ao Secretário-Controlador Geral do Estado, que tem 5 dias para apreciar. A resposta cita o `SEP10-DOC-010` (Decreto nº 806/2021, art. 25). Conferido em 16/12, com e sem a tag `SEP10`.
+- **Por que não a pergunta antiga** ("consultar o protocolo só com nome ou CPF"): o `SEP10-DOC-001` ficou **sem autorização** na validação do acervo. Os trechos coletados não foram achados na página baixada, porque a página mudou desde a coleta. Por isso o chat responde "não encontrei". Isso é o comportamento certo, mas não serve para este passo (teste pelo navegador de 16/12, comentário na #41).
 - **Opcional, se o #163 estiver ligado:** "Como está o meu pedido?" A resposta lista só os protocolos **do usuário logado**, com a situação pública. Mostre que pedir o protocolo de outra pessoa dá "não encontrei".
 
 ## Passo 4: pergunta sem resposta no acervo
