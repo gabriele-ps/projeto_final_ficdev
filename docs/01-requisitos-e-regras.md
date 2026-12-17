@@ -5,7 +5,7 @@
 **Versão do documento:** 1.0 — 12/12/2026 — mantido pelo Squad Núcleo
 **Base normativa:** `1 - projeto_final.pdf` (requisitos gerais RF01–RF12) e `SEPLAG_situacao_problema.pdf` (catálogo SEP01–SEP10). Os PDFs não são versionados; como obtê-los está em `docs/referencias/README.md`.
 
-> **Escopo entregue (v1.0.4):** este documento é a especificação completa. Tudo o que é **[PDF]** foi entregue; parte do que é **[EQUIPE]** ficou fora do MVP (2FA e recuperação de senha, envio de e-mail, TTS, job diário, cifragem com pgcrypto, RLS, rate limiting, telas de LGPD e de administração, deploy). A lista, com o efeito de cada corte, está no `docs/05-plano-mvp-e-continuidade.md` §4 e no `docs/relatorio-tecnico.md` §4.1.
+> **Escopo entregue (v1.0.5):** este documento é a especificação completa. Tudo o que é **[PDF]** foi entregue; parte do que é **[EQUIPE]** ficou fora do MVP (2FA e recuperação de senha, envio de e-mail, TTS, job diário, cifragem com pgcrypto, RLS, rate limiting, telas de LGPD e de administração, deploy). A lista, com o efeito de cada corte, está no `docs/05-plano-mvp-e-continuidade.md` §4 e no `docs/relatorio-tecnico.md` §4.1.
 
 > Regra de leitura: requisitos marcados **[PDF]** são obrigatórios do professor e não podem ser cortados. Os marcados **[EQUIPE]** são decisões nossas para deixar o produto profissional. Prioridade MoSCoW: **M** = must, **S** = should, **C** = could.
 

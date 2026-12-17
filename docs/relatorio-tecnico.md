@@ -2,7 +2,7 @@
 
 > Protótipo acadêmico do projeto final FIC Dev IA. **Não é um canal oficial da SEPLAG-MT.** Todos os dados pessoais são fictícios.
 > Entregável do PDF §11: logs e relatório técnico (limitações, custos e riscos). Consolidado pelo Squad Núcleo (#41).
-> Situação na versão de entrega `v1.0.3` (17/12/2026). O teste de aceitação numa instalação do zero está em [`evidencias/F4/41-teste-banca.md`](evidencias/F4/41-teste-banca.md), e as conferências item a item contra o PDF, em [`evidencias/F4/conferencia-banca.md`](evidencias/F4/conferencia-banca.md) e [`evidencias/F4/conferencia-banca-2.md`](evidencias/F4/conferencia-banca-2.md) (a 2ª a partir do `.zip` da tag).
+> Situação na versão de entrega `v1.0.5` (17/12/2026). O teste de aceitação numa instalação do zero está em [`evidencias/F4/41-teste-banca.md`](evidencias/F4/41-teste-banca.md), e as conferências item a item contra o PDF, em [`evidencias/F4/conferencia-banca.md`](evidencias/F4/conferencia-banca.md), [`evidencias/F4/conferencia-banca-2.md`](evidencias/F4/conferencia-banca-2.md) e [`evidencias/F4/conferencia-banca-3.md`](evidencias/F4/conferencia-banca-3.md) (as duas últimas a partir do `.zip` da tag).
 
 ## 1. Escopo entregue
 

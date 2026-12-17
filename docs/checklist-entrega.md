@@ -1,6 +1,6 @@
 # Checklist da entrega (PDF §11) e rastreabilidade dos requisitos
 
-Situação na versão de entrega `v1.0.4` (17/12/2026). **OK** = entregue e conferido na instalação do zero das conferências da banca ([`evidencias/F4/conferencia-banca.md`](evidencias/F4/conferencia-banca.md), [`evidencias/F4/conferencia-banca-2.md`](evidencias/F4/conferencia-banca-2.md) e [`evidencias/F4/conferencia-banca-3.md`](evidencias/F4/conferencia-banca-3.md), as duas últimas a partir do `.zip` da tag, com a matriz item a item contra o PDF). O detalhe por critério de aceite fica em [`docs/testes/matriz.md`](testes/matriz.md).
+Situação na versão de entrega `v1.0.5` (17/12/2026). **OK** = entregue e conferido na instalação do zero das conferências da banca ([`evidencias/F4/conferencia-banca.md`](evidencias/F4/conferencia-banca.md), [`evidencias/F4/conferencia-banca-2.md`](evidencias/F4/conferencia-banca-2.md) e [`evidencias/F4/conferencia-banca-3.md`](evidencias/F4/conferencia-banca-3.md), as duas últimas a partir do `.zip` da tag, com a matriz item a item contra o PDF). O detalhe por critério de aceite fica em [`docs/testes/matriz.md`](testes/matriz.md).
 
 ## 1. Entregáveis do PDF §11 (docs/01 §12)
 
@@ -21,7 +21,7 @@ Situação na versão de entrega `v1.0.4` (17/12/2026). **OK** = entregue e conf
 | Exemplos de dashboard, minutas, decisões e respostas | [`docs/evidencias/exemplos/`](evidencias/exemplos/) (IA: `scripts/gerar_exemplos_ia.py`), `docs/dados/exemplos-kpis.md` | Respostas e minutas da IA: OK (#64). KPIs: OK (#137). Telas do dashboard, da revisão e das decisões: OK ([`telas-da-demo.md`](evidencias/exemplos/telas-da-demo.md), 16/12). Logs e auditoria de uma execução: OK ([`11-logs-e-auditoria.md`](evidencias/exemplos/11-logs-e-auditoria.md)) |
 | Logs e relatório técnico (limitações, custos, riscos) | `docs/relatorio-tecnico.md` (#199); exemplo de log e auditoria em [`11-logs-e-auditoria.md`](evidencias/exemplos/11-logs-e-auditoria.md) | OK (custos medidos na conferência da banca, §3) |
 | Avaliação do RAG | `docs/ia/avaliacao.md`, `docs/evidencias/avaliacao/` | OK (gabarito completo, real no Postgres: hit@5 0,95, fidelidade 1,00, recusa correta 0,94) |
-| Tag de versão | `v1.0.4` (entrega) | OK (tag anotada na `main`, 17/12). As `v1.0.0` a `v1.0.3` continuam como marcos anteriores |
+| Tag de versão | `v1.0.5` (entrega) | OK (tag anotada na `main`, 17/12). As `v1.0.0` a `v1.0.4` continuam como marcos anteriores |
 | Teste de aceitação (instalação do zero) | [`evidencias/F4/41-teste-banca.md`](evidencias/F4/41-teste-banca.md), [`evidencias/F4/conferencia-banca.md`](evidencias/F4/conferencia-banca.md) , [`evidencias/F4/conferencia-banca-2.md`](evidencias/F4/conferencia-banca-2.md) e [`evidencias/F4/conferencia-banca-3.md`](evidencias/F4/conferencia-banca-3.md) | OK (#303, #306, #309, #312) |
 
 ## 2. Requisito → implementação → evidência

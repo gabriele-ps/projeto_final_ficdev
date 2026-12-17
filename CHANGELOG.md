@@ -4,6 +4,15 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · Versiona
 
 ## [Não lançado]
 
+## [1.0.5] - 2026-12-17
+Conferência da banca 5 (#312): o `.zip` da tag `v1.0.4` foi instalado do zero, com os comandos do `docs/00` e do README copiados como estão escritos, e conferido item a item contra o PDF. Também foram testados o reinício da API, a repetição dos scripts de carga, o cadastro pela web, o `avaliar.py` e os links de todos os `.md`. Nenhum requisito faltava e nenhum comando falhou. Esta versão só corrige a documentação. A versão do pacote e da rota `/health` passa a ser `1.0.5`.
+
+### Corrigido
+- README, "Autorizar o acervo": rodar o `ingerir_acervo.py` de novo cria versão nova de cerca de 20 documentos, que o portal oficial gera na hora, e essas versões perdem a autorização. O README passa a dizer que, nesse caso, é preciso rodar de novo o `preparar_demo.py --autorizar-acervo` e reiniciar a API; sem isso, o chat responde "não encontrei" nas perguntas desses documentos.
+- README, "Avaliação do RAG": o `avaliar.py` usa por padrão o gabarito completo (91 perguntas), e não o reduzido, como o texto dizia.
+- Relatório técnico: o cabeçalho citava a `v1.0.3` e só as duas primeiras conferências.
+- `.env.example`: as variáveis que o código não lê (e-mail, cifragem, rotina diária e modelos por tarefa) passam para um bloco próprio, marcado como não usado na entrega, e o arquivo diz quais valores preencher. Sai o `APP_ENV`, que nada usava.
+
 ## [1.0.4] - 2026-12-17
 Conferência da banca 3 (#312): o `.zip` da tag `v1.0.3`, baixado do GitHub, foi instalado do zero num banco novo, com o roteiro inteiro, as suítes e os testes fora do roteiro, e o conteúdo do zip foi auditado contra dados pessoais, anotações internas e metadados de arquivos (`docs/evidencias/F4/conferencia-banca-3.md`). A versão do pacote e da rota `/health` passa a ser `1.0.4`.
 
