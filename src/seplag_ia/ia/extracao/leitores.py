@@ -31,6 +31,7 @@ DPI_OCR = 150
 ALERTA_PAGINAS = "paginas_nao_processadas"
 ALERTA_OCR_INDISPONIVEL = "ocr_indisponivel"
 ALERTA_DUPLICADAS = "linhas_duplicadas"
+ALERTA_AUSENTES = "valores_ausentes"
 ALERTA_SEM_TEXTO = "sem_texto"
 
 Resultado = tuple[list[ParteExtraida], list[str]]
@@ -106,7 +107,8 @@ def ler_csv(conteudo: bytes) -> Resultado:
     """CSV em UTF-8 (a API já rejeita outra codificação). Separador detectado automaticamente.
 
     Uma parte por linha de dados, com ``linha`` igual à do arquivo (1 = cabeçalho). Linhas
-    repetidas geram o alerta ``linhas_duplicadas`` (RF03: detecção de duplicidades).
+    repetidas geram o alerta ``linhas_duplicadas`` e células vazias numa coluna com cabeçalho, o
+    alerta ``valores_ausentes`` (RF03: duplicidades e ausências). O valor ausente não é inventado.
     """
     import pandas as pd
 
@@ -121,16 +123,29 @@ def ler_csv(conteudo: bytes) -> Resultado:
     )
     cabecalho = [str(c).strip() for c in df.columns]
     partes = []
+    ausentes = False
     for i, registro in enumerate(df.itertuples(index=False, name=None)):
         texto = _linha_como_texto(cabecalho, list(registro))
         if texto:
             partes.append(ParteExtraida(texto=texto, linha=i + 2))
+            ausentes = ausentes or _tem_ausentes(cabecalho, list(registro))
     alertas = [ALERTA_DUPLICADAS] if _tem_duplicadas([p.texto for p in partes]) else []
-    return partes, alertas
+    return partes, alertas + ([ALERTA_AUSENTES] if ausentes else [])
 
 
 def _tem_duplicadas(textos: list[str]) -> bool:
     return len(set(textos)) < len(textos)
+
+
+def _tem_ausentes(cabecalho: list[str], valores: list[object]) -> bool:
+    """Alguma coluna com cabeçalho ficou vazia nesta linha de dados (``valores_ausentes``)."""
+    for i, nome in enumerate(cabecalho):
+        if not nome or nome.startswith("Unnamed:"):  # coluna sem cabeçalho (pandas) não conta
+            continue
+        valor = valores[i] if i < len(valores) else None
+        if valor is None or str(valor).strip() == "":
+            return True
+    return False
 
 
 def _verificar_zip(conteudo: bytes) -> zipfile.ZipFile:
@@ -144,7 +159,8 @@ def ler_xlsx(conteudo: bytes) -> Resultado:
     """XLSX com ``openpyxl`` (valores calculados, sem executar nada).
 
     Em cada aba, a primeira linha não vazia é o cabeçalho. Uma parte por linha de dados, com
-    ``linha`` e ``celula`` no formato ``Aba!A2:D2``.
+    ``linha`` e ``celula`` no formato ``Aba!A2:D2``. Alertas como no CSV: ``linhas_duplicadas``
+    (por aba) e ``valores_ausentes``.
     """
     from openpyxl import load_workbook
     from openpyxl.utils import get_column_letter
@@ -152,7 +168,7 @@ def ler_xlsx(conteudo: bytes) -> Resultado:
     _verificar_zip(conteudo).close()
     livro = load_workbook(io.BytesIO(conteudo), read_only=True, data_only=True)
     partes: list[ParteExtraida] = []
-    duplicadas = False
+    duplicadas = ausentes = False
     try:
         for aba in livro.worksheets:
             cabecalho: list[str] | None = None
@@ -172,10 +188,12 @@ def ler_xlsx(conteudo: bytes) -> Resultado:
                     ParteExtraida(texto=texto, linha=numero, celula=f"{aba.title}!A{numero}:{ultima}{numero}")
                 )
                 textos_aba.append(texto)
+                ausentes = ausentes or _tem_ausentes(cabecalho, valores)
             duplicadas = duplicadas or _tem_duplicadas(textos_aba)
     finally:
         livro.close()
-    return partes, [ALERTA_DUPLICADAS] if duplicadas else []
+    alertas = [ALERTA_DUPLICADAS] if duplicadas else []
+    return partes, alertas + ([ALERTA_AUSENTES] if ausentes else [])
 
 
 # ------------------------------------------------------------------ DOCX

@@ -139,6 +139,16 @@ def test_textos_marcados_e_sem_senha(lote):
     assert not any("senha" in campo for campo in asdict(lote.usuarios[0]))
 
 
+def test_citacoes_apontam_para_documentos_reais_do_acervo(lote):
+    """A T6 do painel junta pelo código: com código inventado, tudo virava "fora do acervo" (#309)."""
+    pasta = RAIZ / "data" / "acervo" / "gemini"
+    lotes = [json.loads(arquivo.read_text(encoding="utf-8")) for arquivo in pasta.glob("*.json")]
+    ids = {d["id"] for lote_acervo in lotes for d in lote_acervo["documentos"]}
+    assert lote.citacoes
+    assert {c.documento_id for c in lote.citacoes} <= ids
+    assert all(c.titulo.startswith("[FICTÍCIO]") for c in lote.citacoes)  # a citação segue marcada
+
+
 # --- contrato e domínio ---
 
 

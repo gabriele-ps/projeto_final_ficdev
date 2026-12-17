@@ -3,7 +3,7 @@
 Medição das consultas críticas com volume e os ajustes que ela motivou (#50).
 
 ```bash
-docker compose -f infra/docker-compose.yml up -d db
+docker compose -f infra/docker-compose.yml up -d --wait db
 python scripts/medir_desempenho.py                 # cerca de 1 minuto
 python scripts/medir_desempenho.py --planos planos # grava também o EXPLAIN de cada consulta
 ```

@@ -7,6 +7,7 @@ import json
 import logging
 import wave
 import zipfile
+from pathlib import Path
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -195,6 +196,20 @@ def test_xlsx_referencia_de_celula_e_duplicadas() -> None:
     assert r.partes[0].celula == "Dados!A2:C2" and r.partes[0].linha == 2
     assert r.partes[1].linha == 4
     assert "linhas_duplicadas" in r.alertas
+    assert "valores_ausentes" not in r.alertas  # linha toda vazia é pulada, não é valor ausente
+
+
+def test_xlsx_celula_vazia_gera_alerta_sem_inventar_valor() -> None:
+    livro = Workbook()
+    aba = livro.active
+    aba.append(["matricula", "campo", "valor"])
+    aba.append(["000456-7", "endereco", "Rua Ficticia 100"])
+    aba.append(["000456-7", "telefone", None])
+    buffer = io.BytesIO()
+    livro.save(buffer)
+    r = Extrator().extrair_arquivo(ANEXO, buffer.getvalue(), TipoArquivo.XLSX.value)
+    assert "valores_ausentes" in r.alertas
+    assert r.partes[1].texto == "matricula: 000456-7; campo: telefone"
 
 
 def test_csv_separador_detectado_e_linha_do_arquivo() -> None:
@@ -204,6 +219,24 @@ def test_csv_separador_detectado_e_linha_do_arquivo() -> None:
         (3, "matricula: 654321; mes: 04/2026"),
     ]
     assert "linhas_duplicadas" not in r.alertas
+    assert "valores_ausentes" in r.alertas  # banco vazio na linha 3 (RF03: ausências)
+
+
+def test_csv_completo_nao_tem_valores_ausentes() -> None:
+    conteudo = b"matricula,mes\n123456,03/2026\n654321,04/2026\n"
+    r = Extrator().extrair_arquivo(ANEXO, conteudo, "text/csv")
+    assert r.alertas == ()
+
+
+def test_exemplos_da_banca_tem_ausencia_e_duplicidade() -> None:
+    """Os arquivos de ``data/exemplos/`` têm um valor ausente (e o XLSX, uma linha repetida)."""
+    pasta = Path(__file__).resolve().parents[2] / "data" / "exemplos"
+    csv_bytes = (pasta / "dados_cadastrais_ficticios.csv").read_bytes()
+    r_csv = Extrator().extrair_arquivo(ANEXO, csv_bytes, "text/csv")
+    xlsx_bytes = (pasta / "dados_cadastrais_ficticios.xlsx").read_bytes()
+    r_xlsx = Extrator().extrair_arquivo(ANEXO, xlsx_bytes, TipoArquivo.XLSX.value)
+    assert tuple(r_csv.alertas) == ("valores_ausentes",)
+    assert set(r_xlsx.alertas) == {"linhas_duplicadas", "valores_ausentes"}
 
 
 def test_json_folhas_com_caminho_e_texto_cru() -> None:

@@ -47,10 +47,10 @@ Duração alvo: 12 a 15 minutos. Todos os dados são **fictícios**. Este roteir
 
 ## Passo 6: solicitação com áudio (SEP07)
 
-- Nova solicitação com `data/exemplos/pedido_licenca_capacitacao_ficticio.wav` e uma descrição curta.
-- **Esperado na mesa:** a transcrição entra como dado extraído, com a matrícula e o tipo de licença e a origem "transcrição".
+- Nova solicitação com `data/exemplos/pedido_licenca_capacitacao_ficticio.wav` e uma descrição curta. O SEP07 pede a matrícula e o tipo de licença no formulário (use `000456-7` e "capacitação").
+- **Esperado na mesa:** em "Dados extraídos", a transcrição do áudio aparece mascarada ("Sou servidor, matrícula [MATRICULA], e quero pedir licença para capacitação de 30 dias a partir de março de 2027"), com o nome do `.wav` como origem, e o mês de referência (03/2027) vem do áudio. Matrícula e tipo de licença têm origem "Formulário". O áudio fala a matrícula sem o dígito verificador (000456), e isso não conta como divergência.
 - **Se a transcrição falhar:** a solicitação não quebra. O anexo fica com erro e o dicionário traz a pendência `DOC_ILEGIVEL`. Esse é o comportamento esperado (RF02).
-- Os outros formatos (PDF digitalizado, PNG, DOCX, JSON, XLSX e CSV) estão na mesma pasta, se pedirem.
+- Os outros formatos (PDF digitalizado, PNG, DOCX, JSON, XLSX e CSV) estão na mesma pasta, se pedirem. Num pedido SEP09 com o CSV e o XLSX, a mesa mostra os alertas `valores_ausentes` (a célula vazia de propósito) e `linhas_duplicadas` (a linha repetida do XLSX), sem inventar o valor que falta (RF03).
 
 ## Passo 7: revisão humana e entrega ao cidadão
 

@@ -4,6 +4,22 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · Versiona
 
 ## [Não lançado]
 
+## [1.0.3] - 2026-12-17
+Conferência da banca 2 (#309): o `.zip` da tag `v1.0.2`, baixado do GitHub, foi instalado do zero num banco novo e conferido item a item contra o PDF, com o roteiro inteiro, os 8 arquivos de exemplo e testes fora do roteiro (acesso indevido, anexos inválidos, injeção de prompt, queda da API no meio de um processamento). Nenhum requisito faltava; esta versão corrige a instalação, completa o RF03 e acerta a documentação (`docs/evidencias/F4/conferencia-banca-2.md`). A versão do pacote e da rota `/health` passa a ser `1.0.3`.
+
+### Corrigido
+- Instalação: num banco recém-criado, o `migrate.py` rodado logo depois do `docker compose up -d db` falhava com código 2, porque o Postgres ainda estava iniciando. O README, o `docs/00` e o `docs/dados` passam a usar `up -d --wait db`, e o healthcheck do Compose testa por TCP (`pg_isready -h 127.0.0.1`), para não dar "pronto" durante a inicialização.
+- Painel, tabela T6 "Fontes mais citadas": com os dados da demonstração, ela mostrava uma linha só, "Documento fora do acervo", porque o gerador de dados fictícios citava documentos inventados (`FICTICIO-SEP07-DOC-001`). As citações fictícias passam a apontar para códigos reais do acervo (`SEP07-DOC-001`), com título e URL ainda marcados como fictícios. A amostra em `data/ficticios/amostra/` foi regerada (só as citações mudam).
+- Relatório técnico: o §5 dizia "recusa correta de 1,00" (a avaliação de entrega deu 0,94), e o §4.2 dizia que uma execução interrompida não é retomada sozinha. Na verdade, a API retoma ao ligar (#244), em até 5 min depois de uma queda brusca.
+- Matriz de testes: a linha da entrada Vercel (`api/index.py`, removida na 1.0.1) e dois nomes de teste renomeados.
+- `docs/01` §3: a stack não cita mais como usados o `omni-moderation-latest` e o `PostgresDb` do Agno, que não fazem parte da entrega.
+- Roteiro, passo 6, e `data/exemplos/LEIA.md`: a origem do áudio na mesa e a matrícula falada (sem o dígito verificador).
+- Usuário do GitHub de um integrante que ainda aparecia numa evidência da F1.
+
+### Adicionado
+- RF03, ausências e inconsistências: célula vazia numa coluna com cabeçalho, em CSV ou XLSX, gera o alerta `valores_ausentes` (o valor não é inventado); matrícula de um anexo diferente da informada no formulário gera a verificação `RN02:matricula_coerente` (`nao_atende`) e o alerta `matricula_divergente`, sem o número no texto. A forma sem o dígito verificador conta como a mesma matrícula.
+- README: o `ingerir_acervo.py` precisa de internet e termina com código 1 e avisos de quarentena, o que é esperado; a suíte leva de 8 a 15 min.
+
 ## [1.0.2] - 2026-12-17
 Conferência da banca (#306): a `v1.0.1` foi instalada do zero num clone novo e conferida item a item contra o PDF do enunciado (`docs/evidencias/F4/conferencia-banca.md`). Nenhum requisito faltava; esta versão corrige a instalação e a documentação. O código da aplicação não muda, só a versão do pacote e da rota `/health`, que passa a ser `1.0.2`.
 

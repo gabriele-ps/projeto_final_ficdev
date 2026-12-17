@@ -59,7 +59,7 @@
     },
     "citacoes.jsonl": {
       "registros": 52,
-      "sha256": "b69b4127c337a4031e166ee465ad57e33118b525b5ac65605549dfdcba0d7c35"
+      "sha256": "626400e18278db2b9ae0eeeb2a735e02eb57cf43c55fe4f2c62d6fa3c25e6623"
     },
     "feedbacks.jsonl": {
       "registros": 11,
@@ -79,7 +79,7 @@
     },
     "respostas.jsonl": {
       "registros": 22,
-      "sha256": "e6898bb96ec40600b699775139236ef0dcc2a6796d7d209dba8173690a91a02f"
+      "sha256": "2282ed901f111f0fd4bdd12732c1109202af7ae5d5efd11cf3e51db7018e6c1b"
     },
     "revisoes.jsonl": {
       "registros": 17,

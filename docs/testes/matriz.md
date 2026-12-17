@@ -32,7 +32,7 @@ Evidências completas: [`docs/evidencias/F0/09-esqueleto-api.md`](../evidencias/
 | Sem PII/valor enviado em 422, 500 e logs | `test_422_nao_ecoa_*`, `test_500_nao_vaza_*`, `test_log_json_*`, `test_privacidade.py` | Passou | 2026-12-12 |
 | CORS (permitida, negada, preflight inválido) | `test_api_esqueleto.py`, `test_api_contrato_e_bordas.py` | Passou | 2026-12-12 |
 | /docs e /openapi.json só fora de produção | `test_docs_e_openapi_por_ambiente` | Passou | 2026-12-12 |
-| Entrada Vercel `api/index.py` | testes + instalação limpa e sem pacote | Passou (versão `desconhecida` sem metadados, risco B1) | 2026-12-12 |
+| Entrada Vercel `api/index.py` | testes + instalação limpa e sem pacote | Retirado na `v1.0.1`: o deploy na Vercel saiu do escopo (ADR-009), e o arquivo e os testes foram removidos | 2026-12-12 |
 | DoD: ruff, segredos, pytest, cobertura >= 80% | 115 testes; api+core 98% | Passou | 2026-12-12 |
 
 ## Issue #43: gerador de dados fictícios (Fase F1)
@@ -388,12 +388,12 @@ Testes em `tests/unit/test_ia_llm_openai.py`, `test_ia_llm_falso.py` e `test_ia_
 | Critério de aceite | Teste / evidência | Resultado | Data |
 |---|---|---|---|
 | Wrapper OpenAI registra modelo, versão do prompt, tokens, custo e latência | `test_completar_registra_modelo_prompt_tokens_custo_e_latencia`, `test_calculo_de_custo_com_decimal`, `test_modelo_fora_da_tabela_nao_inventa_custo`, `test_como_execucao_exige_prompt_versionado` | Passou | 2026-12-13 |
-| Resposta sem `usage` não quebra | `test_resposta_sem_usage_registra_tokens_e_custo_desconhecidos`, `..._modelo_sem_preco_tem_custo_none`, `test_erro_sem_resposta_deixa_tokens_e_custo_desconhecidos`, `test_custo_registra_versao_da_tabela_*`, `test_tabela_padrao_nao_esta_conferida_*` | Passou (R1 resolvido: tokens/custo `None` quando desconhecidos; versão da tabela e `custo_conferido` no registro) | 2026-12-13 |
+| Resposta sem `usage` não quebra | `test_resposta_sem_usage_registra_tokens_e_custo_desconhecidos`, `..._modelo_sem_preco_tem_custo_none`, `test_erro_sem_resposta_deixa_tokens_e_custo_desconhecidos`, `test_custo_registra_versao_da_tabela_*`, `test_tabela_padrao_conferida_em_13_12_2026`, `test_tabela_padrao_marca_o_custo_como_conferido` | Passou (R1 resolvido: tokens/custo `None` quando desconhecidos; versão da tabela e `custo_conferido` no registro) | 2026-12-13 |
 | Retentativa (429/5xx/timeout), backoff com teto, esgotamento, sem retentativa em erro definitivo | `test_erro_transitorio_retenta_*`, `test_esgota_retentativas_*`, `test_backoff_respeita_o_teto`, `test_embeddings_429_esgota_*` | Passou | 2026-12-13 |
 | Streaming: retentativa só antes do 1º pedaço; falha no meio registra erro; sem `usage` final | `test_streaming_retenta_so_antes_do_primeiro_pedaco`, `test_streaming_interrompido_apos_primeiro_pedaco_nao_retenta`, `test_streaming_429_esgota_tentativas_na_abertura`, `test_streaming_sem_chunk_de_usage_*`, `test_stream_do_sdk_e_fechado_*`, `test_falha_ao_fechar_o_stream_*` | Passou | 2026-12-13 |
 | Sem conteúdo/PII em log, `ErroLLM` e registro | `test_log_json_tem_so_metadados_*`, `test_erro_definitivo_nao_retenta_e_nao_vaza_conteudo`, `test_log_de_erro_em_streaming_nao_vaza_conteudo`, `test_estruturado_sem_usage_e_erro_definitivo_*`, `test_erro_do_roteiro_nao_vaza_*`, `test_estruturado_invalido_nao_inclui_o_texto_*` | Passou | 2026-12-13 |
 | Resposta sem `choices` vira `ErroLLM` | `test_resposta_sem_choices_vira_erro_llm`, `test_completar_sem_conteudo_ou_com_recusa_*`, `test_estruturado_sem_choices_*` | Passou (B1 corrigido) | 2026-12-13 |
-| Carregador de prompts com cabeçalho YAML restrito | `test_prompt_real_persona_*`, `test_cabecalho_invalido`, `test_analisador_*`, `test_parser_recusa_o_que_nao_entende`, `test_exemplo_do_docs_ia_prompts_carrega`, `test_persona_real_pede_citacao_*`, `test_valores_com_dois_pontos_e_aspas`, `test_chave_duplicada_*`, `test_cabecalho_sem_fechamento_*`, `test_arquivo_vazio_*` | Passou | 2026-12-13 |
+| Carregador de prompts com cabeçalho YAML restrito | `test_prompt_real_persona_*`, `test_cabecalho_invalido`, `test_analisador_*`, `test_parser_recusa_yaml_invalido`, `test_exemplo_do_docs_ia_prompts_carrega`, `test_persona_real_pede_citacao_*`, `test_valores_com_dois_pontos_e_aspas`, `test_chave_duplicada_*`, `test_cabecalho_sem_fechamento_*`, `test_arquivo_vazio_*` | Passou | 2026-12-13 |
 | BOM, CRLF, arquivo grande, `---` no corpo | `test_crlf_e_bom_*`, `test_bom_com_crlf_*`, `test_arquivo_grande_demais_*` (limite 256 KB), `test_arquivo_perto_do_limite_carrega`, `test_traco_triplo_no_corpo_*` | Passou | 2026-12-13 |
 | Nome/versão hostil (`../`, NUL, Unicode, globs) não toca o disco | `test_nome_hostil_nunca_toca_o_disco`, `test_versao_hostil_e_rejeitada`, `test_semver_com_digitos_nao_ascii_*` | Passou | 2026-12-13 |
 | Versão mais recente por SemVer (0.10.0 > 0.9.0) | `test_escolhe_versao_mais_recente_por_semver_e_nao_por_texto`, `test_arquivos_com_semver_invalido_*` | Passou | 2026-12-13 |
@@ -759,3 +759,16 @@ Testes em `tests/unit/test_ia_rag_evidencia.py` e `tests/unit/test_ia_avaliacao_
 | Sinais gravados mesmo sem evidência; varredura de limiares e intervalo de Wilson | `test_fundir_rrf_mantem_os_sinais_mesmo_sem_evidencia`, `test_varredura_e_melhores`, `test_intervalo_de_wilson` | Passou | 2026-12-16 |
 | Relatório sem custo no gabarito completo, antes (v1) e depois (v2) | `docs/evidencias/avaliacao/2026-12-16-completo-falso-v1.md` e `-v2.md`: recusa correta 0,75 → 0,78; "previsão do tempo em Cuiabá" respondida → recusada | Passou | 2026-12-16 |
 | hit@5 ≥ 0,85, fidelidade ≥ 0,90 e recusa correta ≥ 0,90 com embeddings reais no gabarito completo | `python scripts/avaliar.py --real --postgres --politica v2 --calibrar`; `docs/evidencias/avaliacao/2026-12-16-completo-real-postgres-v2.md` | Passou: hit@5 0,95 (52/55), fidelidade 1,00 (51/51), recusa correta 0,94 (34/36) | 2026-12-16 |
+
+## Issue #309: duplicidades, ausências e inconsistências; conferência da banca 2 (RF03, RF07, Fase F4)
+
+Testes em `tests/unit/test_ia_extracao.py`, `tests/unit/test_ia_solicitacao_dicionario.py` e `tests/unit/test_dados_ficticios.py`. Sem LLM e sem rede. Conferência completa: [`docs/evidencias/F4/conferencia-banca-2.md`](../evidencias/F4/conferencia-banca-2.md).
+
+| Critério de aceite | Teste / evidência | Resultado | Data |
+|---|---|---|---|
+| CSV e XLSX: célula vazia numa coluna com cabeçalho → alerta `valores_ausentes`, sem inventar o valor; linha toda vazia não conta | `test_csv_separador_detectado_e_linha_do_arquivo`, `test_xlsx_celula_vazia_gera_alerta_sem_inventar_valor`, `test_xlsx_referencia_de_celula_e_duplicadas`, `test_csv_completo_nao_tem_valores_ausentes` | Passou | 2026-12-17 |
+| Os exemplos de `data/exemplos/` geram os alertas prometidos no `LEIA.md` | `test_exemplos_da_banca_tem_ausencia_e_duplicidade` | Passou | 2026-12-17 |
+| Matrícula do anexo diferente da do formulário → verificação `RN02:matricula_coerente` `nao_atende` e alerta `matricula_divergente`, sem o número na verificação | `test_matricula_do_anexo_diferente_da_do_formulario_vira_alerta` | Passou | 2026-12-17 |
+| Mesma matrícula, ou sem o dígito verificador, não diverge; sem matrícula no formulário não compara | `test_matricula_igual_ou_sem_digito_verificador_nao_diverge`, `test_sem_matricula_no_formulario_nao_compara` | Passou | 2026-12-17 |
+| Citações dos dados fictícios apontam para códigos reais do acervo (T6 do painel com títulos oficiais) | `test_dados_ficticios.py`; amostra regenerada em `data/ficticios/amostra/` | Passou | 2026-12-17 |
+| Instalação do zero: `up -d --wait db` seguido de `migrate.py` num banco novo | banco descartável, 22 migrações de primeira (antes: código 2) | Passou | 2026-12-17 |

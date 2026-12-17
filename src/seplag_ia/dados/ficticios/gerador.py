@@ -278,7 +278,11 @@ class _Gerador:
         self.registrar_execucao("chat", resposta.id, pergunta_em, resposta_em, "concluida")
 
     def sortear_fontes(self, servico: str, quantidade: int) -> list[dict[str, Any]]:
-        """Documentos inventados, com os primeiros mais citados."""
+        """Citações fictícias que apontam para códigos reais do acervo, com os primeiros mais citados.
+
+        O título e a URL continuam marcados como fictícios; o painel (T6) junta pelo código e mostra
+        o título oficial do documento quando o acervo foi ingerido.
+        """
         numeros: list[int] = []
         while len(numeros) < quantidade:
             numero = self.rng.choices(range(1, 6), weights=(45, 25, 15, 10, 5))[0]
@@ -286,7 +290,7 @@ class _Gerador:
                 numeros.append(numero)
         return [
             {
-                "documento_id": f"FICTICIO-{servico}-DOC-{n:03d}",
+                "documento_id": f"{servico}-DOC-{n:03d}",  # código real do acervo (T6 do painel)
                 "titulo": f"{textos.MARCA} Documento de teste {n} ({servico})",
                 "url": f"https://ficticio.invalid/{servico.lower()}/{n}",
                 "trecho": textos.TRECHO,

@@ -31,7 +31,7 @@ Com banco, o assistente usa o resultado dos passos 3 a 6 (#282): a API grava em 
 3. Suba o banco, defina `DATABASE_URL` e aplique as migrações. Nunca copie a URL para logs ou issues. O `ingerir_acervo.py` só lê a variável do ambiente, não do `.env`. No Neon, use a URL direta (sem `-pooler`), porque a trava contra execuções simultâneas é de sessão.
 
    ```bash
-   docker compose -f infra/docker-compose.yml up -d db
+   docker compose -f infra/docker-compose.yml up -d --wait db
    python scripts/migrate.py
    ```
 

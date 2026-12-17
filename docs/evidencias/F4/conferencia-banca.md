@@ -78,7 +78,7 @@ Legenda: **OK** = atendido e conferido; **parcial** = atendido no produto, mas c
 
 | Verificação | Resultado |
 |---|---|
-| Arquivos de agente (`.claude/`, `CLAUDE.md`, `AGENTS.md`, `equipes/`, scripts de outras ferramentas) | ✅ nenhum no Git |
+| Arquivos de configuração de assistentes de programação, playbooks por integrante e scripts de outras ferramentas | ✅ nenhum no Git |
 | Menção à ferramenta de programação fora dos créditos e das exceções liberadas (ADR-001, `docs/01` §3, `docs/perguntas-professor.md`) | ⚠️ 1 ocorrência: o campo `pesquisador` do lote `data/acervo/gemini/SEP03.json` (ver §6 acima) |
 | Nomes dos integrantes fora dos créditos | ⚠️ 1 ocorrência em texto: o usuário do GitHub de um integrante em `docs/evidencias/F1/110-contrato-1-4-0.md` (linha 68). O `.github/CODEOWNERS` e o modelo de issue de ADR usam usuários do GitHub por necessidade técnica; o endereço do repositório também aparece nos `$id` dos esquemas |
 

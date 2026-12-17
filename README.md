@@ -20,7 +20,7 @@ Aplicação web com IA para orientar cidadãos e servidores sobre os serviços d
 6. [`docs/testes/matriz.md`](docs/testes/matriz.md): matriz de testes; evidências em [`docs/evidencias/`](docs/evidencias/F0/06-ci-e-qualidade.md)
 7. [`docs/05-plano-mvp-e-continuidade.md`](docs/05-plano-mvp-e-continuidade.md): o que entra na entrega e o que ficou de fora
 8. [`docs/ia/roteiro-demo.md`](docs/ia/roteiro-demo.md): roteiro da demonstração, com um arquivo fictício por formato em [`data/exemplos/`](data/exemplos/LEIA.md)
-9. [`docs/checklist-entrega.md`](docs/checklist-entrega.md): onde está cada entregável do PDF; conferência item a item em [`docs/evidencias/F4/conferencia-banca.md`](docs/evidencias/F4/conferencia-banca.md)
+9. [`docs/checklist-entrega.md`](docs/checklist-entrega.md): onde está cada entregável do PDF; conferências item a item em [`docs/evidencias/F4/conferencia-banca.md`](docs/evidencias/F4/conferencia-banca.md) e [`conferencia-banca-2.md`](docs/evidencias/F4/conferencia-banca-2.md)
 
 ## Rodar o protótipo completo
 
@@ -33,11 +33,11 @@ pip install -e ".[dev]"
 cp .env.example .env        # preencha OPENAI_API_KEY, JWT_SEGREDO e DATABASE_URL (valor local abaixo)
 
 # 2) banco, migrações e dados
-docker compose --env-file .env -f infra/docker-compose.yml up -d db
+docker compose --env-file .env -f infra/docker-compose.yml up -d --wait db
 python scripts/migrate.py                       # lê o DATABASE_URL do .env
 set -a && source .env && set +a                 # os dois scripts abaixo leem só do ambiente
 python scripts/gerar_dados_ficticios.py --data-referencia 2026-12-17 --carregar   # dados FICTÍCIOS reprodutíveis (seed 43)
-python scripts/ingerir_acervo.py                                                   # grava os lotes de data/acervo/gemini/ no banco (carga e quarentena)
+python scripts/ingerir_acervo.py                                                   # grava os lotes de data/acervo/gemini/ no banco (carga e quarentena); 3 a 5 min
 python scripts/preparar_demo.py --autorizar-acervo                                 # contas FICTÍCIAS já ativas (pede a senha), acervo autorizado e números do painel
 
 # 3) API e web (dois terminais)
@@ -45,6 +45,7 @@ uvicorn seplag_ia.api.main:app --reload --env-file .env           # http://local
 API_URL=http://localhost:8000 streamlit run web/Inicio.py         # http://localhost:8501
 ```
 
+- **Acervo com pendências é o esperado:** o `ingerir_acervo.py` baixa os documentos oficiais (precisa de internet) e termina com o status `concluida_com_pendencias` e **código de saída 1**, depois de cerca de 30 avisos `quarentena` no log: são os trechos do Gemini que não foram achados no documento oficial e ficam fora das respostas (lista em [`docs/dados/lacunas-acervo.md`](docs/dados/lacunas-acervo.md)). Siga para o próximo comando.
 - **`.env` local:** `DATABASE_URL=postgresql+psycopg://seplag:seplag@127.0.0.1:5432/seplag` (credenciais só de desenvolvimento do `infra/docker-compose.yml`). Use `127.0.0.1`, não `localhost`: no Windows, `localhost` atrasa cada conexão em cerca de 2 s, e as telas passam do tempo de espera (#247). Defina também o `JWT_SEGREDO`: sem ele, a chave HMAC muda a cada reinício da API e as contas gravadas no Postgres deixam de ser encontradas. Escreva valores sem espaços (ou entre aspas simples), porque o `source .env` executa o arquivo no shell.
 - **Contas da demo:** o protótipo não envia e-mail, então a conta criada pela web fica `pendente` e não entra. Use as do `preparar_demo.py`, que só roda em `desenvolvimento` (o padrão), com banco local e o mesmo `JWT_SEGREDO` da API. A senha segue a regra do cadastro (8 caracteres ou mais, com letra maiúscula, número e caractere especial) e vale para as três. Para não digitar, defina `SENHA_DEMO` no ambiente. Rodar de novo não duplica contas; com outra senha, troca a senha das três. O script também atualiza os números do dashboard: rode de novo para o painel mostrar o que foi criado depois.
 
@@ -67,7 +68,7 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 pre-commit install          # ganchos de lint e segredos a cada commit (só num clone do Git, não na cópia do .zip)
 cp .env.example .env        # variáveis em "Rodar o protótipo completo"
-docker compose --env-file .env -f infra/docker-compose.yml up -d db   # Postgres 16 + pgvector (só em 127.0.0.1)
+docker compose --env-file .env -f infra/docker-compose.yml up -d --wait db   # Postgres 16 + pgvector (só em 127.0.0.1)
 python scripts/migrate.py                              # aplica db/migrations (idempotente)
 pytest -q && ruff check .
 ```
@@ -85,9 +86,9 @@ Problema comum: **porta 5432 já ocupada** (PostgreSQL instalado no sistema, por
 
 ```bash
 # 1) defina POSTGRES_PORTA_HOST=5433 no seu .env e use --env-file (recomendado):
-docker compose --env-file .env -f infra/docker-compose.yml up -d db
+docker compose --env-file .env -f infra/docker-compose.yml up -d --wait db
 # 2) ou, sem .env, exporte/prefixe a variável no shell:
-POSTGRES_PORTA_HOST=5433 docker compose -f infra/docker-compose.yml up -d db
+POSTGRES_PORTA_HOST=5433 docker compose -f infra/docker-compose.yml up -d --wait db
 export DATABASE_URL=postgresql+psycopg://seplag:seplag@127.0.0.1:5433/seplag
 python scripts/migrate.py
 ```
@@ -145,7 +146,7 @@ def revisao_listar_fila(): ...
 ## Qualidade e cobertura
 ```bash
 ruff check . && ruff format --check .
-pytest -q --cov                                   # falha se a cobertura ficar abaixo de 80%
+pytest -q --cov                                   # falha se a cobertura ficar abaixo de 80%; leva de 8 a 15 min, quase sem saída na tela
 coverage report --fail-under=80 --skip-empty      # mesmo piso, como no passo do CI
 ```
 O piso de 80% vale para `dominio/`, `core/` e `ia/` (exceto `ia/prompts/`), conforme o `source`/`omit` do `pyproject.toml` (RNF-QUA-02). Detalhes em [`docs/evidencias/F1/22-cobertura.md`](docs/evidencias/F1/22-cobertura.md).

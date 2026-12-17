@@ -12,6 +12,9 @@ Regras (o LLM nunca decide estado, aprovação nem pendência; ADR-003):
       anexo lido, com arquivo, página, linha ou célula de origem (RF03, #281; ``registros.py``);
     * campo esperado ausente → verificação ``nao_atende`` + pendência pública ``CAMPO_AUSENTE``;
     * anexo que falhou na extração → pendência ``DOC_ILEGIVEL`` + alerta ``anexo_ilegivel``;
+    * matrícula de um anexo diferente da do formulário → verificação ``RN02:matricula_coerente``
+      ``nao_atende`` + alerta ``matricula_divergente`` (RF03: inconsistências); célula vazia em
+      CSV/XLSX → alerta ``valores_ausentes`` e linha repetida → ``linhas_duplicadas``, vindos da extração;
     * descrição curta e sem anexos legíveis → ``DESCRICAO_INSUFICIENTE``;
     * sem fonte vigente e sem pendência pública → ``encaminhar_humano`` + ``FUNDAMENTACAO_INSUFICIENTE``
       (interna, nunca publicada);
@@ -52,7 +55,13 @@ from seplag_ia.ia.delimitador import delimitar_nao_confiavel
 from seplag_ia.ia.extracao.modelos import TextoExtraido
 from seplag_ia.ia.llm.registro import RegistroExecucao, consolidar_execucao
 from seplag_ia.ia.llm.tipos import ClienteLLM, ErroLLM, Mensagem, TrechoAcervo
-from seplag_ia.ia.solicitacao.campos import FonteTexto, extrair_campos, fontes_de
+from seplag_ia.ia.solicitacao.campos import (
+    FonteTexto,
+    extrair_campos,
+    fontes_de,
+    matricula_divergente,
+    matriculas_dos_anexos,
+)
 from seplag_ia.ia.solicitacao.classificacao import Classificacao, classificar
 from seplag_ia.ia.solicitacao.registros import registros_de_anexos
 from seplag_ia.ia.solicitacao.regras import (
@@ -133,6 +142,14 @@ def _verificacoes_e_pendencias(
             )
         )
         pendencias.append(Pendencia(codigo=CodigoPendencia.CAMPO_AUSENTE, descricao=f"Informe o {rotulo}."))
+    if _matricula_divergente(entrada):
+        verificacoes.append(
+            Verificacao(
+                regra="RN02:matricula_coerente",
+                situacao=SituacaoVerificacao.NAO_ATENDE,
+                detalhe="a matrícula de um anexo é diferente da informada no formulário",
+            )
+        )
     verificacoes.append(
         Verificacao(
             regra="RN02:anexos",
@@ -162,10 +179,20 @@ def _verificacoes_e_pendencias(
     return verificacoes, pendencias
 
 
+def _matricula_divergente(entrada: EntradaDicionario) -> bool:
+    """RF03 (inconsistência): a matrícula informada no formulário não bate com a dos anexos."""
+    informada = next(
+        (str(v) for k, v in entrada.campos_formulario.items() if str(k).startswith("matricula") and v), ""
+    )
+    return matricula_divergente(informada, matriculas_dos_anexos(fontes_de("", entrada.extraidos)))
+
+
 def _alertas(entrada: EntradaDicionario, classificacao: Classificacao) -> list[str]:
     alertas = {a for anexo in entrada.extraidos for a in anexo.alertas}
     if entrada.anexos_com_erro:
         alertas.add("anexo_ilegivel")
+    if _matricula_divergente(entrada):
+        alertas.add("matricula_divergente")
     if (
         classificacao.codigo is not None
         and classificacao.codigo != entrada.servico

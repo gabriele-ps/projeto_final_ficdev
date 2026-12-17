@@ -1,7 +1,7 @@
 # 02 — Arquitetura e Fluxogramas
 
 > Todos os diagramas estão em Mermaid (o GitHub renderiza). Para exportar imagem, use https://mermaid.live.
-> **Escopo entregue (v1.0.2):** os diagramas mostram o desenho completo. Ficaram fora do MVP e **não existem na entrega**: confirmação de e-mail, 2FA e recuperação de senha (§3 e §5), "ouvir" a resposta (TTS, §3), envio de e-mail e notificações (§3 e §14), o job diário (a API retoma as solicitações paradas ao ligar, e a equipe pede reprocessamento na mesa) e o deploy. O efeito de cada corte está no `docs/relatorio-tecnico.md` §4.1.
+> **Escopo entregue (v1.0.3):** os diagramas mostram o desenho completo. Ficaram fora do MVP e **não existem na entrega**: confirmação de e-mail, 2FA e recuperação de senha (§3 e §5), "ouvir" a resposta (TTS, §3), envio de e-mail e notificações (§3 e §14), o job diário (a API retoma as solicitações paradas ao ligar, e a equipe pede reprocessamento na mesa) e o deploy. O efeito de cada corte está no `docs/relatorio-tecnico.md` §4.1.
 > Índice: 1 Visão geral · 2 Componentes e pastas · 3 Navegação do solicitante · 4 Navegação da equipe SEPLAG · 5 Autenticação · 6 Estados da solicitação · 7 Fluxo ponta a ponta da solicitação · 8 Chat com RAG · 9 Agente e ferramentas · 10 Revisão humana · 11 Relatório gerencial · 12 Pipeline de dados (medalhão) · 13 Indexação do acervo · 14 Notificações · 15 Modelo de dados · 16 CI/CD e Git · 17 Coordenação das equipes
 
 ---

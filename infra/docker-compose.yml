@@ -9,15 +9,16 @@ services:
       POSTGRES_PASSWORD: seplag          # apenas desenvolvimento local
       POSTGRES_DB: seplag
     # Só em localhost. Porta ocupada? Defina POSTGRES_PORTA_HOST (padrão 5432) no .env da raiz e suba com:
-    #   docker compose --env-file .env -f infra/docker-compose.yml up -d db
+    #   docker compose --env-file .env -f infra/docker-compose.yml up -d --wait db
     # Com -f infra/..., o compose lê infra/.env e NÃO o .env da raiz; por isso o --env-file.
-    # A variável exportada no shell (POSTGRES_PORTA_HOST=5433 docker compose ... up -d db) também vale e tem precedência.
+    # A variável exportada no shell (POSTGRES_PORTA_HOST=5433 docker compose ... up -d --wait db) também vale e tem precedência.
     ports: ["127.0.0.1:${POSTGRES_PORTA_HOST:-5432}:5432"]
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./postgres/init.sql:/docker-entrypoint-initdb.d/00-init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U seplag"]
+      # Por TCP: durante a inicialização o Postgres só escuta no socket local, e o "pronto" seria cedo demais.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U seplag -d seplag"]
       interval: 5s
       retries: 10
 volumes:

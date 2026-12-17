@@ -5,7 +5,7 @@
 **Versão do documento:** 1.0 — 12/12/2026 — mantido pelo Squad Núcleo
 **Base normativa:** `1 - projeto_final.pdf` (requisitos gerais RF01–RF12) e `SEPLAG_situacao_problema.pdf` (catálogo SEP01–SEP10). Os PDFs não são versionados; como obtê-los está em `docs/referencias/README.md`.
 
-> **Escopo entregue (v1.0.2):** este documento é a especificação completa. Tudo o que é **[PDF]** foi entregue; parte do que é **[EQUIPE]** ficou fora do MVP (2FA e recuperação de senha, envio de e-mail, TTS, job diário, cifragem com pgcrypto, RLS, rate limiting, telas de LGPD e de administração, deploy). A lista, com o efeito de cada corte, está no `docs/05-plano-mvp-e-continuidade.md` §4 e no `docs/relatorio-tecnico.md` §4.1.
+> **Escopo entregue (v1.0.3):** este documento é a especificação completa. Tudo o que é **[PDF]** foi entregue; parte do que é **[EQUIPE]** ficou fora do MVP (2FA e recuperação de senha, envio de e-mail, TTS, job diário, cifragem com pgcrypto, RLS, rate limiting, telas de LGPD e de administração, deploy). A lista, com o efeito de cada corte, está no `docs/05-plano-mvp-e-continuidade.md` §4 e no `docs/relatorio-tecnico.md` §4.1.
 
 > Regra de leitura: requisitos marcados **[PDF]** são obrigatórios do professor e não podem ser cortados. Os marcados **[EQUIPE]** são decisões nossas para deixar o produto profissional. Prioridade MoSCoW: **M** = must, **S** = should, **C** = could.
 
@@ -49,12 +49,12 @@ A lista final de serviços com solicitação formal depende do que o acervo sust
 | Linguagem | Python 3.12 + venv | Python p/ IA, Aula 01 | — |
 | Backend/API | **FastAPI** + Pydantic v2 + Uvicorn | Python Aulas 12 e 17 | — |
 | Frontend | **Streamlit** (multipage `st.navigation`, `st.chat_input` com áudio e arquivos, tema próprio) | Python 17; IA Gen 13–15; Agentes 06 | HTML/JS puro (não visto no curso) |
-| Agente | **Agno** (Agent + Workflow, tools Python, saída estruturada, guardrails, `PostgresDb` para sessões) | Agentes 06, 07 e Desafio 01 | LangChain/CrewAI (mais pesados no serverless); LangFlow/n8n (exigem servidor próprio, sem hospedagem grátis) |
+| Agente | **Agno** (Workflow `ProcessarSolicitacao`, tools Python, saída estruturada). Na entrega, o histórico do chat fica nas tabelas próprias (`app.conversa`, `app.mensagem`), não no `PostgresDb` do Agno, e os guardrails são do próprio projeto (`ia/guardrails/`) | Agentes 06, 07 e Desafio 01 | LangChain/CrewAI (mais pesados no serverless); LangFlow/n8n (exigem servidor próprio, sem hospedagem grátis) |
 | LLM | OpenAI: `gpt-5.6-luna` (padrão), `gpt-5.6-terra` (minuta gerencial e casos difíceis) | IA Gen Aula 04 | Groq/Gemini via API compatível (fallback opcional) |
 | Embeddings | `text-embedding-3-small` (1536 dim) | IA Gen 11 | modelos locais (pesados demais para serverless) |
-| Áudio | `gpt-4o-mini-transcribe` (STT), `gpt-4o-mini-tts` (TTS, acessibilidade) | IA Gen 05 | `whisper-1` (fallback) |
+| Áudio | `gpt-4o-mini-transcribe` (STT); `gpt-4o-mini-tts` (TTS) ficou fora do MVP (`docs/05` §4) | IA Gen 05 | `whisper-1` (fallback) |
 | OCR/Visão | Visão do `gpt-5.6-luna` para PDF digitalizado e imagens; `pymupdf` para PDF textual | IA Gen 06 e 13 | Tesseract (binário indisponível no serverless; fallback local) |
-| Moderação | `omni-moderation-latest` + guardrails Agno | IA Gen 10 | — |
+| Moderação | Guardrails do projeto (`ia/guardrails/`: injeção de prompt, fora do escopo, dados de terceiros), antes de chamar o modelo. O `omni-moderation-latest` previsto no desenho não foi usado na entrega | IA Gen 10 | — |
 | Banco | **PostgreSQL 16** + `pgvector` + `pgcrypto` + `unaccent` + `pg_trgm` | Dados 03 e 04; IA Gen 11 | ChromaDB/FAISS (um banco só resolve OLTP, vetores e analítico) |
 | Acesso ao banco | SQLAlchemy 2 + psycopg 3 | Python 11; Dados 16 | — |
 | Prompts versionados | Arquivos `.md` com cabeçalho YAML lido por `pyyaml` (`yaml.safe_load`; ADR-010) | IA Gen (engenharia de prompt) | Parser próprio restrito (substituído pelo ADR-010) |

@@ -36,7 +36,8 @@ def _url_base() -> str:
     url = os.environ.get("DATABASE_URL")
     if not url:
         _sem_banco(
-            "DATABASE_URL não definida (suba o banco: docker compose -f infra/docker-compose.yml up -d db)"
+            "DATABASE_URL não definida "
+            "(suba o banco: docker compose -f infra/docker-compose.yml up -d --wait db)"
         )
     return migrate.normalizar_url(url)
 

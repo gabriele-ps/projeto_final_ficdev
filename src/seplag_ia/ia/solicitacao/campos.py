@@ -168,6 +168,39 @@ def _nome_campo(chave: str) -> str | None:
     return SINONIMOS.get(sem_acento(chave).strip().replace(" ", "_"))
 
 
+def matriculas_dos_anexos(fontes: Sequence[FonteTexto]) -> set[str]:
+    """Só os dígitos de cada matrícula achada nos anexos (pares "matricula: ..." e texto livre).
+
+    Lê o texto cru, antes de mascarar; a saída serve só para comparar (RF03: inconsistências) e
+    nunca vai para o dicionário.
+    """
+    achadas: set[str] = set()
+    for fonte in fontes:
+        if fonte.arquivo_id is None:
+            continue
+        if fonte.estruturado:
+            for par in fonte.texto.split("; "):
+                chave, _, valor = par.partition(": ")
+                digitos = re.sub(r"\D", "", valor)
+                if _nome_campo(chave) == "matricula" and digitos:
+                    achadas.add(digitos)
+        achado = _matricula(sem_acento(fonte.texto))
+        if achado:
+            achadas.add(achado[0])
+    return achadas
+
+
+def matricula_divergente(formulario: str, dos_anexos: set[str]) -> bool:
+    """Alguma matrícula dos anexos difere da do formulário.
+
+    Compara só os dígitos e aceita a forma sem o dígito verificador (``000456`` = ``000456-7``).
+    """
+    informada = re.sub(r"\D", "", formulario)
+    if not informada:
+        return False
+    return any(not (m.startswith(informada) or informada.startswith(m)) for m in dos_anexos)
+
+
 def extrair_campos(
     fontes: Sequence[FonteTexto],
     campos_formulario: Mapping[str, object] | None = None,

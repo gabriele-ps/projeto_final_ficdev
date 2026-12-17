@@ -206,6 +206,32 @@ def test_alertas_da_extracao_e_divergencia() -> None:
     assert d.categoria is CodigoServico.SEP07  # a IA não troca o serviço informado
 
 
+def test_matricula_do_anexo_diferente_da_do_formulario_vira_alerta() -> None:
+    """RF03 (inconsistência): JSON com outra matrícula; o número não vai para a verificação."""
+    dados = anexo(TipoArquivo.JSON, ParteExtraida(texto="matricula: 999999-9", celula="$.matricula"))
+    d = gerar_dicionario(entrada(campos_formulario={"matricula": "000456-7"}, extraidos=[dados])).dicionario
+    assert "matricula_divergente" in d.alertas
+    regra = next(v for v in d.verificacoes if v.regra == "RN02:matricula_coerente")
+    assert regra.situacao is SituacaoVerificacao.NAO_ATENDE
+    assert "999999" not in regra.detalhe and "000456" not in regra.detalhe
+
+
+def test_matricula_igual_ou_sem_digito_verificador_nao_diverge() -> None:
+    pdf = anexo(TipoArquivo.PDF, ParteExtraida(texto="Servidor Joao. Matricula: 000456-7.", pagina=1))
+    audio = anexo(TipoArquivo.WAV, ParteExtraida(texto="Sou servidor, matrícula 000456, e quero licença."))
+    d = gerar_dicionario(
+        entrada(campos_formulario={"matricula": "000456-7"}, extraidos=[pdf, audio])
+    ).dicionario
+    assert "matricula_divergente" not in d.alertas
+    assert all(v.regra != "RN02:matricula_coerente" for v in d.verificacoes)
+
+
+def test_sem_matricula_no_formulario_nao_compara() -> None:
+    dados = anexo(TipoArquivo.JSON, ParteExtraida(texto="matricula: 999999-9", celula="$.matricula"))
+    d = gerar_dicionario(entrada(extraidos=[dados])).dicionario
+    assert "matricula_divergente" not in d.alertas
+
+
 def test_campos_do_catalogo_prevalecem() -> None:
     d = gerar_dicionario(entrada(campos_obrigatorios=["consignataria"], fontes=[fonte()])).dicionario
     assert [p.descricao for p in d.pendencias] == ["Informe o nome do banco ou consignatária."]

@@ -64,7 +64,7 @@ Rodadas no worktree com `PYTHONPATH=<worktree>/src`:
 
 ## Consumidores a marcar no PR
 
-- **Squad IA (@AdrianoFroes):** #103 e #94. Com a 1.4.0, `como_execucao` manda `prompt_versao` como `nome@semver` (o `pattern` novo) ou `null`, e `latencia_ms` deve ser `null` quando não for medida, em vez do padrão 0. Ver também as incoerências 1 e 3 abaixo.
+- **Squad IA:** #103 e #94. Com a 1.4.0, `como_execucao` manda `prompt_versao` como `nome@semver` (o `pattern` novo) ou `null`, e `latencia_ms` deve ser `null` quando não for medida, em vez do padrão 0. Ver também as incoerências 1 e 3 abaixo.
 - **Squad Dados:** #86. `audit.chamada_llm` já aceita nulo, mas ver a incoerência 2 abaixo, sobre o total por execução.
 - **Squad Experiência:** #95 e #119. Mostrar "desconhecido" quando vier `null` na auditoria das execuções (e quando `latencia_ms` faltar). As mensagens de recusa do upload agora estão no contrato.
 

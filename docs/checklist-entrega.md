@@ -1,6 +1,6 @@
 # Checklist da entrega (PDF §11) e rastreabilidade dos requisitos
 
-Situação na versão de entrega `v1.0.2` (17/12/2026). **OK** = entregue e conferido na instalação do zero da conferência da banca ([`evidencias/F4/conferencia-banca.md`](evidencias/F4/conferencia-banca.md), com a matriz item a item contra o PDF). O detalhe por critério de aceite fica em [`docs/testes/matriz.md`](testes/matriz.md).
+Situação na versão de entrega `v1.0.3` (17/12/2026). **OK** = entregue e conferido na instalação do zero das conferências da banca ([`evidencias/F4/conferencia-banca.md`](evidencias/F4/conferencia-banca.md) e [`evidencias/F4/conferencia-banca-2.md`](evidencias/F4/conferencia-banca-2.md), esta a partir do `.zip` da tag, com a matriz item a item contra o PDF). O detalhe por critério de aceite fica em [`docs/testes/matriz.md`](testes/matriz.md).
 
 ## 1. Entregáveis do PDF §11 (docs/01 §12)
 
@@ -21,8 +21,8 @@ Situação na versão de entrega `v1.0.2` (17/12/2026). **OK** = entregue e conf
 | Exemplos de dashboard, minutas, decisões e respostas | [`docs/evidencias/exemplos/`](evidencias/exemplos/) (IA: `scripts/gerar_exemplos_ia.py`), `docs/dados/exemplos-kpis.md` | Respostas e minutas da IA: OK (#64). KPIs: OK (#137). Telas do dashboard, da revisão e das decisões: OK ([`telas-da-demo.md`](evidencias/exemplos/telas-da-demo.md), 16/12). Logs e auditoria de uma execução: OK ([`11-logs-e-auditoria.md`](evidencias/exemplos/11-logs-e-auditoria.md)) |
 | Logs e relatório técnico (limitações, custos, riscos) | `docs/relatorio-tecnico.md` (#199); exemplo de log e auditoria em [`11-logs-e-auditoria.md`](evidencias/exemplos/11-logs-e-auditoria.md) | OK (custos medidos na conferência da banca, §3) |
 | Avaliação do RAG | `docs/ia/avaliacao.md`, `docs/evidencias/avaliacao/` | OK (gabarito completo, real no Postgres: hit@5 0,95, fidelidade 1,00, recusa correta 0,94) |
-| Tag de versão | `v1.0.2` (entrega) | OK (tag anotada na `main`, 17/12). As `v1.0.0` e `v1.0.1` continuam como marcos anteriores |
-| Teste de aceitação (instalação do zero) | [`evidencias/F4/41-teste-banca.md`](evidencias/F4/41-teste-banca.md) e [`evidencias/F4/conferencia-banca.md`](evidencias/F4/conferencia-banca.md) | OK (#303, #306) |
+| Tag de versão | `v1.0.3` (entrega) | OK (tag anotada na `main`, 17/12). As `v1.0.0` a `v1.0.2` continuam como marcos anteriores |
+| Teste de aceitação (instalação do zero) | [`evidencias/F4/41-teste-banca.md`](evidencias/F4/41-teste-banca.md), [`evidencias/F4/conferencia-banca.md`](evidencias/F4/conferencia-banca.md) e [`evidencias/F4/conferencia-banca-2.md`](evidencias/F4/conferencia-banca-2.md) | OK (#303, #306, #309) |
 
 ## 2. Requisito → implementação → evidência
 
@@ -30,7 +30,7 @@ Situação na versão de entrega `v1.0.2` (17/12/2026). **OK** = entregue e conf
 |---|---|---|---|
 | RF01 Recepção | `dominio/solicitacoes.py`, `api/solicitacoes.py` | `test_dominio_solicitacoes`, `test_api_solicitacoes`, `test_api_solicitacoes_complementar`; [`F1/28`](evidencias/F1/28-solicitacoes.md) | OK (telas: #175) |
 | RF02 Multiformato | `ia/extracao/`, `dominio/anexos.py`, `api/multipart.py` | `test_ia_extracao`, `test_dominio_anexos_adversarial`, `test_api_multipart_adversarial` | OK (anexos no chat: #193) |
-| RF03 Extração e validação | `ia/extracao/`, `ia/solicitacao/`, `config/dominio/` | `test_ia_solicitacao_dicionario`, `test_regras_negocio`, `test_validar_contratos` | OK |
+| RF03 Extração e validação | `ia/extracao/`, `ia/solicitacao/`, `config/dominio/` | `test_ia_solicitacao_dicionario`, `test_ia_extracao`, `test_regras_negocio`, `test_validar_contratos` | OK (alertas de valores ausentes e de matrícula divergente: #309) |
 | RF04 Persistência | `db/migrations/`, repositórios `*_postgres.py` | `test_migrate`, `test_repositorios_selecao`; isolamento por usuário: `test_api_conformidade_rbac`, [`F1/27`](evidencias/F1/27-rbac.md) | OK (RLS fora do MVP, ver relatório técnico) |
 | RF05 RAG | `ia/rag/` | `test_ia_rag_busca`, `test_ia_rag_indexador`; [avaliação real](evidencias/avaliacao/2026-12-14-real-v0.2.0.md) | OK (tabela do índice: #170; prompt 0.2.0: #187) |
 | RF06 Chatbot | `dominio/conversas.py`, `api/conversas.py`, `ia/agente/` | `test_dominio_conversas`, `test_api_conversas`, `test_ia_agente_chat`, `test_ia_ferramenta_andamento` | OK (guardrails: #181; telas: #175) |
