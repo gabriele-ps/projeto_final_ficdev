@@ -63,7 +63,7 @@ markers = [
 [tool.ruff]
 line-length = 110
 target-version = "py312"
-extend-exclude = [".claude/hooks"]
+
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
@@ -73,7 +73,7 @@ ignore = ["S101", "RUF001", "RUF002", "RUF003"]
 "tests/**" = ["S"]
 "scripts/**" = ["S603", "S607"]
 
-# Cobertura (CLAUDE.md §3: mínimo de 80% em dominio/, core/ e ia/, exceto prompts).
+# Cobertura (CONTRIBUTING.md §3: mínimo de 80% em dominio/, core/ e ia/, exceto prompts).
 # `source` + `omit` já restringem a medição a esses três pacotes, então o `fail_under`
 # global vale só para eles. O CI também tem um passo explícito (`coverage report`).
 [tool.coverage.run]

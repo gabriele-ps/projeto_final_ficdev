@@ -1,7 +1,7 @@
 """Camada de domínio: estados, regras de negócio e serviços (Squad Núcleo).
 
 Toda mudança de estado, permissão de transição e auditoria fica aqui, nunca no LLM nem no
-router (CLAUDE.md, regra 5). Módulos:
+router (CONTRIBUTING.md, regra 5). Módulos:
 
 - :mod:`~seplag_ia.dominio.estados`: enums ``SituacaoSolicitacao`` e ``SituacaoRelatorio``
   (iguais ao contrato) e as tabelas imutáveis de transições do §10 e §10.1, com quem pode

@@ -65,7 +65,7 @@ def main() -> int:
         corpo = (
             f"## Objetivo\n{it['titulo']}\n\n## Critérios de aceite\n"
             + "\n".join(f"- [ ] {c.strip()}" for c in it["criterios"].split(";") if c.strip())
-            + f"\n- [ ] Definição de Pronto do `CLAUDE.md` §4 atendida\n\n"
+            + f"\n- [ ] Definição de Pronto do `CONTRIBUTING.md` §4 atendida\n\n"
             f"## Rastreabilidade\nAtende: {it['requisitos']}\n\n"
             f"## Agente principal sugerido\n`{it['agente']}`\n\n"
             f"## Dependências\n_(liste aqui as issues que precisam estar prontas antes)_\n"

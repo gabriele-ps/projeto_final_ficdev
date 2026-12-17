@@ -10,7 +10,7 @@
       "aceita_solicitacao_formal": true,
       "ativo": true,
       "perguntas_exemplo": [
-        "Onde eu acompanho as convocações e retificações dos concursos do governo de MT?",
+        "O Estado paga os exames médicos que a perícia pede antes da posse?",
         "Sou PcD, meu nome sai numa lista separada no resultado final do concurso de MT?"
       ],
       "campos_obrigatorios": [
@@ -117,7 +117,7 @@
       "aceita_solicitacao_formal": true,
       "ativo": true,
       "perguntas_exemplo": [
-        "Qual decreto vale hoje pra avaliação anual de desempenho dos servidores do Estado?",
+        "Como é oficializado o resultado final da avaliação anual de desempenho no meu órgão?",
         "Onde eu falo na SEPLAG sobre tempo de serviço anterior e carreira? Qual o telefone e e-mail?"
       ],
       "campos_obrigatorios": [
@@ -273,7 +273,7 @@
       "aceita_solicitacao_formal": false,
       "ativo": true,
       "perguntas_exemplo": [
-        "Consigo consultar meu processo no protocolo da SEPLAG só usando meu nome ou CPF?",
+        "Quantos dias o governo de MT tem pra responder um pedido na LAI?",
         "Como faço pra pesquisar um ato antigo no Diário Oficial de Mato Grosso?"
       ],
       "campos_obrigatorios": [],
@@ -294,7 +294,7 @@
       "ativo": true,
       "perguntas_exemplo": [
         "Onde fica a sede da SEPLAG em Cuiabá e que horas funciona?",
-        "Entrei no Estado antes de 2008 e minha matrícula não entra no Portal do Servidor, o que eu faço?"
+        "Quero me cadastrar pra participar de licitação do Governo de MT, onde falo com o pessoal de fornecedores?"
       ],
       "campos_obrigatorios": [],
       "anexos_obrigatorios": [],

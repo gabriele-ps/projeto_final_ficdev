@@ -558,7 +558,7 @@ def test_ordem_das_validacoes_posse_permissao_versao_segregacao_transicao_motivo
 
 
 def test_sistema_nunca_aprova_reprova_nem_pede_correcao() -> None:
-    """Aprovação humana imposta pelo código (CLAUDE.md §2.5), mesmo com versão e motivo corretos."""
+    """Aprovação humana imposta pelo código (CONTRIBUTING.md, regra 5), mesmo com versão e motivo corretos."""
     for para in (S.APROVADA, S.REPROVADA, S.EM_CORRECAO):
         arm, maquina, sid, pub = montar(S.AGUARDANDO_REVISAO)
         with pytest.raises(PermissaoNegada):

@@ -1,4 +1,4 @@
-"""Delimitação de conteúdo não confiável no prompt (CLAUDE.md regra 6, RNF-SEG-08).
+"""Delimitação de conteúdo não confiável no prompt (CONTRIBUTING.md regra 6, RNF-SEG-08).
 
 Todo texto vindo de documento, anexo ou mensagem de usuário que entra num prompt passa por
 :func:`delimitar_nao_confiavel`. O bloco gerado é::

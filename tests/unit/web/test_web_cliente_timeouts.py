@@ -1,4 +1,4 @@
-"""Limites de tempo e de upload da web (pedido do Leandro, 15/12): a tela não desiste antes da API.
+"""Limites de tempo e de upload da web (pedido do Squad Dados, 15/12): a tela não desiste antes da API.
 
 Sem rede: o `httpx.MockTransport` recebe o pedido e o timeout usado fica em `extensions["timeout"]`.
 """

@@ -6,10 +6,10 @@
 
 | Branch | Papel | Quem escreve | Proteção |
 |---|---|---|---|
-| `main` | Versão entregável/produção. Só recebe merge de `develop` em releases. | Gabriele (release) | PR obrigatório, CI verde, 1 aprovação, sem force-push |
+| `main` | Versão entregável/produção. Só recebe merge de `develop` em releases. | Squad Núcleo (release) | PR obrigatório, CI verde, 1 aprovação, sem force-push |
 | `develop` | Integração contínua de todos os squads. | humanos via merge de PR | PR obrigatório, CI verde, 1 aprovação (CODEOWNER), sem force-push |
-| `feat/<squad>/<issue>-<slug>` | Funcionalidade | agentes do squad | — |
-| `fix/<squad>/<issue>-<slug>` | Correção | agentes do squad | — |
+| `feat/<squad>/<issue>-<slug>` | Funcionalidade | integrantes do squad | — |
+| `fix/<squad>/<issue>-<slug>` | Correção | integrantes do squad | — |
 | `docs/…`, `test/…`, `chore/…`, `refactor/…` | idem | agentes | — |
 | `hotfix/<issue>-<slug>` | Correção urgente a partir de `main` | Núcleo | merge em `main` **e** `develop` |
 
@@ -28,7 +28,6 @@ Squads: `nucleo`, `dados`, `ia`, `experiencia`. Exemplo: `feat/ia/27-busca-hibri
 <corpo opcional: o porquê da mudança>
 
 Refs #<issue>
-Co-Authored-By: Claude <noreply@anthropic.com>
 ```
 
 Tipos: `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `chore`, `ci`, `build`, `revert`.
@@ -73,8 +72,8 @@ Estados no Project board: `Backlog → Pronto → Em andamento → Em revisão �
 | Estou bloqueado | Label `bloqueado` na sua issue + comentário mencionando a issue de handoff. Pegue outra tarefa. |
 | Terminei algo que outro squad espera | Comentar na issue de handoff com o PR e como usar; mencionar `@<github-da-pessoa>`. |
 | Status diário | O agente gerente/líder de cada squad comenta na issue fixada **"Status — Squad X"** (modelo abaixo) ao fim de cada sessão. |
-| Decisão de arquitetura | Issue `tipo:adr` → arquivo `docs/adr/ADR-NNN-*.md` → aprovação da Gabriele. |
-| Dúvida sobre requisito | Issue `tipo:duvida` com referência ao PDF; a Gabriele leva ao professor se preciso. |
+| Decisão de arquitetura | Issue `tipo:adr` → arquivo `docs/adr/ADR-NNN-*.md` → aprovação do Squad Núcleo. |
+| Dúvida sobre requisito | Issue `tipo:duvida` com referência ao PDF; o Squad Núcleo leva ao professor se preciso. |
 
 Modelo de status:
 ```
@@ -84,7 +83,6 @@ Modelo de status:
 **Próximo:** #22
 **Bloqueios:** #25 aguarda contrato de @squad-nucleo (#30)
 **Riscos/avisos:** ...
-**Tokens:** sessão encerrada por limite; retomada prevista ~15h
 ```
 
 ## 7. Ordem de trabalho e dependências críticas (caminho crítico)
@@ -114,11 +112,11 @@ Para começar em paralelo **sem bloquear**:
 
 ## 8. Releases
 
-SemVer: `v0.x` durante o desenvolvimento (F1 = `v0.1.0`, F2 = `v0.2.0`, F3 = `v0.3.0`), `v1.0.0` na entrega. A Gabriele abre o PR `develop → main`, atualiza `CHANGELOG.md` (seções Adicionado/Alterado/Corrigido/Segurança) e cria a tag anotada.
+SemVer: `v0.x` durante o desenvolvimento (F1 = `v0.1.0`, F2 = `v0.2.0`, F3 = `v0.3.0`), `v1.0.0` na entrega. O Squad Núcleo abre o PR `develop → main`, atualiza `CHANGELOG.md` (seções Adicionado/Alterado/Corrigido/Segurança) e cria a tag anotada.
 
-## 9. Configuração única do repositório (Gabriele, uma vez, na interface do GitHub)
+## 9. Configuração única do repositório (Squad Núcleo, uma vez, na interface do GitHub)
 
-1. Convidar Leandro, Adriano e Maria Luiza como colaboradores (Settings → Collaborators).
+1. Convidar os demais integrantes como colaboradores (Settings → Collaborators).
 2. Criar a branch `develop` e defini-la como padrão para PRs.
 3. Proteger `main` e `develop` (Settings → Branches → Add rule): PR obrigatório, 1 aprovação, status check `ci` obrigatório, bloquear force-push e exclusão.
 4. Criar labels, milestones e as 4 issues fixadas de status: `python scripts/github/configurar_repo.py` (precisa do `gh` autenticado).

@@ -758,4 +758,4 @@ Testes em `tests/unit/test_ia_rag_evidencia.py` e `tests/unit/test_ia_avaliacao_
 | Mesma regra no `BuscadorPostgres` (banco falso) | `test_mesma_regra_no_postgres`, `test_postgres_pergunta_do_acervo_com_similaridade_alta` | Passou | 2026-12-16 |
 | Sinais gravados mesmo sem evidência; varredura de limiares e intervalo de Wilson | `test_fundir_rrf_mantem_os_sinais_mesmo_sem_evidencia`, `test_varredura_e_melhores`, `test_intervalo_de_wilson` | Passou | 2026-12-16 |
 | Relatório sem custo no gabarito completo, antes (v1) e depois (v2) | `docs/evidencias/avaliacao/2026-12-16-completo-falso-v1.md` e `-v2.md`: recusa correta 0,75 → 0,78; "previsão do tempo em Cuiabá" respondida → recusada | Passou | 2026-12-16 |
-| hit@5 ≥ 0,85, fidelidade ≥ 0,90 e recusa correta ≥ 0,90 com embeddings reais no gabarito completo | `python scripts/avaliar.py --real --postgres --calibrar` (a rodar pela Gabriele, com a chave) | Pendente | — |
+| hit@5 ≥ 0,85, fidelidade ≥ 0,90 e recusa correta ≥ 0,90 com embeddings reais no gabarito completo | `python scripts/avaliar.py --real --postgres --calibrar` (a rodar pelo Squad Núcleo, com a chave) | Pendente | — |

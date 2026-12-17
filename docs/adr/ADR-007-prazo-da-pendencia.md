@@ -1,6 +1,6 @@
 # ADR-007 — Prazo da pendência calculado pelo domínio, com fonte por prazo
 
-**Status:** aceito (13/12/2026) · **Decisor:** Gabriele (seguiu a recomendação técnica) · **Proponente:** Squad Núcleo (arquiteta), issue #84 (L17) e PR #83 (ponto 3)
+**Status:** aceito (13/12/2026) · **Decisão:** liderança técnica (Squad Núcleo) (seguiu a recomendação técnica) · **Proponente:** Squad Núcleo (arquiteta), issue #84 (L17) e PR #83 (ponto 3)
 
 ## Contexto
 - `Pendencia.codigo` era texto livre e o contrato não dizia quem define `Pendencia.prazo`. O atendente poderia digitar um prazo sem fonte, o que viola a RN02: o prazo só muda com fonte; sem ela, é "prazo interno da simulação".

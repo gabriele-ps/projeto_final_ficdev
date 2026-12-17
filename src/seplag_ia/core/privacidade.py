@@ -1,4 +1,4 @@
-"""Mascaramento de dados pessoais (RNF-LGPD-03, CLAUDE.md §3).
+"""Mascaramento de dados pessoais (RNF-LGPD-03, CONTRIBUTING.md §3).
 
 ``mascarar()`` troca CPF, e-mail, telefone, matrícula e nomes de pessoas por marcadores
 fixos. É usado no log (PII nunca aparece em log) e antes de qualquer chamada ao LLM.

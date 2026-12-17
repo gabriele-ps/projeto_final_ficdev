@@ -13,7 +13,7 @@ solicitação. Numa só unidade de trabalho ele:
 6. faz ``commit()``. Qualquer falha antes disso desfaz tudo.
 
 O LLM nunca chama este serviço para aprovar: a aprovação exige a permissão
-``minuta:aprovar`` de um humano (CLAUDE.md, regra 5). A segregação de funções (RN10) é imposta
+``minuta:aprovar`` de um humano (CONTRIBUTING.md, regra 5). A segregação de funções (RN10) é imposta
 aqui: ao aprovar, o chamador informa o último editor da versão atual da minuta e, se for o próprio
 ator, a aprovação é recusada (``SegregacaoDeFuncoes``, 403).
 """

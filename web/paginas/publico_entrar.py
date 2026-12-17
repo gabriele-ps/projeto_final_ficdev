@@ -7,7 +7,7 @@ Com aceite pendente, o `Inicio.py` devolve qualquer outra página para cá e est
 a S07 (fluxos §3.2). Tokens ficam só em `sessao_tokens` (`componentes/sessao.py`).
 
 No MOCK, o login de teste é automático pela variável `MOCK_ENTRAR_COMO` (`componentes/sessao.py`);
-esta tela não tem mais o quadro "Entrar como (MOCK)" (pedido da Maria Luiza, #124).
+esta tela não tem mais o quadro "Entrar como (MOCK)" (pedido do Squad Experiência, #124).
 """
 
 import contextlib

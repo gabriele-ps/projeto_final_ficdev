@@ -2,7 +2,7 @@
 
 Uso (API, banco e acervo no ar, depois de `scripts/preparar_demo.py --autorizar-acervo`):
     python scripts/e2e_api.py                         # pede a senha das contas de demo, sem mostrar
-    API_URL=http://localhost:8001 python scripts/e2e_api.py
+    API_URL=http://localhost:8002 python scripts/e2e_api.py
 
 Fluxo: chat com citação -> "não encontrei" com oferta -> solicitação SEP07 -> processamento pela IA
 -> RN11 (o solicitante não vê o estado interno) -> RBAC na fila -> mesa de revisão (dicionário e minuta)
@@ -23,7 +23,7 @@ from datetime import date, timedelta
 
 import httpx
 
-B = os.environ.get("API_URL", "http://localhost:8001") + "/v1"
+B = os.environ.get("API_URL", "http://localhost:8000") + "/v1"
 SENHA = os.environ.get("SENHA_DEMO") or getpass.getpass("Senha das contas de demo: ")
 
 

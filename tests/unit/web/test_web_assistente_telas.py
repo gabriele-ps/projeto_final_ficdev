@@ -653,7 +653,7 @@ def test_entrar_limpa_a_s13_deixada_por_outra_conta(monkeypatch):
 
 
 def test_conversas_e_exemplos_tem_aparencias_diferentes():
-    """Pedido da Maria Luiza: a lista de conversas não pode parecer os cartões de exemplo."""
+    """Pedido do Squad Experiência: a lista de conversas não pode parecer os cartões de exemplo."""
     at = abrir()
     icones_exemplo = {b.proto.icon for b in at.main.button if (b.key or "").startswith("chat_exemplo_")}
     icones_conversa = {b.proto.icon for b in at.main.button if (b.key or "").startswith("chat_abrir_")}

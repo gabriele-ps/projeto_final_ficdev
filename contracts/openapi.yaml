@@ -3065,7 +3065,7 @@ paths:
       summary: Disparo manual da rotina diária (mesmo segredo; uso de operação/devops)
       description: |
         Mesmas tarefas e mesmo `CRON_SECRET` do `GET`; permite escolher um subconjunto de tarefas.
-        Decisão da Gabriele (12/12/2026): GET para o Vercel Cron e POST para disparo manual.
+        Decisão do Squad Núcleo (12/12/2026): GET para o Vercel Cron e POST para disparo manual.
       security:
         - cronSecret: []
       x-permissao: cron

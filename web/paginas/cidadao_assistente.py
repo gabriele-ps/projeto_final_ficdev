@@ -1,6 +1,6 @@
 """S08–S12 Assistente (RF06, RF16, RF17, RF26; RN06, RN07). Permissão `chat:usar`. Issue #66.
 
-Visual do protótipo aprovado (#124), com os ajustes da Maria Luiza: à esquerda (~1/4) o painel
+Visual do protótipo aprovado (#124), com os ajustes do Squad Experiência: à esquerda (~1/4) o painel
 "Conversas" ("Nova conversa", a lista com as opções da conversa aberta e as arquivadas recolhidas);
 à direita o chat, com o título "Assistente SEPLAG" (" · ‹serviço›" quando a conversa veio de um
 cartão da S01), a conversa vazia com "Como posso ajudar?" e as perguntas de exemplo do catálogo em
@@ -10,7 +10,7 @@ sua mensagem...". No celular, o painel de conversas desce para baixo do chat. Es
 
 - S08: conversa nova, perguntas de exemplo, histórico e a intenção da S01 (`{acao: perguntar,
   servico}`): o serviço vai nas `tags` da conversa e da mensagem, sem pílula na tela (a escolha de
-  assunto saiu da tela, decisão da Maria Luiza).
+  assunto saiu da tela, decisão do Squad Experiência).
 - S09: resposta em streaming (`st.write_stream` com os `delta` do SSE; com "Esperar a resposta
   completa" na S20, de uma vez), fontes clicáveis, "Ver trecho", "Copiar", 👍/👎 com motivo e
   "Abrir solicitação formal" (S13 pré-preenchida).

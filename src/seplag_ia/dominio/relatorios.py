@@ -14,7 +14,7 @@ Casos de uso (tag ``relatorio`` do contrato):
 * **regerar**: depois de reprovar ou pedir correção, nova versão da IA com o mesmo snapshot;
 * **exportar** em Markdown só o aprovado (PDF fora do MVP, ``docs/05``).
 
-Regras impostas aqui (CLAUDE.md, regra 5): só pessoa muda a situação, e só por este serviço, com a
+Regras impostas aqui (CONTRIBUTING.md, regra 5): só pessoa muda a situação, e só por este serviço, com a
 tabela :data:`~seplag_ia.dominio.estados.TRANSICOES_RELATORIO` e a permissão do ator (o ``id`` vem
 do token). O redator nunca aprova nem muda situação. Versão com ``numero_fora_do_snapshot`` não
 pode ser aprovada (RF08: a minuta é bloqueada); o gestor edita, regera ou reprova. Quem editou a

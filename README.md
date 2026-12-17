@@ -10,17 +10,16 @@ Aplicação web com IA para orientar cidadãos e servidores sobre os serviços d
 |---|---|
 | **Stack** | Python 3.12 · FastAPI · Streamlit · Agno · OpenAI · PostgreSQL 16 + pgvector · Docker |
 | **Execução** | Local, com Docker Compose (Postgres + pgvector), API em `:8000` e web em `:8501`. O PDF pede configuração reproduzível, não deploy (ver [`docs/05`](docs/05-plano-mvp-e-continuidade.md)) |
-| **Equipe** | Gabriele (Núcleo) · Leandro (Dados) · Adriano (IA) · Maria Luiza (Experiência) |
 
 ## Comece por aqui
-1. [`docs/00-LEIA-PRIMEIRO.md`](docs/00-LEIA-PRIMEIRO.md): instalação (Linux, Windows/WSL2, macOS), permissões e WhatsApp
+1. [`docs/00-LEIA-PRIMEIRO.md`](docs/00-LEIA-PRIMEIRO.md): instalação (Linux, Windows/WSL2, macOS)
 2. [`docs/01-requisitos-e-regras.md`](docs/01-requisitos-e-regras.md): requisitos, regras de negócio, perfis, estados
 3. [`docs/02-arquitetura-e-fluxogramas.md`](docs/02-arquitetura-e-fluxogramas.md): arquitetura e todos os fluxogramas
 4. [`docs/03-git-e-coordenacao.md`](docs/03-git-e-coordenacao.md): branches, commits, PRs, coordenação entre squads
-5. [`docs/04-equipes-de-agentes.md`](docs/04-equipes-de-agentes.md): squads e agentes do Claude Code
-6. [`equipes/`](equipes/): playbook e prompt inicial de cada pessoa
-7. [`docs/testes/matriz.md`](docs/testes/matriz.md): matriz de testes; evidências em [`docs/evidencias/`](docs/evidencias/F0/06-ci-e-qualidade.md)
-8. [`docs/05-plano-mvp-e-continuidade.md`](docs/05-plano-mvp-e-continuidade.md): o que entra na entrega e o que ficou de fora
+5. [`CONTRIBUTING.md`](CONTRIBUTING.md): regras de engenharia do projeto
+6. [`docs/testes/matriz.md`](docs/testes/matriz.md): matriz de testes; evidências em [`docs/evidencias/`](docs/evidencias/F0/06-ci-e-qualidade.md)
+7. [`docs/05-plano-mvp-e-continuidade.md`](docs/05-plano-mvp-e-continuidade.md): o que entra na entrega e o que ficou de fora
+8. [`docs/ia/roteiro-demo.md`](docs/ia/roteiro-demo.md): roteiro da demonstração
 
 ## Rodar o protótipo completo
 
@@ -153,3 +152,14 @@ O piso de 80% vale para `dominio/`, `core/` e `ia/` (exceto `ia/prompts/`), conf
 Atenção ao rodar testes parciais:
 - O piso vale para a suíte completa. Numa execução parcial com `--cov`, use `--cov-fail-under=0` (ou `--no-cov`), senão ela falha por cobertura baixa.
 - Armadilha: em `pytest --cov tests/x.py` o caminho vira argumento do `--cov`. Escreva `pytest --cov --cov-fail-under=0 tests/x.py`.
+
+## Equipe e créditos
+
+| Integrante | Squad | Responsabilidade |
+|---|---|---|
+| Gabriele | Núcleo | Liderança técnica, API, domínio, segurança e DevOps |
+| Leandro | Dados | Banco, camadas do acervo, KPIs, governança e LGPD de dados |
+| Adriano | IA | RAG, agente, extração de documentos, prompts, guardrails e avaliação |
+| Maria Luiza | Experiência | Telas em Streamlit, UX, acessibilidade |
+
+**Ferramentas de apoio ao desenvolvimento:** o código, os testes e a documentação foram produzidos pela equipe com o auxílio do **Claude Code** (Anthropic), usado como assistente de programação, sob revisão e decisão humanas, e do **Gemini** (Google), usado na pesquisa das fontes oficiais que formam o acervo (`data/acervo/gemini/`). O uso de ferramentas de engenharia fora do produto foi liberado pelo professor ([`docs/perguntas-professor.md`](docs/perguntas-professor.md)). Nenhuma das duas faz parte do sistema entregue, que usa a API da OpenAI.

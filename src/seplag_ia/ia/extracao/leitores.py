@@ -7,7 +7,7 @@ devolve ``(partes, alertas)``. Os leitores podem levantar qualquer exceção: qu
 Diferenças em relação ao projeto antigo:
     * OCR por visão do ``gpt-5.6-luna`` (stack, docs/01 §3) no lugar do Tesseract;
     * DOCX lido com ``zipfile`` + XML da biblioteca padrão, porque ``python-docx`` não está na
-      stack (CLAUDE.md regra 1);
+      stack (CONTRIBUTING.md regra 1);
     * XLSX com ``openpyxl`` direto, para guardar a referência da célula (``Aba!A2:D2``).
 """
 

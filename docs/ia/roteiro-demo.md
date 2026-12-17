@@ -1,6 +1,6 @@
 # Roteiro da demo de 16/12/2026: parte de IA
 
-Duração alvo: 8 a 10 minutos. Quem apresenta: Adriano (Squad IA). Todos os dados são **fictícios**.
+Duração alvo: 8 a 10 minutos. Quem apresenta: Squad IA. Todos os dados são **fictícios**.
 
 ## Antes da demo (até 15/12, à noite)
 

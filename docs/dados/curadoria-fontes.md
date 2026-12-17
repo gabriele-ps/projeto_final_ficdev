@@ -1,6 +1,6 @@
 # Curadoria do acervo: links trocados (#14)
 
-**Aplicada em 15/12/2026**, com aprovação do Leandro: grupos A, B e D. Nenhum documento dos grupos C e E foi retirado. Resultado e pendências em [`lacunas-acervo.md`](lacunas-acervo.md).
+**Aplicada em 15/12/2026**, com aprovação do Squad Dados: grupos A, B e D. Nenhum documento dos grupos C e E foi retirado. Resultado e pendências em [`lacunas-acervo.md`](lacunas-acervo.md).
 
 Nas tabelas, "link atual" é o que valia antes da troca. Nas fichas do portal, nas perguntas frequentes e no e-GProcessos, o link novo está em `url_arquivo` (o que o pipeline baixa), e `url` continua sendo a página que o cidadão abre.
 

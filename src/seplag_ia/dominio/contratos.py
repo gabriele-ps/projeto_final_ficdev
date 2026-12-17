@@ -5,7 +5,7 @@ Este módulo é a **fonte única** do contrato. O JSON Schema publicado em
 um teste falha se os dois divergirem.
 
 Só há validação estrutural (tipos, formatos, enums e a lista de campos públicos). Regras de negócio,
-transições de estado e a decisão de publicar ficam nos serviços de domínio (CLAUDE.md §2.5).
+transições de estado e a decisão de publicar ficam nos serviços de domínio (CONTRIBUTING.md, regra 5).
 
 Lista de permissão dos campos públicos (RF10): o solicitante só pode receber os campos em
 :data:`CAMPOS_PUBLICOS_PERMITIDOS` que estiverem em ``campos_publicos`` da versão aprovada.

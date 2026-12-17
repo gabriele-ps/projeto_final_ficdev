@@ -108,14 +108,14 @@ def test_s01_cartoes_sem_geral_e_sem_markdown_com_dado_da_api():
     assert not any(s["tipo_atendimento"] in textos for s in servicos)
     markdown = " ".join(m.value for m in at.main.markdown)
     assert not any(tag in markdown for tag in tags)
-    # Pedido formal só depois do login, em Nova solicitação (decisão da Maria Luiza, #124).
+    # Pedido formal só depois do login, em Nova solicitação (decisão do Squad Experiência, #124).
     assert not [b for b in at.main.button if b.key and b.key.startswith("bv_pedido_")]
 
 
 def test_s01_textos_fixos_perguntas_pendentes_e_privacidade():
     at = abrir()
     markdown = " ".join(m.value for m in at.main.markdown)
-    # Os painéis "faz / não faz" saíram da tela (decisão da Maria Luiza, 15/12).
+    # Os painéis "faz / não faz" saíram da tela (decisão do Squad Experiência, 15/12).
     assert "O que o assistente faz" not in markdown
     assert "O que ele não faz" not in markdown
     # Perguntas de exemplo ficam no Assistente (S08, #66), como no protótipo (#124).

@@ -2,7 +2,7 @@
 
 O Workflow **não** acessa o banco nem muda estado sozinho: lê e grava pelas portas, e toda
 transição passa por :meth:`PortaSolicitacao.transicionar`, que o Núcleo liga à
-``dominio.maquina_estados.MaquinaEstados`` com ``Ator.sistema()`` (CLAUDE.md regra 5).
+``dominio.maquina_estados.MaquinaEstados`` com ``Ator.sistema()`` (CONTRIBUTING.md regra 5).
 """
 
 from __future__ import annotations

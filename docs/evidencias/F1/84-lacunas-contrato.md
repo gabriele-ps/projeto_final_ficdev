@@ -54,7 +54,7 @@ Legenda: (a) entra no contrato agora · (b) fica fora da v1 · (c) já está ate
 | R-N1 (revisor) | `prazos` não se mistura com `fonte_prazo`, `prazo_interno_simulacao`, `prazo_complementacao_dias` nem `sla_revisao_dias_uteis` (`not.anyOf`); SLA só em dias úteis | `ServicoAdminEdicao`, `admin_atualizar_servico`, teste dos prazos |
 | R-N2 (revisor) | `pagina` = código da tela dos wireframes (`^[SE][0-9]{2}$`): "Início" daria 422 com o pattern anterior | `RelatoAcessibilidadeEntrada` |
 | Sugestões | regra do aceite pendente cita a isenção do relato; `CampoPublico` diz que `pendencias` publica só `PendenciaPublica` | `info`, `CampoPublico` |
-| ADRs | ADR-006 e ADR-007 aceitos (decisora: Gabriele) | `docs/adr/` |
+| ADRs | ADR-006 e ADR-007 aceitos (decisão da liderança técnica) | `docs/adr/` |
 
 ## ADRs
 - `docs/adr/ADR-006-situacao-publica.md` (aceito em 13/12/2026): situação pública da solicitação (L11).
@@ -87,4 +87,4 @@ $ pytest -q --cov
 ## Pendências
 - Revisão da `nucleo-seguranca` sobre o link do convite (L03) e o relato público (L19) no PR.
 - Implementação, no domínio, do mapeamento da situação pública (#28) e do erro `versao-desatualizada` em `core/erros` (#31).
-- Resolvido: ADR-006 e ADR-007 aceitos pela Gabriele em 13/12/2026.
+- Resolvido: ADR-006 e ADR-007 aceitos pelo Squad Núcleo em 13/12/2026.

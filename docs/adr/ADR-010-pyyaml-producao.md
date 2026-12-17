@@ -1,7 +1,7 @@
 # ADR-010: `pyyaml` como dependência de produção (cabeçalho dos prompts)
 
 **Status:** aceito (16/12/2026). Altera o ADR-005 no item `pyyaml`.
-**Proponente:** Squad IA (#101) · **Decisora:** Gabriele (aprovada em 16/12/2026, #101)
+**Proponente:** Squad IA (#101) · **Decisão:** liderança técnica (Squad Núcleo) (aprovada em 16/12/2026, #101)
 
 ## Contexto
 Os prompts versionados (`src/seplag_ia/ia/prompts/<nome>@<semver>.md`, #16) têm um cabeçalho YAML com `nome`, `versao`, `descricao`, `modelo_sugerido`, `variaveis` e `changelog`. Como `pyyaml` estava só no grupo `dev` (ADR-005: "somente para CI e testes"), o carregador `seplag_ia.ia.carregador_prompts` tinha um **parser próprio** de um subconjunto mínimo de YAML, que recusava o que não entendia (comentário na mesma linha, `''` dentro de aspas, vírgula entre aspas em lista inline).

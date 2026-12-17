@@ -7,7 +7,7 @@ labels: tipo:feat
 
 ## Critérios de aceite
 - [ ]
-- [ ] Definição de Pronto do CLAUDE.md §4
+- [ ] Definição de Pronto do CONTRIBUTING.md §4
 
 ## Rastreabilidade
 Atende: RF.., RNF.., RN..

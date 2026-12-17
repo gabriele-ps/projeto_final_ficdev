@@ -41,7 +41,7 @@ Toda mudança vai em PR próprio com label `contrato`, marcando o `squad:nucleo`
 
 ### 2.1 Forma
 
-- Cada ferramenta é **uma função Python** num módulo próprio em `seplag_ia.ia.agente.ferramentas` **[proposta v1]**, com docstring de contrato (entrada, saída, erros) e teste unitário independente, sem chamada real ao LLM (CLAUDE.md §3).
+- Cada ferramenta é **uma função Python** num módulo próprio em `seplag_ia.ia.agente.ferramentas` **[proposta v1]**, com docstring de contrato (entrada, saída, erros) e teste unitário independente, sem chamada real ao LLM (CONTRIBUTING.md §3).
 - Entrada e saída são modelos **Pydantic v2** com `extra="forbid"` e `hide_input_in_errors=True` (mesmo padrão de `dominio.contratos`, para que nenhum valor apareça em mensagens de erro e logs).
 - **Usam LLM:** T1 (só o embedding da consulta), T4 (visão do `gpt-5.6-luna`, só em PDF digitalizado e imagem), T5 (STT), T6, a função interna `extrair_campos`, T9 e T11. **São só código, sem LLM:** T2, T3, T7, T8, T10 e T12.
 - Toda chamada a LLM passa pelo `ClienteLLM` de `seplag_ia.ia.llm` (PR #103, issue #16), que registra modelo, versão do prompt, tokens, custo e latência (`RegistroExecucao`). Prompts são versionados (`nome@semver`, `seplag_ia.ia.prompts.carregar_prompt`).
@@ -130,7 +130,7 @@ Todo texto vindo de documento do acervo, anexo, transcrição, mensagem de usuá
 
 ### 2.7 Dados pessoais
 
-- **Quem mascara:** a IA. Todo **texto** passa por `seplag_ia.core.privacidade.mascarar()` **antes** de qualquer chamada ao LLM ou ao embedding (RNF-LGPD-03, CLAUDE.md regra 3). O `ClienteLLM` não mascara: quem chama é que mascara (doc do PR #103). Isso vale também para pendências, `descricao_publica` da linha do tempo, orientações e resumos.
+- **Quem mascara:** a IA. Todo **texto** passa por `seplag_ia.core.privacidade.mascarar()` **antes** de qualquer chamada ao LLM ou ao embedding (RNF-LGPD-03, CONTRIBUTING.md regra 3). O `ClienteLLM` não mascara: quem chama é que mascara (doc do PR #103). Isso vale também para pendências, `descricao_publica` da linha do tempo, orientações e resumos.
 - **Exceção: imagem e áudio.** O OCR por visão (T4) e a transcrição (T5) mandam o **arquivo** ao modelo, e não há como mascarar uma imagem ou um áudio antes. O texto que voltar é mascarado antes de qualquer chamada de LLM seguinte. Risco aceito porque todos os dados do projeto são fictícios (RNF-LGPD-01); ver D16.
 - `mascarar()` cobre CPF, e-mail, telefone, matrícula (depois do rótulo "matrícula"/"mat.") e nomes de terceiros (depois de um marcador como "Sr.", "servidor", "meu chefe"). Os limites estão na docstring de `core/privacidade.py` (#107, resolve a D12).
 - Saídas de ferramenta que voltam ao LLM nunca trazem CPF, e-mail, telefone ou nome do solicitante, nem nome de servidor.
@@ -262,7 +262,7 @@ Só T1, T2 e T3 são registradas no `Agent` do chat (ADR-003). No Workflow, as e
 3. `requisitos_levantados = false` → o agente diz que os requisitos daquele serviço **ainda não foram levantados**, e não "nada é exigido".
 4. Prazo com `prazo_interno_simulacao = true` é dito como "prazo interno desta simulação", nunca como prazo legal (RN02).
 5. `ativo = false` ou `aceita_solicitacao_formal = false` → o agente não oferece solicitação formal para aquele serviço; orienta o canal.
-6. A informação do catálogo **não é fonte do acervo**: o agente não gera `Citacao` a partir dela. Para afirmar um requisito oficial, usa T1 e cita o trecho do acervo (CLAUDE.md regra 4).
+6. A informação do catálogo **não é fonte do acervo**: o agente não gera `Citacao` a partir dela. Para afirmar um requisito oficial, usa T1 e cita o trecho do acervo (CONTRIBUTING.md regra 4).
 
 **Erros:** `ARGUMENTO_INVALIDO` (código fora do enum), `NAO_ENCONTRADO` (código no enum, mas ausente do catálogo), `FALHA_EXTERNA` (catálogo inválido ou ilegível). Timeout 1 s.
 
@@ -301,7 +301,7 @@ Só T1, T2 e T3 são registradas no `Agent` do chat (ADR-003). No Workflow, as e
 **Regras:**
 1. O anexo precisa pertencer a `contexto.solicitacao_id` (no SQL). Senão → `NAO_ENCONTRADO`.
 2. Extrator por formato: PDF textual (`pymupdf`), PDF digitalizado e imagem (visão do `gpt-5.6-luna`), DOCX, XLSX e CSV (`pandas`), JSON (validação). Áudio vai para T5.
-3. **Stack:** ler DOCX e XLSX exige bibliotecas que **não estão** na tabela de stack de docs/01 §3 (ex.: `python-docx`; `openpyxl`, que o `pandas` usa para XLSX). A #56 precisa de uma issue `tipo:adr` aprovada antes de usá-las (CLAUDE.md regra 1).
+3. **Stack:** ler DOCX e XLSX exige bibliotecas que **não estão** na tabela de stack de docs/01 §3 (ex.: `python-docx`; `openpyxl`, que o `pandas` usa para XLSX). A #56 precisa de uma issue `tipo:adr` aprovada antes de usá-las (CONTRIBUTING.md regra 1).
 4. **Limites [proposta v1]:** até 20 páginas com OCR e 200 000 caracteres por anexo. O excedente não é processado e gera o alerta `paginas_nao_processadas` para o revisor.
 5. Idempotente por `(sha256, extrator)`: o mesmo arquivo não é reprocessado (RN05: "arquivos iguais não são reprocessados").
 6. Falha de leitura **não derruba** a solicitação (RF02): `ARQUIVO_INVALIDO`; o Workflow marca `situacao_extracao = erro`, cria a pendência `DOC_ILEGIVEL` e segue.

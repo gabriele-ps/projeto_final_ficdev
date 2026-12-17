@@ -7,7 +7,7 @@
 ## 1. Por que simplificar
 
 - São 87 issues abertas e 23 PRs abertos, e faltam 4 dias.
-- O limite semanal de tokens dos Claudes não dá para tudo.
+- O tempo da equipe não dá para tudo.
 - O maior gargalo hoje **não é código: é revisão**. Quase todos os PRs estão em "pedir mudanças" por ressalvas que não impedem a entrega.
 
 ## 2. Nova regra de revisão (vale a partir de agora)
@@ -21,7 +21,7 @@ Um PR só volta para o autor por um destes motivos:
 
 O resto (texto, estilo, sugestões, testes extras) vira **comentário não bloqueante** ou uma issue `prio:baixa` que pode nunca ser feita. A regra "zero ressalvas" está suspensa até a entrega.
 
-**Sinal de pronto para merge:** depois de corrigir uma revisão, ou quando o PR anterior da pilha entrar, o autor roda `/pronto-merge <N>`. Esse comando traz a develop, roda ruff, format e testes, espera o CI e marca o PR com o label `pronto-merge`. Não precisa avisar pelo WhatsApp: a Gabriele acompanha o label e manda o merge.
+**Sinal de pronto para merge:** depois de corrigir uma revisão, ou quando o PR anterior da pilha entrar, o autor atualiza a branch com a develop, roda ruff, format e testes, espera o CI e marca o PR com o label `pronto-merge`. O Squad Núcleo acompanha o label e faz o merge.
 
 PRs que já estão prontos para itens que saíram do escopo: **mescla se não tiver bloqueador real** (o trabalho já está feito) e **fecha se ainda precisar de trabalho**.
 
@@ -87,45 +87,15 @@ As issues são fechadas com o label `wontfix` e o comentário "fora do MVP (docs
 4. **16/12:** demo de ponta a ponta, gabarito reduzido (#61), correção de bugs.
 5. **17/12:** documentação final (#41, #51, #64, #77), vídeo e tag `v1.0.0`. **Nada de funcionalidade nova no dia 17.**
 
-## 6. Continuidade: trocar de conta do Claude sem perder o fio
+## 6. Continuidade depois da entrega
 
-Tudo o que um Claude precisa para continuar está no **GitHub** e no **repositório**, não na conversa:
+Para quem for continuar o projeto, o estado fica no GitHub:
 
 | O quê | Onde |
 |---|---|
-| Regras do projeto | `CLAUDE.md` |
-| Agentes e comandos (`/retomar`, `/handoff`, `/proxima-tarefa`, `/abrir-pr`) | `.claude/agents/`, `.claude/commands/` (versionados) |
-| Este plano e o escopo | `docs/05-plano-mvp-e-continuidade.md` |
-| Em que pé está cada tarefa | último comentário de handoff na issue + status do squad nas issues #1 a #4 |
-| Perfil da pessoa | `.claude/perfil.local.json` (local; se faltar, `/configurar` recria) |
+| Regras do projeto | `CONTRIBUTING.md` |
+| Escopo entregue e o que foi cortado | este documento (seções 3 e 4) |
+| O que ficou fora do MVP | issue #298 (segurança: cifragem real, 2FA, limites) e as issues com o label `wontfix` |
+| Histórico das decisões | `docs/adr/` e o `CHANGELOG.md` |
 
-**Mesma máquina, outra conta:**
-1. No Claude Code, rode `/login` e entre com a outra conta.
-2. Abra o projeto e rode `/retomar`.
-
-A memória local (`~/.claude/projects/...`), o perfil e as permissões continuam valendo, porque ficam no computador e não na conta.
-
-**Outra máquina:**
-1. `git clone`.
-2. Crie o `.env` a partir do `.env.example` (a própria pessoa preenche).
-3. Rode `/configurar`.
-4. Rode `/retomar`.
-
-**Continuar no Codex (OpenAI), se acabarem os tokens do Claude:**
-1. Abra o Codex na pasta do projeto. Ele lê o `AGENTS.md` sozinho, e esse arquivo manda seguir o `CLAUDE.md`, este plano e o playbook do squad.
-2. Opcional: `bash scripts/codex_instalar_prompts.sh` instala `/retomar`, `/handoff` etc. como prompts do Codex.
-3. Peça "retome o trabalho do meu squad". Os papéis dos agentes (`.claude/agents/`) são executados um de cada vez, na ordem do ciclo.
-4. As travas de segurança do Claude Code não existem no Codex. A lista do que é proibido está no `AGENTS.md` §3.
-
-**Antes de parar por falta de tokens:**
-1. Rode `/handoff`. Ele registra na issue o que foi feito, o que falta e a branch.
-2. Faça commit e push da branch. Trabalho só no disco local não passa para outra máquina.
-
-**Regras de trabalho da Gabriele, para qualquer conta seguir:**
-- responder em português;
-- trabalhar sozinho no backlog e só parar para permissão, credencial, decisão de escopo ou merge;
-- o merge é feito pela Gabriele, com `gh pr merge N --squash --admin`. O Claude entrega o comando pronto, incluindo a limpeza do worktree e da branch e o `git pull`;
-- revisão de PR de colega: o Claude escreve o texto e só publica depois que a Gabriele aprovar;
-- revisão no modo enxuto (seção 2 deste documento);
-- em worktree, rodar os testes com `PYTHONPATH=<worktree>/src`, porque o `.venv` aponta para o `src` da pasta principal;
-- economizar tokens: usar subagentes só quando valer a pena (implementação grande), e fazer uma revisão por PR, não três.
+**Para começar em outra máquina:** `git clone`, crie o `.env` a partir do `.env.example` e siga o `docs/00-LEIA-PRIMEIRO.md` e o README.

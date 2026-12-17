@@ -65,7 +65,7 @@ Testes: `test_ia_avaliacao.py` (métricas), `test_ia_llm_openai.py` (custo e lat
 | Estático ou dinâmico | Dinâmico | Dinâmico | A situação da solicitação pode mudar por fora do agente. O acervo também, mas a mudança só chega ao chat quando a API reinicia [D8] |
 | Discreto ou contínuo | Discreto | Discreto | Mensagens, etapas e situações são finitas e enumeradas |
 | Agentes | Um agente, com humanos | Um agente, com humanos | Os dois agentes não conversam entre si. O solicitante e o revisor participam do processo |
-| Confiável | Não | Não | Mensagens, anexos e documentos podem trazer injeção de prompt (CLAUDE.md, regra 6) |
+| Confiável | Não | Não | Mensagens, anexos e documentos podem trazer injeção de prompt (CONTRIBUTING.md, regra 6) |
 
 ### O que o ambiente contém
 
@@ -108,7 +108,7 @@ A minuta do relatório gerencial (T10 e T11) não é atuador destes agentes: é 
 
 ### O que fica só no domínio
 
-Nenhum dos dois agentes tem ferramenta para estas ações. Elas ficam em `src/seplag_ia/dominio/`, com permissão conferida pelo código (CLAUDE.md, regra 5).
+Nenhum dos dois agentes tem ferramenta para estas ações. Elas ficam em `src/seplag_ia/dominio/`, com permissão conferida pelo código (CONTRIBUTING.md, regra 5).
 
 | Ação | Quem faz | Onde | Teste |
 |---|---|---|---|

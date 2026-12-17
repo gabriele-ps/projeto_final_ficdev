@@ -1,11 +1,11 @@
 # ADR-008: Marca do Governo de MT e logo da SEPLAG no protótipo
 
 **Status:** aceito (13/12/2026)
-**Decisora:** Gabriele
-**Proponente:** Squad Experiência (Maria Luiza), issue #122, implementação na #121 (PR #123)
+**Decisão:** liderança técnica (Squad Núcleo)
+**Proponente:** Squad Experiência, issue #122, implementação na #121 (PR #123)
 
 ## Contexto
-O design system da #19 dizia que o protótipo "não imita a marca do Governo de MT". A Maria Luiza propôs aplicar o Manual de Marca do Governo de MT (abril/2026), com paleta, tipografia e a logo SEPLAG + Governo de MT (com brasão) no topo da barra lateral. O projeto será apresentado ao Governo de MT.
+O design system da #19 dizia que o protótipo "não imita a marca do Governo de MT". O Squad Experiência propôs aplicar o Manual de Marca do Governo de MT (abril/2026), com paleta, tipografia e a logo SEPLAG + Governo de MT (com brasão) no topo da barra lateral. O projeto será apresentado ao Governo de MT.
 
 Existe um risco: as telas pedem CPF e senha. Num deploy público (Streamlit Community Cloud), uma página com o brasão pode ser confundida com um serviço oficial, o que traz risco de imagem e de phishing por imitação.
 

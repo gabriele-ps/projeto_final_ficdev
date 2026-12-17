@@ -198,7 +198,7 @@ def menu(permissoes: Collection[str] | None) -> dict[str, list[DefinicaoPagina]]
     """Seções e páginas do menu. Sem login: uma seção "" com o menu público.
 
     Cidadão: Atendimento (D5). Equipe: Equipe SEPLAG e Gestão primeiro, depois "Meus atendimentos"
-    (o Atendimento de uso pessoal; decisão da Maria Luiza, #124). A seção Conta (Notificações e
+    (o Atendimento de uso pessoal; decisão do Squad Experiência, #124). A seção Conta (Notificações e
     Meus dados) e a Ajuda saíram da interface (#201).
     """
     if permissoes is None:

@@ -82,7 +82,7 @@ def test_ci_tem_passo_do_piso_de_cobertura_de_80():
     assert "continue-on-error" not in _texto()
 
 
-def test_pyproject_impoe_piso_de_80_so_nos_pacotes_do_claude_md():
+def test_pyproject_impoe_piso_de_80_so_nos_pacotes_do_contributing():
     texto = (RAIZ / "pyproject.toml").read_text(encoding="utf-8")
     assert re.search(r"^fail_under = 80\s*$", texto, re.M)
     assert 'source = ["seplag_ia.dominio", "seplag_ia.core", "seplag_ia.ia"]' in texto

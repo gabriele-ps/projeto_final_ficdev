@@ -1,6 +1,6 @@
 # ADR-004 — ETL/ELT em Python + SQL (sem Apache Hop em produção)
 
-**Status:** aceito · **Decisor:** Gabriele · **Revisado:** 12/12/2026 na issue #8 (sem mudança de decisão)
+**Status:** aceito · **Decisão:** liderança técnica (Squad Núcleo) · **Revisado:** 12/12/2026 na issue #8 (sem mudança de decisão)
 
 ## Contexto
 O Apache Hop foi visto no módulo de Dados, mas exige runtime Java e servidor próprio, sem hospedagem gratuita compatível com a Vercel ou o Neon.

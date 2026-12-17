@@ -461,7 +461,7 @@ def _arquivo(relatorio: Relatorio) -> bytes | None:
 
 
 def _exportar(relatorio: Relatorio) -> None:
-    """Só Markdown: a API do MVP não gera PDF e o PDF não é requisito (decisão da Maria Luiza)."""
+    """Só Markdown: a API do MVP não gera PDF e o PDF não é requisito (decisão do Squad Experiência)."""
     conteudo = _arquivo(relatorio)
     if conteudo is None:
         return

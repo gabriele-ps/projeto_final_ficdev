@@ -2,7 +2,7 @@
 
 **Projeto:** Assistente Inteligente SEPLAG-MT — Plataforma de atendimento e processamento de solicitações
 **Curso:** FIC Dev — Programador de Sistemas com IA (Projeto Final, 60 h, equipe de 4)
-**Versão do documento:** 1.0 — 12/12/2026 — mantido pelo Squad Núcleo (Gabriele)
+**Versão do documento:** 1.0 — 12/12/2026 — mantido pelo Squad Núcleo
 **Base normativa:** `1 - projeto_final.pdf` (requisitos gerais RF01–RF12) e `SEPLAG_situacao_problema.pdf` (catálogo SEP01–SEP10). As cópias ficam em `docs/referencias/`.
 
 > Regra de leitura: requisitos marcados **[PDF]** são obrigatórios do professor e não podem ser cortados. Os marcados **[EQUIPE]** são decisões nossas para deixar o produto profissional. Prioridade MoSCoW: **M** = must, **S** = should, **C** = could.
@@ -38,7 +38,7 @@
 | SEP10 | Andamento de requerimentos | `Andamento` | Ferramenta que consulta os protocolos **do próprio usuário** |
 | GERAL | Sobre a SEPLAG, canais, LGPD | `Geral` | Orientação |
 
-A lista final de serviços com solicitação formal depende do que o acervo sustentar: **sem fonte, sem serviço**. Fica em `config/dominio/servicos.json`, mantido pelo Squad Dados (analista) e validado pela Gabriele.
+A lista final de serviços com solicitação formal depende do que o acervo sustentar: **sem fonte, sem serviço**. Fica em `config/dominio/servicos.json`, mantido pelo Squad Dados (analista) e validado pelo Squad Núcleo.
 
 ## 3. Stack tecnológica (limitada ao conteúdo do curso)
 
@@ -66,7 +66,7 @@ A lista final de serviços com solicitação formal depende do que o acervo sust
 | Versionamento | Git + GitHub (Conventional Commits, branches, tags SemVer) | Python 17 | — |
 | Execução | **Local**: Postgres + pgvector no Docker Compose, API em `:8000` e web em `:8501` (ADR-009). Não há hospedagem na entrega | PDF: "configuração reproduzível" | Vercel + Neon + Streamlit Cloud (ADR-002, substituído) |
 
-**Ferramentas de engenharia (não fazem parte do produto):** `ruff`, `pre-commit`, GitHub Actions (CI), `gh` CLI e Claude Code. A Gabriele precisa confirmar com o professor se isso é aceitável. A decisão fica registrada em `docs/adr/ADR-001-stack.md`.
+**Ferramentas de engenharia (não fazem parte do produto):** `ruff`, `pre-commit`, GitHub Actions (CI), `gh` CLI e assistentes de programação com IA (Claude Code). O professor liberou o uso (`docs/perguntas-professor.md`), e a decisão fica registrada em `docs/adr/ADR-001-stack.md`.
 
 > **Desde 15/12/2026 (ADR-009) a entrega não é hospedada.** Os dois parágrafos abaixo explicam a origem de restrições que continuam no código.
 
@@ -385,7 +385,7 @@ Arquivo: `contracts/schemas/dicionario_resposta.v1.json`, gerado do modelo Pydan
 | **F3 — Endurecimento** | 2FA, criptografia, RLS, LGPD, acessibilidade, avaliação do RAG, testes e2e (deploy fora do escopo, ADR-009) | Metas dos RNF atingidas e evidências salvas |
 | **F4 — Entrega** | Documentação final, relatório técnico, demonstração do fluxo completo (sem slides, decisão de 15/12 na #41), tag `v1.0.0` | Checklist §12 completo |
 
-Datas: definidas pela Gabriele no milestone do GitHub assim que o calendário de entrega do curso for confirmado.
+Datas: definidas pelo Squad Núcleo no milestone do GitHub assim que o calendário de entrega do curso for confirmado.
 
 ## 14. Riscos principais
 
@@ -396,4 +396,4 @@ Datas: definidas pela Gabriele no milestone do GitHub assim que o calendário de
 | Limites do plano gratuito (Vercel, Neon, Streamlit Cloud) | Etapas idempotentes, upload ≤ 4 MB, cron diário, plano B Render (ADR-002) |
 | Custo de API | Modelo `luna` por padrão, cache de embeddings por hash, limites por usuário, painel de custo |
 | Conflito entre squads | Contratos primeiro, CODEOWNERS, PRs pequenos, integração contínua em `develop` |
-| Esgotar tokens do Claude | Handoff na issue antes de parar, aviso no WhatsApp, comando `/retomar` |
+| Interrupção do trabalho de um integrante | Comentário de handoff na issue antes de parar (feito, falta, branch) |

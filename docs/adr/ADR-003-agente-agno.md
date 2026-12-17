@@ -1,6 +1,6 @@
 # ADR-003 — Agno para o agente (Agent no chat, Workflow na solicitação)
 
-**Status:** aceito; parâmetros finais após o spike da F0 (Squad IA) · **Decisor:** Gabriele · **Revisado:** 12/12/2026 na issue #8 (sem mudança de decisão)
+**Status:** aceito; parâmetros finais após o spike da F0 (Squad IA) · **Decisão:** liderança técnica (Squad Núcleo) · **Revisado:** 12/12/2026 na issue #8 (sem mudança de decisão)
 
 ## Contexto
 O PDF exige um agente coordenador com ferramentas documentadas e testáveis, auditoria e limites (RF11, RF12), e que o LLM nunca aprove nem libere resposta sozinho. A API roda em funções serverless da Vercel com no máximo 300 s por invocação no plano Hobby (ADR-002).
@@ -26,4 +26,4 @@ LangChain (Agentes Aulas 02–03) e CrewAI (Aulas 04–05): equipes multiagente 
 - **Cuidado 2:** `update_session_state` mescla chaves. Para "apagar" uma chave, grave `None`.
 - **Cuidado 3 (dependência):** `agno.db.postgres.PostgresDb` não importa sem `greenlet` (extra `sqlalchemy[asyncio]`), que não está no `pyproject`. **Decisão (revisão do PR #161):** o Workflow não persiste o `session_state` do Agno. O checkpoint vai cifrado para `app.processamento_etapa` (#148) por uma porta própria (`CheckpointPostgres`), o que dispensa o `greenlet` e mantém o texto dos anexos fora de tabelas sem cifragem nem limpeza. O `db` do Agno é um `InMemoryDb` só da execução.
 - **Chat:** o serviço da #54 usa um motor determinístico (`MotorRag`) atrás da interface `MotorAgente`. Recomendação para o MVP: **mantê-lo**, porque o `agno.Agent` não passa pelo `ClienteLLM` (mascaramento, custo e auditoria do #103) e exigiria um adaptador. O teto de 8 chamadas de ferramenta e o timeout de 30 s continuam valendo para o `Agent` quando ele entrar.
-- **Custo medido:** a medição com a chave real fica com o Adriano (a chave não é lida pelo Claude). Cada chamada já gera `RegistroExecucao` com tokens e custo, e a auditoria do Workflow soma o custo por execução.
+- **Custo medido:** a medição com a chave real fica com o Squad IA. Cada chamada já gera `RegistroExecucao` com tokens e custo, e a auditoria do Workflow soma o custo por execução.

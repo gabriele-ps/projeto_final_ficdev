@@ -94,7 +94,7 @@ Onde está no código: `contracts/openapi.yaml` (campos `x-permissao` das opera�
 
 ---
 
-## Decisões já tomadas pela Gabriele (não precisam do professor)
+## Decisões já tomadas pelo Squad Núcleo (não precisam do professor)
 
 | Decisão | Escolha | Data |
 |---|---|---|

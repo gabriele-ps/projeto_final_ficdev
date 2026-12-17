@@ -1238,7 +1238,7 @@ class ClienteHttp:
     """
 
     # A API real ainda não implementa a atribuição: ficou fora do MVP (docstring de
-    # `src/seplag_ia/api/revisao.py`). Decisão da Maria Luiza na #68: esconder o botão.
+    # `src/seplag_ia/api/revisao.py`). Decisão do Squad Experiência na #68: esconder o botão.
     atribuicao_disponivel = False
     # Idem na #69 (mesma decisão): diff (a web calcula) e CPF completo. O reprocessamento existe
     # desde a #256 (sem `orientacao`, que dá 422) e a web mostra os botões (#257).

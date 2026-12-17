@@ -50,7 +50,6 @@ verificar segredos.......................................................Passed
 ruff check...............................................................Passed
 ruff format..............................................................Passed
 ```
-`.claude/hooks/notificar.py` não é alterado (`--force-exclude`).
 
 ## Pendências
 - Rodar o CI real no GitHub após o push do PR.

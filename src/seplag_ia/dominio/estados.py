@@ -6,7 +6,7 @@ de transições, cada uma com quem pode dispará-la e se é automática. Quem ap
 :mod:`seplag_ia.dominio.maquina_estados`. O banco repete a validação por *trigger*
 (``app.transicao_permitida``, PR #86); as duas listas precisam continuar iguais.
 
-Regra 5 do CLAUDE.md: o LLM/agente **nunca** muda estado sozinho. O ator ``sistema`` é o
+Regra 5 do CONTRIBUTING.md: o LLM/agente **nunca** muda estado sozinho. O ator ``sistema`` é o
 código de domínio (Workflow, job diário), e ele não pode aprovar nem reprovar.
 """
 

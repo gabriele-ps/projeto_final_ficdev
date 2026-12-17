@@ -1,9 +1,9 @@
 """S01 Boas-vindas (RF29). Pública.
 
 Saudação e cartões dos serviços (`GET /v1/servicos`, sem GERAL, com `descricao` na dica).
-Os painéis "faz / não faz" e "Sua privacidade" saíram da tela (decisão da Maria Luiza, 15/12);
+Os painéis "faz / não faz" e "Sua privacidade" saíram da tela (decisão do Squad Experiência, 15/12);
 os termos continuam no cadastro.
-As perguntas de exemplo ficam no Assistente (S08, #66), como no protótipo (decisão da Maria Luiza, #124).
+As perguntas de exemplo ficam no Assistente (S08, #66), como no protótipo (Squad Experiência, #124).
 O aviso de protótipo é o último bloco (desenhado pelo `Inicio.py`).
 
 Visual do protótipo aprovado (#124): destaque (sem botões: "Acessar minha conta" fica no cabeçalho e
@@ -36,7 +36,7 @@ def _dica(servico: Servico, rotulo: str) -> str:
 def _cartao(servico: Servico) -> None:
     """Cartão do protótipo (`.tile`): o cartão inteiro é o botão "perguntar" (ícone + nome).
 
-    O pedido formal fica depois do login, em "Nova solicitação" (decisão da Maria Luiza, #124).
+    O pedido formal fica depois do login, em "Nova solicitação" (decisão do Squad Experiência, #124).
     A descrição vai para a dica do cartão; o tipo de atendimento fica fora (grade sem poluição).
     O nome vem da API: no rótulo do botão vai escapado (nunca vira markdown).
     """

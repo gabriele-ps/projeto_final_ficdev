@@ -11,7 +11,7 @@ Casos de uso da mesa de revisão (tag ``revisao`` do contrato):
 * **edição**: toda edição cria a versão N+1 (RN08); quem edita vira o último editor (RN10);
 * **decisões** aprovar, reprovar e pedir correção; e **pedir complementação** ao cidadão.
 
-Regras impostas aqui (CLAUDE.md, regra 5): toda mudança de situação passa pela
+Regras impostas aqui (CONTRIBUTING.md, regra 5): toda mudança de situação passa pela
 :class:`~seplag_ia.dominio.maquina_estados.MaquinaEstados`, com ator humano (o ``id`` vem do
 token). O LLM nunca aprova: a única entrada do sistema é :meth:`ServicoRevisao.registrar_minuta_ia`,
 que só leva ``em_processamento → aguardando_revisao``.

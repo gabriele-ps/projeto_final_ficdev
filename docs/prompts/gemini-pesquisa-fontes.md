@@ -1,6 +1,6 @@
 # Prompt para o Gemini Pro — Pesquisa de fontes oficiais (acervo do RAG)
 
-## Como usar (Gabriele)
+## Como usar (Squad Núcleo)
 
 1. Use o **Gemini Pro com Deep Research** (ou "Pesquisa aprofundada"). Na prática, a pesquisa foi feita em duas etapas: relatório com Deep Research (modelo Hydrogen), salvo em `docs/referencias/pesquisa-gemini/`, e conversão do relatório em JSON com este prompt (modelo Neon). Veja o relatório técnico, §1.1.
 2. Rode **uma conversa por lote**, nesta ordem: `GERAL`, `SEP01`, `SEP02`, …, `SEP10`. Lotes pequenos evitam respostas cortadas e misturadas.

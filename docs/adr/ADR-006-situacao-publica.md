@@ -1,6 +1,6 @@
 # ADR-006 — Situação pública da solicitação para o solicitante
 
-**Status:** aceito (13/12/2026) · **Decisor:** Gabriele (seguiu a recomendação técnica) · **Proponente:** Squad Núcleo (arquiteta), issue #84 (lacuna L11)
+**Status:** aceito (13/12/2026) · **Decisão:** liderança técnica (Squad Núcleo) (seguiu a recomendação técnica) · **Proponente:** Squad Núcleo (arquiteta), issue #84 (lacuna L11)
 
 ## Contexto
 O contrato até a 1.2.0 usava `SituacaoSolicitacao` (os 11 estados internos do docs/01 §10) também nas rotas do solicitante: `SolicitacaoResumo.situacao`, a linha do tempo de `SolicitacaoDetalhe` e o `situacao_atual` dos 409. Com isso, o cidadão poderia receber `reprovada` ou `em_correcao`, que são decisões internas ainda não aprovadas. O RF06 e o RF19 proíbem comunicar decisão não aprovada. O Squad Experiência apontou o risco na #84 (L11): a web teria de lembrar de agrupar os estados, e um esquecimento vazaria a decisão.
@@ -18,7 +18,7 @@ Na resposta, o campo passa a trazer um subconjunto dos valores de antes. Um clie
 **Atenção para a #28:** a máquina de estados da #29 já existe e levanta `TransicaoInvalida` com o estado interno em `situacao_atual` e no `detail` (`src/seplag_ia/dominio/maquina_estados.py`, `_mensagem_invalida` e as checagens de versão e de situação em `aplicar`). Isso está certo para a equipe. Quando o ator for o solicitante, a camada das rotas `solicitacoes_*` (#28) tem de converter `situacao_atual` para a situação pública e trocar o `detail` por um texto que não cite estado interno.
 
 ## Alternativas
-1. **Só documentar que a web agrupa os estados** (proposta B da L11): não exige mudança no contrato, mas deixa uma regra de LGPD e de negócio no cliente, o que contraria a regra 5 do CLAUDE.md. Descartada.
+1. **Só documentar que a web agrupa os estados** (proposta B da L11): não exige mudança no contrato, mas deixa uma regra de LGPD e de negócio no cliente, o que contraria a regra 5 do CONTRIBUTING.md. Descartada.
 2. **Valor novo `em_analise`**: é um nome melhor para o cidadão, mas é um valor fora do enum anterior. Um cliente que valida o enum quebraria, então seria preciso uma v2. Descartada. O rótulo "Em análise" fica na web.
 3. **Omitir os eventos internos sem juntá-los**: dois eventos `em_processamento` seguidos ainda indicariam que algo voltou. Descartada.
 

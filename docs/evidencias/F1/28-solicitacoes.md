@@ -40,7 +40,7 @@ pytest -q --cov
 | Pendências públicas | Só em `aguardando_complementacao`, só do último pedido **humano** e só se ele for do ciclo atual (registrado depois da última entrada em `aguardando_complementacao`); sem `FUNDAMENTACAO_INSUFICIENTE` | ADR-007; docs/01 §10.2 |
 | Prazo | Data (em Cuiabá) da última entrada em `aguardando_complementacao` + dias corridos do catálogo (`prazos.complementacao` se existir; senão os campos comuns). Fonte só quando não é simulação | ADR-007 |
 | Resposta publicada | Só aparece com a situação interna `respondida` e só com os campos públicos; pendências internas filtradas | RF10, RN08 |
-| Texto livre | Descrição e campos vão ao repositório só como `bytes` do `Cifrador`. Nenhum log leva texto livre, CPF ou nome de arquivo | Decisão da Gabriele; RNF-SEG-05 |
+| Texto livre | Descrição e campos vão ao repositório só como `bytes` do `Cifrador`. Nenhum log leva texto livre, CPF ou nome de arquivo | Decisão do Squad Núcleo; RNF-SEG-05 |
 | Auditoria da criação | Evento `solicitacao.transicao` (`de = null`, `para = recebida`) na mesma cadeia de hash da #29 | RF12; `TipoEventoAuditoria` |
 | Upload | `multipart/form-data` lido com a biblioteca padrão: o `python-multipart` não está nas dependências de produção (ADR-001) | ADR-001 |
 | Ambiente publicado | Persistência em memória ou `CifradorDeTeste` em `preview`/`producao` → as rotas respondem 503 `servico-indisponivel` e a API continua no ar | Padrão da #26 |

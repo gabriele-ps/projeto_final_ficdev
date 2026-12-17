@@ -1,4 +1,4 @@
-"""Porta de cifragem do texto livre do usuário (RNF-SEG-05; decisão da Gabriele na #28).
+"""Porta de cifragem do texto livre do usuário (RNF-SEG-05; decisão do Squad Núcleo na #28).
 
 Descrição da solicitação, campos do serviço e textos de complementação são escritos pelo
 próprio usuário e podem conter dado pessoal. O domínio só guarda esses textos **cifrados**:

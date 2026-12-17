@@ -1,4 +1,4 @@
-"""Logs estruturados em JSON com correlation_id e PII mascarada (CLAUDE.md §3).
+"""Logs estruturados em JSON com correlation_id e PII mascarada (CONTRIBUTING.md §3).
 
 Uso::
 

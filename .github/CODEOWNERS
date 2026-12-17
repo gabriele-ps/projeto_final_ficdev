@@ -1,6 +1,5 @@
 # Donos de código: o GitHub pede a revisão deles automaticamente nos PRs.
-# Gabriele (Núcleo) @gabriele-ps · Leandro (Dados) @Leandro-JCSouza
-# Adriano (IA) @AdrianoFroes · Maria Luiza (Experiência) @Marialuizabss
+# Squads: Núcleo, Dados, IA e Experiência.
 *                                               @gabriele-ps
 /db/migrations/                                 @Leandro-JCSouza @gabriele-ps
 /src/seplag_ia/dados/                           @Leandro-JCSouza
@@ -16,10 +15,8 @@
 /web/                                           @Marialuizabss
 /docs/ux/                                       @Marialuizabss
 /docs/manual-usuario/                           @Marialuizabss
-/tests/e2e/                                     @Marialuizabss
 /contracts/openapi.yaml                         @gabriele-ps
 /src/seplag_ia/core/                            @gabriele-ps
 /src/seplag_ia/api/                             @gabriele-ps
 /src/seplag_ia/dominio/                         @gabriele-ps
 /.github/                                       @gabriele-ps
-/.claude/                                       @gabriele-ps

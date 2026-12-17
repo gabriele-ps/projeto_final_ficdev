@@ -1,6 +1,6 @@
 # ADR-001 — Stack tecnológica restrita ao conteúdo do curso
 
-**Status:** aceito (12/12/2026) · **Decisor:** Gabriele (Squad Núcleo) · **Revisado:** 12/12/2026 na issue #8 (ferramentas e bibliotecas auxiliares liberadas pelo professor)
+**Status:** aceito (12/12/2026) · **Decisor:** Squad Núcleo · **Revisado:** 12/12/2026 na issue #8 (ferramentas e bibliotecas auxiliares liberadas pelo professor)
 
 ## Contexto
 O professor exige usar o que foi visto nos módulos (Python para IA, Fundamentos de Dados, IA Generativa, Agentes). O produto precisa de API, interface web, RAG, agente, banco relacional + vetorial + analítico, e-mail e dashboards.
@@ -38,4 +38,4 @@ Resposta ao item 2 de `docs/perguntas-professor.md`: "pode usar todas ou quais f
 - **Ferramentas de engenharia (fora do produto):** ruff, pre-commit, GitHub Actions, Claude Code, `jsonschema` e `openapi-spec-validator` (este com ADR-005 aceito; entra no grupo `dev` com `pyyaml`).
 - **Bibliotecas auxiliares do produto:** PyJWT, httpx, python-dotenv, openpyxl e pytest-cov (esta só em `dev`).
 
-A regra geral continua: lib nova que não esteja na tabela do §3 nem nesta lista exige issue `tipo:adr` aprovada pela Gabriele.
+A regra geral continua: lib nova que não esteja na tabela do §3 nem nesta lista exige issue `tipo:adr` aprovada pelo Squad Núcleo.

@@ -85,19 +85,17 @@ Regra de dependência: `api → dominio/ia → core`. `dominio` não importa `ap
 
 ```
 projeto_final_ficdev/
-├── api/index.py                 # entrada da Vercel (importa seplag_ia.api.main:app)
 ├── src/seplag_ia/{api,core,dominio,ia,dados,notificacoes}/
-├── web/                         # Streamlit
+├── web/                         # Streamlit (Inicio.py, paginas/, componentes/, mock/)
 ├── db/migrations/               # V<timestamp>__<squad>_<desc>.sql
 ├── contracts/openapi.yaml, contracts/schemas/*.json
 ├── config/dominio/              # servicos.json, prazos.json, tags.json
 ├── data/acervo/gemini/          # saída do Gemini (entrada da ingestão)
 ├── data/ficticios/              # gerados por script (não versionar grandes)
-├── tests/{unit,integration,e2e,eval}/
-├── infra/docker-compose.yml, infra/Dockerfile.*, vercel.json
-├── scripts/                     # migrate.py, seed.py, indexar_acervo.py, gerar_dados_ficticios.py
-├── docs/                        # este e os demais documentos
-└── .claude/                     # agentes, comandos, hooks, settings
+├── tests/{unit,integration,eval}/
+├── infra/docker-compose.yml     # Postgres 16 + pgvector local (ADR-009)
+├── scripts/                     # migrate.py, gerar_dados_ficticios.py, ingerir_acervo.py, preparar_demo.py, e2e_api.py, avaliar.py
+└── docs/                        # este e os demais documentos
 ```
 
 ## 3. Navegação do solicitante (cidadão)
@@ -682,11 +680,11 @@ flowchart LR
     PR["PR → develop"] --> CI["GitHub Actions<br/>ruff · pytest · checagem de segredos · migrações num Postgres efêmero · validação dos contratos"]
     CI --> REV["Revisor do squad (agente) + CODEOWNERS (humano)"]
     REV --> MRG["Merge (humano)"]
-    MRG --> REL["Release: develop → main (Gabriele)<br/>tag vX.Y.Z + CHANGELOG"]
+    MRG --> REL["Release: develop → main (Squad Núcleo)<br/>tag vX.Y.Z + CHANGELOG"]
     REL --> LOC["Execução local: docker compose + migrate + API + web (ADR-009, sem hospedagem)"]
 ```
 
-## 17. Coordenação das equipes (humanos + agentes)
+## 17. Coordenação das equipes
 
 ```mermaid
 flowchart TB
@@ -697,25 +695,20 @@ flowchart TB
         MS["Milestones F0–F4"]
         ST["Issue fixada 'Status diário' por squad"]
     end
-    subgraph N["Gabriele · Squad Núcleo"]
-        N0["Claude líder"] --> N1["gerente-projeto · arquiteta · backend<br/>segurança · devops · QA · debugger · revisor · documentador"]
+    subgraph N["Squad Núcleo"]
+        N0["Plataforma, API, domínio, segurança, DevOps"]
     end
-    subgraph D["Leandro · Squad Dados"]
-        D0["Claude líder"] --> D1["analista · engenheiro · modelador BI<br/>governança/LGPD · QA · debugger · revisor · documentador"]
+    subgraph D["Squad Dados"]
+        D0["Banco, acervo, KPIs, governança, LGPD"]
     end
-    subgraph I["Adriano · Squad IA"]
-        I0["Claude líder"] --> I1["RAG · agentes · documentos · prompts/guardrails<br/>avaliador · QA · debugger · revisor · documentador"]
+    subgraph I["Squad IA"]
+        I0["RAG, agente, documentos, prompts, avaliação"]
     end
-    subgraph E["Maria Luiza · Squad Experiência"]
-        E0["Claude líder"] --> E1["designer IHC · acessibilidade · front cidadão<br/>front equipe · QA · debugger · revisor · documentador"]
+    subgraph E["Squad Experiência"]
+        E0["Telas, UX, acessibilidade"]
     end
     N0 <--> GH
     D0 <--> GH
     I0 <--> GH
     E0 <--> GH
-    WA["📱 WhatsApp de cada pessoa<br/>(permissão pendente · limite de tokens · reset)"]
-    N0 -. hook .-> WA
-    D0 -. hook .-> WA
-    I0 -. hook .-> WA
-    E0 -. hook .-> WA
 ```

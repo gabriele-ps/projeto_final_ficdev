@@ -103,7 +103,7 @@ def test_automaticas_sao_exatamente_as_do_contrato_e_so_do_sistema() -> None:
 
 
 def test_sistema_nunca_aprova_nem_reprova() -> None:
-    """Regra 5 do CLAUDE.md: decisão de revisão é sempre de um humano com permissão."""
+    """Regra 5 do CONTRIBUTING.md: decisão de revisão é sempre de um humano com permissão."""
     for para in (S.APROVADA, S.REPROVADA, S.EM_CORRECAO):
         t = transicao_solicitacao(S.AGUARDANDO_REVISAO, para)
         assert t is not None

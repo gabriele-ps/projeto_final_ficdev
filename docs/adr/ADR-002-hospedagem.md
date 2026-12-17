@@ -1,6 +1,6 @@
 # ADR-002 — Hospedagem gratuita: Vercel (API) + Streamlit Community Cloud (web) + Neon (Postgres)
 
-**Status:** **substituído pelo ADR-009** em 15/12/2026 (a entrega roda localmente, sem hospedagem). Antes: aceito (hospedagem dividida pendente de confirmação com o professor); limites **conferidos em 12/12/2026, exceto** as cotas mensais da Vercel Hobby e os limites do Neon contratado pela Vercel Marketplace (ver "não conferido" na tabela) · **Decisor:** Gabriele
+**Status:** **substituído pelo ADR-009** em 15/12/2026 (a entrega roda localmente, sem hospedagem). Antes: aceito (hospedagem dividida pendente de confirmação com o professor); limites **conferidos em 12/12/2026, exceto** as cotas mensais da Vercel Hobby e os limites do Neon contratado pela Vercel Marketplace (ver "não conferido" na tabela) · **Decisão:** liderança técnica (Squad Núcleo)
 
 ## Contexto
 A equipe quer a Vercel (gratuita, integrada ao GitHub). A Vercel executa funções serverless; o Streamlit precisa de servidor contínuo com WebSocket e **não roda na Vercel**.
@@ -40,7 +40,7 @@ Corpo da requisição ≤ 4,5 MB (upload ≤ 4 MB) · sem disco persistente (arq
 - Upload limitado a **4 MB** (4 194 304 bytes) por arquivo → `413` no contrato; arquivos maiores ficam fora do escopo do protótipo.
 - O chat usa **streaming SSE**, que não sofre o limite de 4,5 MB da resposta; exportações (PDF/MD do relatório) devem ficar bem abaixo de 4,5 MB.
 - Toda etapa do Workflow e o job diário cabem em **300 s** por invocação; o que passar disso é dividido em etapas idempotentes com checkpoint.
-- `/internal/jobs/diario` aceita **GET** (Vercel Cron) e **POST** (disparo manual), sempre com `Authorization: Bearer <CRON_SECRET>` (decisão da Gabriele, 12/12/2026). Como não há retentativa e pode haver duplicidade, cada tarefa reconcilia tudo que ficou pendente desde a última execução bem-sucedida.
+- `/internal/jobs/diario` aceita **GET** (Vercel Cron) e **POST** (disparo manual), sempre com `Authorization: Bearer <CRON_SECRET>` (decisão do Squad Núcleo, 12/12/2026). Como não há retentativa e pode haver duplicidade, cada tarefa reconcilia tudo que ficou pendente desde a última execução bem-sucedida.
 - Cron `0 11 * * *` (a Vercel agenda em UTC) = **07:00 em Cuiabá** (`America/Cuiaba`, UTC−4, fuso do projeto; 08:00 em Brasília). No Hobby a execução pode ocorrer até 59 min depois. Prazos, D-2 e decurso são calculados em `America/Cuiaba`.
 - Neon suspende após 5 min ociosos: a primeira requisição depois disso tem *cold start* do banco; o `/health` informa `banco` separado de `status`.
 
@@ -52,6 +52,6 @@ Dois domínios (CORS configurado), três painéis de deploy e segredos em três 
 
 ## Pontos para a decisora (registrados na revisão de 12/12/2026)
 1. **Armazenamento do Neon (1 GB) é o limite mais apertado.** Originais em `bytea` (bronze) + texto por página + `vector(1536)` dos chunks + auditoria disputam 1 GB. Sugestão (sem mudar a decisão): o Squad Dados estimar o tamanho do acervo e definir política de retenção dos originais antes da F2.
-2. **Pacote Python:** a Vercel aceita 500 MB para Python; mantemos a regra interna de **250 MB** como margem (mais restritiva, não conflita). A Gabriele pode relaxar se precisar.
+2. **Pacote Python:** a Vercel aceita 500 MB para Python; mantemos a regra interna de **250 MB** como margem (mais restritiva, não conflita). O Squad Núcleo pode relaxar se precisar.
 3. **Vercel Cron Jobs** aparece na documentação como recurso *legacy*, a ser migrado para "Schedules". Funciona hoje; acompanhar se a migração muda o método, o cabeçalho ou o limite diário do Hobby.
 4. ~~`docs/02-arquitetura-e-fluxogramas.md` §14 fala em `POST /internal/jobs/diario`; a Vercel chama com **GET**.~~ Resolvido na #8: GET (Cron) e POST (manual), ambos com `CRON_SECRET`; diagrama do §14 corrigido.

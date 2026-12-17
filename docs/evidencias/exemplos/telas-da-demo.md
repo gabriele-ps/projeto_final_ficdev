@@ -27,5 +27,5 @@ Fluxo completo da **SEPLAG-2026-001357** (licença para qualificação profissio
 ## Como refazer
 
 1. `python scripts/preparar_demo.py` (contas e números do painel).
-2. Suba a API e a web (`CLAUDE.md` §6) e entre com as contas acima.
+2. Suba a API e a web (ver o README, seção "Como rodar") e entre com as contas acima.
 3. Para a RN10, a mesma minuta tem de ser editada por uma conta e aprovada por outra.

@@ -80,7 +80,7 @@ ORDER BY d.id, p.numero;
 
 Pontos de atenção:
 
-- **Citação (regra 4 do `CLAUDE.md`):** use `titulo`, `numero_ato`, `pagina`, `url` e `data_acesso`. A página é a de `documento_pagina.numero`; formatos sem página usam 1 e planilhas, uma página por aba.
+- **Citação (regra 4 do `CONTRIBUTING.md`):** use `titulo`, `numero_ato`, `pagina`, `url` e `data_acesso`. A página é a de `documento_pagina.numero`; formatos sem página usam 1 e planilhas, uma página por aba.
 - **Texto:** vem com as quebras de linha preservadas, para o chunker reconhecer artigos, parágrafos e incisos. Não normalize antes de guardar o chunk.
 - **Revogado (RN07):** a consulta devolve documento `revogado` de propósito, com `exige_aviso_revogado = true`. Quem monta a resposta deve exibir "norma revogada — contexto histórico" e nunca usá-lo para fundamentar procedimento atual. Se preferir não indexar, filtre `d.situacao <> 'revogado'`.
 - **Vigência:** `vigencia_inicio` e `vigencia_fim` podem ser nulos; trate nulo como desconhecido, não como vigente.

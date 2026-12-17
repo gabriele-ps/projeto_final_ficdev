@@ -1,7 +1,7 @@
 # ADR-009: Entrega com execução local, sem hospedagem
 
 **Status:** aceito (15/12/2026). Substitui o ADR-002.
-**Decisora:** Gabriele
+**Decisão:** liderança técnica (Squad Núcleo)
 **Issue:** #10 (fechada como fora do escopo)
 
 ## Contexto

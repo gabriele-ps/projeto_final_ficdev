@@ -203,7 +203,7 @@
   "squad": "dados",
   "fase": "F0",
   "titulo": "Curadoria dos JSONs do Gemini (GERAL e SEP01–SEP10)",
-  "criterios": "Todos os lotes validados; relatório de lacunas por serviço; prompts de complemento enviados à Gabriele quando faltar fonte.",
+  "criterios": "Todos os lotes validados; relatório de lacunas por serviço; prompts de complemento enviados ao Squad Núcleo quando faltar fonte.",
   "agente": "dados-analista",
   "requisitos": "§9"
  },

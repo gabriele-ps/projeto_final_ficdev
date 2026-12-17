@@ -1,4 +1,4 @@
-"""Cliente LLM falso, determinístico e sem rede, para testes unitários (CLAUDE.md §3).
+"""Cliente LLM falso, determinístico e sem rede, para testes unitários (CONTRIBUTING.md §3).
 
 Respostas roteirizadas por **fila** (consumida na ordem das chamadas) ou por **função**
 ``f(chamada) -> resposta``. Cada item pode ser:

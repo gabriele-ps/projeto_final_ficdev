@@ -13,12 +13,8 @@ venv/
 htmlcov/
 dist/
 build/
-# Segredos e arquivos pessoais do Claude Code
+# Segredos
 .streamlit/secrets.toml
-.claude/settings.local.json
-.claude/*.local.json
-.claude/.notificacao_estado*
-CLAUDE.local.md
 # Dados gerados e grandes
 data/ficticios/*
 !data/ficticios/.gitkeep
@@ -31,7 +27,3 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
-.vercel
-
-# worktrees de agentes (Claude Code)
-.claude/worktrees/

@@ -11,7 +11,7 @@ pytest -q --cov=seplag_ia.ia --cov-report=term-missing
 ```
 Configuração de cobertura da `develop` (`omit = ["*/ia/prompts/*"]` + `fail_under = 80`). O carregador saiu de `ia/prompts/` para `ia/carregador_prompts.py` (#98) e por isso continua medido; em `ia/prompts/` ficam só os `.md` e um `__init__.py` sem código.
 
-## Resultados (após a revisão da Gabriele no PR #103, com a `develop` integrada)
+## Resultados (após a revisão do Squad Núcleo no PR #103, com a `develop` integrada)
 - `pytest -q` (Windows, `PYTHONUTF8=1`): 1894 passed, 17 skipped.
 - Cobertura: `delimitador.py`, `falso.py`, `registro.py`, `tipos.py`, `precos.py` 100%; `openai_cliente.py` 98%; `carregador_prompts.py` 99%; total do piso 99,58% (`fail_under = 80`).
 - `ruff check .` e `ruff format --check .`: limpos. `verificar_segredos.py --todos`: ok, 214 arquivos.

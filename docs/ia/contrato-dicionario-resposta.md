@@ -2,7 +2,7 @@
 
 ## Para que serve?
 
-O dicionário de resposta é o resultado estruturado que a IA entrega ao Núcleo para cada solicitação (RF10, `docs/01-requisitos-e-regras.md` §11). Ele junta dados extraídos, verificações, fontes, pendências e a minuta. A IA só **propõe**: quem aprova e publica é o revisor humano, via domínio (CLAUDE.md §2.5).
+O dicionário de resposta é o resultado estruturado que a IA entrega ao Núcleo para cada solicitação (RF10, `docs/01-requisitos-e-regras.md` §11). Ele junta dados extraídos, verificações, fontes, pendências e a minuta. A IA só **propõe**: quem aprova e publica é o revisor humano, via domínio (CONTRIBUTING.md, regra 5).
 
 ## Onde estão as peças?
 

@@ -149,7 +149,7 @@ def alerta_da_mesa(codigo: str) -> tuple[str, str]:
 
 def texto_responsavel(responsavel: str | None) -> str:
     """ "Ana" ou "Ninguém" (nome de exibição escapado). A web não tem versão para celular: a coluna
-    da tabela já diz o que é (decisão da Maria Luiza)."""
+    da tabela já diz o que é (decisão do Squad Experiência)."""
     return escapar_markdown(responsavel) if responsavel else "Ninguém"
 
 

@@ -1,6 +1,6 @@
 """Cria labels, milestones (F0–F4) e as issues fixadas de status no GitHub.
 
-Uso (uma vez, pela Gabriele, com `gh auth login` feito):
+Uso (uma vez, pelo Squad Núcleo, com `gh auth login` feito):
     python scripts/github/configurar_repo.py
 Idempotente: o que já existe é mantido.
 """
@@ -13,10 +13,10 @@ import sys
 
 LABELS = {
     # squads
-    "squad:nucleo": ("1d76db", "Squad Núcleo (Gabriele)"),
-    "squad:dados": ("0e8a16", "Squad Dados (Leandro)"),
-    "squad:ia": ("5319e7", "Squad IA (Adriano)"),
-    "squad:experiencia": ("d93f0b", "Squad Experiência (Maria Luiza)"),
+    "squad:nucleo": ("1d76db", "Squad Núcleo"),
+    "squad:dados": ("0e8a16", "Squad Dados"),
+    "squad:ia": ("5319e7", "Squad IA"),
+    "squad:experiencia": ("d93f0b", "Squad Experiência"),
     # tipos
     "tipo:feat": ("a2eeef", "Funcionalidade"),
     "tipo:bug": ("d73a4a", "Defeito"),
@@ -56,7 +56,7 @@ MILESTONES = {
     "F4 — Entrega": "Documentação final, relatório técnico, apresentação, v1.0.0",
 }
 CORPO_STATUS = (
-    "Issue fixada de status diário. O Claude líder do squad comenta aqui ao fim de cada sessão "
+    "Issue fixada de status diário. O squad comenta aqui ao fim de cada dia de trabalho "
     "(modelo em docs/03-git-e-coordenacao.md §6)."
 )
 SQUADS = {"nucleo": "Núcleo", "dados": "Dados", "ia": "IA", "experiencia": "Experiência"}

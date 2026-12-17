@@ -3,7 +3,7 @@
 > Issue #18 · Squad Experiência · versão 0.2 (F0) · 13/12/2026 (alinhada ao contrato 1.3.0)
 > Protótipo acadêmico — **não é canal oficial da SEPLAG-MT**.
 >
-> **Nota (#201):** as telas S18 Notificações, S19 Meus dados e S21 Ajuda saíram da interface por decisão da Maria Luiza (não são requisito dos PDFs do professor; RF21, RF22 e RF25 são da equipe). As seções abaixo ficam como registro; as rotas do contrato continuam.
+> **Nota (#201):** as telas S18 Notificações, S19 Meus dados e S21 Ajuda saíram da interface por decisão do Squad Experiência (não são requisito dos PDFs do professor; RF21, RF22 e RF25 são da equipe). As seções abaixo ficam como registro; as rotas do contrato continuam.
 >
 > Este arquivo complementa [`fluxos.md`](fluxos.md). Os códigos de tela (`S01`–`S21`, `E01`–`E10`), as decisões `D1`–`D9`, os rótulos de situação (fluxos §6), as mensagens de erro (fluxos §7), os estados de cada tela (fluxos §8), as pendências `P1`–`P5` (fluxos §9) e as lacunas `L01`–`L22` (fluxos §10) são **os mesmos** nos dois arquivos. Se houver diferença, vale `fluxos.md` e este arquivo deve ser corrigido.
 >
@@ -304,7 +304,7 @@ Página pública `web/paginas/publico_boas_vindas.py` · Permissão `publico` ·
 └─────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-> **Nota:** os painéis "O que o assistente faz", "O que ele não faz" e "Sua privacidade" saíram da tela por decisão da Maria Luiza (15/12). Os termos continuam no cadastro (S03).
+> **Nota:** os painéis "O que o assistente faz", "O que ele não faz" e "Sua privacidade" saíram da tela por decisão do Squad Experiência (15/12). Os termos continuam no cadastro (S03).
 
 **Componentes**: `st.title`, `st.caption`, `st.columns(2)` para "faz / não faz" (cada um em `st.container(border=True)` com `st.markdown` de lista); grade de cartões com `st.columns(3)` e `st.container(border=True)` por serviço; `st.button` "Perguntar sobre ‹tag›" e "Fazer pedido formal: ‹tag›" (nomes únicos, AC-23); um `st.button` por pergunta de exemplo (até 3); `st.page_link` para Entrar e Criar conta.
 
