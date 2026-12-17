@@ -157,7 +157,7 @@ passo(
     f"versão {ultima}, minuta: {minuta[:120]!r}",
 )
 
-# 8. Revisor edita (RN08: nova versão)
+# 8. Revisor edita (RF20: nova versão)
 r = C.post(
     f"{B}/revisao/{protocolo}/versoes",
     headers=eq,
