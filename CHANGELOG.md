@@ -4,6 +4,26 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · Versiona
 
 ## [Não lançado]
 
+## [1.0.2] - 2026-12-17
+Conferência da banca (#306): a `v1.0.1` foi instalada do zero num clone novo e conferida item a item contra o PDF do enunciado (`docs/evidencias/F4/conferencia-banca.md`). Nenhum requisito faltava; esta versão corrige a instalação e a documentação. O código da aplicação não muda, só a versão do pacote e da rota `/health`, que passa a ser `1.0.2`.
+
+### Corrigido
+- `.env.example`: a linha do `JWT_SEGREDO` trazia um texto entre `<...>` que quebrava o `source .env` do README quando a pessoa não o trocava. Agora o valor vem vazio, com a instrução em comentário, e o `docs/00` diz que ele é obrigatório.
+- Acervo: o lote `SEP03` registrava a ferramenta errada no campo `pesquisador`. Ele foi estruturado com o Gemini, como os outros 10 lotes (`gemini-4-neon`).
+- `docs/01`: a ficha do contexto não promete mais e-mail nem TTS; a RN08 descreve a regra real (a resposta publicada é imutável, e uma correção vira nova solicitação, com nova aprovação); o job diário e o envio de e-mail aparecem como fora do MVP; os entregáveis apontam para arquivos que existem.
+- Relatório técnico: números de testes, avaliação de entrega com o gabarito completo (91 perguntas), custos medidos na conferência e a descrição de quais documentos o chat usa, que contradizia o §4.2.
+
+### Adicionado
+- Instruções para quem recebe o projeto em `.zip` (`docs/00`), sem depender do Git.
+- Um arquivo fictício por formato do RF02 em `data/exemplos/`, para testar o upload, a extração e o OCR.
+- Amostra versionada dos dados fictícios em `data/ficticios/amostra/` (o lote da demonstração continua sendo gerado pelo script).
+- Exemplo de logs e auditoria de uma solicitação real em `docs/evidencias/exemplos/11-logs-e-auditoria.md` (RF12, §11).
+- Avisos de escopo no topo do `docs/01` e do `docs/02`, que descrevem o desenho completo.
+
+### Alterado
+- Roteiro da demonstração reescrito para a versão de entrega, com dashboard, revisão humana, relatório gerencial e os números da avaliação final.
+- Matriz de testes, checklist da entrega, quadro PEAS, documentação final de IA e `docs/05` atualizados ao estado entregue.
+
 ## [1.0.1] - 2026-12-17
 Versão de entrega: repositório limpo e teste de aceitação numa instalação do zero (`docs/evidencias/F4/41-teste-banca.md`). A versão do pacote e da rota `/health` passa a ser `1.0.1`.
 

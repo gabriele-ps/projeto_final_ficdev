@@ -1,7 +1,6 @@
 # Checklist da entrega (PDF §11) e rastreabilidade dos requisitos
 
-Situação em 16/12/2026. Legenda: **OK** = já está em `develop`; **PR #N** = pronto, aguardando merge; **FALTA** = ainda não existe (issue indicada).
-Atualize esta página a cada merge até a entrega de 17/12/2026. O detalhe por critério de aceite fica em [`docs/testes/matriz.md`](testes/matriz.md).
+Situação na versão de entrega `v1.0.2` (17/12/2026). **OK** = entregue e conferido na instalação do zero da conferência da banca ([`evidencias/F4/conferencia-banca.md`](evidencias/F4/conferencia-banca.md), com a matriz item a item contra o PDF). O detalhe por critério de aceite fica em [`docs/testes/matriz.md`](testes/matriz.md).
 
 ## 1. Entregáveis do PDF §11 (docs/01 §12)
 
@@ -11,19 +10,19 @@ Atualize esta página a cada merge até a entrega de 17/12/2026. O detalhe por c
 | README com instalação e execução | `README.md` (roteiro completo, #197) | OK |
 | Dependências | `pyproject.toml` | OK |
 | Ficha de contexto e regras de negócio | `docs/01-requisitos-e-regras.md` §1 e §7, `config/dominio/` | OK |
-| Dados fictícios | `data/ficticios/`, `docs/dados/dados-ficticios.md` | OK |
-| Gabaritos de avaliação | `tests/eval/gabarito_reduzido.json` (a pasta `tests/eval/gabaritos/` do docs/01 não foi criada; o gabarito reduzido a substitui; desvio registrado na #41) | OK |
+| Dados fictícios | `scripts/gerar_dados_ficticios.py` (lote da demo, gerado em `data/ficticios/`), amostra versionada em `data/ficticios/amostra/`, um anexo de exemplo por formato em `data/exemplos/`, `docs/dados/dados-ficticios.md` | OK |
+| Gabaritos de avaliação | `tests/eval/gabarito.json` (91 perguntas, usado na avaliação de entrega) e `tests/eval/gabarito_reduzido.json` (20 perguntas, usado na calibração do prompt) | OK |
 | Esquemas de dados | `contracts/schemas/`, `db/migrations/`, `docs/dados/modelo-operacional.md` | OK |
 | Dicionário de dados, glossário e linhagem | `docs/dados/dicionario.md` (gerado de `COMMENT ON` por `scripts/gerar_dicionario.py`), `docs/dados/glossario.md`, `docs/dados/linhagem.md`; testes `test_governanca`, `test_gerar_dicionario` | OK (#117) |
 | Acervo e instruções de indexação | `data/acervo/`, `docs/dados/acervo.md`, `docs/ia/rag.md` | OK (tabela `rag.chunk`: #170; com banco, a API usa o índice no Postgres e só os documentos autorizados pela curadoria: #282, relatório técnico §4.2) |
 | Arquitetura | `docs/02-arquitetura-e-fluxogramas.md`, `docs/adr/` | OK |
 | Agente: quadro PEAS | resumo em `docs/02-arquitetura-e-fluxogramas.md`; `docs/ia/agente-peas.md` | OK (#64) |
 | Matriz de testes e evidências | `docs/testes/matriz.md`, `docs/evidencias/`, esta página | OK |
-| Exemplos de dashboard, minutas, decisões e respostas | [`docs/evidencias/exemplos/`](evidencias/exemplos/) (IA: `scripts/gerar_exemplos_ia.py`), `docs/dados/exemplos-kpis.md` | Respostas e minutas da IA: OK (#64). KPIs: OK (#137). Telas do dashboard, da revisão e das decisões: OK ([`telas-da-demo.md`](evidencias/exemplos/telas-da-demo.md), 16/12) |
-| Logs e relatório técnico (limitações, custos, riscos) | `docs/relatorio-tecnico.md` (#199) | OK (custos reais após a demo) |
-| Avaliação do RAG | `docs/ia/avaliacao.md`, `docs/evidencias/avaliacao/` | OK (prompt 0.2.0: #187; números na documentação do Squad IA: #185) |
-| Tag de versão | `v1.0.1` (entrega) | OK (tag anotada na `main`, 17/12). A `v1.0.0` (PR #295, 16/12) continua como marco anterior |
-| Teste de aceitação (instalação do zero) | [`evidencias/F4/41-teste-banca.md`](evidencias/F4/41-teste-banca.md) | OK (#303) |
+| Exemplos de dashboard, minutas, decisões e respostas | [`docs/evidencias/exemplos/`](evidencias/exemplos/) (IA: `scripts/gerar_exemplos_ia.py`), `docs/dados/exemplos-kpis.md` | Respostas e minutas da IA: OK (#64). KPIs: OK (#137). Telas do dashboard, da revisão e das decisões: OK ([`telas-da-demo.md`](evidencias/exemplos/telas-da-demo.md), 16/12). Logs e auditoria de uma execução: OK ([`11-logs-e-auditoria.md`](evidencias/exemplos/11-logs-e-auditoria.md)) |
+| Logs e relatório técnico (limitações, custos, riscos) | `docs/relatorio-tecnico.md` (#199); exemplo de log e auditoria em [`11-logs-e-auditoria.md`](evidencias/exemplos/11-logs-e-auditoria.md) | OK (custos medidos na conferência da banca, §3) |
+| Avaliação do RAG | `docs/ia/avaliacao.md`, `docs/evidencias/avaliacao/` | OK (gabarito completo, real no Postgres: hit@5 0,95, fidelidade 1,00, recusa correta 0,94) |
+| Tag de versão | `v1.0.2` (entrega) | OK (tag anotada na `main`, 17/12). As `v1.0.0` e `v1.0.1` continuam como marcos anteriores |
+| Teste de aceitação (instalação do zero) | [`evidencias/F4/41-teste-banca.md`](evidencias/F4/41-teste-banca.md) e [`evidencias/F4/conferencia-banca.md`](evidencias/F4/conferencia-banca.md) | OK (#303, #306) |
 
 ## 2. Requisito → implementação → evidência
 

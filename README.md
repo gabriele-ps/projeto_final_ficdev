@@ -1,6 +1,6 @@
 # Assistente Inteligente SEPLAG-MT
 
-[![ci](https://github.com/gabriele-ps/projeto_final_ficdev/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/gabriele-ps/projeto_final_ficdev/actions/workflows/ci.yml)
+[![ci](https://github.com/gabriele-ps/projeto_final_ficdev/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/gabriele-ps/projeto_final_ficdev/actions/workflows/ci.yml)
 
 > **Protótipo acadêmico** do projeto final do curso FIC Dev — Programador de Sistemas com IA. **Não é canal oficial da SEPLAG-MT.** Todos os dados pessoais são fictícios.
 
@@ -19,7 +19,8 @@ Aplicação web com IA para orientar cidadãos e servidores sobre os serviços d
 5. [`CONTRIBUTING.md`](CONTRIBUTING.md): regras de engenharia do projeto
 6. [`docs/testes/matriz.md`](docs/testes/matriz.md): matriz de testes; evidências em [`docs/evidencias/`](docs/evidencias/F0/06-ci-e-qualidade.md)
 7. [`docs/05-plano-mvp-e-continuidade.md`](docs/05-plano-mvp-e-continuidade.md): o que entra na entrega e o que ficou de fora
-8. [`docs/ia/roteiro-demo.md`](docs/ia/roteiro-demo.md): roteiro da demonstração
+8. [`docs/ia/roteiro-demo.md`](docs/ia/roteiro-demo.md): roteiro da demonstração, com um arquivo fictício por formato em [`data/exemplos/`](data/exemplos/LEIA.md)
+9. [`docs/checklist-entrega.md`](docs/checklist-entrega.md): onde está cada entregável do PDF; conferência item a item em [`docs/evidencias/F4/conferencia-banca.md`](docs/evidencias/F4/conferencia-banca.md)
 
 ## Rodar o protótipo completo
 
@@ -64,7 +65,7 @@ API_URL=http://localhost:8000 streamlit run web/Inicio.py         # http://local
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-pre-commit install          # ganchos de lint e segredos a cada commit
+pre-commit install          # ganchos de lint e segredos a cada commit (só num clone do Git, não na cópia do .zip)
 cp .env.example .env        # variáveis em "Rodar o protótipo completo"
 docker compose --env-file .env -f infra/docker-compose.yml up -d db   # Postgres 16 + pgvector (só em 127.0.0.1)
 python scripts/migrate.py                              # aplica db/migrations (idempotente)

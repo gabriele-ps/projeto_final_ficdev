@@ -18,6 +18,7 @@ build/
 # Dados gerados e grandes
 data/ficticios/*
 !data/ficticios/.gitkeep
+!data/ficticios/amostra/
 data/acervo/downloads/
 *.sqlite
 *.db

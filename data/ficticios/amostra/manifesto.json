@@ -1,0 +1,93 @@
+{
+  "aviso": "Dados inventados por script. Nenhum registro se baseia em pessoa, pedido ou documento real.",
+  "origem_dado": "ficticio",
+  "lote_id": "85c1044c-8bc1-5bd5-9993-1aaa3b45a7f1",
+  "parametros": {
+    "seed": 43,
+    "data_referencia": "2026-12-17",
+    "dias": 30,
+    "solicitantes": 10,
+    "solicitacoes": 20,
+    "conversas": 20
+  },
+  "resumo": {
+    "usuarios_por_papel": {
+      "admin": 1,
+      "atendente": 3,
+      "auditor": 1,
+      "curador_acervo": 1,
+      "gestor": 2,
+      "revisor": 4,
+      "solicitante": 10
+    },
+    "solicitacoes_por_servico": {
+      "SEP01": 3,
+      "SEP06": 8,
+      "SEP07": 6,
+      "SEP09": 3
+    },
+    "solicitacoes_por_situacao": {
+      "aguardando_complementacao": 1,
+      "aguardando_revisao": 4,
+      "cancelada": 1,
+      "em_correcao": 1,
+      "respondida": 13
+    },
+    "revisoes_por_decisao": {
+      "aprovar": 13,
+      "corrigir": 3,
+      "reprovar": 1
+    },
+    "feedbacks": {
+      "negativo": 1,
+      "positivo": 10
+    },
+    "respostas_do_chat_sem_evidencia": 7
+  },
+  "arquivos": {
+    "usuarios.jsonl": {
+      "registros": 22,
+      "sha256": "d4e71843a5b6bd4c4682c17c848fe1e879d6dfd6a825874305ced32b01604644"
+    },
+    "conversas.jsonl": {
+      "registros": 20,
+      "sha256": "ee1be620e7c615d96b0c589aadc81a4bf35bfca5b6215ffc7191f43e5c5f5263"
+    },
+    "mensagens.jsonl": {
+      "registros": 88,
+      "sha256": "29e364bf3848be990c556693372efd9c915821c73b7eb94dc293ce9bebe3c3c8"
+    },
+    "citacoes.jsonl": {
+      "registros": 52,
+      "sha256": "b69b4127c337a4031e166ee465ad57e33118b525b5ac65605549dfdcba0d7c35"
+    },
+    "feedbacks.jsonl": {
+      "registros": 11,
+      "sha256": "81d3fe77befb6b77e64db86a31d5d0faa397d559f7cda650eb638485b17c8ca3"
+    },
+    "solicitacoes.jsonl": {
+      "registros": 20,
+      "sha256": "aea364250d4ebcea8cbd04e45cbb492fdf2d30baedac0881a0b06e62c07415d6"
+    },
+    "pedidos_complementacao.jsonl": {
+      "registros": 5,
+      "sha256": "8450e5cfb5dca093017f7e6217bdfd32b97d84e26cbf7db9599b7f5368378354"
+    },
+    "historico.jsonl": {
+      "registros": 110,
+      "sha256": "4a843a1d0aad3acb2d399d8791c43bab6b974860a5b5850ed0184db866f6f335"
+    },
+    "respostas.jsonl": {
+      "registros": 22,
+      "sha256": "e6898bb96ec40600b699775139236ef0dcc2a6796d7d209dba8173690a91a02f"
+    },
+    "revisoes.jsonl": {
+      "registros": 17,
+      "sha256": "f3023f612d9d6117298a87607a48f7513cae5159f3075f7f403cd9a4d53f7a07"
+    },
+    "execucoes.jsonl": {
+      "registros": 72,
+      "sha256": "88c46b1ae59424ff3897e566029f8a490ee67517d4efdcfc014e8c5c2fcd76b9"
+    }
+  }
+}

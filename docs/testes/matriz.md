@@ -1,6 +1,6 @@
 # Matriz de testes
 
-Liga cada critério de aceite ao teste ou à evidência que o comprova. Atualize a cada issue.
+Liga cada critério de aceite ao teste ou à evidência que o comprova, issue por issue, na ordem em que foram feitas. As datas são as da última conferência de cada linha; as linhas que estavam pendentes foram revistas na conferência da banca de 16/12/2026 ([`docs/evidencias/F4/conferencia-banca.md`](../evidencias/F4/conferencia-banca.md)).
 
 Visão por requisito (RF → implementação → evidência) e checklist dos entregáveis do PDF §11: [`docs/checklist-entrega.md`](../checklist-entrega.md).
 
@@ -11,7 +11,7 @@ Evidências completas: [`docs/evidencias/F0/06-ci-e-qualidade.md`](../evidencias
 | Critério de aceite | Teste / evidência | Resultado | Data |
 |---|---|---|---|
 | `pip install -e .[dev]` funciona em Linux | Instalação limpa em venv novo (Python 3.12.3); importa `seplag_ia` e os 6 subpacotes; `tests/unit/test_estrutura_pacotes.py` | Passou | 2026-12-12 |
-| `pip install -e .[dev]` funciona em WSL | Mesmo caminho do Linux; não executado em WSL | Pendente | 2026-12-12 |
+| `pip install -e .[dev]` funciona em WSL | Mesmo caminho do Linux; não executado em WSL | Não testado em WSL (Linux: passou na conferência da banca, 16/12) | 2026-12-16 |
 | CI roda ruff, pytest e verificador de segredos em todo PR | `tests/unit/test_ci_workflow.py` (validação textual do `ci.yml`) e simulação local na ordem do workflow | Passou localmente; CI real após o push | 2026-12-12 |
 | Verificador de segredos detecta chave falsa e aceita placeholders | `tests/unit/test_verificar_segredos.py` (17 casos) | Passou | 2026-12-12 |
 | Badge do CI no README | `tests/unit/test_ci_workflow.py` (badge) | Passou | 2026-12-12 |
@@ -228,7 +228,7 @@ Testes em `tests/unit/test_seguranca_*.py`, `test_dominio_autenticacao.py` e `te
 | `preview`/`producao` sem persistência: a API sobe, `/health` 200 e a auth responde 503 `servico-indisponivel` (inclusive com memória injetada ou notificador de console), com log de erro | `test_publicado_sem_persistencia_sobe_e_so_a_auth_responde_503`, `test_publicado_nao_usa_memoria_injetada_em_silencio`, `test_publicado_com_*`, `test_503_esta_no_contrato_das_operacoes_de_auth` | Passou | 2026-12-12 |
 | `refresh_token` ≤ 128 caracteres na API e no contrato 1.1.0 | `test_contrato_limita_refresh_token_a_128`, `test_refresh_acima_de_128_caracteres_422` | Passou | 2026-12-12 |
 | DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 555 testes; `core/seguranca` 100%, `dominio/autenticacao.py` 99% | Passou | 2026-12-12 |
-| Repositório Postgres, 2FA, SMTP, rate limit por tabela | Dependem da #11 / #36 / RF21 | Pendente | 2026-12-12 |
+| Repositório Postgres, 2FA, SMTP, rate limit por tabela | Repositório Postgres: `autenticacao_postgres.py` (#164) e `tests/integration`. 2FA, SMTP e rate limit: fora do MVP (`docs/05` §4) | Postgres: passou (690 testes de integração, 16/12). O resto ficou fora do MVP | 2026-12-16 |
 
 ## Issue #28: solicitações, protocolo, idempotência, anexos e consulta (Fase F1, parte sem banco)
 
@@ -238,7 +238,7 @@ Evidências completas: [`docs/evidencias/F1/28-solicitacoes.md`](../evidencias/F
 |---|---|---|---|
 | POST cria protocolo `SEPLAG-AAAA-NNNNNN` com `idempotency_key` | `test_dominio_solicitacoes.py` (formato, sequência, virada de ano em Cuiabá, 40 threads, repetição, corpo divergente, 30 threads com a mesma chave) e `test_api_solicitacoes.py` (201/200/409/400) | Passou (em memória) | 2026-12-13 |
 | Upload validado (≤ 4 MB, *magic bytes*) | `test_dominio_anexos.py` e `test_api_solicitacoes.py` (limite exato, +1 byte → 413, conteúdo falso → 422, nome malicioso) | Passou | 2026-12-13 |
-| Original em `bronze.arquivo` | Repositório Postgres (`TODO(#28)`) depende do PR #86 | Pendente | 2026-12-13 |
+| Original em `bronze.arquivo` | `tests/integration/test_repositorio_solicitacoes.py`; conferido no banco na conferência da banca (`app.anexo.arquivo_id` → `bronze.arquivo`, SHA-256 checado por constraint) | Passou | 2026-12-16 |
 | Multipart hostil (boundary ausente, duplicado ou enorme; parte sem `Content-Disposition`; dois arquivos; `filename` com traversal, NUL, CRLF, RLO e unicode; `Content-Length` mentiroso ou `²`; fluxo que passa do teto não é consumido) | `test_api_multipart_adversarial.py` (72 casos) | Passou (2 bugs corrigidos) | 2026-12-13 |
 | Anexos hostis (4 194 304 e +1 byte, zip bomb como DOCX sem descompactar, ZIP sem `[Content_Types].xml`, DOCX x XLSX trocados, poliglota PDF+ZIP, PDF `.png`, JSON aninhado, vazio, nomes só com pontos ou longos) | `test_dominio_anexos_adversarial.py` | Passou (1 bug corrigido) | 2026-12-13 |
 | Idempotência sob corrida (3 corpos, 30 threads), chave igual de donos diferentes, replay com anexo já vinculado, mesmo anexo em chaves diferentes, virada de ano 23:59:59 e 00:00:00 de Cuiabá | `test_api_solicitacoes_qa.py` (idempotência e `test_virada_do_ano_*`) | Passou | 2026-12-13 |
@@ -260,9 +260,9 @@ Evidências completas: [`docs/evidencias/F1/29-maquina-estados.md`](../evidencia
 | Critério de aceite | Teste / evidência | Resultado | Data |
 |---|---|---|---|
 | Transições do §10 validadas em código | `test_dominio_estados.py` (tabela = §10, enums = contrato) e 19 casos válidos em `test_dominio_maquina_estados.py` | Passou | 2026-12-12 |
-| Transições do §10 validadas no banco | *Trigger* `app.transicao_permitida` | Tabelas e *trigger* propostas no PR #86 (em revisão); repositório Postgres pendente (TODO(#29)) | 2026-12-12 |
+| Transições do §10 validadas no banco | *Trigger* `app.transicao_permitida` (`V202612121803__dados_solicitacoes.sql`); `tests/integration/test_maquina_estados_postgres.py` | Passou | 2026-12-16 |
 | Inválida → 409 (`TransicaoInvalida`, também para versão desatualizada) com `situacao_atual` | 103 pares inválidos, situação atual ≠ `de`, versão desatualizada, ordem das validações | Passou | 2026-12-12 |
-| Cada transição grava histórico e `audit.evento` com cadeia de hash | Testes de atomicidade (falha → nada gravado) e `test_dominio_auditoria.py` (adulteração, remoção, reordenação) | Passou (em memória; Postgres pendente, tabelas propostas no PR #86, em revisão) | 2026-12-12 |
+| Cada transição grava histórico e `audit.evento` com cadeia de hash | Testes de atomicidade (falha → nada gravado) e `test_dominio_auditoria.py` (adulteração, remoção, reordenação) | Passou em memória (12/12) e no Postgres (`tests/integration/test_maquina_estados_postgres.py`, `test_migracoes_base.py`; `audit.verificar_cadeia()` nulo na conferência da banca) | 2026-12-16 |
 | Ordem do contrato, 404 para não dono, RN10 (segregação), gênese/hash no repositório | `test_ordem_das_validacoes_*`, `test_nao_dono_*`, `test_segregacao_*`, `test_repositorio_recusa_*` | Passou | 2026-12-12 |
 | RN10 com versão da IA e `ultimo_editor_id` só UUID/None (`TypeError`), `recebida` → 403, `ator_papel` no CHECK do PR #86 | `test_versao_gerada_pela_ia_*`, `test_destino_sem_transicao_*`, `test_ator_da_equipe_*`, `test_papeis_de_ator_*` | Passou | 2026-12-12 |
 | DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 608 testes; `dominio/` 99% | Passou | 2026-12-12 |
@@ -295,7 +295,7 @@ Evidências completas: [`docs/evidencias/F1/27-rbac.md`](../evidencias/F1/27-rba
 |---|---|---|---|
 | Matriz do §5 coberta por testes (403 quando não permitido) | `test_api_permissoes.py::test_matriz_do_paragrafo_5` (7 papéis × 14 permissões = 98 casos) | Passou | 2026-12-12 |
 | Fonte única papel → permissões igual ao §5 e ao contrato | `test_dominio_permissoes.py` (§5 lido do Markdown; enums e `x-permissao` lidos do contrato) | Passou | 2026-12-12 |
-| Tabelas papel/permissão com seed dos 7 perfis | Seed no PR #86 (Squad Dados, em revisão); `test_catalogo_igual_a_seed_do_banco` pulado até o merge, conferido à mão com o diff do #86 (46 pares iguais) | Pendente do PR #86 | 2026-12-12 |
+| Tabelas papel/permissão com seed dos 7 perfis | Seed em `db/migrations/` (#86); `test_catalogo_igual_a_seed_do_banco` lê a migração e compara com o catálogo do código | Passou | 2026-12-16 |
 | `exige('perm')` em todas as rotas | `test_api_conformidade_rbac.py` (percorre as rotas `/v1/*`, cruza com `app.openapi()` e compara com `x-permissao`; aponta Mount/WebSocket, `auth_*` sem `usuario_atual` e contrato incompleto) | Passou | 2026-12-12 |
 | 401/403/503 documentados no contrato (1.2.0) | `test_contrato_openapi.py::test_operacoes_protegidas_documentam_401_403_e_503`; `scripts/validar_contratos.py` | Passou | 2026-12-12 |
 | DoD: ruff, segredos, contratos, pytest, cobertura >= 80% | 1017 testes; total 99%, `dominio/permissoes.py` 100% | Passou | 2026-12-12 |
@@ -325,7 +325,7 @@ Documentos: [`docs/lgpd/`](../lgpd/inventario.md). Testes em `tests/integration/
 | `docs/lgpd` completos: inventário cobre toda coluna de texto e os prazos em vigor | `test_toda_coluna_de_texto_esta_classificada_no_inventario`, `test_inventario_traz_os_prazos_em_vigor` | Passou | 2026-12-13 |
 | Prazos do RNF-LGPD-06 num arquivo conferido pelo schema e pelo código | `test_prazos_sao_os_do_requisito`, `test_regras_seguem_o_schema_e_o_contrato_da_api`, `test_arquivo_invalido_e_recusado_*` | Passou | 2026-12-13 |
 | Retenção: limites dos prazos, anexos, sessão em uso, mensagem simultânea, repetição, erro isolado e papel `seplag_app` | `test_conversa_*`, `test_mensagem_que_chega_*`, `test_codigos_*`, `test_logs_tecnicos_*`, `test_repetir_*`, `test_erro_numa_categoria_*` | Passou | 2026-12-13 |
-| Agendamento diário da retenção | Depende do Núcleo (#33) | Pendente | |
+| Agendamento diário da retenção | Depende do job diário (#33), fora do MVP | Fora do MVP | 2026-12-16 |
 | Anonimização: nada do titular sobra em nenhuma tabela, e o que o órgão precisa continua | `test_nenhum_dado_do_titular_sobra`, `test_anonimizacao_*`, `test_outra_conta_nao_e_afetada`, `test_anonimizar_*` | Passou | 2026-12-13 |
 | Resposta só é removida de conta anonimizada, sem pedido em andamento, e só pela função do banco | `test_resposta_de_conta_ativa_nao_pode_ser_removida`, `test_remover_respostas_recusa_solicitacao_em_andamento`, `test_so_a_aplicacao_pode_remover_respostas` | Passou | 2026-12-13 |
 | Gold sem dado pessoal direto | `test_gold.py::test_gold_nao_tem_valor_pessoal`, `test_gold_so_tem_as_colunas_previstas` | Passou | 2026-12-13 |
@@ -337,7 +337,7 @@ Guia e medições: [`docs/dados/desempenho.md`](../dados/desempenho.md). Testes 
 | Critério de aceite | Teste / evidência | Resultado | Data |
 |---|---|---|---|
 | EXPLAIN das consultas críticas: fila e KPIs | `scripts/medir_desempenho.py`, `test_toda_consulta_critica_roda_com_o_papel_da_api`, `test_volume_e_coerente_*` | Passou | 2026-12-13 |
-| EXPLAIN das consultas críticas: RAG | As tabelas `rag.*` já existem (#152); falta incluir a busca em `scripts/medir_desempenho.py` | Pendente | |
+| EXPLAIN das consultas críticas: RAG | A busca do RAG não entrou em `scripts/medir_desempenho.py` | Não feito (latência medida na avaliação real: mediana de 1,9 s por resposta) | 2026-12-16 |
 | Índices ajustados | `test_tela_usa_o_indice_e_traz_linhas` (9 consultas), `test_indice_de_execucoes_comeca_pelo_identificador`, `test_jit_desligado_so_onde_a_compilacao_pesa` | Passou | 2026-12-13 |
 | Refresh concorrente: não há view materializada; a leitura segue durante a carga | `test_painel_continua_respondendo_durante_a_carga` | Passou | 2026-12-13 |
 
@@ -758,4 +758,4 @@ Testes em `tests/unit/test_ia_rag_evidencia.py` e `tests/unit/test_ia_avaliacao_
 | Mesma regra no `BuscadorPostgres` (banco falso) | `test_mesma_regra_no_postgres`, `test_postgres_pergunta_do_acervo_com_similaridade_alta` | Passou | 2026-12-16 |
 | Sinais gravados mesmo sem evidência; varredura de limiares e intervalo de Wilson | `test_fundir_rrf_mantem_os_sinais_mesmo_sem_evidencia`, `test_varredura_e_melhores`, `test_intervalo_de_wilson` | Passou | 2026-12-16 |
 | Relatório sem custo no gabarito completo, antes (v1) e depois (v2) | `docs/evidencias/avaliacao/2026-12-16-completo-falso-v1.md` e `-v2.md`: recusa correta 0,75 → 0,78; "previsão do tempo em Cuiabá" respondida → recusada | Passou | 2026-12-16 |
-| hit@5 ≥ 0,85, fidelidade ≥ 0,90 e recusa correta ≥ 0,90 com embeddings reais no gabarito completo | `python scripts/avaliar.py --real --postgres --calibrar` (a rodar pelo Squad Núcleo, com a chave) | Pendente | — |
+| hit@5 ≥ 0,85, fidelidade ≥ 0,90 e recusa correta ≥ 0,90 com embeddings reais no gabarito completo | `python scripts/avaliar.py --real --postgres --politica v2 --calibrar`; `docs/evidencias/avaliacao/2026-12-16-completo-real-postgres-v2.md` | Passou: hit@5 0,95 (52/55), fidelidade 1,00 (51/51), recusa correta 0,94 (34/36) | 2026-12-16 |

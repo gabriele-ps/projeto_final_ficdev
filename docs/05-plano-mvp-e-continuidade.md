@@ -1,6 +1,6 @@
 # 05 — Plano do produto mínimo (MVP) e continuidade do trabalho
 
-> Proposta do Núcleo para a reunião de 14/12/2026. Entrega: **17/12/2026, 23:59**.
+> Plano do Núcleo, aprovado na reunião da equipe de 14/12/2026 e seguido até a entrega de 17/12/2026. As seções 1, 2 e 5 registram como o trabalho foi organizado naqueles dias; o escopo entregue está nas seções 3 e 4, e o efeito de cada corte, no `docs/relatorio-tecnico.md` §4.1.
 > Regra: **tudo o que o PDF do professor exige fica**. O que a equipe acrescentou (marcado [EQUIPE] em `docs/01`) sai ou fica na versão mais simples possível.
 > Conferido contra o PDF do professor (`1 - projeto_final.pdf`, v1.0) em 13/12/2026. Se algo conflitar, o PDF vence.
 
@@ -51,7 +51,7 @@ O fluxo a demonstrar no vídeo:
 | Entregáveis (PDF §11) | README, ficha de contexto, dados fictícios, esquemas, acervo, arquitetura + PEAS, matriz de testes, exemplos, relatório técnico, vídeo | #41, #51/#137, #64, #77, #43/#88, #44/#99, #13/#87 |
 | Deploy | **fora do escopo** (ADR-009, 15/12). O PDF pede "configuração reproduzível", não hospedagem. A entrega roda localmente com `docker compose` + README | #10 fechada |
 
-## 4. O que sai (proposta de corte)
+## 4. O que sai (corte aprovado em 14/12/2026)
 
 As issues são fechadas com o label `wontfix` e o comentário "fora do MVP (docs/05)". Nada é apagado.
 

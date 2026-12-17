@@ -3,7 +3,9 @@
 **Projeto:** Assistente Inteligente SEPLAG-MT — Plataforma de atendimento e processamento de solicitações
 **Curso:** FIC Dev — Programador de Sistemas com IA (Projeto Final, 60 h, equipe de 4)
 **Versão do documento:** 1.0 — 12/12/2026 — mantido pelo Squad Núcleo
-**Base normativa:** `1 - projeto_final.pdf` (requisitos gerais RF01–RF12) e `SEPLAG_situacao_problema.pdf` (catálogo SEP01–SEP10). As cópias ficam em `docs/referencias/`.
+**Base normativa:** `1 - projeto_final.pdf` (requisitos gerais RF01–RF12) e `SEPLAG_situacao_problema.pdf` (catálogo SEP01–SEP10). Os PDFs não são versionados; como obtê-los está em `docs/referencias/README.md`.
+
+> **Escopo entregue (v1.0.2):** este documento é a especificação completa. Tudo o que é **[PDF]** foi entregue; parte do que é **[EQUIPE]** ficou fora do MVP (2FA e recuperação de senha, envio de e-mail, TTS, job diário, cifragem com pgcrypto, RLS, rate limiting, telas de LGPD e de administração, deploy). A lista, com o efeito de cada corte, está no `docs/05-plano-mvp-e-continuidade.md` §4 e no `docs/relatorio-tecnico.md` §4.1.
 
 > Regra de leitura: requisitos marcados **[PDF]** são obrigatórios do professor e não podem ser cortados. Os marcados **[EQUIPE]** são decisões nossas para deixar o produto profissional. Prioridade MoSCoW: **M** = must, **S** = should, **C** = could.
 
@@ -20,7 +22,7 @@
 | **Regras de negócio** | §7 deste documento, configuráveis em `config/dominio/`. |
 | **Responsável humano** | Perfis `revisor` (respostas individuais) e `gestor` (relatórios gerenciais). Ver §5. |
 | **Indicadores específicos** | §8.3 (cobertura do acervo, taxa de resolução sem escalonamento, perguntas sem evidência, cumprimento de prazo etc.). |
-| **Resposta esperada** | Chat: resposta em linguagem simples, com citações clicáveis e opção de ouvir (TTS). Solicitação formal: resposta aprovada por humano, publicada na área "Minhas solicitações" e avisada por e-mail. Relatório gerencial: documento aprovado e exportável (Markdown/PDF) para o gestor. |
+| **Resposta esperada** | Chat: resposta em linguagem simples, com citações clicáveis (título, trecho, link e data de acesso da fonte) ou "não encontrei" com a oferta de abrir solicitação. Solicitação formal: resposta aprovada por uma pessoa da equipe e publicada ao solicitante na área "Minhas solicitações", só com os campos públicos. Relatório gerencial: documento aprovado e exportável em Markdown para o gestor. Na entrega, o protótipo não envia e-mail nem lê a resposta em voz alta (TTS): os dois ficaram fora do MVP (`docs/05` §4). |
 
 ## 2. Catálogo de serviços (tags de assunto do chat)
 
@@ -199,7 +201,7 @@ Regras:
 
 | ID | Requisito |
 |---|---|
-| RNF-QUA-01 | Configuração reproduzível: `docker compose up` sobe tudo localmente; `scripts/seed.py` popula dados fictícios; README com passo a passo para Linux e Windows (WSL2). |
+| RNF-QUA-01 | Configuração reproduzível: `docker compose up` sobe tudo localmente; `scripts/gerar_dados_ficticios.py` e `scripts/preparar_demo.py` populam dados fictícios; README com passo a passo para Linux e Windows (WSL2). |
 | RNF-QUA-02 | Cobertura de testes ≥ 80% em `dominio`, `core` e `ia` (exceto prompts). CI verde é obrigatório para merge. |
 | RNF-QUA-03 | **Avaliação do RAG** com conjunto-gabarito (≥ 60 perguntas, ≥ 5 por serviço, incluindo perguntas sem resposta). Metas: hit@5 ≥ 0,85, fidelidade (juiz LLM) ≥ 0,90, recusa correta quando não há fonte ≥ 0,90. |
 | RNF-QUA-04 | Custo de LLM medido por interação e por solicitação (`audit.chamada_llm`). Meta: ≤ US$ 0,005 por pergunta de chat e ≤ US$ 0,03 por solicitação processada. |
@@ -217,7 +219,7 @@ Regras:
 | RN05 | **Duplicidade:** mesmo solicitante + mesmo serviço + similaridade de texto ≥ 0,85 em 30 dias → alerta ao atendente (não bloqueia). Arquivos iguais (mesmo SHA-256) não são reprocessados. |
 | RN06 | **Sem evidência no acervo** (score abaixo do limiar ou conflito entre fontes) → resultado proposto `encaminhar_humano` e a pendência "fundamentação insuficiente". Nunca resposta conclusiva. |
 | RN07 | Documento revogado só aparece com o aviso "norma revogada — contexto histórico" e nunca fundamenta procedimento atual (PDF §6). |
-| RN08 | Resposta ao solicitante só sai de `aprovada` para `respondida`, e só pela ação do sistema após a aprovação humana registrada. Editar uma resposta aprovada cria uma nova versão em `aguardando_revisao`. |
+| RN08 | Resposta ao solicitante só sai de `aprovada` para `respondida`, e só pela ação do sistema após a aprovação humana registrada. Aprovar e publicar acontecem na mesma transação, então a resposta publicada (`respondida`) é imutável: editar a minuta depois disso é recusado (409). Uma correção posterior vira uma nova solicitação, que passa por nova revisão e nova aprovação. A transição `aprovada → aguardando_revisao` (edição cria nova versão) fica na tabela só por defesa, para uma solicitação que tenha ficado em `aprovada` sem publicar. |
 | RN09 | Aprovação do relatório gerencial **não** aprova solicitações individuais (PDF RF09). |
 | RN10 | Segregação de funções (§5). |
 | RN11 | SEP10 (andamento): o chat só informa a situação e a linha do tempo públicas dos protocolos **do próprio usuário autenticado**. |
@@ -283,7 +285,7 @@ em_processamento → erro_processamento → (retentativa) → em_processamento
 aguardando_revisao → reprovada → em_correcao → em_processamento
 aguardando_revisao → em_correcao (pedido de correção) → aguardando_revisao
 aguardando_revisao → aguardando_complementacao (equipe pede dados ao solicitante)
-aprovada → aguardando_revisao (edição após aprovação, RN08)
+aprovada → aguardando_revisao (edição antes da publicação, por defesa; RN08)
 aguardando_complementacao → cancelada_por_decurso
 recebida|aguardando_complementacao → cancelada (pelo solicitante)
 ```
@@ -292,8 +294,8 @@ Transições permitidas ficam na tabela `app.transicao_permitida`. Uma *trigger*
 
 Definições (contrato v1, issue #8):
 - **`reprovada → em_correcao` é automática.** Ao reprovar, o domínio grava `reprovada` no histórico (com a justificativa obrigatória) e, na mesma transação, passa para `em_correcao`. A solicitação nunca fica parada em `reprovada`; dali segue por edição manual (`em_correcao → aguardando_revisao`) ou regeração com IA (`em_correcao → em_processamento`).
-- **`aguardando_revisao → aprovada → respondida` numa única transação.** Aprovar, publicar os campos públicos da versão aprovada e gravar o e-mail na outbox (`app.notificacao`) acontecem juntos; se algo falhar, nada é gravado e a solicitação continua em `aguardando_revisao` (RN08). O e-mail sai depois do commit.
-- **Solicitações paradas** (`recebida`, `em_processamento` e, por defesa, `aprovada`) há mais que o limite configurado são retomadas pela tarefa `retomar_processamento` do job diário (o Workflow é idempotente e retoma do último checkpoint).
+- **`aguardando_revisao → aprovada → respondida` numa única transação.** Aprovar, publicar os campos públicos da versão aprovada e gravar o aviso na outbox (`app.notificacao`) acontecem juntos; se algo falhar, nada é gravado e a solicitação continua em `aguardando_revisao` (RN08). Na entrega, o aviso fica só na outbox: o envio de e-mail (SMTP) ficou fora do MVP.
+- **Solicitações paradas** (`recebida`, `em_processamento` e, por defesa, `aprovada`) há mais que o limite configurado seriam retomadas pela tarefa `retomar_processamento` de um job diário, que ficou fora do MVP. Na entrega, a API retoma do último checkpoint, ao ligar, as solicitações em `em_processamento` (#244), e a equipe pede reprocessamento na mesa (`em_correcao` e `erro_processamento`, #256). O Workflow é idempotente.
 - **Segregação de funções (RN10)** vale só para aprovar. Contam como edição: criar versão da minuta e pedir regeração com orientação.
 
 ### 10.1 Situações do relatório gerencial (RF08, RF09)
@@ -365,9 +367,9 @@ Arquivo: `contracts/schemas/dicionario_resposta.v1.json`, gerado do modelo Pydan
 |---|---|---|
 | Código-fonte e configurações sem segredos | repo + `.env.example` | todos |
 | README com instalação e execução | `README.md` | Núcleo |
-| Dependências | `pyproject.toml` / `requirements*.txt` | Núcleo |
+| Dependências | `pyproject.toml` | Núcleo |
 | Ficha de contexto e regras de negócio | este documento §1 e §7, `config/dominio/` | Dados (analista) |
-| Dados fictícios e gabaritos | `data/ficticios/`, `tests/eval/gabaritos/` | Dados + IA |
+| Dados fictícios e gabaritos | `scripts/gerar_dados_ficticios.py` (amostra em `data/ficticios/amostra/`), anexos de exemplo em `data/exemplos/`, `tests/eval/gabarito.json` e `gabarito_reduzido.json` | Dados + IA |
 | Esquemas de dados | `contracts/schemas/`, `db/migrations/`, `docs/dados/dicionario.md` | Dados |
 | Acervo e instruções de indexação | `data/acervo/`, `docs/dados/acervo.md` | Dados + IA |
 | Arquitetura e agente (PEAS) | `docs/02-*.md`, `docs/ia/agente-peas.md` | Núcleo + IA |

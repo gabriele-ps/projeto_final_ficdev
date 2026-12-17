@@ -19,7 +19,7 @@ Nos dois, o fluxo, os limites e as decisões são do código. O LLM só produz t
 
 | | Workflow `ProcessarSolicitacao` | Agent do chat |
 |---|---|---|
-| **Performance** | Solicitação entregue à revisão sem erro, minuta sem fonte inventada, execução auditada. Metas e limites: custo ≤ US$ 0,03 por solicitação, 240 s por execução | hit@5 **0,90**, fidelidade **1,00**, recusa correta **1,00**, recusa indevida **0,20**. Metas ainda não medidas: custo ≤ US$ 0,005 por pergunta, resposta completa p95 ≤ 12 s |
+| **Performance** | Solicitação entregue à revisão sem erro, minuta sem fonte inventada, execução auditada. Metas e limites: custo ≤ US$ 0,03 por solicitação, 240 s por execução | Avaliação real com 91 perguntas (16/12): hit@5 **0,95**, fidelidade **1,00**, recusa correta **0,94**, recusa indevida **0,11**. Custo medido: US$ 0,0015 por pergunta (meta ≤ US$ 0,005). Latência: mediana 1,9 s e máxima 4,2 s (meta p95 ≤ 12 s) |
 | **Environment** | Solicitação, campos, anexos, complementações, regras por serviço, banco, OpenAI | Acervo autorizado, catálogo de serviços, conversa do usuário, OpenAI |
 | **Actuators** | Gravar a extração, o dicionário e a minuta; pedir transições ao domínio; registrar a execução | Resposta com citações, "não encontrei" com oferta de solicitação, bloqueio, título e resumo |
 | **Sensors** | Descrição, formulário, textos extraídos, transcrições, situação, checkpoint e erros das ferramentas | Mensagem, tags, histórico e resumo, trechos recuperados com score, nome e tipo dos anexos [D6] |
@@ -45,10 +45,10 @@ Essas métricas são do chat. **O Workflow ainda não tem avaliação com gabari
 
 | Medida | Meta ou limite | Como é medida | Situação |
 |---|---|---|---|
-| Custo | ≤ US$ 0,005 por pergunta e ≤ US$ 0,03 por solicitação (RNF-QUA-04) | Tokens × tabela de preços versionada ([`precos.py`](../../src/seplag_ia/ia/llm/precos.py)). Custo desconhecido fica nulo, nunca zero | Medido por chamada; a média sai depois da demo |
-| Latência do chat | Resposta completa p95 ≤ 12 s (RNF-UX-07) | `latencia_ms` de cada chamada ao LLM | Sem p95 medido |
+| Custo | ≤ US$ 0,005 por pergunta e ≤ US$ 0,03 por solicitação (RNF-QUA-04) | Tokens × tabela de preços versionada ([`precos.py`](../../src/seplag_ia/ia/llm/precos.py)). Custo desconhecido fica nulo, nunca zero | Medido na conferência da banca de 16/12: US$ 0,0015 por pergunta e US$ 0,0012 por solicitação processada (relatório técnico §3). Uma execução com transcrição de áudio fica com custo nulo, porque a transcrição é cobrada por minuto e não está na tabela |
+| Latência do chat | Resposta completa p95 ≤ 12 s (RNF-UX-07) | `latencia_ms` de cada chamada ao LLM | Avaliação real (88 respostas do chat): mediana 1,9 s e máxima 4,2 s. O p95 não foi calculado, mas a máxima já fica abaixo da meta |
 | Duração do Workflow | 240 s e 20 chamadas por execução | Log `execucao_workflow`, por etapa e no total | Conferido pelo código antes de cada chamada; uma chamada em curso não é interrompida |
-| Auditoria | Toda execução que chega a processar é registrada, sem conteúdo (RF12) | `audit.execucao_agente`: status, passos, custo, erro e horários | Ligada no Workflow. Se a gravação falhar, fica um aviso no log. O `custo_usd` soma a classificação e a minuta [D1]; OCR e transcrição ficam só no log |
+| Auditoria | Toda execução que chega a processar é registrada, sem conteúdo (RF12) | `audit.execucao_agente`: status, passos, custo, erro e horários | Ligada no Workflow. Se a gravação falhar, fica um aviso no log. O `custo_usd` soma a classificação e a minuta [D1]; OCR e transcrição também têm linha própria em `audit.chamada_llm` (exemplo: `docs/evidencias/exemplos/11-logs-e-auditoria.md`) |
 | Minutas aprovadas sem edição | Sem meta definida | Comparação entre a versão da IA e a versão aprovada | Os dados existem (versões do dicionário); o indicador ainda não. O painel traz a taxa de aprovação |
 
 Testes: `test_ia_avaliacao.py` (métricas), `test_ia_llm_openai.py` (custo e latência), `test_ia_workflow_processar.py::test_limite_de_chamadas` e `test_processamento_workflow.py::test_auditoria_da_execucao_so_com_metadados`.

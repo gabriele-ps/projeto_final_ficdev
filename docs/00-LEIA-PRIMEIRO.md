@@ -25,11 +25,20 @@ Instale o Git for Windows (inclui o Git Bash), o Python 3.12 (marque "Add to PAT
 
 ## 2. Baixar o projeto
 
-```bash
-cd ~ && git clone https://github.com/gabriele-ps/projeto_final_ficdev.git && cd projeto_final_ficdev
-```
+A versão entregue é a tag `v1.0.2` (branch `main`).
 
-A versão entregue é a da branch `main` (tag `v1.0.1`).
+- **Recebeu o `.zip`:** descompacte e entre na pasta, de preferência dentro da sua pasta pessoal (no WSL, em `~`, não em `/mnt/c/...`):
+
+  ```bash
+  cd ~ && unzip projeto_final_ficdev-1.0.2.zip && cd projeto_final_ficdev-1.0.2
+  ```
+
+  O nome da pasta pode variar conforme o arquivo recebido. A cópia do `.zip` não tem o histórico do Git: todos os comandos abaixo funcionam igual, exceto o `pre-commit install` do README (que só serve para quem vai fazer commits).
+- **Com acesso ao GitHub:**
+
+  ```bash
+  cd ~ && git clone --branch v1.0.2 https://github.com/gabriele-ps/projeto_final_ficdev.git && cd projeto_final_ficdev
+  ```
 
 ## 3. Ambiente Python e segredos
 
@@ -43,7 +52,7 @@ python scripts/migrate.py                               # aplica as migrações
 
 **Porta 5432 ocupada?** (Postgres do sistema) Ponha `POSTGRES_PORTA_HOST=5433` no seu `.env` e suba com `docker compose --env-file .env -f infra/docker-compose.yml up -d db` (sem o `--env-file`, o compose lê `infra/.env`, não o `.env` da raiz; também funciona prefixar a variável no comando). Ajuste a porta no `DATABASE_URL` do seu `.env` (`...@127.0.0.1:5433/seplag`; use `127.0.0.1`, porque no Windows `localhost` deixa a API lenta, #247).
 
-No `.env`, preencha pelo menos `OPENAI_API_KEY` (chave própria, que nunca vai para o GitHub). **Nunca** commite o `.env`: ele está no `.gitignore` e o CI barra segredos.
+No `.env`, preencha pelo menos `OPENAI_API_KEY` (chave própria, que nunca vai para o GitHub) e `JWT_SEGREDO` (gere com `python -c "import secrets; print(secrets.token_urlsafe(48))"`). Sem o `JWT_SEGREDO`, as contas da demo deixam de ser encontradas quando a API reinicia. Escreva os valores sem espaços, porque o README carrega o `.env` com `source`. **Nunca** commite o `.env`: ele está no `.gitignore` e o CI barra segredos.
 
 ## 4. Próximo passo
 

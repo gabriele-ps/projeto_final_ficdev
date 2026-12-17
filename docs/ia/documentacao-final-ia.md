@@ -1,6 +1,6 @@
-# Documentação final: Inteligência Artificial (rascunho, #64)
+# Documentação final: Inteligência Artificial (#64)
 
-> **Rascunho em 14/12/2026.** Reflete os PRs do Squad IA em revisão (#153, #154, #155, #158, #159, #161, #162, #163 e #165). Os números da avaliação real entram depois de `python scripts/avaliar.py --real`. Os exemplos de respostas e minutas ficam em `docs/evidencias/exemplos/` e são gerados por `python scripts/gerar_exemplos_ia.py`, com `OPENAI_API_KEY` no ambiente. O ensaio sem custo é `--falso --destino <pasta>`.
+> Situação na versão de entrega (17/12/2026). Os números de entrega da avaliação são os da rodada real com o gabarito completo de 91 perguntas (§4); a rodada de 20 perguntas de 14/12 ficou como histórico da calibração do prompt. Os exemplos de respostas e minutas ficam em `docs/evidencias/exemplos/` e são gerados por `python scripts/gerar_exemplos_ia.py`, com `OPENAI_API_KEY` no ambiente. O ensaio sem custo é `--falso --destino <pasta>`.
 
 ## 1. Visão geral
 
@@ -106,6 +106,7 @@ Ficam em `src/seplag_ia/ia/prompts/<nome>@<versão>.md`, com cabeçalho YAML res
 ## 4. Avaliação
 
 Escopo reduzido do MVP (docs/05 §3), em `docs/ia/avaliacao.md`:
+- **Resultado de entrega (16/12/2026):** gabarito completo (`tests/eval/gabarito.json`, 91 perguntas: 55 com resposta no acervo, 22 sem resposta e 14 fora do escopo), modo real no Postgres, política de evidência v2: hit@5 **0,95** (52/55), fidelidade de citação **1,00** (51/51), recusa correta **0,94** (34/36), recusa indevida 0,11 (6/55), 0 erros técnicos; latência mediana de 1,9 s. Evidência: `docs/evidencias/avaliacao/2026-12-16-completo-real-postgres-v2.md`. A tabela abaixo é a rodada de calibração do prompt, com o gabarito reduzido.
 - **Gabarito:** `tests/eval/gabarito_reduzido.json`, com 20 perguntas, 2 por serviço SEP01–SEP10. Uma tem resposta no acervo e a outra não. Ele é gerado das `perguntas_exemplo` do Gemini, e um teste garante que continua igual ao acervo.
 - **Métricas** (numerador/denominador; nulo quando o denominador é zero):
 

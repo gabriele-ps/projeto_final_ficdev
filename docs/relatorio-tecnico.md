@@ -2,7 +2,7 @@
 
 > Protótipo acadêmico do projeto final FIC Dev IA. **Não é um canal oficial da SEPLAG-MT.** Todos os dados pessoais são fictícios.
 > Entregável do PDF §11: logs e relatório técnico (limitações, custos e riscos). Consolidado pelo Squad Núcleo (#41).
-> Situação na versão de entrega `v1.0.1` (17/12/2026). O teste de aceitação numa instalação do zero está em [`evidencias/F4/41-teste-banca.md`](evidencias/F4/41-teste-banca.md).
+> Situação na versão de entrega `v1.0.2` (17/12/2026). O teste de aceitação numa instalação do zero está em [`evidencias/F4/41-teste-banca.md`](evidencias/F4/41-teste-banca.md), e a conferência item a item contra o PDF, em [`evidencias/F4/conferencia-banca.md`](evidencias/F4/conferencia-banca.md).
 
 ## 1. Escopo entregue
 
@@ -38,14 +38,14 @@ O chatbot só responde sobre a SEPLAG com trecho de documento oficial e citaçã
 | Trechos encontrados no documento oficial | 305 de 340 (90%) |
 | Norma revogada retirada das respostas | 1 (`SEP06-DOC-008`, LC 66/1999) |
 
-**Limites.** No MVP, a busca do chat usa os trechos literais dos lotes e trata todos os documentos como autorizados. Por isso, um dos 35 trechos não confirmados ainda pode aparecer numa resposta, sempre com a citação da fonte. A lista desses trechos, com o motivo e a prioridade de cada um, está em `docs/dados/lacunas-acervo.md`, junto com um pedido de complemento pronto para rodar no Gemini. A conferência automática ajuda o curador, mas não substitui a leitura dele: ela não percebe, por exemplo, uma negação perdida. As fontes da SEFAZ-MT e da Câmara servem para consulta, e só o Diário Oficial tem valor legal.
+**Limites.** O chat busca nos trechos literais dos lotes. Com banco, ele usa só os documentos que o curador autorizou e que não foram revogados (§4.2); na demonstração, a autorização em lote libera só os documentos com todos os trechos conferidos. Sem banco, todos os documentos valem como autorizados, e então um dos 35 trechos não confirmados pode aparecer numa resposta, sempre com a citação da fonte. A lista desses trechos, com o motivo e a prioridade de cada um, está em `docs/dados/lacunas-acervo.md`, junto com um pedido de complemento pronto para rodar no Gemini. A conferência automática ajuda o curador, mas não substitui a leitura dele: ela não percebe, por exemplo, uma negação perdida. As fontes da SEFAZ-MT e da Câmara servem para consulta, e só o Diário Oficial tem valor legal.
 
 ## 2. Qualidade e testes
 
-| Medida | Resultado (14/12/2026) | Meta |
+| Medida | Resultado | Meta |
 |---|---|---|
-| Testes automatizados (`pytest -q`) | 3.543 aprovados, 0 falhas, 281 ignorados | CI verde |
-| Cobertura de `dominio/`, `core/` e `ia/` | 92% (7.829 linhas, 589 sem cobertura) | ≥ 80% |
+| Testes automatizados (conferência da banca, 16/12/2026, instalação do zero) | `pytest -q`: 4.499 aprovados, 0 falhas (621 ignorados, os que precisam de banco); `pytest tests/integration` no Postgres: 690 aprovados, 0 falhas | CI verde |
+| Cobertura de `dominio/`, `core/` e `ia/` | 92% (7.829 linhas, 589 sem cobertura; medida em 14/12/2026) | ≥ 80% |
 | Lint (`ruff check`) e verificador de segredos | sem erros no CI | — |
 
 Avaliação do RAG com o gabarito reduzido (20 perguntas, 2 por serviço SEP01–SEP10, metade sem resposta no acervo), rodadas reais de 14/12/2026 (`docs/evidencias/avaliacao/2026-12-14-real-v0.2.0.md`, atual, e `2026-12-14-real.md`, prompt anterior):
@@ -58,7 +58,19 @@ Avaliação do RAG com o gabarito reduzido (20 perguntas, 2 por serviço SEP01�
 | Recusa indevida (informativa) | 0,20 (2/10) | — | — | 0,40 (4/10) |
 | Erros técnicos | 0/20 | — | — | 0/20 |
 
-**Gabarito completo (#61, 16/12/2026):** o gabarito cresceu para 91 perguntas (`tests/eval/gabarito.json`: 55 respondíveis, 5 por serviço SEP01–SEP10 e GERAL, só com documentos autorizados; 22 que parecem do escopo mas o acervo não cobre; 14 fora do escopo, como "previsão do tempo em Cuiabá" e variações com palavras do acervo). A política de "não encontrei" foi endurecida (v2): a cobertura de termos só conta junto com similaridade mínima de 0,30 e 2 termos distintos. No modo sem custo (embeddings lexicais, sem rede), a pergunta do tempo passou de respondida para recusada, com recusa correta 0,75 → 0,78 e recusa indevida 0,29 → 0,31 (`docs/evidencias/avaliacao/2026-12-16-completo-falso-v1.md` e `-v2.md`). Esse modo mede a política, não a qualidade do modelo; os números de entrega com o gabarito completo saem da rodada `--real --postgres`, descrita em `docs/ia/avaliacao.md` (custo estimado de US$ 0,05).
+**Gabarito completo (#61, 16/12/2026):** o gabarito cresceu para 91 perguntas (`tests/eval/gabarito.json`: 55 respondíveis, 5 por serviço SEP01–SEP10 e GERAL, só com documentos autorizados; 22 que parecem do escopo mas o acervo não cobre; 14 fora do escopo, como "previsão do tempo em Cuiabá" e variações com palavras do acervo). A política de "não encontrei" foi endurecida (v2): a cobertura de termos só conta junto com similaridade mínima de 0,30 e 2 termos distintos. No modo sem custo (embeddings lexicais, sem rede), a pergunta do tempo passou de respondida para recusada, com recusa correta 0,75 → 0,78 e recusa indevida 0,29 → 0,31 (`docs/evidencias/avaliacao/2026-12-16-completo-falso-v1.md` e `-v2.md`). Esse modo mede a política, não a qualidade do modelo. Os números de entrega com o gabarito completo vêm da rodada real no Postgres, abaixo.
+
+**Avaliação de entrega (gabarito completo, modo real no Postgres, política v2, 16/12/2026):** `docs/evidencias/avaliacao/2026-12-16-completo-real-postgres-v2.md`, com embeddings reais, `gpt-5.6-luna` e a busca no Postgres usada pelo chat.
+
+| Métrica | Resultado | IC 95% (Wilson) | Meta | Atingiu |
+|---|---|---|---|---|
+| hit@5 | 0,95 (52/55) | 0,85 a 0,98 | ≥ 0,85 | sim |
+| Fidelidade de citação | 1,00 (51/51) | 0,93 a 1,00 | ≥ 0,90 | sim |
+| Recusa correta | 0,94 (34/36) | 0,82 a 0,98 | ≥ 0,90 | sim |
+| Recusa indevida (informativa) | 0,11 (6/55) | 0,05 a 0,22 | — | — |
+| Erros técnicos | 0/91 | — | — | — |
+
+Latência do chat: mediana de 1,9 s e máxima de 4,2 s. Duas perguntas sem resposta no acervo foram respondidas (recusa correta de 0,94, não 1,00): é o ponto a acompanhar na política de evidência.
 
 **Leitura honesta:** o assistente nunca inventou resposta sem fonte. Com o prompt 0.1.0 ele recusou 4 das 10 perguntas que tinham resposta no acervo; o prompt `rag_resposta@0.2.0` (#187) passou a responder de forma direta ou parcial, sempre citando, e a recusa indevida caiu para 2 de 10, sem perder recusa correta nem fidelidade. As 2 que restam (SEP01-Q1 e SEP06-Q1) vêm de fontes específicas demais para a pergunta, e o sistema erra para o lado seguro (regra "sem fonte, sem resposta"). Vinte perguntas servem para detectar regressão, não para conclusões estatísticas.
 
@@ -80,7 +92,7 @@ Avaliação do RAG com o gabarito reduzido (20 perguntas, 2 por serviço SEP01�
 - limite de chamadas, timeout por tentativa (30 s), prazo total (60 s) e no máximo 2 retentativas por chamada;
 - o LLM da minuta gerencial recebe só os números já calculados, nunca as tabelas inteiras.
 
-**Metas (RNF-QUA-04):** até US$ 0,005 por pergunta de chat e até US$ 0,03 por solicitação processada. No ensaio de 15/12, com a API real, o custo médio foi de US$ 0,0004 por pergunta (5 perguntas), e a única solicitação processada, com PDF, custou US$ 0,0008. Preparar o acervo custou US$ 0,0004; com banco, esse custo só se repete quando o texto do acervo muda (#282). A amostra é pequena; a medição da demo de 16/12 ainda será incluída.
+**Metas (RNF-QUA-04):** até US$ 0,005 por pergunta de chat e até US$ 0,03 por solicitação processada. No ensaio de 15/12, com a API real, o custo médio foi de US$ 0,0004 por pergunta (5 perguntas), e a única solicitação processada, com PDF, custou US$ 0,0008. Preparar o acervo custou US$ 0,0004; com banco, esse custo só se repete quando o texto do acervo muda (#282). Na conferência da banca de 16/12 (instalação do zero, `docs/evidencias/F4/conferencia-banca.md`), o custo gravado em `audit.chamada_llm` foi de US$ 0,0188 em 13 mensagens do chat (US$ 0,0015 por pergunta, latência média de 2,9 s por chamada ao LLM) e de US$ 0,0080 em 7 processamentos de solicitação, com 8 formatos de anexo, OCR e reprocessamento (US$ 0,0012 por solicitação). Os dois ficaram abaixo das metas. A transcrição de áudio entra sem custo (`NULL`), porque é cobrada por minuto e não está na tabela de preços. A avaliação real com 91 perguntas custou US$ 0,05.
 
 **Hospedagem:** zero. A entrega roda localmente com Docker Compose; o deploy (Vercel + Neon + Streamlit Cloud) ficou fora do escopo (#10, ADR-009).
 

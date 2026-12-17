@@ -10,7 +10,7 @@ Documentos de interação e interface do projeto. Leia nesta ordem:
 | [`fluxos.md`](fluxos.md) | Decisões de navegação (D1–D9), mapa de páginas × permissão × perfil, fluxos em Mermaid, rótulos de situação e prazo, tratamento de erros, estados de cada tela, pendências (P1–P5) e lacunas de contrato (L01–L22), com a decisão do Núcleo sobre cada uma. Alinhado ao contrato **1.3.0** (issue #84, ADR-006 e ADR-007). | Antes de criar ou mudar uma página, o menu ou uma mensagem de erro. **É a fonte principal.** |
 | [`wireframes.md`](wireframes.md) | Um wireframe por tela (31 telas), com componentes Streamlit, microtextos, ordem de leitura e foco, endpoint e RF; tabela tela × RF × endpoint. | Ao implementar ou revisar uma tela. |
 
-Documentos previstos (ainda não existem): `microtextos.md` (guia de tom de voz e textos de e-mail, com o Squad IA) e `acessibilidade.md` (checklist eMAG/WCAG, do `exp-acessibilidade`).
+Também nesta pasta: [`acessibilidade.md`](acessibilidade.md) (checklist eMAG/WCAG), [`design-system.md`](design-system.md) (cores, fontes e componentes) e o protótipo visual em [`prototipo/`](prototipo/SEPLAG_Inteligente_Prototipo.html). O guia de microtextos (`microtextos.md`) não foi criado: os textos de cada tela estão nos wireframes.
 
 ## Códigos de tela
 
