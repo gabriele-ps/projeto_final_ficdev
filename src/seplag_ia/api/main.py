@@ -1,7 +1,6 @@
 """Aplicação FastAPI do Assistente SEPLAG-MT.
 
 Entrada local: ``uvicorn seplag_ia.api.main:app --reload``.
-Entrada na Vercel: ``api/index.py`` importa ``app`` daqui.
 
 Ordem das camadas (de fora para dentro): ``CorrelacaoMiddleware`` → ``CORSMiddleware`` → rotas.
 Limitações conhecidas e aceitas:

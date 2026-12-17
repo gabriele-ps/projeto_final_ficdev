@@ -4,6 +4,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · Versiona
 
 ## [Não lançado]
 
+### Removido
+- Restos do deploy na Vercel, cortado pela ADR-009: `vercel.json`, `.vercelignore` e `api/index.py` saem, junto com a derivação de `AMBIENTE` a partir de `VERCEL_ENV` (e a `ErroConfiguracao`). Agora `AMBIENTE` vem só da variável, e o padrão é `desenvolvimento`. A entrega roda localmente com o Docker Compose.
+
 ## [1.0.0] - 2026-12-16
 Entrega final do projeto (PDF §11). A versão do pacote e da rota `/health` passa a ser `1.0.0`.
 

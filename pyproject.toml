@@ -45,7 +45,7 @@ dev = [
 [tool.setuptools.packages.find]
 where = ["src"]
 
-# Os prompts versionados (.md) precisam ir no pacote instalado (ex.: deploy na Vercel).
+# Os prompts versionados (.md) precisam ir no pacote instalado (pip install sem -e).
 [tool.setuptools.package-data]
 "seplag_ia.ia.prompts" = ["*.md"]
 

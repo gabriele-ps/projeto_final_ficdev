@@ -98,7 +98,7 @@ def test_health_fora_do_v1(cliente):
 
 
 def test_versao_correta_sem_pacote_instalado(cliente, monkeypatch):
-    """Regressão B1: na Vercel o pacote pode não ter metadados instalados."""
+    """Regressão B1: sem metadados do pacote instalado, a versão vem de ``__version__``."""
     import importlib.metadata
 
     def _falha(_):
@@ -258,24 +258,6 @@ def test_docs_desligadas_em_producao():
     assert cli.get("/docs").status_code == 404
     assert cli.get("/openapi.json").status_code == 404
     assert cli.get("/health").json()["ambiente"] == "producao"
-
-
-def test_entrada_vercel_exporta_app():
-    import importlib.util
-    from pathlib import Path
-
-    caminho = Path(__file__).resolve().parents[2] / "api" / "index.py"
-    spec = importlib.util.spec_from_file_location("vercel_index", caminho)
-    modulo = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(modulo)
-    assert modulo.app.title == "API Assistente Inteligente SEPLAG-MT"
-
-
-def test_vercel_json_reescreve_para_api_index():
-    from pathlib import Path
-
-    config = json.loads((Path(__file__).resolve().parents[2] / "vercel.json").read_text(encoding="utf-8"))
-    assert {"source": "/(.*)", "destination": "/api/index"} in config["rewrites"]
 
 
 def test_logger_seplag_nao_propaga():

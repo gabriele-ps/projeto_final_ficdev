@@ -108,8 +108,6 @@ curl -i -H "X-Correlation-ID: 0b8f3c2e-5d1a-4c6b-9e7f-112233445566" http://local
 ```
 - Variáveis: `AMBIENTE` (`desenvolvimento`, `teste`, `preview`, `producao`; em produção `/docs` fica desligado), `WEB_ORIGEM` (origens do CORS separadas por vírgula; padrão `http://localhost:8501`; `*` é recusado) e `NIVEL_LOG` (padrão `INFO`). O código não carrega `.env` sozinho: use `--env-file`.
 - Erros sempre em `application/problem+json` (RFC 7807) com `correlation_id`; o cabeçalho `X-Correlation-ID` (UUID) é aceito e devolvido em toda resposta. Logs em JSON, com CPF, e-mail e telefone mascarados.
-- Deploy na Vercel (fora do escopo pelo ADR-009; o código continua pronto): a entrada é `api/index.py` e o `vercel.json` reescreve todas as rotas para ela.
-- **`AMBIENTE` na Vercel é derivado do `VERCEL_ENV`** e não precisa ser configurado no painel: `production` → `producao`, `preview` → `preview` e `development` (`vercel dev`) → `desenvolvimento`. A API **não sobe** (`ErroConfiguracao`) se `AMBIENTE` estiver definido com valor diferente do derivado (ex.: `AMBIENTE=teste` num deploy de produção), se o `VERCEL_ENV` tiver valor desconhecido ou se houver `VERCEL` sem `VERCEL_ENV`. Fora da Vercel vale o `AMBIENTE` (padrão `desenvolvimento`).
 
 ### Autenticação (`/v1/auth`, issue #26)
 - Rotas: `POST /cadastro` (202), `POST /confirmar-email` (204), `POST /codigo/reenvio` (sempre 202; 429 antes de 60 s), `POST /login` (200, `etapa: "concluido"`; o 2FA da #36 ficou fora do MVP), `POST /refresh` (200), `POST /logout` (204) e `GET /eu` (200). Status e corpos seguem `contracts/openapi.yaml`.
