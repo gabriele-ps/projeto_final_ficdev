@@ -88,7 +88,7 @@ def _registro(msg, **kwargs):
 def test_log_json_mascara_e_tem_correlation_id():
     token = correlacao.correlation_id_atual.set("cid-teste")
     try:
-        registro = _registro("cpf 123.456.789-09")
+        registro = _registro("cpf 999.456.789-65")
         registro.dados = {"caminho": "/x/fulano@exemplo.gov.br", "status": 200, "lista": ["65 3613-1234"]}
         saida = json.loads(FormatadorJson().format(registro))
     finally:
@@ -102,7 +102,7 @@ def test_log_json_mascara_e_tem_correlation_id():
 
 def test_log_excecao_registra_so_o_tipo():
     try:
-        raise ValueError("cpf 123.456.789-09")
+        raise ValueError("cpf 999.456.789-65")
     except ValueError:
         import sys
 

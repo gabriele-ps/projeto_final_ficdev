@@ -24,7 +24,7 @@ from seplag_ia.ia.solicitacao.registros import (
     registros_de_anexos,
 )
 
-CPF = "123.456.789-09"
+CPF = "999.456.789-65"
 SHA = "b" * 64
 
 

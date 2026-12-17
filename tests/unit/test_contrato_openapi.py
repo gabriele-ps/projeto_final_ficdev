@@ -432,7 +432,7 @@ def test_meus_dados_devolve_cpf_mascarado(doc: dict[str, Any], schemas: dict[str
         "papeis": ["solicitante"],
     }
     assert validador.is_valid({**base, "cpf_mascarado": "***.230.123-**"})
-    assert not validador.is_valid({**base, "cpf_mascarado": "356.230.123-53"})
+    assert not validador.is_valid({**base, "cpf_mascarado": "999.230.123-60"})
 
 
 def test_aceite_de_termos_pendente(doc: dict[str, Any], schemas: dict[str, Any]) -> None:

@@ -44,7 +44,7 @@ from seplag_ia.ia.rag.resposta import RespostaRag
 from seplag_ia.ia.workflow import ExecucaoAgente
 
 CONV = PREFIXO_V1 + "/conversas"
-DESCRICAO = "Relato reservado: CPF 529.982.247-25"
+DESCRICAO = "Relato reservado: CPF 999.982.247-99"
 NAO_HA = "SEPLAG-2026-999999"
 
 

@@ -77,8 +77,8 @@ async def _ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
     ``OPENAI_API_KEY`` (assistente ``None``) não faz nada. Fica no ``lifespan``, e não em
     :func:`criar_app`, para os testes que só criam a app não chamarem a OpenAI.
 
-    As solicitações que estavam em ``em_processamento`` quando a API caiu voltam ao Workflow com
-    o motivo ``retomada`` (ver ``DisparoProcessamento.retomar_parados``).
+    As solicitações que estavam em ``recebida`` ou ``em_processamento`` quando a API caiu voltam ao
+    Workflow com o motivo ``retomada`` (ver ``DisparoProcessamento.retomar_parados``).
     """
     assistente = getattr(app.state, "assistente", None)
     if assistente is not None:

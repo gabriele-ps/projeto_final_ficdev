@@ -47,7 +47,7 @@ from seplag_ia.ia.workflow import CheckpointMemoria, ExecucaoAgente, ProcessarSo
 
 S = SituacaoSolicitacao
 C = SituacaoContrato
-CPF_FICTICIO = "529.982.247-25"
+CPF_FICTICIO = "999.982.247-99"
 DESCRICAO = f"Quero a licença para capacitação; meu CPF é {CPF_FICTICIO}, conforme o anexo."
 CAMPOS = {"matricula": "123456", "concurso": "Concurso Fictício 2025"}
 ANEXO_JSON = json.dumps({"matricula": "123456", "observacao": "texto secreto do anexo"}).encode()
@@ -391,11 +391,14 @@ class WorkflowOcupado(WorkflowFalso):
         return ResultadoWorkflow("exec", "concluida", C.AGUARDANDO_REVISAO, ())
 
 
-def test_ids_em_processamento_so_lista_os_parados(cen: Cenario) -> None:
+def test_ids_para_retomar_lista_recebida_e_em_processamento(cen: Cenario) -> None:
     parada, _ = cen.nova(com_anexo=False)
-    cen.nova(com_anexo=False)  # recebida: o POST ainda vai disparar
+    recebida, _ = cen.nova(com_anexo=False)  # #312: a API caiu antes da transição
+    com_erro, _ = cen.nova(com_anexo=False)  # erro_processamento volta pela mesa, não pela retomada
     cen.porta.transicionar(parada, C.RECEBIDA, C.EM_PROCESSAMENTO, "início do processamento automático")
-    assert cen.armazenamento.ids_em_processamento() == [parada]
+    cen.porta.transicionar(com_erro, C.RECEBIDA, C.EM_PROCESSAMENTO, "início do processamento automático")
+    cen.porta.transicionar(com_erro, C.EM_PROCESSAMENTO, C.ERRO_PROCESSAMENTO, "falha na redação")
+    assert sorted(cen.armazenamento.ids_para_retomar()) == sorted([parada, recebida])
 
 
 def test_retomar_parados_usa_o_motivo_retomada_e_espera_a_trava_vencer() -> None:
@@ -442,7 +445,7 @@ def test_api_ao_ligar_retoma_a_solicitacao_parada(cen: Cenario) -> None:
     sid, _ = cen.nova(com_anexo=False)
     cen.porta.transicionar(sid, C.RECEBIDA, C.EM_PROCESSAMENTO, "início do processamento automático")
     disparo = DisparoProcessamento(
-        lambda: cen.workflow(_llm_falso()), lambda p: None, cen.armazenamento.ids_em_processamento
+        lambda: cen.workflow(_llm_falso()), lambda p: None, cen.armazenamento.ids_para_retomar
     )
     app = criar_app(
         carregar_configuracao({"AMBIENTE": "teste"}),
@@ -456,6 +459,16 @@ def test_api_ao_ligar_retoma_a_solicitacao_parada(cen: Cenario) -> None:
             if cen.situacao(sid) is not S.EM_PROCESSAMENTO:
                 break
             time.sleep(0.05)
+    assert cen.situacao(sid) is S.AGUARDANDO_REVISAO
+
+
+def test_retomar_parados_processa_a_solicitacao_parada_em_recebida(cen: Cenario) -> None:
+    """#312: a API caiu entre criar a solicitação e passá-la a em_processamento."""
+    sid, _ = cen.nova(com_anexo=False)
+    disparo = DisparoProcessamento(
+        lambda: cen.workflow(_llm_falso()), lambda p: None, cen.armazenamento.ids_para_retomar
+    )
+    assert disparo.retomar_parados() == 1
     assert cen.situacao(sid) is S.AGUARDANDO_REVISAO
 
 

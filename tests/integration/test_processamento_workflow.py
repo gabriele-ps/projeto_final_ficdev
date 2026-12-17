@@ -43,7 +43,7 @@ from seplag_ia.ia.workflow import CheckpointPostgres, ProcessarSolicitacao
 pytestmark = pytest.mark.integration
 
 SOL = PREFIXO_V1 + "/solicitacoes"
-CPF_FICTICIO = "529.982.247-25"
+CPF_FICTICIO = "999.982.247-99"
 DESCRICAO = f"Quero a licença para capacitação; meu CPF é {CPF_FICTICIO}, conforme o anexo."
 SEGREDO_ANEXO = "texto reservado do anexo ficticio"
 ANEXO_JSON = json.dumps({"matricula": "123456", "observacao": SEGREDO_ANEXO}).encode()
@@ -221,8 +221,24 @@ def test_retomada_ao_ligar_processa_a_solicitacao_parada(amb: Ambiente) -> None:
     assert registro is not None
     sid = registro.id
     amb.porta.transicionar(sid, C.RECEBIDA, C.EM_PROCESSAMENTO, "início do processamento automático")
-    assert sid in ProcessamentoPostgres(amb.banco).ids_em_processamento()
+    assert sid in ProcessamentoPostgres(amb.banco).ids_para_retomar()
 
     assert amb.disparo.retomar_parados() >= 1
     assert amb.um("SELECT situacao FROM app.solicitacao WHERE id = %s", sid) == "aguardando_revisao"
-    assert sid not in ProcessamentoPostgres(amb.banco).ids_em_processamento()
+    assert sid not in ProcessamentoPostgres(amb.banco).ids_para_retomar()
+
+
+def test_retomada_ao_ligar_processa_a_solicitacao_parada_em_recebida(amb: Ambiente) -> None:
+    """#312: a API caiu antes da transição recebida → em_processamento; ao ligar, o Workflow a processa."""
+    uid, _ = amb.cidadao()
+    entrada = EntradaSolicitacao(servico="SEP07", descricao=DESCRICAO, campos={"matricula": "123456"})
+    criada = amb.solicitacoes.criar(uid, entrada, uuid4().hex)  # pelo serviço: nada é disparado
+    registro = amb.persistencia.obter_por_protocolo(criada.detalhe.resumo.protocolo)
+    assert registro is not None
+    sid = registro.id
+    assert amb.um("SELECT situacao FROM app.solicitacao WHERE id = %s", sid) == "recebida"
+    assert sid in ProcessamentoPostgres(amb.banco).ids_para_retomar()
+
+    assert amb.disparo.retomar_parados() >= 1
+    assert amb.um("SELECT situacao FROM app.solicitacao WHERE id = %s", sid) == "aguardando_revisao"
+    assert sid not in ProcessamentoPostgres(amb.banco).ids_para_retomar()

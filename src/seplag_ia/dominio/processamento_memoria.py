@@ -62,12 +62,12 @@ class ProcessamentoEmMemoria:
                     replace(execucao, iniciado_em=anterior.execucao.iniciado_em), anterior.correlation_id
                 )
 
-    def ids_em_processamento(self) -> list[UUID]:
-        """Ids das solicitações em ``em_processamento`` (como no Postgres)."""
+    def ids_para_retomar(self) -> list[UUID]:
+        """Ids das solicitações em ``recebida`` ou ``em_processamento`` (como no Postgres)."""
         armazenamento = self._persistencia.armazenamento
         with armazenamento.trava:
             return [
                 s.id
                 for s in armazenamento.solicitacoes.values()
-                if s.situacao is SituacaoSolicitacao.EM_PROCESSAMENTO
+                if s.situacao in (SituacaoSolicitacao.RECEBIDA, SituacaoSolicitacao.EM_PROCESSAMENTO)
             ]

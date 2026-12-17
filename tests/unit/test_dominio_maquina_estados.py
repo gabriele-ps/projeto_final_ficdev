@@ -472,7 +472,7 @@ def test_motivo_com_pii_e_mascarado_no_historico_na_auditoria_e_no_log(
 ) -> None:
     arm, maquina, sid, _ = montar(S.AGUARDANDO_REVISAO)
     # CPF, e-mail e telefone FICTÍCIOS
-    motivo = "Contato 123.456.789-09, fulano@exemplo.com, (65) 99999-1234"
+    motivo = "Contato 999.456.789-65, fulano@exemplo.com, (65) 99999-1234"
     with caplog.at_level("INFO", logger="seplag_ia.dominio"):
         maquina.transicionar(
             sid, S.AGUARDANDO_REVISAO, S.REPROVADA, ator_para(Permissao.MINUTA_APROVAR), motivo
@@ -485,7 +485,7 @@ def test_motivo_com_pii_e_mascarado_no_historico_na_auditoria_e_no_log(
         assert set(dados) == {"solicitacao_id", "de", "para", "automatica", "ator_papel"}
         pedacos += [r.getMessage(), json.dumps(dados, default=str), repr(r.args)]
     texto = "".join(pedacos)
-    for pii in ("123.456.789-09", "fulano@exemplo.com", "99999-1234"):
+    for pii in ("999.456.789-65", "fulano@exemplo.com", "99999-1234"):
         assert pii not in texto
     assert all("motivo" not in r.dados for r in registros_log)  # type: ignore[attr-defined]
     assert arm.historico[0].motivo == "Contato [CPF], [EMAIL], [TELEFONE]"

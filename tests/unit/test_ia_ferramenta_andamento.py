@@ -26,7 +26,7 @@ from seplag_ia.dominio.solicitacoes_modelos import (
 from seplag_ia.ia.ferramentas import CodigoErroFerramenta, ConsultarAndamento, ErroFerramenta
 
 ANA, BRUNO = uuid4(), uuid4()
-CPF = "123.456.789-09"
+CPF = "999.456.789-65"
 
 
 @pytest.fixture

@@ -100,7 +100,7 @@ def _erro_429():
     return openai.RateLimitError("limite", response=httpx.Response(429, request=PEDIDO), body=None)
 
 
-def _erro_400(msg="prompt secreto do usuario CPF 123.456.789-09"):
+def _erro_400(msg="prompt secreto do usuario CPF 999.456.789-65"):
     return openai.BadRequestError(msg, response=httpx.Response(400, request=PEDIDO), body=None)
 
 
@@ -206,7 +206,7 @@ def test_erro_definitivo_nao_retenta_e_nao_vaza_conteudo():
     assert exc.value.tipo == "BadRequestError"
     assert len(sdk.chamadas) == 1 and esperas == []
     texto = str(exc.value) + repr(exc.value.registro) + repr(registrador.registros)
-    assert "123.456.789-09" not in texto and "secreto" not in texto
+    assert "999.456.789-65" not in texto and "secreto" not in texto
     assert exc.value.__cause__ is None and exc.value.__suppress_context__
 
 
@@ -366,7 +366,7 @@ def test_log_json_tem_so_metadados_sem_conteudo_nem_pii():
     logger.setLevel(logging.INFO)
     logger.propagate = False
 
-    pergunta = [Mensagem(papel="user", conteudo="Meu CPF é 123.456.789-09 e meu e-mail é ana@example.com")]
+    pergunta = [Mensagem(papel="user", conteudo="Meu CPF é 999.456.789-65 e meu e-mail é ana@example.com")]
     cliente, *_ = _cliente(
         [_resposta("Resposta com 65 99999-8888", _usage(7, 3))], registrador=RegistradorLog(logger)
     )
@@ -383,7 +383,7 @@ def test_log_json_tem_so_metadados_sem_conteudo_nem_pii():
     assert (dados["tokens_entrada"], dados["tokens_saida"], dados["sucesso"]) == (7, 3, True)
     assert dados["tabela_precos_versao"] == PRECOS.versao and dados["custo_conferido"] is False
     assert "chamada_id" in dados and "execucao_id" not in dados
-    for proibido in ("123.456.789-09", "ana@example.com", "99999", "Resposta com", "Meu CPF"):
+    for proibido in ("999.456.789-65", "ana@example.com", "99999", "Resposta com", "Meu CPF"):
         assert proibido not in linha
 
 

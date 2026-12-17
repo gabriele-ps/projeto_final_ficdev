@@ -28,21 +28,21 @@ def gerar_cpf(base: str, com_mascara: bool = False) -> str:
     return f"{digitos[:3]}.{digitos[3:6]}.{digitos[6:9]}-{digitos[9:]}" if com_mascara else digitos
 
 
-CPF_CONTRATO = "356.230.123-53"
+CPF_CONTRATO = "999.230.123-60"
 SENHA_BOA = "Ficticia#Teste2026"
 
 
 # ------------------------------------------------------------------ CPF
-@pytest.mark.parametrize("base", ["356230123", "644837787", "856318743", "790412821"])
+@pytest.mark.parametrize("base", ["999230123", "999837787", "856318743", "999412821"])
 @pytest.mark.parametrize("com_mascara", [False, True])
 def test_cpf_gerado_e_valido_com_e_sem_mascara(base, com_mascara):
     assert cpf_valido(gerar_cpf(base, com_mascara))
 
 
 def test_cpf_do_exemplo_do_contrato_e_valido():
-    assert digitos_verificadores("356230123") == "53"
+    assert digitos_verificadores("999230123") == "60"
     assert cpf_valido(CPF_CONTRATO)
-    assert normalizar_cpf(f"  {CPF_CONTRATO} ") == "35623012353"
+    assert normalizar_cpf(f"  {CPF_CONTRATO} ") == "99923012360"
 
 
 @pytest.mark.parametrize("digito", "0123456789")
@@ -53,7 +53,7 @@ def test_cpf_com_todos_os_digitos_iguais_e_invalido(digito):
 
 @pytest.mark.parametrize(
     "texto",
-    ["356.230.123-54", "35623012354", "35623012", "356230123531", "356-230-123.53", "3562301235a", "", None],
+    ["999.230.123-61", "99923012361", "99923012", "999230123601", "999-230-123.60", "9992301236a", "", None],
 )
 def test_cpf_invalido(texto):
     assert not cpf_valido(texto)
@@ -66,7 +66,7 @@ def test_digitos_verificadores_exige_nove_digitos():
 
 def test_mascara_do_cpf_esconde_inicio_e_verificadores():
     assert mascarar_cpf(CPF_CONTRATO) == "***.230.123-**"
-    assert mascarar_cpf("35623012353") == "***.230.123-**"
+    assert mascarar_cpf("99923012360") == "***.230.123-**"
     assert mascarar_cpf("lixo 123") == "***.***.***-**"
     assert "356" not in mascarar_cpf(CPF_CONTRATO) and "53" not in mascarar_cpf(CPF_CONTRATO)
 
@@ -125,7 +125,7 @@ def test_regra_nova_recusa_com_mensagem_simples(senha, mensagem):
     assert validar_nova_senha(senha, senha) == {"senha": mensagem}
 
 
-@pytest.mark.parametrize("senha", ["Maria#Segura2026", "Xy#35623012353", "Senha@123", "Mudar@123456"])
+@pytest.mark.parametrize("senha", ["Maria#Segura2026", "Xy#99923012360", "Senha@123", "Mudar@123456"])
 def test_nome_cpf_e_senha_comum_nao_reprovam_mais(senha):
     # #259: saíram a recusa de nome/CPF/e-mail e a lista de senhas comuns (a API não tem mais)
     assert avaliar_senha(senha).valida

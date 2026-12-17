@@ -46,7 +46,7 @@ CONTRATO = yaml.safe_load(
 )
 REV = PREFIXO_V1 + "/revisao"
 SOL = PREFIXO_V1 + "/solicitacoes"
-CPF_FICTICIO = "529.982.247-25"
+CPF_FICTICIO = "999.982.247-99"
 CATALOGO = catalogo_de_dados(
     {
         "servicos": [

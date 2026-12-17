@@ -34,7 +34,7 @@ from seplag_ia.ia.solicitacao import (
 from seplag_ia.ia.solicitacao.classificacao import SaidaClassificacao
 
 PROTOCOLO = "SEPLAG-2026-000123"
-CPF = "123.456.789-09"
+CPF = "999.456.789-65"
 SHA = "a" * 64
 
 

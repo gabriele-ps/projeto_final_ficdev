@@ -82,7 +82,7 @@ def _cpf_valido(cpf: str) -> bool:
 
 
 def test_cpf_conhecido():
-    assert completar_cpf("111444777") == "11144477735"
+    assert completar_cpf("999444777") == "99944477770"
 
 
 @pytest.mark.parametrize("base", ["", "12345678", "1234567890", "12345678a", "٣٣٣٣٣٣٣٣٣"])

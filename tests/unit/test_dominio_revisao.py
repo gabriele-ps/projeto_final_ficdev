@@ -140,7 +140,7 @@ def test_mascarar_nome_e_dados() -> None:
     assert mascarar_nome("Maria Fictícia") == "M*** F***"
     assert mascarar_nome(None) == "***"
     dados = {
-        "cpf": {"valor": "529.982.247-25", "origem": {"trecho": "CPF 529.982.247-25"}},
+        "cpf": {"valor": "999.982.247-99", "origem": {"trecho": "CPF 999.982.247-99"}},
         "lista": {"valor": ["a", 1, None, True], "origem": {}},
     }
     claro = mascarar_dados_extraidos(dados, em_claro=True)

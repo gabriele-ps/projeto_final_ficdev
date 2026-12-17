@@ -19,8 +19,8 @@ from seplag_ia.ia.llm import (
     carregar_configuracao_llm,
 )
 
-CPF = "123.456.789-09"
-CPF_DIGITOS = "12345678909"
+CPF = "999.456.789-65"
+CPF_DIGITOS = "99945678965"
 EMAIL = "fulano@example.com"
 TELEFONE_OFICIAL = "(65) 3613-3500"  # fictício, como se fosse do acervo público
 PEDIDO = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")

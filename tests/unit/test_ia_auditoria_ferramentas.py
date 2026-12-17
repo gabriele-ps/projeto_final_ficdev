@@ -44,7 +44,7 @@ from seplag_ia.ia.llm.registro import na_execucao
 from seplag_ia.ia.rag import BuscadorMemoria, Indexador, RepositorioChunksMemoria
 from seplag_ia.ia.workflow import ExecucaoAgente
 
-CPF = "529.982.247-25"
+CPF = "999.982.247-99"
 EXECUCAO = uuid4()
 
 

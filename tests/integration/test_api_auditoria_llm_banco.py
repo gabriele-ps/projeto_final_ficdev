@@ -28,7 +28,7 @@ from seplag_ia.ia.workflow import ExecucaoAgente
 
 pytestmark = pytest.mark.integration
 
-PERGUNTA = "Pergunta reservada com CPF 529.982.247-25"
+PERGUNTA = "Pergunta reservada com CPF 999.982.247-99"
 
 
 class ChatFicticio:

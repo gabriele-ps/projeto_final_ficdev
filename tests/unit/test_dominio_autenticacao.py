@@ -39,9 +39,9 @@ from seplag_ia.dominio.autenticacao import (
     ServicoAutenticacao,
 )
 
-CPF = gerar_cpf("529982247")
+CPF = gerar_cpf("999982247")
 CPF_FMT = formatar_cpf(CPF)
-CPF2 = gerar_cpf("111444777")
+CPF2 = gerar_cpf("999444777")
 EMAIL = "maria.ficticia@exemplo.gov.br"
 NOME = "Maria Fictícia da Silva"
 SENHA = SENHA_FORTE

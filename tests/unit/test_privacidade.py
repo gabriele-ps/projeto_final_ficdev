@@ -18,9 +18,9 @@ from seplag_ia.core.privacidade import (
 @pytest.mark.parametrize(
     ("texto", "esperado"),
     [
-        ("CPF 123.456.789-09 ok", f"CPF {MARCADOR_CPF} ok"),
-        ("cpf 12345678909", f"cpf {MARCADOR_CPF}"),
-        ("cpf 123456789-09", f"cpf {MARCADOR_CPF}"),
+        ("CPF 999.456.789-65 ok", f"CPF {MARCADOR_CPF} ok"),
+        ("cpf 99945678965", f"cpf {MARCADOR_CPF}"),
+        ("cpf 999456789-65", f"cpf {MARCADOR_CPF}"),
         ("mail fulano.teste@exemplo.gov.br.", f"mail {MARCADOR_EMAIL}."),
         ("tel (65) 99999-1234", f"tel {MARCADOR_TELEFONE}"),
         ("tel 65 3613-1234", f"tel {MARCADOR_TELEFONE}"),
@@ -186,10 +186,10 @@ def test_uuid_maiusculo_e_varios_uuids_ficam_intactos() -> None:
 
 def test_pii_ao_lado_de_uuid_continua_mascarada() -> None:
     uid = "4c516555-4305-463b-a681-69d7c4054bcb"
-    saida = mascarar(f"id {uid} tel (65) 99999-8888 cpf 123.456.789-09")
+    saida = mascarar(f"id {uid} tel (65) 99999-8888 cpf 999.456.789-65")
     assert uid in saida
     assert "[TELEFONE]" in saida and "[CPF]" in saida
-    assert "99999-8888" not in saida and "123.456.789-09" not in saida
+    assert "99999-8888" not in saida and "999.456.789-65" not in saida
 
 
 def test_telefone_com_hifens_que_nao_forma_uuid_ainda_e_mascarado() -> None:

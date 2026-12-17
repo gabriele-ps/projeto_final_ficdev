@@ -61,7 +61,7 @@ def test_execucao_ainda_sem_linha_grava_sem_vinculo(banco_app: Banco, dono: psyc
 def test_cliente_falso_registra_no_banco_sem_conteudo(banco_app: Banco, dono: psycopg.Connection) -> None:
     cliente = ClienteFalso(["Resposta fictícia"], registrador=RegistradorPostgres(banco_app))
     resposta = cliente.completar(
-        [Mensagem(papel="user", conteudo="Meu CPF é 111.444.777-35")],
+        [Mensagem(papel="user", conteudo="Meu CPF é 999.444.777-70")],
         prompt_versao="persona_assistente@0.1.0",
     )
     linha = dono.execute(
@@ -70,7 +70,7 @@ def test_cliente_falso_registra_no_banco_sem_conteudo(banco_app: Banco, dono: ps
     gravado = linha.fetchone()
     assert gravado is not None
     texto = repr(gravado)
-    assert "111.444.777-35" not in texto and "Resposta fictícia" not in texto  # só metadados
+    assert "999.444.777-70" not in texto and "Resposta fictícia" not in texto  # só metadados
 
 
 def test_banco_fora_do_ar_usa_a_reserva(url_repositorios: str) -> None:

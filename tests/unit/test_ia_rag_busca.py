@@ -128,7 +128,7 @@ def test_chunks_de_outro_modelo_sao_ignorados(ambiente):
 
 def test_pergunta_com_cpf_e_mascarada_antes_do_embedding(ambiente):
     _, cliente, buscador = ambiente
-    buscador.buscar("Meu CPF 123.456.789-09, posso tirar licença?")
+    buscador.buscar("Meu CPF 999.456.789-65, posso tirar licença?")
     assert cliente.chamadas[-1].textos == ("Meu CPF [CPF], posso tirar licença?",)
 
 

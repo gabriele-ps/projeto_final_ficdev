@@ -138,12 +138,12 @@ def test_dados_sao_mascarados_e_so_escalares() -> None:
         entidade_id="x",
         ator_id=None,
         ator_papel="sistema",
-        dados={"motivo": "CPF 52998224725 e maria@exemplo.com", "n": 1, "ok": True, "nada": None},
+        dados={"motivo": "CPF 99998224799 e maria@exemplo.com", "n": 1, "ok": True, "nada": None},
         correlation_id=None,
         ocorrido_em="2026-12-12T15:00:00+00:00",
     )
     assert evento.dados == {"motivo": "CPF [CPF] e [EMAIL]", "n": 1, "ok": True, "nada": None}
-    assert "52998224725" not in json_canonico(evento)
+    assert "99998224799" not in json_canonico(evento)
     with pytest.raises(TypeError, match="escalares"):
         novo_evento(
             None,

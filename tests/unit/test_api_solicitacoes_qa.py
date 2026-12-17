@@ -659,7 +659,7 @@ def test_nenhum_log_do_fluxo_inteiro_tem_texto_livre_cpf_ou_nome_de_arquivo(amb,
     textos = [registros_log.texto_bruto(), registros_log.texto_json(), caplog.text]
     proibidos = (
         CPF_FICTICIO,
-        "52998224725",
+        "99998224799",
         segredo,
         "licença para capacitação",
         "contracheque",

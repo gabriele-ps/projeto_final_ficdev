@@ -22,7 +22,7 @@ JWT_SEGREDO_TESTE = "chave-ficticia-de-teste-" + "0" * 16
 
 CID = "0b8f3c2e-5d1a-4c6b-9e7f-112233445566"
 ORIGEM = "https://web.exemplo.streamlit.app"
-SEGREDO_INTERNO = "senha-do-banco-fake 123.456.789-09"
+SEGREDO_INTERNO = "senha-do-banco-fake 999.456.789-65"
 
 
 @pytest.fixture
@@ -211,9 +211,9 @@ def test_log_de_acesso_estruturado(cliente, logs):
 
 
 def test_log_de_acesso_mascara_pii_no_caminho(cliente, logs):
-    cliente.get("/consulta/123.456.789-09")
+    cliente.get("/consulta/999.456.789-65")
     saida = json.dumps(logs())
-    assert "123.456.789-09" not in saida
+    assert "999.456.789-65" not in saida
     assert "/consulta/[CPF]" in saida
 
 

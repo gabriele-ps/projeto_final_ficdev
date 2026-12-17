@@ -40,7 +40,7 @@ CONTRATO = yaml.safe_load(
 )
 REL = PREFIXO_V1 + "/relatorios"
 FILTROS = {"inicio": "2026-11-01", "fim": "2026-11-30", "servicos": ["SEP07", "SEP04"]}
-CPF_FICTICIO = "529.982.247-25"
+CPF_FICTICIO = "999.982.247-99"
 TEXTO_EDITADO = "## Resumo\n\nForam recebidas 48 solicitações; o SLA ficou em 81,25%.\n"
 
 

@@ -22,7 +22,8 @@ chamada ao LLM vai para ``audit.chamada_llm``, ligada à execução (#218); sem 
 ``reprocessamento`` (de ``em_correcao``) e ``retentativa`` (de ``erro_processamento``) no
 ``POST /v1/revisao/{protocolo}/reprocessamento`` (#256); ``retomada`` ao ligar a API
 (:meth:`DisparoProcessamento.retomar_parados`, #244): o ``BackgroundTasks`` morre com o processo, e
-uma solicitação que estava sendo processada ficaria parada em ``em_processamento``.
+uma solicitação que estava sendo processada ficaria parada em ``em_processamento``, ou em ``recebida``
+se a queda veio antes da transição (#312).
 
 Log: só ids, motivo, status e o **tipo** do erro. Nunca descrição, campos ou conteúdo de anexo.
 """
@@ -92,7 +93,7 @@ class DisparoProcessamento:
     Args:
         fabrica: monta o Workflow na primeira execução (o mesmo objeto é reaproveitado).
         resolver: ``protocolo -> solicitacao_id`` (ou ``None`` se não existir).
-        listar_parados: ids das solicitações em ``em_processamento`` (padrão: nenhuma).
+        listar_parados: ids das solicitações em ``recebida`` ou ``em_processamento`` (padrão: nenhuma).
         dormir: injetável nos testes da retomada.
     """
 
@@ -161,7 +162,7 @@ class DisparoProcessamento:
         return resultado
 
     def retomar_parados(self) -> int:
-        """Retoma (motivo ``retomada``) as solicitações paradas em ``em_processamento`` (#244).
+        """Retoma (motivo ``retomada``) as solicitações paradas em ``recebida`` ou ``em_processamento``.
 
         Chamada ao ligar a API, em segundo plano. O Workflow continua do último checkpoint. Se a
         trava ainda está com a execução que morreu (``em_andamento_por_outro``), espera ela vencer
@@ -169,7 +170,7 @@ class DisparoProcessamento:
 
         Returns:
             Quantas solicitações o Workflow processou. Não contam as que ainda estavam com outra
-            execução nem as ``ignorada`` (já tinham saído de ``em_processamento``).
+            execução nem as ``ignorada`` (já tinham saído de ``recebida`` ou ``em_processamento``).
         """
         if self._listar_parados is None:
             return 0
@@ -322,11 +323,11 @@ def preparar_processamento(
     if isinstance(repositorio, PersistenciaSolicitacoesPostgres):
         banco = repositorio.banco
         armazenamento = ProcessamentoPostgres(banco)
-        listar_parados: Callable[[], Sequence[UUID]] = armazenamento.ids_em_processamento
+        listar_parados: Callable[[], Sequence[UUID]] = armazenamento.ids_para_retomar
         checkpoint = CheckpointPostgres(banco, repositorio.cifrador)
     elif isinstance(repositorio, PersistenciaSolicitacoesEmMemoria):
         armazenamento = ProcessamentoEmMemoria(repositorio)
-        listar_parados = armazenamento.ids_em_processamento
+        listar_parados = armazenamento.ids_para_retomar
         checkpoint = CheckpointMemoria(solicitacoes.cifrador)
     else:
         return None

@@ -20,8 +20,8 @@ from streamlit.testing.v1 import AppTest
 INICIO = str(Path(__file__).resolve().parents[3] / "web" / "Inicio.py")
 CADASTRO = "paginas/publico_cadastro.py"
 ENTRAR = "paginas/publico_entrar.py"
-CPF_NOVO = "790.412.821-73"  # gerado ao acaso com dígitos verificadores válidos (fictício)
-CPF_NOVO_DIGITOS = "79041282173"
+CPF_NOVO = "999.412.821-37"  # gerado ao acaso com dígitos verificadores válidos (fictício)
+CPF_NOVO_DIGITOS = "99941282137"
 EMAIL_NOVO = "joana.exemplo@exemplo.gov.br"
 EMAIL_MARIA = "maria.ficticia@exemplo.gov.br"
 EMAIL_TERMOS = "termos.pendentes@exemplo.gov.br"
@@ -407,7 +407,7 @@ def test_s02_erro_tecnico_mostra_codigo_para_suporte(monkeypatch):
 
 
 def test_s02_cpf_ja_cadastrado_segue_para_s03_sem_enumeracao():
-    at = preencher_cadastro(abrir(CADASTRO), cpf="356.230.123-53")
+    at = preencher_cadastro(abrir(CADASTRO), cpf="999.230.123-60")
     at.button(key="cadastro_enviar").click().run()
     assert titulo(at) == "Confirme seu e-mail"  # mesma resposta de quem não tem conta
 

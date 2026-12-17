@@ -33,7 +33,7 @@ funcionam de ponta a ponta, com dados FICTÍCIOS definidos no `ClienteMock` (`we
 
 | O quê | Valor fictício |
 |---|---|
-| Conta pronta | `maria.ficticia@exemplo.gov.br` ou CPF `356.230.123-53` (exemplo do contrato) |
+| Conta pronta | `maria.ficticia@exemplo.gov.br` ou CPF `999.230.123-60` (exemplo do contrato) |
 | Conta com aceite de termos pendente (S07) | `termos.pendentes@exemplo.gov.br` |
 | Contas da equipe (#215) | `analista.ficticia@exemplo.gov.br` (revisor), `atendente.ficticia@`, `gestor.ficticia@`, `curador.ficticio@`, `auditor.ficticio@` e `admin.ficticio@` (todas `@exemplo.gov.br`) |
 | Senha de todas as contas | `ClienteMock.SENHA_FICTICIA` (em `web/cliente_api.py`; nunca aparece nas páginas) |

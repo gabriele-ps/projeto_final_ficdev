@@ -8,8 +8,9 @@
   (nunca conteúdo, RF12), com ``ON CONFLICT``: a linha aberta como ``em_andamento`` recebe o
   resultado no fim, e a já encerrada não muda. Ao abrir uma, as que ficaram abertas para o
   mesmo alvo (processo morto no meio) viram ``interrompida``;
-* ``ids_em_processamento``: as solicitações em ``em_processamento``, para a API retomá-las ao
-  ligar (#244: o processamento em segundo plano se perde quando a API é reiniciada).
+* ``ids_para_retomar``: as solicitações em ``recebida`` ou ``em_processamento``, para a API
+  retomá-las ao ligar (#244: o processamento em segundo plano se perde quando a API é reiniciada;
+  #312: a queda pode vir antes da transição para ``em_processamento``).
 
 Cada operação é uma transação curta (:class:`~seplag_ia.core.banco.Banco`).
 """
@@ -29,7 +30,9 @@ _CONTEUDO_DA_SOLICITACAO = (
     "SELECT f.conteudo FROM app.anexo a JOIN bronze.arquivo f ON f.id = a.arquivo_id"
     " WHERE a.id = %s AND a.solicitacao_id = %s"
 )
-_EM_PROCESSAMENTO = "SELECT id FROM app.solicitacao WHERE situacao = 'em_processamento' ORDER BY criado_em"
+_PARA_RETOMAR = (
+    "SELECT id FROM app.solicitacao WHERE situacao IN ('recebida', 'em_processamento') ORDER BY criado_em"
+)
 _MARCAR_EXTRACAO = "UPDATE app.anexo SET situacao_extracao = %s WHERE id = %s"
 _INSERIR_EXECUCAO = (
     "INSERT INTO audit.execucao_agente"
@@ -82,7 +85,7 @@ class ProcessamentoPostgres:
                 ),
             )
 
-    def ids_em_processamento(self) -> list[UUID]:
-        """Ids das solicitações em ``em_processamento``, das mais antigas para as mais novas."""
+    def ids_para_retomar(self) -> list[UUID]:
+        """Ids das solicitações em ``recebida`` ou ``em_processamento``, das mais antigas às mais novas."""
         with self._banco.transacao() as conn:
-            return [linha["id"] for linha in conn.execute(_EM_PROCESSAMENTO).fetchall()]
+            return [linha["id"] for linha in conn.execute(_PARA_RETOMAR).fetchall()]

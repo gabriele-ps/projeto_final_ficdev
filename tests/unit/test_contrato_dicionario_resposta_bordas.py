@@ -233,9 +233,9 @@ def test_exemplos_sem_cpf_email_ou_telefone_reais(caminho: Path) -> None:
 
 def test_detector_de_cpf_reconhece_cpf_valido_e_ignora_mascarado() -> None:
     """Sanidade do próprio detector (CPF sintético de dígitos conhecidos, só para o teste)."""
-    assert _cpf_valido("52998224725")
+    assert _cpf_valido("99998224799")
     assert not _cpf_valido("11111111111")
-    assert not _cpf_valido("52998224724")
+    assert not _cpf_valido("99998224798")
     assert not re.findall(r"\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b", "***.230.123-**")
 
 

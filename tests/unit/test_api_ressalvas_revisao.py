@@ -17,7 +17,7 @@ from seplag_ia.core.config import carregar_configuracao
 from seplag_ia.core.erros import ErroValidacaoPublica
 from seplag_ia.core.logs import LOGGER_RAIZ, FormatadorJson
 
-CPF_FICTICIO = "123.456.789-09"
+CPF_FICTICIO = "999.456.789-65"
 
 
 class Pedido(BaseModel):
@@ -290,7 +290,7 @@ def test_background_task_que_falha_nao_envia_nada_apos_o_fim(cliente, caplog, ca
     saida = capsys.readouterr()
     for texto in (buffer.getvalue(), caplog.text, saida.out, saida.err, resp.text):
         assert CPF_FICTICIO not in texto
-        assert "12345678909" not in texto
+        assert "99945678965" not in texto
 
 
 def test_middleware_nao_envia_body_apos_o_fim():

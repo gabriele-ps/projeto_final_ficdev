@@ -25,12 +25,12 @@ from seplag_ia.core.seguranca.senhas import (
     verificar_senha,
 )
 
-CPF = gerar_cpf("529982247")
+CPF = gerar_cpf("999982247")
 SENHA_BOA = SENHA_FORTE
 
 
 # ------------------------------------------------------------------ CPF
-@pytest.mark.parametrize("base", ["529982247", "111444777", "000000001", "987654321"])
+@pytest.mark.parametrize("base", ["999982247", "999444777", "000000001", "987654321"])
 def test_cpf_valido_com_e_sem_mascara(base):
     cpf = gerar_cpf(base)
     formatado = f"{cpf[:3]}.{cpf[3:6]}.{cpf[6:9]}-{cpf[9:]}"
@@ -58,12 +58,12 @@ def test_cpf_digito_verificador_errado():
         "123",
         CPF + "0",
         CPF[:10],
-        "529.982.247",
+        "999.982.247",
         "529-982-247.25",
         "abc.def.ghi-jk",
-        "５２９９８２２４７２５",
+        "９９９９８２２４７９９",
         None,
-        52998224725,
+        99998224799,
     ],
 )
 def test_cpf_formatos_invalidos(entrada):

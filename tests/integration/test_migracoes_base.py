@@ -849,7 +849,7 @@ def test_chamada_llm_recusa_valor_fora_do_combinado(
         conn.execute(comando, list(dados.values()))
 
 
-@pytest.mark.parametrize("erro", ["O CPF 111.444.777-35 de Fulana é inválido", "Erro", "", "x" * 61])
+@pytest.mark.parametrize("erro", ["O CPF 999.444.777-70 de Fulana é inválido", "Erro", "", "x" * 61])
 def test_erro_da_execucao_so_aceita_codigo(conn: psycopg.Connection, openapi: dict, erro: str) -> None:
     comando = "INSERT INTO audit.execucao_agente (alvo, status, erro) VALUES ('chat', 'erro', %s)"
     conn.execute(comando, ("timeout.ferramenta",))

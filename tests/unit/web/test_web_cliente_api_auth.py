@@ -15,8 +15,8 @@ from referencing import Registry, Resource
 from referencing.jsonschema import DRAFT202012
 from test_web_cliente_api import RAIZ, schema, validar
 
-CPF_MARIA = "356.230.123-53"  # exemplo fictício do contrato
-CPF_NOVO = "790.412.821-73"  # gerado ao acaso com dígitos verificadores válidos
+CPF_MARIA = "999.230.123-60"  # exemplo fictício do contrato
+CPF_NOVO = "999.412.821-37"  # gerado ao acaso com dígitos verificadores válidos
 EMAIL_MARIA = "maria.ficticia@exemplo.gov.br"
 EMAIL_TERMOS = "termos.pendentes@exemplo.gov.br"
 SENHA = ClienteMock.SENHA_FICTICIA
@@ -87,7 +87,7 @@ def test_login_2fa_valido_contra_o_contrato(contrato, mock):
 
 def test_login_por_cpf_com_ou_sem_mascara(mock):
     assert mock.auth_login(CPF_MARIA, SENHA)["etapa"] == "2fa"
-    assert mock.auth_login("35623012353", SENHA)["etapa"] == "2fa"
+    assert mock.auth_login("99923012360", SENHA)["etapa"] == "2fa"
 
 
 def test_senha_errada_401_e_bloqueio_429_depois_de_5(mock, relogio):
@@ -187,7 +187,7 @@ def test_cadastro_422_por_campo(mock):
 def test_estado_do_mock_nao_guarda_dado_pessoal_em_texto(mock):
     mock.auth_cadastrar("Joana Exemplo", CPF_NOVO, "joana@exemplo.gov.br", SENHA, ACEITE)
     texto = json.dumps(mock._estado, default=str)
-    for dado in ("79041282173", "790.412.821-73", "joana@exemplo.gov.br", SENHA):
+    for dado in ("99941282137", "999.412.821-37", "joana@exemplo.gov.br", SENHA):
         assert dado not in texto
 
 

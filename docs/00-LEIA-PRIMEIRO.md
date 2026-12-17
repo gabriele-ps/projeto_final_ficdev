@@ -25,19 +25,19 @@ Instale o Git for Windows (inclui o Git Bash), o Python 3.12 (marque "Add to PAT
 
 ## 2. Baixar o projeto
 
-A versão entregue é a tag `v1.0.3` (branch `main`).
+A versão entregue é a tag `v1.0.4` (branch `main`).
 
 - **Recebeu o `.zip`:** descompacte e entre na pasta, de preferência dentro da sua pasta pessoal (no WSL, em `~`, não em `/mnt/c/...`):
 
   ```bash
-  cd ~ && unzip projeto_final_ficdev-1.0.3.zip && cd projeto_final_ficdev-1.0.3
+  cd ~ && unzip projeto_final_ficdev-1.0.4.zip && cd projeto_final_ficdev-1.0.4
   ```
 
   O nome da pasta pode variar conforme o arquivo recebido. A cópia do `.zip` não tem o histórico do Git: todos os comandos abaixo funcionam igual, exceto o `pre-commit install` do README (que só serve para quem vai fazer commits).
 - **Com acesso ao GitHub:**
 
   ```bash
-  cd ~ && git clone --branch v1.0.3 https://github.com/gabriele-ps/projeto_final_ficdev.git && cd projeto_final_ficdev
+  cd ~ && git clone --branch v1.0.4 https://github.com/gabriele-ps/projeto_final_ficdev.git && cd projeto_final_ficdev
   ```
 
 ## 3. Ambiente Python e segredos

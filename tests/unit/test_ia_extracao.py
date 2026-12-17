@@ -28,7 +28,7 @@ from seplag_ia.ia.extracao.openai_midia import duracao_wav
 from seplag_ia.ia.llm.registro import RegistradorMemoria
 
 ANEXO = uuid4()
-CPF_FICTICIO = "123.456.789-09"
+CPF_FICTICIO = "999.456.789-65"
 
 # ------------------------------------------------------------------ fixtures por formato
 

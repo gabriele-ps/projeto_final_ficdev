@@ -46,10 +46,10 @@ def test_texto_sai_mascarado_e_o_corte_vem_depois() -> None:
     """Dados diferentes viram a mesma pergunta; CPF na fronteira dos 300 não sai pela metade."""
     a, b = agrupar(
         [
-            _p(1, "Meu CPF 111.444.777-35 está certo?", dia=2),
-            _p(2, "Meu CPF 529.982.247-25 está certo?", dia=2),
-            _p(1, "a " * 146 + "529.982.247-25"),
-            _p(2, "a " * 146 + "111.444.777-35"),
+            _p(1, "Meu CPF 999.444.777-70 está certo?", dia=2),
+            _p(2, "Meu CPF 999.982.247-99 está certo?", dia=2),
+            _p(1, "a " * 146 + "999.982.247-99"),
+            _p(2, "a " * 146 + "999.444.777-70"),
         ]
     )
     assert a.pergunta_mascarada == "Meu CPF [CPF] está certo?"

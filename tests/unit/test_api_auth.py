@@ -34,7 +34,7 @@ CONTRATO = yaml.safe_load(
     (Path(__file__).resolve().parents[2] / "contracts" / "openapi.yaml").read_text(encoding="utf-8")
 )
 AUTH = PREFIXO_V1 + "/auth"
-CPF = gerar_cpf("529982247")
+CPF = gerar_cpf("999982247")
 CPF_FMT = formatar_cpf(CPF)
 EMAIL = "maria.ficticia@exemplo.gov.br"
 SENHA = SENHA_FORTE
@@ -164,7 +164,7 @@ def test_cadastro_duplicado_responde_igual(cli, notif):
     for corpo in (
         CADASTRO,
         {**CADASTRO, "email": "outra@exemplo.gov.br"},
-        {**CADASTRO, "cpf": gerar_cpf("111444777")},
+        {**CADASTRO, "cpf": gerar_cpf("999444777")},
     ):
         resp = cli.post(AUTH + "/cadastro", json=corpo)
         assert resp.status_code == 202
@@ -262,7 +262,7 @@ def test_login_erro_generico_identico(cli, notif):
     corpos = []
     for login, senha in [
         (CPF_FMT, "Senha-Errada#2026"),
-        (gerar_cpf("111444777"), SENHA),
+        (gerar_cpf("999444777"), SENHA),
         ("ninguem@exemplo.gov.br", SENHA),
     ]:
         resp = cli.post(AUTH + "/login", json={"login": login, "senha": senha})
@@ -587,7 +587,7 @@ def test_refresh_depois_do_logout_401_e_erro_identico_ao_desconhecido(cli, notif
 
 def test_codigo_de_outro_desafio_nao_confirma(cli, notif):
     a = cli.post(AUTH + "/cadastro", json=CADASTRO).json()["desafio_id"]
-    outro = {**CADASTRO, "cpf": formatar_cpf(gerar_cpf("111444777")), "email": "joao.ficticio@exemplo.gov.br"}
+    outro = {**CADASTRO, "cpf": formatar_cpf(gerar_cpf("999444777")), "email": "joao.ficticio@exemplo.gov.br"}
     b = cli.post(AUTH + "/cadastro", json=outro).json()["desafio_id"]
     codigo_b = notif.ultimo_codigo(b)
     if codigo_b == notif.ultimo_codigo(a):  # colisão improvável de 6 dígitos
@@ -628,7 +628,7 @@ def test_cadastro_duplicado_indistinguivel_do_novo_em_status_cabecalhos_e_forma(
     )
 
 
-@pytest.mark.parametrize("cpf", ["５２９９８２２４７２５", "٥٢٩٩٨٢٢٤٧٢٥", "529.982.247-２５"])
+@pytest.mark.parametrize("cpf", ["９９９９８２２４７９９", "٩٩٩٩٨٢٢٤٧٩٩", "999.982.247-９９"])
 def test_cpf_com_digitos_unicode_e_recusado_no_cadastro_e_generico_no_login(cli, notif, cpf):
     problema(cli.post(AUTH + "/cadastro", json={**CADASTRO, "cpf": cpf}), 422)
     cadastrar_e_confirmar(cli, notif)

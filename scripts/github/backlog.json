@@ -4,7 +4,6 @@
   "fase": "F0",
   "titulo": "Configurar repositório: develop, proteção de branches, labels, milestones, board e CODEOWNERS",
   "criterios": "Branch develop padrão; main/develop protegidas (PR + CI + 1 aprovação); labels e milestones criados por script; Project board com 5 colunas; CODEOWNERS por área.",
-  "agente": "nucleo-gerente-projeto",
   "requisitos": "—"
  },
  {
@@ -12,7 +11,6 @@
   "fase": "F0",
   "titulo": "pyproject, estrutura src/, pre-commit, ruff e CI básico",
   "criterios": "`pip install -e .[dev]` funciona em Linux e WSL; CI roda ruff + pytest + verificador de segredos em todo PR; badge no README.",
-  "agente": "nucleo-devops",
   "requisitos": "RNF-QUA-01, RNF-SEG-11"
  },
  {
@@ -20,7 +18,6 @@
   "fase": "F0",
   "titulo": "Docker Compose de desenvolvimento e scripts/migrate.py",
   "criterios": "`docker compose -f infra/docker-compose.yml up -d` sobe Postgres 16 com vector, pgcrypto, unaccent, pg_trgm; migrate.py aplica migrações em ordem com tabela de controle e é idempotente.",
-  "agente": "nucleo-devops",
   "requisitos": "RNF-QUA-01"
  },
  {
@@ -28,7 +25,6 @@
   "fase": "F0",
   "titulo": "Contrato OpenAPI v1 e ADRs 001–004",
   "criterios": "`contracts/openapi.yaml` com auth, conversas, mensagens, solicitações, anexos, revisão, dashboard, relatório, admin e jobs; ADR-001 stack, ADR-002 hospedagem (limites conferidos), ADR-003 Agno, ADR-004 ETL sem Hop.",
-  "agente": "nucleo-arquiteta",
   "requisitos": "RF01–RF12"
  },
  {
@@ -36,7 +32,6 @@
   "fase": "F0",
   "titulo": "Esqueleto da API FastAPI (health, erros RFC 7807, correlation_id, CORS)",
   "criterios": "GET /health 200 com versão; erro padronizado; correlation_id propagado; testes unitários; entrada Vercel `api/index.py`.",
-  "agente": "nucleo-backend",
   "requisitos": "RNF-QUA-05"
  },
  {
@@ -44,7 +39,6 @@
   "fase": "F0",
   "titulo": "Deploy inicial: Vercel (API) + Neon + Streamlit Cloud ligados à develop",
   "criterios": "URLs públicas da API (/health) e da web (hello) funcionando; variáveis de ambiente configuradas nos provedores; `docs/infra.md` com o passo a passo.",
-  "agente": "nucleo-devops",
   "requisitos": "—"
  },
  {
@@ -52,7 +46,6 @@
   "fase": "F1",
   "titulo": "Cadastro e login com CPF, senha forte (scrypt) e JWT + refresh",
   "criterios": "Cadastro valida CPF e política de senha; login devolve access (15 min) + refresh com rotação; logout revoga; erro genérico; testes de borda.",
-  "agente": "nucleo-seguranca",
   "requisitos": "RF13, RNF-SEG-01/02/04"
  },
  {
@@ -60,7 +53,6 @@
   "fase": "F1",
   "titulo": "RBAC: papéis e permissões no banco + dependência exige()",
   "criterios": "Tabelas papel/permissão com seed dos 7 perfis; `exige('perm')` em todas as rotas; matriz do §5 coberta por testes (403 quando não permitido).",
-  "agente": "nucleo-backend",
   "requisitos": "§5"
  },
  {
@@ -68,7 +60,6 @@
   "fase": "F1",
   "titulo": "Solicitações: protocolo, idempotência, anexos e consulta",
   "criterios": "POST cria protocolo SEPLAG-AAAA-NNNNNN com idempotency_key; upload validado (≤4 MB, magic bytes) para bronze.arquivo; GET minhas/detalhe só do dono.",
-  "agente": "nucleo-backend",
   "requisitos": "RF01, RF02, RN01"
  },
  {
@@ -76,7 +67,6 @@
   "fase": "F1",
   "titulo": "Máquina de estados no domínio com histórico e auditoria",
   "criterios": "Transições do §10 validadas em código e no banco; inválida → 409; cada transição grava histórico e audit.evento com cadeia de hash.",
-  "agente": "nucleo-backend",
   "requisitos": "§10, RF12, RNF-SEG-12"
  },
  {
@@ -84,7 +74,6 @@
   "fase": "F1",
   "titulo": "API de conversas e mensagens com streaming (integra o serviço de chat da IA)",
   "criterios": "CRUD de conversas (renomear, arquivar, excluir); POST mensagem chama o serviço do Squad IA e devolve o stream + citações; isolamento por usuário testado.",
-  "agente": "nucleo-backend",
   "requisitos": "RF06, RF16"
  },
  {
@@ -92,7 +81,6 @@
   "fase": "F2",
   "titulo": "Revisão humana da minuta individual (fila, decisões, versões, publicação)",
   "criterios": "Fila ordenada por SLA; decisões aprovar/reprovar/corrigir/complementar; segregação de funções; nova versão a cada edição; publica só os campos públicos da versão aprovada.",
-  "agente": "nucleo-backend",
   "requisitos": "RF09, RF10, RN08, RN10"
  },
  {
@@ -100,7 +88,6 @@
   "fase": "F2",
   "titulo": "Notificações por e-mail (outbox, backends console/smtp, templates)",
   "criterios": "Eventos do RF21 geram registros na outbox; envio com retentativa; templates acessíveis; preferências por usuário.",
-  "agente": "nucleo-backend",
   "requisitos": "RF21"
  },
  {
@@ -108,7 +95,6 @@
   "fase": "F2",
   "titulo": "Jobs diários via Vercel Cron",
   "criterios": "/internal/jobs/diario protegido por CRON_SECRET executa SLA D-2, decurso, retentativas, refresh gold e retenção; idempotente; log de execução.",
-  "agente": "nucleo-devops",
   "requisitos": "RF21, RN03, RN04"
  },
  {
@@ -116,7 +102,6 @@
   "fase": "F2",
   "titulo": "Endpoints do relatório gerencial (gerar, revisar, exportar)",
   "criterios": "Gestor gera a minuta (chama a IA com o snapshot), revisa (editar, aprovar, reprovar) e exporta o aprovado (MD/PDF); aprovação congela a versão.",
-  "agente": "nucleo-backend",
   "requisitos": "RF08, RF09, RN09"
  },
  {
@@ -124,7 +109,6 @@
   "fase": "F2",
   "titulo": "Administração: convites, papéis, serviços e prazos",
   "criterios": "Admin convida usuário da equipe por e-mail, atribui papéis, ativa/desativa; edita serviços/prazos (com auditoria).",
-  "agente": "nucleo-backend",
   "requisitos": "RF23"
  },
  {
@@ -132,7 +116,6 @@
   "fase": "F3",
   "titulo": "2FA por e-mail, bloqueio progressivo e recuperação de senha",
   "criterios": "OTP de 6 dígitos (10 min, 5 tentativas, reenvio após 60 s, uso único); bloqueio progressivo; recuperação invalida sessões.",
-  "agente": "nucleo-seguranca",
   "requisitos": "RF14, RF15, RNF-SEG-03"
  },
  {
@@ -140,7 +123,6 @@
   "fase": "F3",
   "titulo": "Criptografia de dados pessoais (pgcrypto + HMAC) e RLS",
   "criterios": "CPF, e-mail, telefone e nome completo cifrados; busca por HMAC; RLS ativo nas tabelas do solicitante; testes de isolamento.",
-  "agente": "nucleo-seguranca",
   "requisitos": "RNF-SEG-05, RNF-SEG-09"
  },
  {
@@ -148,7 +130,6 @@
   "fase": "F3",
   "titulo": "Rate limiting, cabeçalhos e modelo de ameaças",
   "criterios": "Limites do RNF-SEG-06; cabeçalhos de segurança; `docs/seguranca/ameacas.md` (STRIDE) com mitigações e testes.",
-  "agente": "nucleo-seguranca",
   "requisitos": "RNF-SEG-06/07/10"
  },
  {
@@ -156,7 +137,6 @@
   "fase": "F3",
   "titulo": "Direitos do titular (exportar, corrigir, excluir/anonimizar)",
   "criterios": "Endpoints e job do RF25 integrados com Dados; exportação JSON; exclusão anonimiza e preserva a auditoria.",
-  "agente": "nucleo-seguranca",
   "requisitos": "RF25, RNF-LGPD-05"
  },
  {
@@ -164,7 +144,6 @@
   "fase": "F3",
   "titulo": "Release v0.3.0 em produção com checklist",
   "criterios": "Produção na main; smoke test pós-deploy; painel de custos; rollback documentado.",
-  "agente": "nucleo-devops",
   "requisitos": "—"
  },
  {
@@ -172,7 +151,6 @@
   "fase": "F4",
   "titulo": "README final, relatório técnico, rastreabilidade e apresentação",
   "criterios": "Checklist do PDF §11 completo; relatório técnico com limitações, custos e riscos; matriz requisito→evidência; tag v1.0.0.",
-  "agente": "nucleo-gerente-projeto",
   "requisitos": "PDF §11"
  },
  {
@@ -180,7 +158,6 @@
   "fase": "F0",
   "titulo": "Migrações base: schemas, extensões e tabelas operacionais",
   "criterios": "Schemas app, rag, bronze, silver, gold, audit, quarentena, qualidade; tabelas do ER do §15 com COMMENT ON; transicao_permitida + trigger; sequence de protocolo; audit.evento append-only.",
-  "agente": "dados-engenheiro",
   "requisitos": "RF04, RF12"
  },
  {
@@ -188,7 +165,6 @@
   "fase": "F0",
   "titulo": "Catálogo de serviços v1 (config/dominio/servicos.json)",
   "criterios": "SEP01–SEP10 + GERAL com nome, tag, descrição simples e tipo de atendimento; prazos marcados como 'simulação' até haver fonte; JSON Schema do arquivo.",
-  "agente": "dados-analista",
   "requisitos": "§2"
  },
  {
@@ -196,7 +172,6 @@
   "fase": "F0",
   "titulo": "Validador do acervo (scripts/validar_acervo.py) no CI",
   "criterios": "Valida contra acervo_gemini.v1.json + integridade dos IDs (documento_id, fatos_ids); roda no CI para data/acervo/gemini/*.json.",
-  "agente": "dados-engenheiro",
   "requisitos": "§9"
  },
  {
@@ -204,7 +179,6 @@
   "fase": "F0",
   "titulo": "Curadoria dos JSONs do Gemini (GERAL e SEP01–SEP10)",
   "criterios": "Todos os lotes validados; relatório de lacunas por serviço; prompts de complemento enviados ao Squad Núcleo quando faltar fonte.",
-  "agente": "dados-analista",
   "requisitos": "§9"
  },
  {
@@ -212,7 +186,6 @@
   "fase": "F1",
   "titulo": "Pipeline do acervo: download, bronze, silver e verificação de trechos",
   "criterios": "Baixa com retentativa e SHA-256; bronze.arquivo; silver documento/versão/página; trechos literais verificados (pg_trgm ≥ 0,8); idempotente; quarentena.",
-  "agente": "dados-engenheiro",
   "requisitos": "RF05, §9"
  },
  {
@@ -220,7 +193,6 @@
   "fase": "F1",
   "titulo": "Gerador de dados fictícios (usuários, conversas, solicitações de 90 dias)",
   "criterios": "CPFs válidos marcados como fictícios; distribuições realistas; reprodutível por seed; alimenta o dashboard e os testes.",
-  "agente": "dados-engenheiro",
   "requisitos": "RNF-LGPD-01"
  },
  {
@@ -228,7 +200,6 @@
   "fase": "F1",
   "titulo": "Regras de negócio e campos por serviço com fontes",
   "criterios": "config/dominio/regras.json e campos/anexos obrigatórios por serviço, cada item com fonte verificada ou marcado como parâmetro de simulação.",
-  "agente": "dados-analista",
   "requisitos": "§7"
  },
  {
@@ -236,7 +207,6 @@
   "fase": "F2",
   "titulo": "Camada gold: dimensões, fatos e carga silver→gold",
   "criterios": "Estrela do §12; carga idempotente; pseudonimização do revisor; testes de contagem origem×destino.",
-  "agente": "dados-modelador-bi",
   "requisitos": "RF07"
  },
  {
@@ -244,7 +214,6 @@
   "fase": "F2",
   "titulo": "Views de KPIs G1–G6 e T1–T6 + snapshot_indicadores + metricas.md",
   "criterios": "Cada view com filtros (período, serviço, situação); recálculo em pandas bate com o SQL; snapshot jsonb com versao_dados.",
-  "agente": "dados-modelador-bi",
   "requisitos": "RF07, RF08, §8"
  },
  {
@@ -252,7 +221,6 @@
   "fase": "F2",
   "titulo": "Qualidade de dados (regras DQ) e tabela T5",
   "criterios": "Regras de completude, unicidade, validade, consistência e atualidade; resultados por execução; view da T5.",
-  "agente": "dados-governanca",
   "requisitos": "RF07, RF03"
  },
  {
@@ -260,7 +228,6 @@
   "fase": "F3",
   "titulo": "Governança: dicionário gerado, glossário e linhagem",
   "criterios": "docs/dados/dicionario.md gerado do catálogo; glossário; linhagem em Mermaid fonte→dashboard.",
-  "agente": "dados-governanca",
   "requisitos": "PDF §11"
  },
  {
@@ -268,7 +235,6 @@
   "fase": "F3",
   "titulo": "LGPD dos dados: inventário, RIPD, retenção e anonimização",
   "criterios": "docs/lgpd completos; job de retenção (com o Núcleo); gold sem PII direta (teste automatizado).",
-  "agente": "dados-governanca",
   "requisitos": "RNF-LGPD-*"
  },
  {
@@ -276,7 +242,6 @@
   "fase": "F3",
   "titulo": "Performance do banco",
   "criterios": "EXPLAIN das consultas críticas (RAG, fila, KPIs); índices ajustados; refresh concorrente das materializadas.",
-  "agente": "dados-engenheiro",
   "requisitos": "RNF-UX-07"
  },
  {
@@ -284,7 +249,6 @@
   "fase": "F4",
   "titulo": "Documentação final de dados e evidências",
   "criterios": "docs/dados/acervo.md com instruções de indexação; exemplos de KPIs; evidências de qualidade.",
-  "agente": "dados-documentador",
   "requisitos": "PDF §11"
  },
  {
@@ -292,7 +256,6 @@
   "fase": "F0",
   "titulo": "Contrato do DicionarioResposta e contratos das ferramentas",
   "criterios": "Modelo Pydantic + JSON Schema v1 em contracts/schemas; docs/ia/ferramentas.md com entrada/saída/erros de cada ferramenta e do serviço de chat/workflow.",
-  "agente": "ia-engenheiro-agentes",
   "requisitos": "RF10, RF11"
  },
  {
@@ -300,7 +263,6 @@
   "fase": "F0",
   "titulo": "Cliente LLM com auditoria e custo + prompts versionados + mocks",
   "criterios": "Wrapper OpenAI registra modelo, versão do prompt, tokens, custo e latência; carregador de prompts com cabeçalho YAML; fake client para testes.",
-  "agente": "ia-prompts-guardrails",
   "requisitos": "RF12, RNF-QUA-04"
  },
  {
@@ -308,7 +270,6 @@
   "fase": "F0",
   "titulo": "Spike: Agno + PostgresDb + gpt-5.6-luna com 1 ferramenta",
   "criterios": "Prova de conceito local com custo medido e limites (máx. 8 tool calls, timeout); recomendações registradas no ADR-003.",
-  "agente": "ia-engenheiro-agentes",
   "requisitos": "RF11"
  },
  {
@@ -316,7 +277,6 @@
   "fase": "F1",
   "titulo": "Chunking estrutural e indexador com cache de embeddings",
   "criterios": "Chunks por artigo/seção com metadados; idempotência por (sha, chunker, modelo); reindexação não duplica.",
-  "agente": "ia-engenheiro-rag",
   "requisitos": "RF05"
  },
  {
@@ -324,7 +284,6 @@
   "fase": "F1",
   "titulo": "Busca híbrida (pgvector + full-text) com RRF, filtros e resposta citada",
   "criterios": "Filtros de serviço/vigência/autorização no SQL; citações verificadas; 'não encontrei' abaixo do limiar; testes com embeddings falsos.",
-  "agente": "ia-engenheiro-rag",
   "requisitos": "RF05, RN06, RN07"
  },
  {
@@ -332,7 +291,6 @@
   "fase": "F1",
   "titulo": "Agent do chat (persona, ferramentas, memória e título automático)",
   "criterios": "Identifica-se como assistente virtual; usa buscar_acervo e consultar_servico; memória janela + resumo por conversa; título gerado; serviço consumido pela API.",
-  "agente": "ia-engenheiro-agentes",
   "requisitos": "RF06, RF16, RN13"
  },
  {
@@ -340,7 +298,6 @@
   "fase": "F1",
   "titulo": "Guardrails v1: moderação, injeção, PII e escopo",
   "criterios": "Entrada moderada e mascarada; detector de injeção; recusa fora do escopo; filtro de PII na saída; testes com ataques.",
-  "agente": "ia-prompts-guardrails",
   "requisitos": "RNF-SEG-08, RN12"
  },
  {
@@ -348,7 +305,6 @@
   "fase": "F2",
   "titulo": "Extratores multiformato + transcrição e TTS",
   "criterios": "PDF textual, digitalizado (visão), DOCX, XLSX, CSV, JSON, áudio; origem preservada; erros sem derrubar; fixtures por formato.",
-  "agente": "ia-processamento-documentos",
   "requisitos": "RF02, RF03, RF18"
  },
  {
@@ -356,7 +312,6 @@
   "fase": "F2",
   "titulo": "Workflow ProcessarSolicitacao com checkpoints e retomada",
   "criterios": "Etapas idempotentes com estado persistido; retentativa com backoff; limites; auditoria completa; chama o domínio para transições.",
-  "agente": "ia-engenheiro-agentes",
   "requisitos": "RF11, RF12"
  },
  {
@@ -364,7 +319,6 @@
   "fase": "F2",
   "titulo": "Classificação, extração estruturada, DicionarioResposta e minuta individual",
   "criterios": "Classifica SEP com confiança; campos ausentes viram pendência; dicionário validado; minuta em linguagem simples com fontes.",
-  "agente": "ia-engenheiro-agentes",
   "requisitos": "RF03, RF10"
  },
  {
@@ -372,7 +326,6 @@
   "fase": "F2",
   "titulo": "Minuta gerencial com validador de números",
   "criterios": "Usa só o snapshot; validador bloqueia números fora do JSON; seções fixas; metadados registrados.",
-  "agente": "ia-engenheiro-agentes",
   "requisitos": "RF08, §8.4"
  },
  {
@@ -380,7 +333,6 @@
   "fase": "F2",
   "titulo": "Ferramenta consultar_andamento (SEP10) segura",
   "criterios": "Só protocolos do usuário do token; nunca revela minuta não aprovada; testes de isolamento.",
-  "agente": "ia-engenheiro-agentes",
   "requisitos": "RN11"
  },
  {
@@ -388,7 +340,6 @@
   "fase": "F3",
   "titulo": "Gabarito de avaliação (≥ 60 perguntas) e metas do RAG",
   "criterios": "hit@5 ≥ 0,85; fidelidade ≥ 0,90; recusa correta ≥ 0,90; relatório em docs/evidencias/avaliacao.",
-  "agente": "ia-avaliador",
   "requisitos": "RNF-QUA-03"
  },
  {
@@ -396,7 +347,6 @@
   "fase": "F3",
   "titulo": "Red team e endurecimento dos guardrails",
   "criterios": "Conjunto de ataques (direto, indireto, exfiltração, fora do escopo) com taxa de bloqueio reportada; correções.",
-  "agente": "ia-prompts-guardrails",
   "requisitos": "RNF-SEG-08"
  },
  {
@@ -404,7 +354,6 @@
   "fase": "F3",
   "titulo": "Otimização de custo e latência",
   "criterios": "Primeiro token ≤ 3 s; custo por pergunta ≤ US$ 0,005; cache de embeddings e de respostas idênticas por versão do acervo.",
-  "agente": "ia-avaliador",
   "requisitos": "RNF-UX-07, RNF-QUA-04"
  },
  {
@@ -412,7 +361,6 @@
   "fase": "F4",
   "titulo": "Documentação final de IA (PEAS, RAG, prompts, avaliação, custos)",
   "criterios": "docs/ia completos e exemplos de minutas e respostas em docs/evidencias/exemplos.",
-  "agente": "ia-documentador",
   "requisitos": "PDF §11"
  },
  {
@@ -420,7 +368,6 @@
   "fase": "F0",
   "titulo": "Fluxos e wireframes de todas as telas",
   "criterios": "docs/ux/fluxos.md e wireframes.md cobrindo solicitante e equipe; validados com os outros squads na issue.",
-  "agente": "exp-designer-ihc",
   "requisitos": "RF16–RF29"
  },
  {
@@ -428,7 +375,6 @@
   "fase": "F0",
   "titulo": "Design system, tema e checklist de acessibilidade",
   "criterios": "Tema (.streamlit/config.toml), tokens, componentes base; checklist eMAG/WCAG em docs/ux/acessibilidade.md.",
-  "agente": "exp-acessibilidade",
   "requisitos": "RNF-UX-01, RNF-UX-04"
  },
  {
@@ -436,7 +382,6 @@
   "fase": "F0",
   "titulo": "Esqueleto Streamlit: navegação, layout, cliente_api com MOCK e AppTest",
   "criterios": "st.navigation por perfil; sidebar; cliente_api com MOCK=1 a partir do OpenAPI; AppTest renderiza todas as páginas.",
-  "agente": "exp-front-cidadao",
   "requisitos": "—"
  },
  {
@@ -444,7 +389,6 @@
   "fase": "F1",
   "titulo": "Boas-vindas, cadastro e login",
   "criterios": "Página de boas-vindas (RF29); cadastro com medidor de força da senha e validação de CPF; login; mensagens acessíveis.",
-  "agente": "exp-front-cidadao",
   "requisitos": "RF13, RF29"
  },
  {
@@ -452,7 +396,6 @@
   "fase": "F1",
   "titulo": "Chat estilo assistente de IA (sidebar, histórico, tags, streaming, citações, feedback)",
   "criterios": "Nova conversa; histórico com renomear/arquivar/excluir; pílulas de tags; streaming; citações clicáveis; 👍/👎; botão de solicitação formal.",
-  "agente": "exp-front-cidadao",
   "requisitos": "RF06, RF16, RF17, RF26"
  },
  {
@@ -460,7 +403,6 @@
   "fase": "F1",
   "titulo": "Minhas solicitações, nova solicitação e detalhe com linha do tempo",
   "criterios": "Lista com status (ícone + texto) e prazo; formulário com anexos; detalhe com linha do tempo; complementação.",
-  "agente": "exp-front-cidadao",
   "requisitos": "RF01, RF19"
  },
  {
@@ -468,7 +410,6 @@
   "fase": "F1",
   "titulo": "Fila simples da equipe SEPLAG",
   "criterios": "Lista por SLA com filtros; abre o detalhe (somente leitura nesta fase).",
-  "agente": "exp-front-equipe",
   "requisitos": "RF20"
  },
  {
@@ -476,7 +417,6 @@
   "fase": "F2",
   "titulo": "Mesa de revisão completa",
   "criterios": "Minuta editável × fontes/dicionário; diff de versões; decisões com justificativa; aprovar desabilitado para o último editor.",
-  "agente": "exp-front-equipe",
   "requisitos": "RF09, RF10, RF20"
  },
  {
@@ -484,7 +424,6 @@
   "fase": "F2",
   "titulo": "Dashboard 5+ gráficos e 5+ tabelas com filtros",
   "criterios": "G1–G6 e T1–T6 com filtros globais; tabela equivalente acessível; definição/denominador no rodapé; exportação CSV.",
-  "agente": "exp-front-equipe",
   "requisitos": "RF07"
  },
  {
@@ -492,7 +431,6 @@
   "fase": "F2",
   "titulo": "Relatório gerencial (gerar, revisar, exportar)",
   "criterios": "Gera, mostra o snapshot e os gráficos usados, edita, decide e exporta.",
-  "agente": "exp-front-equipe",
   "requisitos": "RF08, RF09"
  },
  {
@@ -500,7 +438,6 @@
   "fase": "F2",
   "titulo": "Áudio no chat, TTS e anexos",
   "criterios": "Gravar/enviar áudio com transcrição editável; botão 'Ouvir'; anexos validados no cliente.",
-  "agente": "exp-front-cidadao",
   "requisitos": "RF02, RF18"
  },
  {
@@ -508,7 +445,6 @@
   "fase": "F2",
   "titulo": "Telas de acervo, auditoria e administração",
   "criterios": "Curadoria (autorizar, reindexar, perguntas sem evidência); auditoria filtrável; admin de usuários, papéis, serviços e prazos.",
-  "agente": "exp-front-equipe",
   "requisitos": "RF23, RF24"
  },
  {
@@ -516,7 +452,6 @@
   "fase": "F3",
   "titulo": "2FA, notificações (sino) e Meus dados (LGPD)",
   "criterios": "Telas de OTP e recuperação; sino de notificações; exportar/excluir meus dados; consentimentos.",
-  "agente": "exp-front-cidadao",
   "requisitos": "RF14, RF22, RF25"
  },
  {
@@ -524,7 +459,6 @@
   "fase": "F3",
   "titulo": "Auditoria de acessibilidade e correções",
   "criterios": "Checklist aplicado em todas as telas; contraste medido; teste só com teclado; limitações documentadas.",
-  "agente": "exp-acessibilidade",
   "requisitos": "RNF-UX-01, RF27"
  },
  {
@@ -532,7 +466,6 @@
   "fase": "F3",
   "titulo": "Teste de usabilidade com SUS",
   "criterios": "5 participantes por perfil; SUS ≥ 75; achados priorizados e corrigidos; evidências salvas.",
-  "agente": "exp-qa",
   "requisitos": "RNF-UX-06"
  },
  {
@@ -540,7 +473,6 @@
   "fase": "F4",
   "titulo": "Manual do usuário e roteiro do vídeo de demonstração",
   "criterios": "docs/manual-usuario com prints (solicitante e equipe); roteiro da demo cobrindo o fluxo do PDF §8.",
-  "agente": "exp-documentador",
   "requisitos": "PDF §11"
  }
 ]

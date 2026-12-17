@@ -46,7 +46,7 @@ from seplag_ia.dominio.solicitacoes_memoria import PersistenciaSolicitacoesEmMem
 S = SituacaoSolicitacao
 P = SituacaoPublica
 PDF = b"%PDF-1.7 ficticio"
-CPF_FICTICIO = "529.982.247-25"
+CPF_FICTICIO = "999.982.247-99"
 DESCRICAO = "Quero saber quais documentos preciso para a licença para capacitação."
 FONTE = {
     "documento_id": "SEP07-DOC-001",
@@ -409,7 +409,7 @@ def test_logs_sem_texto_livre_nem_cpf(svc, registros_log):
     )
     bruto = registros_log.texto_bruto()
     assert "solicitacao_criada" in bruto and "anexo_recebido" in bruto
-    for proibido in (CPF_FICTICIO, "529982247", "licença para capacitação", "segredo fictício", "cpf "):
+    for proibido in (CPF_FICTICIO, "999982247", "licença para capacitação", "segredo fictício", "cpf "):
         assert proibido not in bruto
 
 

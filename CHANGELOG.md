@@ -4,6 +4,14 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · Versiona
 
 ## [Não lançado]
 
+## [1.0.4] - 2026-12-17
+Conferência da banca 3 (#312): o `.zip` da tag `v1.0.3`, baixado do GitHub, foi instalado do zero num banco novo, com o roteiro inteiro, as suítes e os testes fora do roteiro, e o conteúdo do zip foi auditado contra dados pessoais, anotações internas e metadados de arquivos (`docs/evidencias/F4/conferencia-banca-3.md`). A versão do pacote e da rota `/health` passa a ser `1.0.4`.
+
+### Corrigido
+- Retomada ao ligar a API (#244, #312): a API só retomava as solicitações paradas em `em_processamento`. Uma solicitação cuja API caiu logo depois de criá-la, ainda em `recebida`, ficava parada para sempre (o cidadão via "Em análise" e a mesa não conseguia destravá-la). A retomada passa a incluir `recebida`.
+- Dados de teste: os CPFs válidos usados nos testes, no exemplo do contrato e no modo `MOCK=1` passam a começar com `999`, como os dados fictícios (o exemplo do contrato vira `999.230.123-60`).
+- Rastros de processo interno: o backlog de `scripts/github/` deixa de sugerir responsáveis por ferramenta, e a documentação deixa de descrever arquivos internos já removidos.
+
 ## [1.0.3] - 2026-12-17
 Conferência da banca 2 (#309): o `.zip` da tag `v1.0.2`, baixado do GitHub, foi instalado do zero num banco novo e conferido item a item contra o PDF, com o roteiro inteiro, os 8 arquivos de exemplo e testes fora do roteiro (acesso indevido, anexos inválidos, injeção de prompt, queda da API no meio de um processamento). Nenhum requisito faltava; esta versão corrige a instalação, completa o RF03 e acerta a documentação (`docs/evidencias/F4/conferencia-banca-2.md`). A versão do pacote e da rota `/health` passa a ser `1.0.3`.
 
@@ -45,7 +53,7 @@ Versão de entrega: repositório limpo e teste de aceitação numa instalação 
 
 ### Removido
 - Restos do deploy na Vercel, cortado pela ADR-009: `vercel.json`, `.vercelignore` e `api/index.py` saem, junto com a derivação de `AMBIENTE` a partir de `VERCEL_ENV` (e a `ErroConfiguracao`). Agora `AMBIENTE` vem só da variável, e o padrão é `desenvolvimento`. A entrega roda localmente com o Docker Compose.
-- Arquivos de configuração das ferramentas de apoio ao desenvolvimento (assistente de programação, playbooks por integrante e avisos por WhatsApp). As regras de engenharia passam para o `CONTRIBUTING.md`, e o README ganha a seção "Equipe e créditos".
+- Arquivos de configuração das ferramentas de apoio ao desenvolvimento. As regras de engenharia passam para o `CONTRIBUTING.md`, e o README ganha a seção "Equipe e créditos".
 
 ### Alterado
 - Perguntas de exemplo do chat (RF29): 4 das 22 davam "não encontrei" ao serem clicadas (SEP01, SEP06, SEP10 e GERAL). Foram trocadas por perguntas do mesmo lote que o acervo responde com citação. Evidência em `docs/evidencias/F4/41-teste-banca.md`.

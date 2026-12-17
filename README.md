@@ -20,7 +20,7 @@ Aplicação web com IA para orientar cidadãos e servidores sobre os serviços d
 6. [`docs/testes/matriz.md`](docs/testes/matriz.md): matriz de testes; evidências em [`docs/evidencias/`](docs/evidencias/F0/06-ci-e-qualidade.md)
 7. [`docs/05-plano-mvp-e-continuidade.md`](docs/05-plano-mvp-e-continuidade.md): o que entra na entrega e o que ficou de fora
 8. [`docs/ia/roteiro-demo.md`](docs/ia/roteiro-demo.md): roteiro da demonstração, com um arquivo fictício por formato em [`data/exemplos/`](data/exemplos/LEIA.md)
-9. [`docs/checklist-entrega.md`](docs/checklist-entrega.md): onde está cada entregável do PDF; conferências item a item em [`docs/evidencias/F4/conferencia-banca.md`](docs/evidencias/F4/conferencia-banca.md) e [`conferencia-banca-2.md`](docs/evidencias/F4/conferencia-banca-2.md)
+9. [`docs/checklist-entrega.md`](docs/checklist-entrega.md): onde está cada entregável do PDF; conferências item a item em [`docs/evidencias/F4/conferencia-banca.md`](docs/evidencias/F4/conferencia-banca.md), [`conferencia-banca-2.md`](docs/evidencias/F4/conferencia-banca-2.md) e [`conferencia-banca-3.md`](docs/evidencias/F4/conferencia-banca-3.md)
 
 ## Rodar o protótipo completo
 

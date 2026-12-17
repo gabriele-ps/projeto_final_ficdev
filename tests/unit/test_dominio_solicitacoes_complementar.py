@@ -37,7 +37,7 @@ from seplag_ia.dominio.solicitacoes_memoria import PersistenciaSolicitacoesEmMem
 
 S = SituacaoSolicitacao
 PDF = b"%PDF-1.7 ficticio"
-CPF_FICTICIO = "529.982.247-25"
+CPF_FICTICIO = "999.982.247-99"
 DESCRICAO = "Quero saber quais documentos preciso para a licença para capacitação."
 TEXTO = "Segue o certificado do curso fictício pedido pela equipe."
 
@@ -363,5 +363,5 @@ def test_log_sem_texto_livre_nem_cpf(svc, persistencia, maquina, relogio, regist
     svc.complementar(dono, protocolo, EntradaComplementacao(f"{TEXTO} CPF {CPF_FICTICIO}"), chave())
     bruto = registros_log.texto_bruto()
     assert "solicitacao_complementada" in registros_log.mensagens()
-    for proibido in (CPF_FICTICIO, "529982247", "certificado do curso"):
+    for proibido in (CPF_FICTICIO, "999982247", "certificado do curso"):
         assert proibido not in bruto

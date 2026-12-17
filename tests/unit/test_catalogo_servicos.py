@@ -333,7 +333,7 @@ def test_pergunta_nao_injeta_comando_no_log(
     assert linhas[0].startswith("ERRO ") and "injetado" in linhas[0]
 
 
-@pytest.mark.parametrize("dado", ["529.982.247-25", "pessoa@exemplo.com", "(65) 99999-9999"])
+@pytest.mark.parametrize("dado", ["999.982.247-99", "pessoa@exemplo.com", "(65) 99999-9999"])
 def test_pergunta_com_dado_pessoal_e_recusada_e_nao_vai_para_o_log(
     script: ModuleType, catalogo: dict, tmp_path: Path, capsys: pytest.CaptureFixture, dado: str
 ) -> None:

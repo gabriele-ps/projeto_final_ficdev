@@ -26,7 +26,7 @@ JWT_SEGREDO_TESTE = "chave-ficticia-de-teste-" + "0" * 16
 
 CID = "0b8f3c2e-5d1a-4c6b-9e7f-112233445566"
 ORIGEM = "https://web.exemplo.streamlit.app"
-CPF_FICTICIO = "123.456.789-09"
+CPF_FICTICIO = "999.456.789-65"
 
 SCHEMA_PROBLEMA = {
     "type": "object",

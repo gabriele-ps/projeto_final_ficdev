@@ -3464,7 +3464,7 @@ components:
         exemplo abaixo foi gerado ao acaso com dígitos verificadores válidos (passa na validação)
         e não corresponde a pessoa conhecida; os de teste vêm do gerador de dados fictícios.
       pattern: "^(\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}|\\d{11})$"
-      example: 356.230.123-53
+      example: 999.230.123-60
     CodigoSeisDigitos:
       type: string
       pattern: "^\\d{6}$"

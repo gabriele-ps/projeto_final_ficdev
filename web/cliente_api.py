@@ -1851,14 +1851,14 @@ class ClienteMock:
     CONTAS_FICTICIAS: tuple[dict[str, Any], ...] = (
         {
             "email": "maria.ficticia@exemplo.gov.br",
-            "cpf": "35623012353",  # exemplo fictício do contrato (schema Cpf)
+            "cpf": "99923012360",  # exemplo fictício do contrato (schema Cpf)
             "perfil": "solicitante",
             "nome_exibicao": "Maria",
             "aceite_pendente": False,
         },
         {
             "email": "termos.pendentes@exemplo.gov.br",
-            "cpf": "64483778757",  # gerado ao acaso com dígitos verificadores válidos
+            "cpf": "99983778700",  # gerado ao acaso com dígitos verificadores válidos
             "perfil": "solicitante",
             "nome_exibicao": "Tereza",
             "aceite_pendente": True,
@@ -1866,42 +1866,42 @@ class ClienteMock:
         # Equipe (#215): para trocar de perfil pela página Entrar numa demonstração.
         {
             "email": "analista.ficticia@exemplo.gov.br",
-            "cpf": "05143108632",  # gerado ao acaso com dígitos verificadores válidos
+            "cpf": "99943108606",  # gerado ao acaso com dígitos verificadores válidos
             "perfil": "revisor",
             "nome_exibicao": "Bruno",
             "aceite_pendente": False,
         },
         {
             "email": "atendente.ficticia@exemplo.gov.br",
-            "cpf": "40192418726",  # gerado ao acaso com dígitos verificadores válidos
+            "cpf": "99992418753",  # gerado ao acaso com dígitos verificadores válidos
             "perfil": "atendente",
             "nome_exibicao": "Ana",
             "aceite_pendente": False,
         },
         {
             "email": "gestor.ficticia@exemplo.gov.br",
-            "cpf": "68279963600",  # gerado ao acaso com dígitos verificadores válidos
+            "cpf": "99979963646",  # gerado ao acaso com dígitos verificadores válidos
             "perfil": "gestor",
             "nome_exibicao": "Carla",
             "aceite_pendente": False,
         },
         {
             "email": "curador.ficticio@exemplo.gov.br",
-            "cpf": "24975308908",  # gerado ao acaso com dígitos verificadores válidos
+            "cpf": "99975308961",  # gerado ao acaso com dígitos verificadores válidos
             "perfil": "curador_acervo",
             "nome_exibicao": "Davi",
             "aceite_pendente": False,
         },
         {
             "email": "auditor.ficticio@exemplo.gov.br",
-            "cpf": "32350036308",  # gerado ao acaso com dígitos verificadores válidos
+            "cpf": "99950036356",  # gerado ao acaso com dígitos verificadores válidos
             "perfil": "auditor",
             "nome_exibicao": "Elena",
             "aceite_pendente": False,
         },
         {
             "email": "admin.ficticio@exemplo.gov.br",
-            "cpf": "40629503915",  # gerado ao acaso com dígitos verificadores válidos
+            "cpf": "99929503900",  # gerado ao acaso com dígitos verificadores válidos
             "perfil": "admin",
             "nome_exibicao": "Servidor Fictício",
             "aceite_pendente": False,

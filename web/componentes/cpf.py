@@ -16,7 +16,7 @@ _FORMATO = re.compile(r"([0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2}|[0-9]{11})")
 def normalizar_cpf(texto: str | None) -> str | None:
     """Os 11 dígitos do CPF, ou None se o texto não estiver num formato aceito.
 
-    Aceita "35623012353" e "356.230.123-53" (espaços nas pontas são ignorados). Não confere os
+    Aceita "99923012360" e "999.230.123-60" (espaços nas pontas são ignorados). Não confere os
     dígitos verificadores: para isso, `cpf_valido`.
     """
     limpo = (texto or "").strip()

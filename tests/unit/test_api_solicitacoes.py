@@ -40,7 +40,7 @@ CONTRATO = yaml.safe_load(
 )
 SOL = PREFIXO_V1 + "/solicitacoes"
 ANX = PREFIXO_V1 + "/anexos"
-CPF_FICTICIO = "529.982.247-25"
+CPF_FICTICIO = "999.982.247-99"
 DESCRICAO = "Quero saber quais documentos preciso para a licença para capacitação."
 CORPO = {"servico": "SEP07", "descricao": DESCRICAO, "campos": {}, "anexo_ids": []}
 PDF = b"%PDF-1.7\n% arquivo ficticio\n"
@@ -603,7 +603,7 @@ def test_cpf_e_texto_livre_nunca_vao_ao_log(cli, h, registros_log):
     cli.get(f"{SOL}/{criado.json()['protocolo']}", headers=h)
     cli.get(SOL, headers=h)
     for texto in (registros_log.texto_bruto(), registros_log.texto_json()):
-        for proibido in (CPF_FICTICIO, "52998224725", "jabuticaba", "licença para capacitação", "cpf_"):
+        for proibido in (CPF_FICTICIO, "99998224799", "jabuticaba", "licença para capacitação", "cpf_"):
             assert proibido not in texto
     mensagens = registros_log.mensagens()
     assert "solicitacao_criada" in mensagens and "anexo_recebido" in mensagens

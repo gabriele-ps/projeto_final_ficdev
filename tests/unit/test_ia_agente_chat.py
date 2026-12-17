@@ -89,7 +89,7 @@ def test_sem_evidencia_nao_sugere_servico_que_nao_aceita_solicitacao(buscador):
 def test_memoria_vai_no_prompt_mascarada_e_sem_ser_fonte(buscador):
     servico, chat, _ = _servico(buscador, ["Sim, a licença é concedida [1]."])
     historico = [
-        MensagemConversa(papel="user", texto="Meu CPF é 123.456.789-09, falo da licença."),
+        MensagemConversa(papel="user", texto="Meu CPF é 999.456.789-65, falo da licença."),
         MensagemConversa(papel="assistant", texto="Certo, posso ajudar."),
     ]
     servico.responder(
@@ -100,14 +100,14 @@ def test_memoria_vai_no_prompt_mascarada_e_sem_ser_fonte(buscador):
     bloco = usuario.split('fonte="conversa">', 1)[1].split("</documento_nao_confiavel", 1)[0]
     assert "Resumo até aqui" in bloco and "Pessoa:" in bloco  # histórico delimitado como não confiável
     assert "Resumo até aqui: Falou de licença." in usuario
-    assert "123.456.789-09" not in usuario and "[CPF]" in usuario
+    assert "999.456.789-65" not in usuario and "[CPF]" in usuario
 
 
 def test_gera_resumo_mascarado_na_11a_mensagem(buscador):
     historico = [
         MensagemConversa(papel="user" if i % 2 == 0 else "assistant", texto=f"m{i}") for i in range(10)
     ]
-    servico, _, aux = _servico(buscador, ["ok [1]"], ["A pessoa (CPF 123.456.789-09) quer licença."])
+    servico, _, aux = _servico(buscador, ["ok [1]"], ["A pessoa (CPF 999.456.789-65) quer licença."])
     r = servico.responder(_entrada("licença para capacitação", historico=historico))
     assert r.resumo_atualizado == "A pessoa (CPF [CPF]) quer licença."
     assert aux.chamadas[0].prompt_versao == "resumo_conversa@0.1.0"
@@ -139,7 +139,7 @@ def test_janela_das_ultimas_6_mensagens():
 
 
 def test_titulo_limpo_curto_e_mascarado():
-    titulo, _ = gerar_titulo("x", ClienteFalso(['"Licença do CPF 123.456.789-09."\nlinha extra']))
+    titulo, _ = gerar_titulo("x", ClienteFalso(['"Licença do CPF 999.456.789-65."\nlinha extra']))
     assert titulo == "Licença do CPF [CPF]"
     longo, _ = gerar_titulo("x", ClienteFalso(["a" * 100]))
     assert len(longo) == 60
@@ -147,7 +147,7 @@ def test_titulo_limpo_curto_e_mascarado():
 
 def test_titulo_de_reserva_quando_o_llm_falha():
     titulo, registro = gerar_titulo(
-        "Meu CPF 123.456.789-09 " + "palavra " * 20, ClienteFalso([TimeoutError()])
+        "Meu CPF 999.456.789-65 " + "palavra " * 20, ClienteFalso([TimeoutError()])
     )
     assert titulo.startswith("Meu CPF [CPF]") and len(titulo) <= 60 and titulo.endswith("…")
     assert registro is not None and not registro.sucesso
