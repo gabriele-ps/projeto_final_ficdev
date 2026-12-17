@@ -6,7 +6,7 @@ Uso (API, banco e acervo no ar, depois de `scripts/preparar_demo.py --autorizar-
 
 Fluxo: chat com citação -> "não encontrei" com oferta -> solicitação SEP07 -> processamento pela IA
 -> RN11 (o solicitante não vê o estado interno) -> RBAC na fila -> mesa de revisão (dicionário e minuta)
--> edição (RN08) -> RN10 (quem editou não aprova) -> aprovação por outra pessoa -> resposta ao
+-> edição (RF20) -> RN10 (quem editou não aprova) -> aprovação por outra pessoa -> resposta ao
 solicitante -> dashboard -> relatório gerencial (gerar, aprovar, exportar md; pdf fica fora do MVP).
 
 Chama o LLM de verdade (custa alguns centavos) e cria dados fictícios no banco. Nunca imprime a senha
@@ -59,7 +59,7 @@ cid = login("cidadao.demo@exemplo.invalid")
 eq = login("equipe.demo@exemplo.invalid")
 apr = login("aprovacao.demo@exemplo.invalid")
 
-# 1. Chat com citação (RF07, regra 4)
+# 1. Chat com citação (RF05, RF06, regra 4)
 conv = C.post(f"{B}/conversas", headers=cid, json={}).json()
 t = time.time()
 r = C.post(
@@ -115,7 +115,7 @@ if not protocolo:
     print(curto(sol, 600))
     sys.exit(1)
 
-# 4. Processamento pela IA até aguardar revisão (RF08)
+# 4. Processamento pela IA até aguardar revisão (RF11)
 situacao = sol.get("situacao")
 t = time.time()
 while situacao in (None, "recebida", "em_processamento") and time.time() - t < 300:
@@ -191,7 +191,7 @@ det = C.get(f"{B}/solicitacoes/{protocolo}", headers=cid).json()
 linha = [e.get("situacao") or e.get("evento") for e in det.get("linha_do_tempo", [])]
 passo(
     "solicitante vê a resposta aprovada",
-    det.get("situacao") in ("aprovada", "respondida") and bool(det.get("resposta")),
+    det.get("situacao") == "respondida" and bool(det.get("resposta")),
     f"{det.get('situacao')}, linha do tempo: {linha}, resposta: {curto(det.get('resposta'), 200)}",
 )
 
