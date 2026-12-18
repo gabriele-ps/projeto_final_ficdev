@@ -1,0 +1,18 @@
+# Fora da imagem de infra/producao/Dockerfile: segredos, ambientes locais e o que só serve ao desenvolvimento.
+.env
+.env.*
+**/.env
+.streamlit/secrets.toml
+.claude/
+.git/
+.github/
+.venv/
+venv/
+**/__pycache__/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+tests/
+docs/
+infra/producao/

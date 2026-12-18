@@ -1,0 +1,77 @@
+# Servidor da demonstração (KVM 2): banco, API, web e Caddy (HTTPS automático + senha de entrada).
+# Guia completo: docs/hospedagem-kvm2.md. Rode sempre a partir desta pasta:
+#   cd infra/producao && docker compose up -d --build
+#
+# AMBIENTE=desenvolvimento DE PROPÓSITO: em "producao" a API devolve 503 no login, no chat e nas
+# solicitações enquanto houver o cifrador de teste e nenhum SMTP (#298, fora do MVP). Os dados são
+# fictícios; a proteção fica por fora: HTTPS, senha de entrada no Caddy e a API sem porta pública.
+name: seplag-demo
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: seplag
+      POSTGRES_PASSWORD: ${POSTGRES_SENHA:?defina POSTGRES_SENHA no infra/producao/.env}
+      POSTGRES_DB: seplag
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../postgres/init.sql:/docker-entrypoint-initdb.d/00-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U seplag"]
+      interval: 5s
+      retries: 20
+    # Sem "ports": o banco só existe dentro da rede do Compose.
+
+  # API e web no MESMO container: a web chama http://127.0.0.1:8000, o único http que o cliente
+  # aceita fora de https (web/cliente_api.py::url_da_api), e a API não tem porta fora dele.
+  # Se uma das duas cair, o "wait -n" encerra o container e o restart religa as duas juntas.
+  app:
+    build:
+      context: ../..
+      dockerfile: infra/producao/Dockerfile
+    image: seplag-ia:demo
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      AMBIENTE: desenvolvimento
+      DATABASE_URL: postgresql+psycopg://seplag:${POSTGRES_SENHA}@db:5432/seplag
+      WEB_ORIGEM: https://${DOMINIO:?defina DOMINIO no infra/producao/.env}
+      API_URL: http://127.0.0.1:8000
+    # Sem --reload, como no README: a 1ª pergunta do chat espera o aquecimento do acervo.
+    command:
+      - bash
+      - -c
+      - >-
+        uvicorn seplag_ia.api.main:app --host 127.0.0.1 --port 8000 &
+        streamlit run web/Inicio.py --server.address 0.0.0.0 --server.port 8501
+        --server.headless true --browser.gatherUsageStats false &
+        wait -n; exit 1
+    depends_on:
+      db:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMINIO: ${DOMINIO}
+      DOMINIO_ALTERNATIVO: ${DOMINIO_ALTERNATIVO:-}
+      USUARIO_SITE: ${USUARIO_SITE:?defina USUARIO_SITE no infra/producao/.env}
+      SENHA_SITE_HASH: ${SENHA_SITE_HASH:?defina SENHA_SITE_HASH no infra/producao/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

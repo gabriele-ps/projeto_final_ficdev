@@ -1,0 +1,25 @@
+# HTTPS automático (Let's Encrypt) para o DOMINIO (e o DOMINIO_ALTERNATIVO, se houver, como o
+# hostname do VPS) e senha de entrada antes da web.
+# A senha fica só como hash bcrypt (SENHA_SITE_HASH), gerado no servidor; ver docs/hospedagem-kvm2.md.
+{$DOMINIO} {$DOMINIO_ALTERNATIVO} {
+	encode gzip
+
+	basic_auth {
+		{$USUARIO_SITE} {$SENHA_SITE_HASH}
+	}
+
+	# A web (Streamlit) roda no container "app", junto com a API; o websocket passa pelo mesmo proxy.
+	reverse_proxy app:8501
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "same-origin"
+		-Server
+	}
+}
+
+# www.DOMINIO só redireciona para o endereço principal (precisa de um CNAME/A "www" no DNS).
+www.{$DOMINIO} {
+	redir https://{$DOMINIO}{uri} permanent
+}

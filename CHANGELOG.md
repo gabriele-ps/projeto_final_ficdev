@@ -4,6 +4,13 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · Versiona
 
 ## [Não lançado]
 
+### Adicionado
+- Hospedagem da demonstração num VPS (KVM 2): `infra/producao/` (imagem única, Compose com Postgres, API + web e Caddy com HTTPS e senha de entrada) e o guia `docs/hospedagem-kvm2.md`. Roda com `AMBIENTE=desenvolvimento` e dados fictícios enquanto a #298 não fecha.
+
+### Alterado
+- Web: o aviso de protótipo do cabeçalho fica discreto (texto claro sobre o azul, sem a caixa amarela); o texto da ADR-008 não muda.
+- Web: com login, o menu lateral começa aberto em qualquer perfil e largura (o « o recolhe); sem login, ele não aparece, nem depois de sair da conta.
+
 ## [1.0.5] - 2026-12-17
 Conferência da banca 5 (#312): o `.zip` da tag `v1.0.4` foi instalado do zero, com os comandos do `docs/00` e do README copiados como estão escritos, e conferido item a item contra o PDF. Também foram testados o reinício da API, a repetição dos scripts de carga, o cadastro pela web, o `avaliar.py` e os links de todos os `.md`. Nenhum requisito faltava e nenhum comando falhou. Esta versão só corrige a documentação. A versão do pacote e da rota `/health` passa a ser `1.0.5`.
 

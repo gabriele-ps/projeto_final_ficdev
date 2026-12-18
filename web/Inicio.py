@@ -30,13 +30,17 @@ from componentes.layout import (
 from componentes.navegacao import ENTRAR, PAGINAS, acesso, pagina_inicial
 from componentes.visual import aplicar_estilo, aviso_prototipo
 
+sessao.entrar_automatico_mock()  # só com MOCK=1 e MOCK_ENTRAR_COMO=<perfil> (desenvolvimento)
+usuario = sessao.usuario()
+# Com login, o menu lateral começa aberto em qualquer perfil e largura de janela (o botão « o
+# recolhe). Sem login não há menu: ele começa fechado e o portal.css o esconde.
+st.set_page_config(initial_sidebar_state="collapsed" if usuario is None else "expanded")
+
 prefs = sincronizar_preferencias(st.query_params, st.session_state)
 topo = st.container(key="sx_topo")  # estilo + cabeçalho num bloco só (sem espaço extra no topo)
 with topo:
     aplicar_estilo(prefs)  # mesmas escolhas que acabaram de ser regravadas em st.query_params
 
-sessao.entrar_automatico_mock()  # só com MOCK=1 e MOCK_ENTRAR_COMO=<perfil> (desenvolvimento)
-usuario = sessao.usuario()
 permissoes = sessao.permissoes()
 inicial = pagina_inicial(permissoes)
 paginas = {
